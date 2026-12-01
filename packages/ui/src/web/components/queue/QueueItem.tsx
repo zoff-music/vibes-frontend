@@ -65,7 +65,7 @@ const QueueItemComponent: React.FC<Props> = ({
       )}
     >
       {active && (
-        <div className="w-5 shrink-0 text-center sm:w-6">
+        <div className="hidden w-5 shrink-0 text-center min-[22.5rem]:block sm:w-6">
           <span className="text-theme-muted text-xs">{position}</span>
         </div>
       )}
@@ -75,7 +75,9 @@ const QueueItemComponent: React.FC<Props> = ({
           thumbnailUrl={playlistItem.thumbnailUrl}
           className={classNames(
             'shrink-0 rounded-xl border border-theme bg-theme-surface object-cover',
-            density === 'compact' ? 'h-10 w-10' : 'h-12 w-12 sm:h-14 sm:w-14',
+            density === 'compact'
+              ? 'h-10 w-10'
+              : 'h-10 w-10 min-[22.5rem]:h-12 min-[22.5rem]:w-12 sm:h-14 sm:w-14',
           )}
           fetchPriority={position <= 3 ? 'auto' : 'low'}
           loading={position <= 3 ? 'eager' : 'lazy'}
@@ -89,16 +91,7 @@ const QueueItemComponent: React.FC<Props> = ({
         <h3 className="text-theme block max-w-full truncate text-left text-xs">
           {playlistItem.title}
         </h3>
-        <div className="text-theme-muted mt-1 flex min-h-7 min-w-0 items-center gap-1.5 overflow-hidden text-xs">
-          <span className="min-w-0 truncate">
-            {playlistItem.publisher || 'Unknown Artist'}
-          </span>
-          {active && <span className="text-theme-subtle">•</span>}
-          {active && (
-            <span className="text-theme-muted shrink-0 text-xs">
-              {formatPlaybackSeconds(playlistItem.duration)}
-            </span>
-          )}
+        <div className="text-theme-muted mt-1 flex min-h-7 min-w-0 items-center gap-2 overflow-hidden text-xs">
           {active && providerUrl && providerLink && (
             <Tooltip
               align="start"
@@ -109,22 +102,36 @@ const QueueItemComponent: React.FC<Props> = ({
                 href={providerUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-theme-muted hover:bg-theme hover:text-theme focus:ring-secondary/40 inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center rounded-lg transition-colors focus:ring-2 focus:outline-hidden"
+                className="text-theme hover:bg-theme focus:ring-secondary/40 -mx-0.5 inline-flex min-h-7 cursor-pointer items-center justify-center rounded-md px-0.5 transition-colors focus:ring-2 focus:outline-hidden"
                 aria-label={`Open ${playlistItem.title} on ${getProviderDisplayName(playlistItem.sourceType)}`}
               >
                 <ProviderIcon
-                  className="h-3.5 w-3.5 text-white"
+                  className="h-6 w-9"
                   provider={playlistItem.sourceType}
                 />
               </a>
             </Tooltip>
           )}
-          {active && !providerLink && (
-            <span className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center">
-              <ProviderIcon
-                className="text-theme-muted h-3.5 w-3.5"
-                provider={playlistItem.sourceType}
-              />
+          {active && (!providerUrl || !providerLink) && (
+            <ProviderIcon
+              className="text-theme h-6 w-9"
+              provider={playlistItem.sourceType}
+              role="img"
+              aria-hidden="false"
+              aria-label={getProviderDisplayName(playlistItem.sourceType)}
+            />
+          )}
+          <span className="min-w-0 truncate">
+            {playlistItem.publisher || 'Unknown Artist'}
+          </span>
+          {active && (
+            <span aria-hidden="true" className="text-theme-subtle">
+              •
+            </span>
+          )}
+          {active && (
+            <span className="text-theme-muted shrink-0 text-xs tabular-nums">
+              {formatPlaybackSeconds(playlistItem.duration)}
             </span>
           )}
         </div>
@@ -145,7 +152,7 @@ const QueueItemComponent: React.FC<Props> = ({
                     disabled={isVoting}
                     variant="tertiary"
                     size="none"
-                    className="hover:bg-secondary/10 h-11 min-w-14 shrink-0 gap-2 px-3 leading-none tracking-normal sm:h-9"
+                    className="hover:bg-secondary/10 h-11 min-w-11 shrink-0 gap-1.5 px-2.5 leading-none tracking-normal sm:h-9 sm:min-w-14 sm:gap-2 sm:px-3"
                     aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
                     aria-busy={isVoting}
                   >

@@ -721,7 +721,8 @@ export const AddToQueueModal: React.FC<Props> = ({
             <Button
               key={p}
               disabled={isAIMode}
-              className="shrink-0 gap-2"
+              size="none"
+              className="min-w-0 shrink-0 grow basis-0 gap-2 px-3 py-2.5 sm:grow-0 sm:basis-auto sm:px-5"
               aria-pressed={selectedProvider === p}
               onClick={() => {
                 setSelectedProvider(p);
@@ -733,7 +734,9 @@ export const AddToQueueModal: React.FC<Props> = ({
               variant={selectedProvider === p ? 'tertiary' : 'ghost'}
             >
               <ProviderIcon className="h-5 w-5" provider={p} />
-              {p.charAt(0).toUpperCase() + p.slice(1)}
+              <span className="sr-only min-[22.5rem]:not-sr-only">
+                {p.charAt(0).toUpperCase() + p.slice(1)}
+              </span>
             </Button>
           ))}
         </div>
@@ -1149,23 +1152,23 @@ const ProviderAttribution: React.FC<ProviderAttributionProps> = ({
         href={providerUrl}
         target="_blank"
         rel="noreferrer"
-        className="text-theme-muted hover:bg-theme hover:text-theme focus:ring-secondary/40 flex min-w-10 shrink-0 cursor-pointer items-center justify-center self-stretch px-2 transition-colors focus:ring-2 focus:outline-hidden sm:min-w-14 sm:px-4"
+        className="text-theme hover:bg-theme focus:ring-secondary/40 flex min-w-12 shrink-0 cursor-pointer items-center justify-center self-stretch px-1.5 transition-colors focus:ring-2 focus:outline-hidden sm:min-w-16 sm:px-3.5"
         aria-label={`Open ${result.title} on ${providerNames[result.source]}`}
         title={`Open on ${providerNames[result.source]}`}
       >
-        <ProviderIcon className="h-4 w-4" provider={result.source} />
+        <ProviderIcon className="h-6 w-9" provider={result.source} />
       </a>
     );
   }
 
   return (
     <div
-      className="text-theme-muted flex min-w-10 shrink-0 items-center justify-center self-stretch px-2 sm:min-w-14 sm:px-4"
+      className="text-theme flex min-w-12 shrink-0 items-center justify-center self-stretch px-1.5 sm:min-w-16 sm:px-3.5"
       role="img"
       aria-label={`${providerNames[result.source]} result`}
       title={`${providerNames[result.source]} result`}
     >
-      <ProviderIcon className="h-4 w-4" provider={result.source} />
+      <ProviderIcon className="h-6 w-9" provider={result.source} />
     </div>
   );
 };

@@ -147,23 +147,50 @@ export const RemoteIcon = (props: IconProps) => (
   <DefinitionIcon definition={remoteIcon} aria-hidden="true" {...props} />
 );
 
+const youTubeIconBody =
+  'M154.8,17.5c-1.8-6.7-7.1-12-13.8-13.8c-12.1-3.3-60.8-3.3-60.8-3.3s-48.7,0-60.8,3.3c-6.7,1.8-12,7.1-13.8,13.8C2.4,29.7,2.4,55,2.4,55s0,25.3,3.3,37.5c1.8,6.7,7.1,12,13.8,13.8c12.1,3.3,60.8,3.3,60.8,3.3s48.7,0,60.8-3.3c6.7-1.8,12-7.1,13.8-13.8c3.3-12.1,3.3-37.5,3.3-37.5S158.1,29.7,154.8,17.5z';
+const youTubeIconTriangle = 'M64.7,78.4L105.1,55L64.7,31.6z';
+
+/**
+ * Official YouTube icon in its monochrome variants: Almost Black (#282828)
+ * with a white triangle on light surfaces, and White with a knocked-out
+ * triangle on dark surfaces. The geometry is unchanged and the mark never
+ * renders smaller than the 24px minimum digital height.
+ */
 export const YouTubeIcon = ({ className, ...props }: IconProps) => (
   <svg
-    {...props}
-    viewBox="0 0 160 110"
-    className={classNames('min-h-6 min-w-9 shrink-0', String(className ?? ''))}
     aria-hidden="true"
+    {...props}
+    viewBox="2.4 0.4 155.7 109.2"
+    className={classNames('min-h-6 min-w-9 shrink-0', String(className ?? ''))}
+    data-provider-mark="youtube"
   >
     <path
-      fill="#FF0000"
-      d="M154.8,17.5c-1.8-6.7-7.1-12-13.8-13.8c-12.1-3.3-60.8-3.3-60.8-3.3s-48.7,0-60.8,3.3c-6.7,1.8-12,7.1-13.8,13.8C2.4,29.7,2.4,55,2.4,55s0,25.3,3.3,37.5c1.8,6.7,7.1,12,13.8,13.8c12.1,3.3,60.8,3.3,60.8,3.3s48.7,0,60.8-3.3c6.7-1.8,12-7.1,13.8-13.8c3.3-12.1,3.3-37.5,3.3-37.5S158.1,29.7,154.8,17.5z"
+      className="fill-[#282828] dark:fill-white"
+      fillRule="evenodd"
+      d={`${youTubeIconBody}${youTubeIconTriangle}`}
     />
-    <polygon fill="#FFFFFF" points="64.7,78.4 105.1,55 64.7,31.6" />
+    <path className="fill-white dark:hidden" d={youTubeIconTriangle} />
   </svg>
 );
 
-export const SoundCloudIcon = (props: IconProps) => (
-  <DefinitionIcon definition={soundCloudProviderIcon} {...props} />
+/**
+ * SoundCloud mark cropped to its glyph so it shares the YouTube icon's
+ * minimum 36x24 slot and lines up with it in mixed-source lists.
+ */
+export const SoundCloudIcon = ({ className, ...props }: IconProps) => (
+  <svg
+    aria-hidden="true"
+    {...props}
+    viewBox="0 6 24 12"
+    fill="currentColor"
+    className={classNames('min-h-6 min-w-9 shrink-0', String(className ?? ''))}
+    data-provider-mark="soundcloud"
+  >
+    {soundCloudProviderIcon.paths.map((path) => (
+      <path d={path} key={path} />
+    ))}
+  </svg>
 );
 
 export const PlusIcon = (props: IconProps) => (

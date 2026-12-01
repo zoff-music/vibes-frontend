@@ -83,7 +83,7 @@ export function NowPlayingPlaylistItem({
         <div
           className={classNames(
             'group/card panel-surface no-box backdrop-filter-none! relative flex min-w-0 items-center overflow-hidden rounded-2xl',
-            density === 'compact' ? 'gap-3 p-3' : 'gap-4 p-4',
+            density === 'compact' ? 'gap-3 p-3' : 'gap-3 p-3 sm:gap-4 sm:p-4',
           )}
         >
           <div className="vhs-scanlines pointer-events-none absolute inset-0 animate-none!" />
@@ -95,7 +95,9 @@ export function NowPlayingPlaylistItem({
               fetchPriority={priority ? 'high' : 'auto'}
               className={classNames(
                 'rounded-xl border border-theme object-cover shadow-xs transition-transform group-hover/card:scale-105',
-                density === 'compact' ? 'h-12 w-12' : 'h-16 w-16',
+                density === 'compact'
+                  ? 'h-12 w-12'
+                  : 'h-14 w-14 sm:h-16 sm:w-16',
               )}
             />
           </div>
@@ -113,7 +115,7 @@ export function NowPlayingPlaylistItem({
               </span>
             </div>
           </div>
-          <div className="relative z-10 flex shrink-0 items-center justify-center opacity-70">
+          <div className="relative z-10 flex shrink-0 items-center justify-center">
             {providerUrl && providerLink && (
               <Tooltip
                 align="end"
@@ -124,11 +126,11 @@ export function NowPlayingPlaylistItem({
                   href={providerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="focus:ring-secondary/40 cursor-pointer rounded-md p-1 transition-opacity hover:opacity-100 focus:ring-2 focus:outline-hidden"
+                  className="text-theme hover:bg-theme focus:ring-secondary/40 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg px-1 transition-colors focus:ring-2 focus:outline-hidden"
                   aria-label={`Open ${playlistItem.title} on ${getProviderDisplayName(playlistItem.sourceType)}`}
                 >
                   <ProviderIcon
-                    className="h-5 w-5 text-white"
+                    className="h-6 w-9"
                     provider={playlistItem.sourceType}
                   />
                 </a>
@@ -137,8 +139,11 @@ export function NowPlayingPlaylistItem({
             {(!providerLink ||
               (!providerUrl && playlistItem.sourceType === 'soundcloud')) && (
               <ProviderIcon
-                className="text-theme-muted h-5 w-5"
+                className="text-theme h-6 w-9"
                 provider={playlistItem.sourceType}
+                role="img"
+                aria-hidden="false"
+                aria-label={getProviderDisplayName(playlistItem.sourceType)}
               />
             )}
           </div>
