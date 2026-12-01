@@ -45,7 +45,9 @@ export function PrivacyPolicyContent({
         title="Information Zoff processes"
       >
         <p>
-          Zoff processes the information needed to run Music and Watch rooms:
+          This policy covers the Zoff website, iOS and Android apps, and other
+          Zoff clients. Zoff processes the information needed to run Music and
+          Watch rooms:
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
@@ -57,8 +59,10 @@ export function PrivacyPolicyContent({
             Search terms and playlist-generation prompts that users submit.
           </li>
           <li>
-            A pseudonymous session identifier stored in a cookie so a user can
-            participate in a room and retain room permissions.
+            A pseudonymous session identifier used to participate in rooms and
+            retain room permissions. Web clients store session information in
+            cookies; native apps store authentication tokens and preferences
+            using device secure storage.
           </li>
           <li>
             Theme preferences stored in a cookie on the user&apos;s device.
@@ -142,16 +146,35 @@ export function PrivacyPolicyContent({
                 thumbnails, durations, categories, view counts, and like counts.
               </p>
               <p>
+                Web and native clients send searches, video links, and playlist
+                links to Zoff&apos;s shared backend, which requests YouTube
+                metadata. Zoff stores selected video identifiers and metadata
+                with room queue entries and associates additions and votes with
+                the participant&apos;s Zoff session. This information is used to
+                display search results, preview imports, order shared queues,
+                and coordinate playback. Other room participants can see the
+                selected items, their metadata, and room activity.
+              </p>
+              <p>
+                Public video and playlist metadata can include information about
+                YouTube creators, such as channel identifiers and names. Private
+                playlist imports additionally process the selected playlist
+                identifier, its item identifiers and ordering, and a temporary
+                authorization token as described above. Zoff&apos;s room votes
+                and chat are stored as room activity.
+              </p>
+              <p>
                 YouTube search results are cached for up to seven days to reduce
                 duplicate API requests. When a user adds a result to a room, the
                 relevant public video information is stored with that room so
                 the shared queue can function. Queue metadata is scheduled for
-                refresh after 21 days. If it cannot be refreshed, a separate
+                refresh after five days. If it cannot be refreshed, a separate
                 cleanup removes it after 25 days without a successful refresh,
-                including a paused or currently selected video. Search caches,
-                import staging, and room event replay have separate expiration
-                periods. An expired current video stops playing locally when the
-                room receives the update.
+                including a paused or currently selected video. Individual
+                provider-item caches expire after one day. Import
+                staging is eligible for deletion after one day, with cleanup
+                scheduled every ten minutes. An expired current video stops
+                playing locally when the room receives the update.
               </p>
               <p>
                 Videos YouTube marks as made for kids are excluded from search,
