@@ -249,8 +249,11 @@ export function NativeYouTubePlayer({
     [onError],
   );
 
+  const viewportHeight = Math.max(minimumPlayerViewport, height);
+  const viewportWidth = Math.max(minimumPlayerViewport, width);
+
   return (
-    <View style={{ height, width }}>
+    <View style={{ height: viewportHeight, width: viewportWidth }}>
       <WebView
         ref={playerRef}
         allowsFullscreenVideo
@@ -306,6 +309,7 @@ type PlayerMessage =
   | ReadyMessage;
 
 const platformUrl = 'https://zoff.me';
+const minimumPlayerViewport = 200;
 const millisecondsPerSecond = 1_000;
 const seekChangeThreshold = 5_000;
 const localSeekThresholdSeconds = 2;

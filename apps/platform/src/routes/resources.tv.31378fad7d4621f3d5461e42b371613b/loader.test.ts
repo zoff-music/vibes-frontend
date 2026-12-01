@@ -8,7 +8,7 @@ const { default: handle, routes } = build;
 
 const origin = 'https://zoff.me';
 
-test('hosted TV player serves only a static official iframe and a hashed stylesheet', async () => {
+test('hosted TV player serves a static official iframe with CSP-hashed inline styles', async () => {
   const response = await handle(
     new Request(`${origin}${TV_PLAYER_PATH}?video=M7lc1UVf-VE&start=42`),
   );
@@ -22,10 +22,9 @@ test('hosted TV player serves only a static official iframe and a hashed stylesh
     'strict-origin-when-cross-origin',
   );
   assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
-  assert.doesNotMatch(
-    response.headers.get('content-security-policy') ?? '',
-    /frame-ancestors/,
-  );
+  const csp = response.headers.get('content-security-policy') ?? '';
+  assert.doesNotMatch(csp, /frame-ancestors/);
+  assert.match(csp, /style-src 'sha256-[A-Za-z0-9+/=]+'/);
   assert.equal(response.headers.get('x-frame-options'), null);
   const html = await response.text();
   assert.match(html, /https:\/\/www.youtube.com\/embed\/M7lc1UVf-VE\?/);
@@ -34,8 +33,11 @@ test('hosted TV player serves only a static official iframe and a hashed stylesh
     html,
     /allow="autoplay; encrypted-media; fullscreen; picture-in-picture"/,
   );
-  assert.match(html, /href="\/assets\/[a-zA-Z0-9_-]{8,}\.css"/);
-  assert.doesNotMatch(html, /<script|127\.0\.0\.1|localhost|<style/);
+  assert.match(
+    html,
+    /<style>[\s\S]*width:\s*100%;[\s\S]*height:\s*100%;[\s\S]*<\/style>/,
+  );
+  assert.doesNotMatch(html, /<script|127\.0\.0\.1|localhost|rel="stylesheet"/);
 });
 
 test('a paused TV session loads its video with autoplay disabled', async () => {

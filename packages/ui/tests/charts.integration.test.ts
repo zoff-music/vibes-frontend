@@ -26,6 +26,7 @@ test('chart search, pagination, drill-down and filters', async ({
       loader: 'tsx',
     },
     bundle: true,
+    loader: { '.webp': 'dataurl' },
     jsx: 'automatic',
     jsxImportSource: 'preact',
     outfile: path.join(directory, 'chart.js'),

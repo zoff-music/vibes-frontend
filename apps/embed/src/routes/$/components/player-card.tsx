@@ -39,7 +39,7 @@ export function EmbedPlayerCard({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black">
+      <div className="relative min-h-[200px] min-w-[200px] flex-1 overflow-hidden rounded-2xl bg-black">
         {currentPlaylistItem && (
           <img
             src={resolvePlaylistItemThumbnail(currentPlaylistItem.thumbnailUrl)}
@@ -65,7 +65,7 @@ export function EmbedPlayerCard({
       </div>
 
       <div className="mt-3 min-w-0 shrink-0">
-        <div className="flex items-start gap-2">
+        <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <h1 className="font-pixel text-theme truncate text-sm">
               {currentPlaylistItem?.title ?? 'Waiting for music'}

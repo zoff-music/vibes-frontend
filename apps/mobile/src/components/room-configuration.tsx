@@ -5,12 +5,16 @@ import type {
   SourceType,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import { NativePressable as Pressable } from '@vibes/ui/native';
-import { getRoomLabels } from '@vibes/ui/shared';
+import {
+  NativeProviderMark,
+  NativePressable as Pressable,
+} from '@vibes/ui/native';
+import { getProviderDisplayName, getRoomLabels } from '@vibes/ui/shared';
 import { Switch, Text, View } from 'react-native';
 
 import { Card, Copy } from '@/components/native';
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { useThemePreference } from '@/providers/theme-provider';
 
 interface RoomConfigurationProps {
   roomType: RoomType;
@@ -71,6 +75,7 @@ export function RoomConfiguration({
   providers,
   settings,
 }: RoomConfigurationProps) {
+  const [{ resolvedScheme }] = useThemePreference();
   const labels = getRoomLabels(roomType);
   const availableProviders = providers.filter(
     (provider) => roomType !== 'WATCH' || provider === 'youtube',
@@ -192,20 +197,36 @@ export function RoomConfiguration({
       </View>
 
       <View className="gap-2">
-        <Copy muted>PROVIDERS</Copy>
+        <Copy muted>ALLOWED SOURCES</Copy>
         <Card>
-          {availableProviders.map((provider, index) => (
-            <View key={provider}>
-              {index > 0 && <Divider />}
-              <SettingsSwitch
-                description={`Allow ${provider} ${labels.items} in this room.`}
-                disabled={disabled}
-                label={provider}
-                value={settings.enabledSources.includes(provider)}
-                onValueChange={(enabled) => toggleProvider(provider, enabled)}
-              />
-            </View>
-          ))}
+          <View className="gap-2">
+            {availableProviders.map((provider) => {
+              const isEnabled = settings.enabledSources.includes(provider);
+              const providerName = getProviderDisplayName(provider);
+
+              return (
+                <Pressable
+                  key={provider}
+                  accessibilityLabel={`${isEnabled ? 'Disable' : 'Enable'} ${providerName}`}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: isEnabled, disabled }}
+                  className={classNames(
+                    'h-14 items-center justify-center rounded-full border px-3 active:opacity-80',
+                    isEnabled && 'border-accent bg-accent/15',
+                    !isEnabled &&
+                      'border-mobile-border bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-surface',
+                  )}
+                  disabled={disabled}
+                  onPress={() => toggleProvider(provider, !isEnabled)}
+                >
+                  <NativeProviderMark
+                    provider={provider}
+                    scheme={resolvedScheme}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
           {availableProviders.length === 0 && (
             <Copy muted>No providers are currently available.</Copy>
           )}

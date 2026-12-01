@@ -3,7 +3,7 @@ import {
   formatPlaybackSeconds,
   getQueueRemainderLabel,
 } from '@vibes/ui/shared';
-import { ProviderIcon, VoteIcon } from '@vibes/ui/web';
+import { ProviderAttributionMark, VoteIcon } from '@vibes/ui/web';
 import { useEffect, useRef, useState } from 'preact/compat';
 
 interface Props {
@@ -63,7 +63,7 @@ export function CastQueue({ playlistItems }: Props) {
             {visiblePlaylistItems.map((playlistItem, index) => (
               <div
                 key={playlistItem.id}
-                className="cast-compact:gap-3 border-cast-border bg-surface cast-compact:px-3 dark:border-cast-border-dark dark:bg-cast-surface-dark flex h-(--cast-queue-track-height) items-center gap-4 rounded-2xl border px-4 max-sm:gap-2 max-sm:px-2"
+                className="cast-compact:gap-3 border-cast-border bg-surface cast-compact:pl-3 cast-compact:pr-1 dark:border-cast-border-dark dark:bg-cast-surface-dark flex h-(--cast-queue-track-height) items-center gap-4 rounded-2xl border pr-1.5 pl-4 max-sm:gap-2 max-sm:pr-1 max-sm:pl-2"
               >
                 <span className="text-text-subtle dark:text-dark-text-subtle w-7 shrink-0 text-center text-xs">
                   {index + 1}
@@ -73,7 +73,7 @@ export function CastQueue({ playlistItems }: Props) {
                   alt=""
                   decoding="async"
                   loading="lazy"
-                  className="cast-compact:h-12 cast-compact:w-12 border-cast-border bg-surface dark:border-cast-border-dark dark:bg-cast-surface-dark h-16 w-16 shrink-0 rounded-xl border object-cover max-sm:h-10 max-sm:w-10"
+                  className="cast-compact:h-12 cast-compact:w-12 border-cast-border bg-surface dark:border-cast-border-dark dark:bg-cast-surface-dark h-16 w-16 shrink-0 rounded-lg border object-cover max-sm:h-10 max-sm:w-10"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="text-text dark:text-dark-text truncate text-xs">
@@ -84,16 +84,16 @@ export function CastQueue({ playlistItems }: Props) {
                     {formatPlaybackSeconds(playlistItem.duration)}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <div className="text-secondary flex items-center gap-1">
                     <VoteIcon className="h-4 w-4" />
                     <span className="min-w-4 text-center text-xs tabular-nums">
                       {playlistItem.voteCount ?? 0}
                     </span>
                   </div>
-                  <ProviderIcon
-                    className="text-text-muted dark:text-dark-text-muted h-5 w-5"
+                  <ProviderAttributionMark
                     provider={playlistItem.sourceType}
+                    title={playlistItem.title}
                   />
                 </div>
               </div>

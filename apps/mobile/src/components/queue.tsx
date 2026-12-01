@@ -1,15 +1,16 @@
 import type { PlaylistItem } from '@vibes/models';
-import { classNames, getProviderItemUrl, safeWrapAsync } from '@vibes/shared';
-import { NativePressable as Pressable } from '@vibes/ui/native';
+import { classNames, getProviderItemUrl } from '@vibes/shared';
+import {
+  NativeProviderAttributionMark,
+  NativePressable as Pressable,
+} from '@vibes/ui/native';
+import {
+  formatPlaybackSeconds,
+  getProviderDisplayName,
+} from '@vibes/ui/shared';
 import { Image } from 'expo-image';
 import { memo, type ReactElement, useCallback } from 'react';
-import {
-  FlatList,
-  type FlatListProps,
-  Linking,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, type FlatListProps, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
@@ -17,6 +18,7 @@ import { Copy, Empty } from '@/components/native';
 import { ZoffIcon } from '@/components/zoff-icon';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { usePhoneNavigationGeometry } from '@/providers/phone-navigation-provider';
+import { useThemePreference } from '@/providers/theme-provider';
 
 interface QueueProps {
   contained?: boolean;
@@ -29,92 +31,100 @@ interface QueueProps {
 }
 
 interface QueueItemProps {
-  index: number;
   onDelete?: (playlistItem: PlaylistItem) => void;
   onVote: (playlistItem: PlaylistItem) => void;
   playlistItem: PlaylistItem;
 }
 
 const QueueItem = memo(function QueueItem({
-  index,
   onDelete,
   onVote,
   playlistItem,
 }: QueueItemProps) {
   const theme = useAppTheme();
+  const [{ resolvedScheme }] = useThemePreference();
   const providerUrl = getProviderItemUrl(
     playlistItem.sourceType,
     playlistItem.sourceId,
     playlistItem.providerUrl,
   );
-  const openExternally = async () => {
-    if (!providerUrl) return;
-
-    await safeWrapAsync(Linking.openURL(providerUrl));
-  };
   const row = (
-    <Pressable
-      accessibilityLabel={`Vote for ${playlistItem.title}`}
+    <View
       className={classNames(
-        'h-18 flex-row items-center gap-3 border p-3',
-        'rounded-3xl border-mobile-border bg-mobile-card active:border-accent active:bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-card dark:active:bg-mobile-dark-surface',
+        'min-h-18 flex-row items-center border',
+        'rounded-3xl border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
       )}
-      onPress={() => {
-        onVote(playlistItem);
-      }}
     >
-      <Text
-        className={classNames(
-          'w-5 text-center font-heading text-xs',
-          'text-mobile-muted dark:text-mobile-dark-muted',
-        )}
+      <Pressable
+        accessibilityLabel={`Vote for ${playlistItem.title}`}
+        className="min-w-0 flex-1 flex-row items-center gap-3 rounded-l-3xl py-2.5 pr-1 pl-3 active:opacity-80"
+        onPress={() => {
+          onVote(playlistItem);
+        }}
       >
-        {index + 1}
-      </Text>
-      <View className="size-13 overflow-hidden rounded-xl bg-black">
-        <Image
-          cachePolicy="memory-disk"
-          contentFit="cover"
-          recyclingKey={playlistItem.id}
-          source={playlistItem.thumbnailUrl}
-          style={thumbnailImageStyle}
-        />
-      </View>
-      <View className="min-w-0 flex-1 gap-1">
-        <Text
-          numberOfLines={1}
+        <View className="size-12 overflow-hidden rounded-lg bg-black">
+          <Image
+            cachePolicy="memory-disk"
+            contentFit="cover"
+            recyclingKey={playlistItem.id}
+            source={playlistItem.thumbnailUrl}
+            style={thumbnailImageStyle}
+          />
+        </View>
+        <View className="min-w-0 flex-1 gap-1">
+          <Text
+            numberOfLines={2}
+            className={classNames(
+              'font-bold font-heading text-sm',
+              'text-mobile-text dark:text-mobile-dark-text',
+            )}
+          >
+            {playlistItem.title}
+          </Text>
+          <Text
+            numberOfLines={1}
+            className={classNames(
+              'font-heading text-xs',
+              'text-mobile-muted dark:text-mobile-dark-muted',
+            )}
+          >
+            {playlistItem.publisher ??
+              getProviderDisplayName(playlistItem.sourceType)}{' '}
+            · {formatPlaybackSeconds(playlistItem.duration)}
+          </Text>
+        </View>
+        <View
           className={classNames(
-            'font-bold font-heading text-sm',
-            'text-mobile-text dark:text-mobile-dark-text',
+            'flex-row items-center gap-1 px-2 py-1.5',
+            'rounded-full bg-accent/10',
           )}
         >
-          {playlistItem.title}
-        </Text>
-        <Text
-          numberOfLines={1}
-          className={classNames(
-            'font-heading text-xs',
-            'text-mobile-muted dark:text-mobile-dark-muted',
-          )}
-        >
-          {playlistItem.publisher ?? playlistItem.sourceType}
-        </Text>
-      </View>
-      <View
-        className={classNames(
-          'flex-row items-center gap-1.5 px-2.5 py-2',
-          'rounded-full bg-accent/10',
-        )}
-      >
-        <ZoffIcon color={theme.accent} name="vote" size={16} />
-        <Text className={classNames('font-heading text-xs', 'text-accent')}>
-          {playlistItem.voteCount ?? 0}
-        </Text>
-      </View>
-    </Pressable>
+          <ZoffIcon
+            color={resolvedScheme === 'dark' ? theme.accent : '#115e59'}
+            name="vote"
+            size={14}
+          />
+          <Text
+            className={classNames(
+              'font-heading text-xs',
+              resolvedScheme === 'dark' ? 'text-accent' : 'text-teal-800',
+            )}
+          >
+            {playlistItem.voteCount ?? 0}
+          </Text>
+        </View>
+      </Pressable>
+      <NativeProviderAttributionMark
+        provider={playlistItem.sourceType}
+        scheme={resolvedScheme}
+        title={playlistItem.title}
+        {...(providerUrl && { href: providerUrl })}
+        className="mr-1"
+      />
+    </View>
   );
 
-  if (!playlistItem.addedBy && !providerUrl && !onDelete) {
+  if (!playlistItem.addedBy && !onDelete) {
     return row;
   }
 
@@ -123,7 +133,7 @@ const QueueItem = memo(function QueueItem({
       enableTrackpadTwoFingerGesture
       overshootRight={false}
       renderRightActions={(_progress, _translation, swipeable) => (
-        <View className="ml-2 h-18 flex-row items-stretch gap-2">
+        <View className="ml-2 flex-row items-stretch gap-2">
           {playlistItem.addedBy && (
             <View
               className={classNames(
@@ -166,29 +176,6 @@ const QueueItem = memo(function QueueItem({
               </Text>
             </Pressable>
           )}
-          {providerUrl && (
-            <Pressable
-              accessibilityLabel={`Open ${playlistItem.title} externally`}
-              className={classNames(
-                'w-20 items-center justify-center border-2 active:opacity-70',
-                'rounded-3xl border-accent bg-accent',
-              )}
-              onPress={() => {
-                swipeable.close();
-                void openExternally();
-              }}
-            >
-              <ZoffIcon color="#ffffff" name="external" size={20} />
-              <Text
-                className={classNames(
-                  'mt-1 font-heading text-xs',
-                  'text-white',
-                )}
-              >
-                Open
-              </Text>
-            </Pressable>
-          )}
         </View>
       )}
     >
@@ -210,7 +197,6 @@ export function Queue({
   const renderPlaylistItem = useCallback(
     ({
       item,
-      index,
     }: Parameters<
       NonNullable<FlatListProps<PlaylistItem>['renderItem']>
     >[0]) => (
@@ -219,7 +205,6 @@ export function Queue({
         layout={LinearTransition.duration(180)}
       >
         <QueueItem
-          index={index}
           onVote={onVote}
           playlistItem={item}
           {...(onDelete

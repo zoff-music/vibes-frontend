@@ -4,9 +4,9 @@ import {
   CheckIcon,
   CloseIcon,
   PlusIcon,
+  ProviderAttributionMark,
   QueueItem,
   SearchIcon,
-  YouTubeIcon,
 } from '@vibes/ui/web';
 import { AnimatePresence, MotionConfig, m as motion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
@@ -121,7 +121,7 @@ export function PlaylistImportDemo() {
                     <SearchIcon className="text-theme-muted size-5 shrink-0" />
                     {step === 'empty' && (
                       <span className="text-theme-subtle truncate font-mono text-sm">
-                        Search youtube...
+                        Search YouTube...
                       </span>
                     )}
                     {step !== 'empty' && (
@@ -167,7 +167,7 @@ export function PlaylistImportDemo() {
                               initial={{ opacity: 0, x: -8 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: row * 0.06 }}
-                              className="border-theme flex items-center gap-3 border-t px-4 py-2 first:border-t-0"
+                              className="border-theme flex items-center gap-3 border-t py-1.5 pr-1 pl-4 first:border-t-0"
                             >
                               <span className="text-theme-subtle w-5 shrink-0 text-right text-xs">
                                 {row + 1}
@@ -187,7 +187,10 @@ export function PlaylistImportDemo() {
                                   {item.publisher}
                                 </span>
                               </span>
-                              <YouTubeIcon className="text-theme-muted size-4 shrink-0" />
+                              <ProviderAttributionMark
+                                provider="youtube"
+                                title={item.title}
+                              />
                             </motion.div>
                           ))}
                         </div>

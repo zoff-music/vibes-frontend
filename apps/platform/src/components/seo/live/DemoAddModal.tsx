@@ -1,14 +1,14 @@
 import type { PlaylistItem } from '@vibes/models';
+import { classNames } from '@vibes/shared';
 import {
   Button,
   CheckIcon,
   CloseIcon,
   IconButton,
   PlaylistItemSearchResult,
-  ProviderIcon,
+  ProviderAttributionMark,
+  ProviderMark,
   SearchIcon,
-  SoundCloudIcon,
-  YouTubeIcon,
 } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
@@ -74,24 +74,29 @@ export function DemoAddModal({
                 <CloseIcon className="h-5 w-5" />
               </IconButton>
             </div>
-            <div className="mb-4 flex gap-2">
+            <div
+              className={classNames(
+                'mb-4 grid grid-cols-1 gap-2',
+                !watch && 'min-[360px]:grid-cols-2',
+              )}
+            >
               <Button
-                variant="tertiary"
+                variant="tertiary-active"
+                size="none"
                 aria-pressed
-                className="shrink-0 gap-2"
+                className="ring-secondary/40 h-14 min-w-0 px-2 py-0 ring-1"
                 tabIndex={-1}
               >
-                <YouTubeIcon className="h-5 w-5" />
-                Youtube
+                <ProviderMark provider="youtube" />
               </Button>
               {!watch && (
                 <Button
-                  variant="ghost"
-                  className="shrink-0 gap-2"
+                  variant="tertiary"
+                  size="none"
+                  className="h-14 min-w-0 px-2 py-0"
                   tabIndex={-1}
                 >
-                  <SoundCloudIcon className="h-5 w-5" />
-                  Soundcloud
+                  <ProviderMark provider="soundcloud" />
                 </Button>
               )}
             </div>
@@ -110,7 +115,7 @@ export function DemoAddModal({
                   </span>
                   {!text && (
                     <span className="text-theme-subtle truncate px-1 font-mono text-base">
-                      Search youtube...
+                      Search YouTube...
                     </span>
                   )}
                   {text && (
@@ -152,12 +157,10 @@ export function DemoAddModal({
                       durationSeconds={item.duration}
                       onSelect={noop}
                       attribution={
-                        <span className="text-theme-muted flex min-w-10 shrink-0 items-center justify-center self-stretch px-2 sm:min-w-14 sm:px-4">
-                          <ProviderIcon
-                            provider={item.sourceType}
-                            className="size-4"
-                          />
-                        </span>
+                        <ProviderAttributionMark
+                          provider={item.sourceType}
+                          title={item.title}
+                        />
                       }
                     />
                   </div>

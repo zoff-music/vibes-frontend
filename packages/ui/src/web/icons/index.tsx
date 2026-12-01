@@ -1,3 +1,4 @@
+import { classNames } from '@vibes/shared';
 import type { SVGProps } from 'preact/compat';
 import {
   alertIcon,
@@ -26,7 +27,6 @@ import {
   settingsIcon,
   shareIcon,
   skipIcon,
-  soundCloudProviderIcon,
   sparklesIcon,
   spinnerIcon,
   sunIcon,
@@ -34,10 +34,20 @@ import {
   volumeIcon,
   volumeMutedIcon,
   voteIcon,
-  youTubeProviderIcon,
+  youTubeOfficialIconPath,
+  youTubeOfficialIconViewBox,
 } from '../../shared';
 
+import soundCloudDark from '../assets/providers/soundcloud-symbol-dark.webp?no-inline';
+import soundCloudLight from '../assets/providers/soundcloud-symbol-light.webp?no-inline';
+
+export type ProviderMarkAppearance = 'auto' | 'light' | 'dark';
+
 export type IconProps = SVGProps<SVGSVGElement>;
+
+export interface ProviderSvgIconProps extends IconProps {
+  appearance?: ProviderMarkAppearance;
+}
 
 interface DefinitionIconProps extends IconProps {
   definition: IconDefinition;
@@ -147,12 +157,76 @@ export const RemoteIcon = (props: IconProps) => (
   <DefinitionIcon definition={remoteIcon} aria-hidden="true" {...props} />
 );
 
-export const YouTubeIcon = (props: IconProps) => (
-  <DefinitionIcon definition={youTubeProviderIcon} {...props} />
+/**
+ * Official YouTube icon in its monochrome variants: Almost Black (#212121)
+ * or White, with a transparent triangle in both themes. The geometry is
+ * unchanged; attribution layouts reserve at least 24px visible height and
+ * triangle-height clear space on every side.
+ */
+export const YouTubeIcon = ({
+  appearance = 'auto',
+  className,
+  ...props
+}: ProviderSvgIconProps) => (
+  <svg
+    aria-hidden="true"
+    {...props}
+    viewBox={youTubeOfficialIconViewBox}
+    className={classNames(
+      'min-h-6 min-w-[34px] shrink-0',
+      String(className ?? ''),
+    )}
+    data-provider-mark="youtube"
+  >
+    <path
+      className={classNames(
+        appearance === 'auto' && 'fill-[#212121] dark:fill-white',
+        appearance === 'light' && 'fill-[#212121]',
+        appearance === 'dark' && 'fill-white',
+      )}
+      fillRule="evenodd"
+      d={youTubeOfficialIconPath}
+    />
+  </svg>
 );
 
-export const SoundCloudIcon = (props: IconProps) => (
-  <DefinitionIcon definition={soundCloudProviderIcon} {...props} />
+/**
+ * Official SoundCloud compact symbol cropped to its glyph so it balances
+ * optically alongside the YouTube icon in mixed-source lists while meeting
+ * SoundCloud's 24px minimum width.
+ */
+export const SoundCloudIcon = ({
+  appearance = 'auto',
+  className,
+  ...props
+}: ProviderSvgIconProps) => (
+  <svg
+    aria-hidden="true"
+    {...props}
+    viewBox="20 45 102 46"
+    fill="currentColor"
+    className={classNames('min-h-5 min-w-11 shrink-0', String(className ?? ''))}
+    data-provider-mark="soundcloud"
+  >
+    {appearance !== 'dark' && (
+      <image
+        href={soundCloudLight}
+        width="140"
+        height="136"
+        className={appearance === 'auto' ? 'provider-mark-light' : ''}
+      />
+    )}
+    {appearance !== 'light' && (
+      <image
+        href={soundCloudDark}
+        x="-4"
+        y="-4"
+        width="148"
+        height="142"
+        className={appearance === 'auto' ? 'provider-mark-dark' : ''}
+      />
+    )}
+  </svg>
 );
 
 export const PlusIcon = (props: IconProps) => (

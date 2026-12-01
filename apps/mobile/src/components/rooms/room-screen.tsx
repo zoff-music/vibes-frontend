@@ -1,9 +1,10 @@
 import type { PlaylistItem } from '@vibes/models';
-import { classNames, safeWrapAsync } from '@vibes/shared';
+import { classNames, getProviderItemUrl, safeWrapAsync } from '@vibes/shared';
 import { useMutation } from '@vibes/shared/use-request';
 import {
   NativeExplicitBadge,
   NativeKeyboardAvoidingView,
+  NativeProviderAttributionMark,
 } from '@vibes/ui/native';
 import { getRoomLabels } from '@vibes/ui/shared';
 import { useRouter } from 'expo-router';
@@ -35,6 +36,7 @@ import {
   useRoomActions,
   useRoomSession,
 } from '@/providers/app-provider';
+import { useThemePreference } from '@/providers/theme-provider';
 import { updatePlayback } from '@/requests/update-playback';
 import { updateQueue } from '@/requests/update-queue';
 import { CastButton } from './cast-button';
@@ -51,6 +53,7 @@ export function RoomScreen() {
   const { room, roomId, playlistItems } = useRoomSession();
   const { resetLocalPlayback, setLocalPlaying } = usePlaybackActions();
   const { leaveRoom, setError } = useRoomActions();
+  const [{ resolvedScheme }] = useThemePreference();
   const router = useRouter();
   const tabletLayout = useTabletLandscapeLayout();
   const keyboardVisible = useKeyboardVisible();
@@ -236,9 +239,17 @@ export function RoomScreen() {
   }
 
   if (!room.isGenerating) {
+    const currentProviderUrl = current
+      ? getProviderItemUrl(
+          current.sourceType,
+          current.sourceId,
+          current.providerUrl,
+        )
+      : null;
+
     roomDetails = (
       <Card>
-        <View className="flex-row items-center justify-between gap-3">
+        <View className="flex-row items-center justify-between gap-2">
           <View className="min-w-0 flex-1 gap-1">
             <Copy muted>NOW PLAYING</Copy>
             {room.mode === 'host' && room.hostId === room.userId && (
@@ -255,6 +266,14 @@ export function RoomScreen() {
             </Text>
             <Copy muted>{current?.publisher ?? ''}</Copy>
           </View>
+          {current && (
+            <NativeProviderAttributionMark
+              provider={current.sourceType}
+              scheme={resolvedScheme}
+              title={current.title}
+              {...(currentProviderUrl && { href: currentProviderUrl })}
+            />
+          )}
           {playerEnabled &&
             current &&
             showsPlaybackReset &&

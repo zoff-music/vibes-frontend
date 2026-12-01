@@ -29,3 +29,15 @@
       max-aspect-ratio: 4 / 3
     )
 );
+
+.provider-mark-dark {
+  display: none;
+}
+
+.dark .provider-mark-light {
+  display: none;
+}
+
+.dark .provider-mark-dark {
+  display: block;
+}

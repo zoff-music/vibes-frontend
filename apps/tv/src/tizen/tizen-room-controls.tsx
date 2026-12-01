@@ -37,14 +37,15 @@ export function TizenRoomControls({
   if (fetcher.data?.error) message = fetcher.data.error;
 
   return (
-    <div className="shrink-0">
+    <div className="w-full shrink-0">
       <div className="tv-space-x-3 flex items-center">
         <fetcher.Form
           action={`/rooms/${encodeURIComponent(roomId)}/skip`}
+          className="flex-1"
           method="post"
         >
           <button
-            className="border-tv-border bg-tv-surface rounded-xl border-2 px-4 py-2 text-sm disabled:opacity-40"
+            className="border-tv-border bg-tv-surface w-full rounded-xl border-2 px-4 py-2 text-center text-sm whitespace-nowrap disabled:opacity-40"
             disabled={!hasCurrentItem || !allowed || pending || voted}
             type="submit"
           >
@@ -52,20 +53,22 @@ export function TizenRoomControls({
           </button>
         </fetcher.Form>
         <button
-          className="border-tv-border bg-tv-surface rounded-xl border-2 px-4 py-2 text-sm"
+          className="border-tv-border bg-tv-surface flex-1 rounded-xl border-2 px-4 py-2 text-center text-sm whitespace-nowrap"
           onClick={onLeave}
           type="button"
         >
           Leave
         </button>
       </div>
-      <p
-        aria-live="polite"
-        className="text-tv-muted max-w-48 text-sm"
-        role="status"
-      >
-        {message}
-      </p>
+      {message && (
+        <p
+          aria-live="polite"
+          className="text-tv-muted mt-2 text-sm"
+          role="status"
+        >
+          {message}
+        </p>
+      )}
     </div>
   );
 }

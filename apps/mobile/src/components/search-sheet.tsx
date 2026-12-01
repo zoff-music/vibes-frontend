@@ -4,7 +4,10 @@ import {
   type RoomType,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import { NativePressable as Pressable } from '@vibes/ui/native';
+import {
+  NativeProviderMark,
+  NativePressable as Pressable,
+} from '@vibes/ui/native';
 import { getProviderDisplayName, getRoomLabels } from '@vibes/ui/shared';
 import { ScrollView, Text, View } from 'react-native';
 import { Button, Copy, Field, IconButton, Screen } from '@/components/native';
@@ -14,6 +17,7 @@ import { TabButton } from '@/components/tab-button';
 import { ZoffIcon } from '@/components/zoff-icon';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useProviderSearch } from '@/hooks/use-provider-search';
+import { useThemePreference } from '@/providers/theme-provider';
 
 interface SearchRemoteCredentials {
   controllerToken: string;
@@ -46,6 +50,7 @@ export function SearchSheet({
   roomIdOverride,
 }: SearchSheetProps) {
   const theme = useAppTheme();
+  const [{ resolvedScheme }] = useThemePreference();
   const labels = getRoomLabels(roomType);
   const [
     {
@@ -132,19 +137,21 @@ export function SearchSheet({
             </View>
           </View>
           {!isAIMode && (
-            <View
-              className={classNames(
-                'mb-4 flex-row border p-1',
-                'rounded-full border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
-              )}
-            >
+            <View className="mb-4 flex-row gap-2">
               {enabledProviders.map((source) => (
                 <TabButton
+                  key={source}
                   label={getProviderDisplayName(source)}
                   selected={provider === source}
-                  key={source}
+                  tone="surface"
                   onPress={() => setProvider(source)}
-                />
+                >
+                  <NativeProviderMark
+                    compact={enabledProviders.length > 1}
+                    provider={source}
+                    scheme={resolvedScheme}
+                  />
+                </TabButton>
               ))}
             </View>
           )}
@@ -163,7 +170,7 @@ export function SearchSheet({
                     ? roomType === 'WATCH'
                       ? 'A trip through the solar system'
                       : 'Late-night synthwave for a rainy drive'
-                    : `Search ${labels.items} or paste a link`
+                    : `Search ${getProviderDisplayName(provider)} or paste a link`
                 }
               />
             </View>

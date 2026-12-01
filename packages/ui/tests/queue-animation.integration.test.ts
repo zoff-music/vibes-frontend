@@ -33,6 +33,7 @@ test('queue exits move surviving rows once, including rapid updates and reduced 
       loader: 'tsx',
     },
     bundle: true,
+    loader: { '.webp': 'dataurl' },
     minify: true,
     define: { 'process.env.NODE_ENV': '"production"' },
     format: 'esm',

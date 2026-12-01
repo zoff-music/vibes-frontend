@@ -31,11 +31,11 @@ import {
   Modal,
   PlaylistItemSearchResult,
   PlusIcon,
+  ProviderAttributionMark,
+  ProviderMark,
   SearchIcon,
-  SoundCloudIcon,
   SparklesIcon,
   Tooltip,
-  YouTubeIcon,
 } from '@vibes/ui/web';
 import React, { useEffect, useRef, useState } from 'preact/compat';
 import type { RoomActionData } from '../../routes/$id.$/utils/actions/clientAction';
@@ -684,6 +684,7 @@ export const AddToQueueModal: React.FC<Props> = ({
     <Modal
       alignment="top"
       ariaLabelledBy="add-song-title"
+      className="px-3! sm:px-7!"
       initialFocusRef={searchInputRef}
       isOpen={isVisible}
       onClose={onClose}
@@ -716,12 +717,21 @@ export const AddToQueueModal: React.FC<Props> = ({
         </div>
 
         {/* Provider Tabs */}
-        <div className="flex scrollbar-none gap-2 overflow-x-auto">
+        <div
+          className={classNames(
+            'grid grid-cols-1 gap-2',
+            providerList.length > 1 && 'min-[360px]:grid-cols-2',
+          )}
+        >
           {providerList.map((p) => (
             <Button
               key={p}
               disabled={isAIMode}
-              className="shrink-0 gap-2"
+              size="none"
+              className={classNames(
+                'h-14 min-w-0 px-2 py-0 disabled:opacity-100',
+                selectedProvider === p && 'ring-1 ring-secondary/40',
+              )}
               aria-pressed={selectedProvider === p}
               onClick={() => {
                 setSelectedProvider(p);
@@ -730,10 +740,9 @@ export const AddToQueueModal: React.FC<Props> = ({
                 setPreviewItem(null);
                 setPreviewPlaylist(null);
               }}
-              variant={selectedProvider === p ? 'tertiary' : 'ghost'}
+              variant={selectedProvider === p ? 'tertiary-active' : 'tertiary'}
             >
-              <ProviderIcon className="h-5 w-5" provider={p} />
-              {p.charAt(0).toUpperCase() + p.slice(1)}
+              <ProviderMark provider={p} />
             </Button>
           ))}
         </div>
@@ -750,7 +759,9 @@ export const AddToQueueModal: React.FC<Props> = ({
               disabled={isGenerationSubmitting}
               hideLabel
               label={
-                isAIMode ? 'Playlist description' : `Search ${selectedProvider}`
+                isAIMode
+                  ? 'Playlist description'
+                  : `Search ${providerNames[selectedProvider]}`
               }
               prefix={<SearchIcon className="h-5 w-5" />}
               inputRef={searchInputRef}
@@ -760,7 +771,7 @@ export const AddToQueueModal: React.FC<Props> = ({
                   ? room.roomType === 'WATCH'
                     ? 'A trip through the solar system'
                     : 'Late-night synthwave for a rainy drive'
-                  : `Search ${selectedProvider}...`
+                  : `Search ${providerNames[selectedProvider]}...`
               }
               {...(isAIMode && { maxLength: generatedPlaylistPromptMaxLength })}
               onChange={handleSearchChange}
@@ -948,8 +959,8 @@ export const AddToQueueModal: React.FC<Props> = ({
 
       {/* Video Preview */}
       {previewItem && !justAdded && (
-        <div className="animate-scale-in border-theme bg-theme-surface mb-6 rounded-2xl border p-4">
-          <div className="flex items-center gap-4">
+        <div className="animate-scale-in border-theme bg-theme-surface mb-6 rounded-2xl border py-3 pr-2 pl-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative shrink-0">
               <img
                 src={resolvePlaylistItemThumbnail(previewItem.thumbnailUrl)}
@@ -957,20 +968,28 @@ export const AddToQueueModal: React.FC<Props> = ({
                 width={128}
                 height={96}
                 decoding="async"
-                className="border-theme bg-theme-surface h-24 w-32 rounded-xl border object-cover"
+                className="border-theme bg-theme-surface h-16 w-22 rounded-lg border object-cover sm:h-20 sm:w-28"
               />
-
-              <div className="bg-theme text-2xs text-theme absolute right-1.5 bottom-1.5 rounded-md px-2 py-0.5 backdrop-blur-sm">
-                {formatDuration(parseISODuration(previewItem.duration))}
-              </div>
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-theme mb-2 line-clamp-2 text-sm">
+              <h3 className="font-body text-theme mb-1 line-clamp-2 text-sm leading-snug normal-case">
                 {previewItem.title}
               </h3>
-              <p className="text-theme-muted line-clamp-1 text-xs">
-                {previewItem.publisher}
-              </p>
+              <div className="text-theme-muted flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+                <span className="line-clamp-1 min-w-0">
+                  {previewItem.publisher}
+                </span>
+                {previewItem.duration && (
+                  <>
+                    <span aria-hidden="true" className="text-theme-subtle">
+                      ·
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatDuration(parseISODuration(previewItem.duration))}
+                    </span>
+                  </>
+                )}
+              </div>
               <PlaybackRestrictionNotice result={previewItem} />
             </div>
             <ProviderAttribution result={previewItem} />
@@ -1016,7 +1035,7 @@ export const AddToQueueModal: React.FC<Props> = ({
             {previewPlaylist.items.slice(0, 100).map((item, index) => (
               <div
                 key={item.key}
-                className="border-theme flex items-center gap-3 border-t px-4 py-3 first:border-t-0"
+                className="border-theme flex items-center gap-3 border-t py-2 pr-1.5 pl-4 first:border-t-0"
               >
                 <span className="text-theme-subtle w-6 shrink-0 text-right text-xs">
                   {index + 1}
@@ -1117,19 +1136,6 @@ export const AddToQueueModal: React.FC<Props> = ({
   );
 };
 
-interface ProviderIconProps {
-  className: string;
-  provider: SourceType;
-}
-
-const ProviderIcon: React.FC<ProviderIconProps> = ({ className, provider }) => {
-  if (provider === 'soundcloud') {
-    return <SoundCloudIcon className={className} />;
-  }
-
-  return <YouTubeIcon className={className} />;
-};
-
 interface ProviderAttributionProps {
   result: ProviderItem;
 }
@@ -1143,30 +1149,12 @@ const ProviderAttribution: React.FC<ProviderAttributionProps> = ({
     result.providerUrl,
   );
 
-  if (providerUrl) {
-    return (
-      <a
-        href={providerUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="text-theme-muted hover:bg-theme hover:text-theme focus:ring-secondary/40 flex min-w-10 shrink-0 cursor-pointer items-center justify-center self-stretch px-2 transition-colors focus:ring-2 focus:outline-hidden sm:min-w-14 sm:px-4"
-        aria-label={`Open ${result.title} on ${providerNames[result.source]}`}
-        title={`Open on ${providerNames[result.source]}`}
-      >
-        <ProviderIcon className="h-4 w-4" provider={result.source} />
-      </a>
-    );
-  }
-
   return (
-    <div
-      className="text-theme-muted flex min-w-10 shrink-0 items-center justify-center self-stretch px-2 sm:min-w-14 sm:px-4"
-      role="img"
-      aria-label={`${providerNames[result.source]} result`}
-      title={`${providerNames[result.source]} result`}
-    >
-      <ProviderIcon className="h-4 w-4" provider={result.source} />
-    </div>
+    <ProviderAttributionMark
+      provider={result.source}
+      title={result.title}
+      {...(providerUrl && { href: providerUrl })}
+    />
   );
 };
 

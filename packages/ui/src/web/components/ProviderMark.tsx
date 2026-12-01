@@ -1,55 +1,63 @@
 import { classNames, type SourceType } from '@vibes/shared';
 import { getProviderDisplayName } from '../../shared';
-import soundCloudDark from '../assets/providers/soundcloud-dark.png?no-inline';
-import soundCloudDarkWebp from '../assets/providers/soundcloud-dark.webp?no-inline';
-import soundCloudLight from '../assets/providers/soundcloud-light.png?no-inline';
-import soundCloudLightWebp from '../assets/providers/soundcloud-light.webp?no-inline';
-import youTubeDark from '../assets/providers/youtube-dark.svg?no-inline';
-import youTubeLight from '../assets/providers/youtube-light.svg?no-inline';
+import soundCloudDark from '../assets/providers/soundcloud-wordmark-dark.webp?no-inline';
+import soundCloudLight from '../assets/providers/soundcloud-wordmark-light.webp?no-inline';
+import youTubeDark from '../assets/providers/youtube-wordmark-dark.png?no-inline';
+import youTubeLight from '../assets/providers/youtube-wordmark-light.png?no-inline';
+import type { ProviderMarkAppearance } from '../icons';
 
 interface ProviderMarkProps {
+  appearance?: ProviderMarkAppearance;
   className?: string;
   provider: SourceType;
 }
 
 export function ProviderMark({
-  className = 'h-5 w-auto',
+  appearance = 'auto',
+  className = '',
   provider,
 }: ProviderMarkProps) {
   const marks = providerMarks[provider];
+  const dimensions =
+    provider === 'youtube' ? 'h-12 w-36 max-w-full' : 'h-11 w-40 max-w-full';
 
   return (
     <>
       <span className="sr-only">{getProviderDisplayName(provider)}</span>
-      <picture className="contents">
-        {marks.lightWebp && (
-          <source type="image/webp" srcSet={marks.lightWebp} />
-        )}
-        <img
-          alt=""
-          className={classNames(
-            'provider-mark-light object-contain',
-            className,
-          )}
-          src={marks.light}
-          loading="lazy"
-          decoding="async"
-          width={marks.width}
-          height={marks.height}
-        />
-      </picture>
-      <picture className="contents">
-        {marks.darkWebp && <source type="image/webp" srcSet={marks.darkWebp} />}
-        <img
-          alt=""
-          className={classNames('provider-mark-dark object-contain', className)}
-          src={marks.dark}
-          loading="lazy"
-          decoding="async"
-          width={marks.width}
-          height={marks.height}
-        />
-      </picture>
+      {appearance !== 'dark' && (
+        <picture className="contents">
+          <img
+            alt=""
+            className={classNames(
+              appearance === 'auto' && 'provider-mark-light',
+              'shrink-0 object-contain',
+              className || dimensions,
+            )}
+            src={marks.light}
+            loading="lazy"
+            decoding="async"
+            width={marks.width}
+            height={marks.height}
+          />
+        </picture>
+      )}
+      {appearance !== 'light' && (
+        <picture className="contents">
+          <img
+            alt=""
+            className={classNames(
+              appearance === 'auto' && 'provider-mark-dark',
+              'shrink-0 object-contain',
+              className || dimensions,
+            )}
+            src={marks.dark}
+            loading="lazy"
+            decoding="async"
+            width={marks.width}
+            height={marks.height}
+          />
+        </picture>
+      )}
     </>
   );
 }
@@ -59,8 +67,6 @@ const providerMarks: Record<
   {
     dark: string;
     light: string;
-    darkWebp?: string;
-    lightWebp?: string;
     width: number;
     height: number;
   }
@@ -68,15 +74,13 @@ const providerMarks: Record<
   soundcloud: {
     dark: soundCloudDark,
     light: soundCloudLight,
-    darkWebp: soundCloudDarkWebp,
-    lightWebp: soundCloudLightWebp,
-    width: 104,
-    height: 16,
+    width: 376,
+    height: 94,
   },
   youtube: {
     dark: youTubeDark,
     light: youTubeLight,
-    width: 492,
-    height: 110,
+    width: 1705,
+    height: 573,
   },
 };

@@ -9,33 +9,29 @@ import {
   CheckIcon,
   CloseIcon,
   DiceIcon,
+  ProviderMark,
   SegmentedToggle,
-  SoundCloudIcon,
-  YouTubeIcon,
 } from '@vibes/ui/web';
-import React from 'preact/compat';
 import { SiteHero } from '../../../components/layout/SiteHero';
 import { SitePage } from '../../../components/layout/SitePage';
 import { useCreateRoom } from '../hooks/useCreateRoom';
 
 interface ProviderOption {
-  Icon: React.ComponentType<{
-    className?: string;
-  }>;
   id: SourceType;
-  variant: 'green' | 'orange' | 'red';
+  label: string;
+  variant: 'green' | 'orange' | 'tertiary-active';
 }
 
 const providerOptions: ProviderOption[] = [
   {
     id: 'youtube',
-    Icon: YouTubeIcon,
-    variant: 'red',
+    label: 'YouTube',
+    variant: 'tertiary-active',
   },
   {
     id: 'soundcloud',
-    Icon: SoundCloudIcon,
-    variant: 'orange',
+    label: 'SoundCloud',
+    variant: 'tertiary-active',
   },
 ];
 
@@ -265,27 +261,33 @@ export function CreateRoom() {
                 </p>
                 <fieldset
                   aria-labelledby="create-room-sources"
-                  className="m-0 flex min-w-0 gap-2 border-0 p-0"
+                  className={classNames(
+                    'm-0 grid min-w-0 grid-cols-1 gap-2 border-0 p-0',
+                    providerOptions.filter(({ id }) =>
+                      loaderData.providers?.includes(id),
+                    ).length > 1 && 'sm:grid-cols-2',
+                  )}
                 >
                   {providerOptions
                     .filter(({ id }) => loaderData.providers?.includes(id))
-                    .map(({ id, Icon, variant }) => {
+                    .map(({ id, label, variant }) => {
                       const isEnabled = settings.enabledSources.includes(id);
 
                       return (
                         <Button
                           key={id}
                           value={id}
+                          size="none"
                           onClick={handleSourceToggle}
                           variant={isEnabled ? variant : 'tertiary'}
                           aria-pressed={isEnabled}
-                          className="h-10 w-full flex-1"
-                          title={`${isEnabled ? 'Disable' : 'Enable'} ${id}`}
-                          aria-label={
-                            id === 'soundcloud' ? 'SoundCloud' : 'YouTube'
-                          }
+                          className={classNames(
+                            'h-14 w-full min-w-0 px-2 py-0 disabled:opacity-100',
+                            isEnabled && 'ring-1 ring-secondary/40',
+                          )}
+                          title={`${isEnabled ? 'Disable' : 'Enable'} ${label}`}
                         >
-                          <Icon className="h-5 w-5" />
+                          <ProviderMark provider={id} />
                         </Button>
                       );
                     })}

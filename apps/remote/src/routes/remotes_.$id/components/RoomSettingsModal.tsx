@@ -1,11 +1,13 @@
 import type { FetcherWithComponents } from '@kasperrt/smolter/preact';
 import type { SourceType } from '@vibes/models';
+import { classNames } from '@vibes/shared';
+import { getProviderDisplayName } from '@vibes/ui/shared';
 import {
   Button,
   CloseIcon,
   Input,
   Modal,
-  ProviderIcon,
+  ProviderMark,
   SegmentedToggle,
 } from '@vibes/ui/web';
 import type { ControllerActionData } from '../clientAction';
@@ -142,12 +144,18 @@ export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
             <p className="font-pixel text-2xs text-theme-muted tracking-label mb-3">
               Enabled providers
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div
+              className={classNames(
+                'grid grid-cols-1 gap-2',
+                (room.activeSources?.length ?? 0) > 1 && 'sm:grid-cols-2',
+              )}
+            >
               {room.activeSources?.map((provider) => {
+                const source = provider as SourceType;
                 const enabled = room.settings.enabledSources.includes(provider);
                 const nextSources = enabled
                   ? room.settings.enabledSources.filter(
-                      (source) => source !== provider,
+                      (item) => item !== provider,
                     )
                   : [...room.settings.enabledSources, provider];
 
@@ -155,23 +163,26 @@ export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
                   <fetcher.Form key={provider} method="post">
                     <input type="hidden" name="intent" value="updateSources" />
                     <input type="hidden" name="roomId" value={room.id} />
-                    {nextSources.map((source) => (
+                    {nextSources.map((enabledSource) => (
                       <input
-                        key={source}
+                        key={enabledSource}
                         type="hidden"
                         name="enabledSources"
-                        value={source}
+                        value={enabledSource}
                       />
                     ))}
                     <Button
                       type="submit"
+                      size="none"
+                      aria-pressed={enabled}
+                      title={`${enabled ? 'Disable' : 'Enable'} ${getProviderDisplayName(source)}`}
+                      className={classNames(
+                        'h-14 w-full min-w-0 px-2 py-0',
+                        enabled && 'ring-1 ring-secondary/40',
+                      )}
                       variant={enabled ? 'tertiary-active' : 'tertiary'}
                     >
-                      <ProviderIcon
-                        className="h-4 w-4"
-                        provider={provider as SourceType}
-                      />
-                      {provider}
+                      <ProviderMark provider={source} />
                     </Button>
                   </fetcher.Form>
                 );

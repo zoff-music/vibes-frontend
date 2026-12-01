@@ -3,13 +3,12 @@ import {
   getProviderItemUrl,
   type PlaylistItem,
 } from '@vibes/shared';
-import { domAnimation, LazyMotion, m as motion } from 'framer-motion';
 import React from 'preact/compat';
-import { formatPlaybackSeconds, getProviderDisplayName } from '../../../shared';
+import { formatPlaybackSeconds } from '../../../shared';
 import { TrashIcon, VoteIcon } from '../../icons';
 import { Button } from '../Button';
 import { PlaylistItemArtwork } from '../PlaylistItemArtwork';
-import { ProviderIcon } from '../ProviderIcon';
+import { ProviderAttributionMark } from '../ProviderAttributionMark';
 import { Tooltip } from '../Tooltip';
 
 interface Props {
@@ -54,146 +53,139 @@ const QueueItemComponent: React.FC<Props> = ({
   const voteCount = playlistItem.voteCount || 0;
 
   return (
-    <article
-      {...(playlistItem.addedBy && {
-        title: `Added by ${playlistItem.addedBy}`,
-      })}
-      className={classNames(
-        'group relative flex w-full min-w-0 items-center gap-2.5 rounded-2xl border border-theme bg-theme-surface transition-colors hover:border-theme-strong sm:gap-3',
-        density === 'compact' ? 'p-2' : 'p-3',
-        !active && 'h-[calc(var(--queue-row-size)-0.5rem)]',
-      )}
-    >
-      {active && (
-        <div className="w-5 shrink-0 text-center sm:w-6">
-          <span className="text-theme-muted text-xs">{position}</span>
-        </div>
-      )}
+    <div className="@container w-full min-w-0">
+      <article
+        {...(playlistItem.addedBy && {
+          title: `Added by ${playlistItem.addedBy}`,
+        })}
+        className={classNames(
+          'group relative flex w-full min-w-0 items-center rounded-2xl border border-theme bg-theme-surface transition-colors hover:border-theme-strong',
+          active &&
+            (density === 'compact'
+              ? 'gap-2.5 py-2 pr-1 pl-2.5'
+              : 'gap-3 py-2 pr-1.5 pl-3 @md:py-2.5 @md:pr-2 @md:pl-3.5'),
+          !active && 'h-[calc(var(--queue-row-size)-0.5rem)]',
+          !active && (density === 'compact' ? 'p-2' : 'p-3'),
+        )}
+      >
+        {active && onVote && (
+          <button
+            type="button"
+            onClick={handleVote}
+            disabled={isVoting}
+            aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
+            aria-busy={isVoting}
+            className="focus-visible:outline-secondary absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait"
+          />
+        )}
+        {active && (
+          <div className="pointer-events-none flex shrink-0 items-center">
+            <span className="sr-only">{position}</span>
+            <PlaylistItemArtwork
+              thumbnailUrl={playlistItem.thumbnailUrl}
+              className={classNames(
+                'shrink-0 rounded-lg border border-theme bg-theme-surface object-cover',
+                density === 'compact'
+                  ? 'h-11 w-11'
+                  : 'h-11 w-11 @md:h-12 @md:w-12',
+              )}
+              fetchPriority={position <= 3 ? 'auto' : 'low'}
+              loading={position <= 3 ? 'eager' : 'lazy'}
+              width={56}
+              height={56}
+            />
+          </div>
+        )}
 
-      {active && (
-        <PlaylistItemArtwork
-          thumbnailUrl={playlistItem.thumbnailUrl}
-          className={classNames(
-            'shrink-0 rounded-xl border border-theme bg-theme-surface object-cover',
-            density === 'compact' ? 'h-10 w-10' : 'h-12 w-12 sm:h-14 sm:w-14',
-          )}
-          fetchPriority={position <= 3 ? 'auto' : 'low'}
-          loading={position <= 3 ? 'eager' : 'lazy'}
-          width={56}
-          height={56}
-        />
-      )}
-
-      {/* Preserve the matched text nodes as nearby controls mount/unmount. */}
-      <div key="text" className="min-w-0 flex-1 overflow-hidden">
-        <h3 className="text-theme block max-w-full truncate text-left text-xs">
-          {playlistItem.title}
-        </h3>
-        <div className="text-theme-muted mt-1 flex min-h-7 min-w-0 items-center gap-1.5 overflow-hidden text-xs">
-          <span className="min-w-0 truncate">
-            {playlistItem.publisher || 'Unknown Artist'}
-          </span>
-          {active && <span className="text-theme-subtle">•</span>}
-          {active && (
-            <span className="text-theme-muted shrink-0 text-xs">
-              {formatPlaybackSeconds(playlistItem.duration)}
+        {/* Preserve the matched text nodes as nearby controls mount/unmount. */}
+        <div
+          key="text"
+          className="pointer-events-none min-w-0 flex-1 overflow-hidden"
+        >
+          <h3
+            className={classNames(
+              'text-theme font-body max-w-full text-left text-xs leading-snug normal-case @sm:text-sm',
+              active ? 'line-clamp-2 break-words' : 'block truncate',
+            )}
+          >
+            {playlistItem.title}
+          </h3>
+          <div className="text-theme-muted mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4">
+            <span className="line-clamp-1 min-w-0">
+              {playlistItem.publisher || 'Unknown Artist'}
             </span>
-          )}
-          {active && providerUrl && providerLink && (
-            <Tooltip
-              align="start"
-              className="inline-flex shrink-0"
-              content={`Open on ${getProviderDisplayName(playlistItem.sourceType)}`}
-            >
-              <a
-                href={providerUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-theme-muted hover:bg-theme hover:text-theme focus:ring-secondary/40 inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center rounded-lg transition-colors focus:ring-2 focus:outline-hidden"
-                aria-label={`Open ${playlistItem.title} on ${getProviderDisplayName(playlistItem.sourceType)}`}
+            {active && (
+              <>
+                <span aria-hidden="true" className="text-theme-subtle">
+                  ·
+                </span>
+                <span className="text-theme-muted shrink-0 tabular-nums">
+                  {formatPlaybackSeconds(playlistItem.duration)}
+                </span>
+              </>
+            )}
+            {active && onVote && (
+              <span
+                aria-hidden="true"
+                className={classNames(
+                  'inline-flex shrink-0 items-center gap-1 text-teal-800 dark:text-secondary tabular-nums @sm:hidden',
+                  isVoting && 'motion-safe:animate-pulse',
+                )}
               >
-                <ProviderIcon
-                  className="h-3.5 w-3.5 text-white"
-                  provider={playlistItem.sourceType}
-                />
-              </a>
-            </Tooltip>
-          )}
-          {active && !providerLink && (
-            <span className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center">
-              <ProviderIcon
-                className="text-theme-muted h-3.5 w-3.5"
-                provider={playlistItem.sourceType}
-              />
-            </span>
-          )}
+                <span className="text-theme-subtle">·</span>
+                <VoteIcon className="h-3.5 w-3.5" />
+                <span>{voteCount}</span>
+              </span>
+            )}
+          </div>
         </div>
-      </div>
 
-      {active && (
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {onVote && (
-            <Tooltip
-              align="end"
-              className="inline-flex"
-              content="Vote this song up"
-            >
-              <LazyMotion features={domAnimation}>
-                <motion.div whileTap={{ scale: 0.92 }}>
-                  <Button
-                    onClick={handleVote}
-                    disabled={isVoting}
-                    variant="tertiary"
-                    size="none"
-                    className="hover:bg-secondary/10 h-11 min-w-14 shrink-0 gap-2 px-3 leading-none tracking-normal sm:h-9"
-                    aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
-                    aria-busy={isVoting}
-                  >
-                    <motion.span
-                      className="inline-flex shrink-0 items-center justify-center"
-                      animate={
-                        isVoting
-                          ? { rotate: [0, -14, 14, 0], scale: [1, 1.2, 1] }
-                          : { rotate: 0, scale: 1 }
-                      }
-                      transition={{ duration: 0.4 }}
-                    >
-                      <VoteIcon className="text-secondary h-4 w-4" />
-                    </motion.span>
-                    <motion.span
-                      key={voteCount}
-                      initial={false}
-                      animate={{ scale: 1 }}
-                      className="text-secondary inline-flex min-w-3 items-center justify-center tabular-nums"
-                    >
-                      {voteCount}
-                    </motion.span>
-                  </Button>
-                </motion.div>
-              </LazyMotion>
-            </Tooltip>
-          )}
-
-          {isAdmin && (
-            <Tooltip align="end" className="inline-flex" content="Remove">
-              <Button
-                onClick={handleRemove}
-                variant="destructive"
-                size="none"
-                className="min-h-9 min-w-9 p-2"
-                aria-label={`Remove ${playlistItem.title} from queue`}
+        {active && (
+          <div className="relative z-20 flex shrink-0 items-center gap-1">
+            {onVote && (
+              <span
+                aria-hidden="true"
+                className={classNames(
+                  'pointer-events-none hidden h-8 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-teal-950/6 px-2.5 text-xs text-teal-800 tabular-nums @sm:inline-flex dark:bg-secondary/10 dark:text-secondary',
+                  isVoting && 'motion-safe:animate-pulse',
+                )}
               >
-                <TrashIcon className="h-4 w-4" />
-              </Button>
-            </Tooltip>
-          )}
-        </div>
-      )}
+                <VoteIcon className="h-3.5 w-3.5" />
+                <span>{voteCount}</span>
+              </span>
+            )}
 
-      {playlistItem.addedBy && (
-        <span className="sr-only">Added by {playlistItem.addedBy}.</span>
-      )}
-    </article>
+            {isAdmin && (
+              <Tooltip
+                align="end"
+                className="pointer-events-auto inline-flex"
+                content="Remove"
+              >
+                <Button
+                  onClick={handleRemove}
+                  variant="destructive"
+                  size="none"
+                  className="min-h-9 min-w-9 p-2"
+                  aria-label={`Remove ${playlistItem.title} from queue`}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            )}
+
+            <ProviderAttributionMark
+              provider={playlistItem.sourceType}
+              title={playlistItem.title}
+              {...(providerLink && providerUrl && { href: providerUrl })}
+            />
+          </div>
+        )}
+
+        {playlistItem.addedBy && (
+          <span className="sr-only">Added by {playlistItem.addedBy}.</span>
+        )}
+      </article>
+    </div>
   );
 };
 

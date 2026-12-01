@@ -137,7 +137,7 @@ export function RoomView({
       <motion.div
         animate={roomEntryVisibleState}
         className={classNames(
-          'room-entry relative min-h-dvh w-full min-w-0 overflow-x-hidden lg:h-dvh lg:min-h-0 lg:overflow-hidden',
+          'room-entry relative min-h-dvh w-full min-w-0 overflow-x-hidden lg:h-dvh lg:min-h-0 lg:overflow-y-auto',
           !minimized && '[view-transition-name:page-content]',
           isPartyScreen && 'bg-theme',
           minimized && '!min-h-0 !h-auto !overflow-visible',
@@ -149,7 +149,7 @@ export function RoomView({
           role={minimized ? 'region' : 'main'}
           aria-label={`Room ${displayRoom.name}`}
           className={classNames(
-            'relative z-10 flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden lg:h-dvh lg:min-h-0 lg:overflow-hidden',
+            'relative z-10 flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden lg:h-dvh lg:min-h-104 lg:overflow-hidden',
             fillAvailableHeight && !isPartyScreen && 'h-dvh',
             minimized && '!min-h-0 !h-auto',
           )}

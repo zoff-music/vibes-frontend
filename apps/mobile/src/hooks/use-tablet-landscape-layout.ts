@@ -28,14 +28,17 @@ export function useTabletLandscapeLayout() {
     isTablet,
     isTabletLandscape,
     isTabletPortrait,
-    playerPaneWidth,
-    playerHeight: Math.min(
-      playerPaneWidth / playerAspectRatio,
-      availablePlayerHeight,
+    playerPaneWidth: Math.max(minimumPlayerHeight, playerPaneWidth),
+    playerHeight: Math.max(
+      minimumPlayerHeight,
+      Math.min(playerPaneWidth / playerAspectRatio, availablePlayerHeight),
     ),
     playlistPaneWidth,
     portraitContentWidth,
-    portraitPlayerWidth: portraitContentWidth - tabletPortraitContentInset * 2,
+    portraitPlayerWidth: Math.max(
+      minimumPlayerHeight,
+      portraitContentWidth - tabletPortraitContentInset * 2,
+    ),
     width,
   };
 }

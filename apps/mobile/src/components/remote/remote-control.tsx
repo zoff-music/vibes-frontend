@@ -3,6 +3,8 @@ import {
   type Providers,
   roomNameMaxLength,
 } from '@vibes/models';
+import { getProviderItemUrl } from '@vibes/shared';
+import { NativeProviderAttributionMark } from '@vibes/ui/native';
 import { getRoomLabels } from '@vibes/ui/shared';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
@@ -24,6 +26,7 @@ import type {
   ControllerRemoteActions,
   ControllerRemoteState,
 } from '@/hooks/use-controller-remote';
+import { useThemePreference } from '@/providers/theme-provider';
 
 interface RemoteControlProps {
   controller: ControllerRemoteState;
@@ -36,8 +39,16 @@ export function RemoteControl({
   controllerActions,
   providers,
 }: RemoteControlProps) {
+  const [{ resolvedScheme }] = useThemePreference();
   const { playback, remote, room } = controller;
   const currentPlaylistItem = playback?.currentPlaylistItem;
+  const currentProviderUrl = currentPlaylistItem
+    ? getProviderItemUrl(
+        currentPlaylistItem.sourceType,
+        currentPlaylistItem.sourceId,
+        currentPlaylistItem.providerUrl,
+      )
+    : null;
 
   if (!remote) return null;
 
@@ -156,7 +167,7 @@ export function RemoteControl({
                     <Copy muted>NOW PLAYING</Copy>
                     <View className="flex-row items-center gap-3">
                       {currentPlaylistItem?.thumbnailUrl && (
-                        <View className="size-20 overflow-hidden rounded-xl bg-black">
+                        <View className="size-20 overflow-hidden rounded-lg bg-black">
                           <Image
                             accessibilityLabel={`Thumbnail for ${currentPlaylistItem.title}`}
                             cachePolicy="memory-disk"
@@ -179,6 +190,16 @@ export function RemoteControl({
                           {playback?.currentPlaylistItem?.publisher ?? ''}
                         </Copy>
                       </View>
+                      {currentPlaylistItem && (
+                        <NativeProviderAttributionMark
+                          provider={currentPlaylistItem.sourceType}
+                          scheme={resolvedScheme}
+                          title={currentPlaylistItem.title}
+                          {...(currentProviderUrl && {
+                            href: currentProviderUrl,
+                          })}
+                        />
+                      )}
                     </View>
                     <View className="flex-row gap-2">
                       <View className="flex-1">
