@@ -1,5 +1,11 @@
 import { classNames, usePlaybackStore } from '@vibes/shared';
-import { LinkButton, PersistentPlayerFrame, PlusIcon } from '@vibes/ui/web';
+import { getRoomLabels } from '@vibes/ui/shared';
+import {
+  LinkButton,
+  PersistentPlayerFrame,
+  PlusIcon,
+  SparklesIcon,
+} from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { lazy, Suspense } from 'preact/compat';
 import { useCastStore } from '../../../stores/castStore';
@@ -102,6 +108,9 @@ export function RoomView({
         loaderData.playlistItems.length) === 0
     : playlistItems.every((item) => item.id === currentItemId);
   const fillAvailableHeight = chatOpen || peopleOpen || queueEmpty;
+  const { add: addLabel, items: generationItemsLabel } = getRoomLabels(
+    displayRoom.roomType,
+  );
 
   return (
     <PersistentPlayerFrame
@@ -234,6 +243,8 @@ export function RoomView({
                         isAdmin={isAdmin}
                         initialPlayback={loaderData.playback}
                         initialPlaylistItems={loaderData.playlistItems}
+                        isGenerating={isGenerating}
+                        roomType={displayRoom.roomType}
                         {...queuePreviewProps}
                       />
                     </div>
@@ -257,6 +268,8 @@ export function RoomView({
                           isAdmin={isAdmin}
                           initialPlayback={loaderData.playback}
                           initialPlaylistItems={loaderData.playlistItems}
+                          isGenerating={isGenerating}
+                          roomType={displayRoom.roomType}
                           {...queuePreviewProps}
                         />
                       </div>
@@ -320,7 +333,9 @@ export function RoomView({
         <div className="sm:hidden">
           <LinkButton
             aria-label={
-              displayRoom.roomType === 'WATCH' ? 'Add video' : 'Add song'
+              isGenerating
+                ? `${addLabel}, generating ${generationItemsLabel}`
+                : addLabel
             }
             className="shadow-primary-popover fixed right-5 bottom-5 z-40 h-14 w-14 p-0"
             to={panelHref('add')}
@@ -329,10 +344,18 @@ export function RoomView({
             prefetch="intent"
             prefetchData
             size="none"
-            title={displayRoom.roomType === 'WATCH' ? 'Add video' : 'Add song'}
+            title={addLabel}
             variant="primary"
           >
             <PlusIcon className="h-6 w-6" />
+            {isGenerating && (
+              <span
+                aria-hidden="true"
+                className="border-theme bg-theme dark:text-secondary absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border text-cyan-700 shadow-sm"
+              >
+                <SparklesIcon className="h-3.5 w-3.5 motion-safe:animate-pulse" />
+              </span>
+            )}
           </LinkButton>
         </div>
       )}
