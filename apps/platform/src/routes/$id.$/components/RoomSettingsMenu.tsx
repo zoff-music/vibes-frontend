@@ -10,17 +10,15 @@ import { classNames } from '@vibes/shared';
 import {
   Button,
   LinkButton,
+  ProviderMark,
   RemoteIcon,
   ScrollButton,
   SegmentedToggle,
   SettingsIcon,
   ShareIcon,
-  SoundCloudIcon,
-  YouTubeIcon,
 } from '@vibes/ui/web';
 import { m as motion } from 'framer-motion';
 import {
-  type ComponentType,
   type MouseEvent,
   type RefObject,
   useCallback,
@@ -466,13 +464,13 @@ export const RoomSettingsMenu = ({
                 className={classNames(
                   'grid gap-2',
                   providers.length === 1 && 'grid-cols-1',
-                  providers.length === 2 && 'grid-cols-2',
+                  providers.length === 2 && 'grid-cols-1 sm:grid-cols-2',
                   providers.length >= 3 && 'grid-cols-3',
                 )}
               >
                 {providerOptions
                   .filter(({ id }) => providers.includes(id))
-                  .map(({ id, Icon, variant }) => {
+                  .map(({ id, label, variant }) => {
                     const isEnabled =
                       room?.settings.enabledSources.includes(id) ?? true;
 
@@ -484,10 +482,10 @@ export const RoomSettingsMenu = ({
                         onClick={handleSourceToggle}
                         variant={isEnabled ? variant : 'tertiary'}
                         aria-pressed={isEnabled}
-                        className="w-full py-3"
-                        title={`${isEnabled ? 'Disable' : 'Enable'} ${id}`}
+                        className="h-14 w-full min-w-0 px-2 py-0 disabled:opacity-100"
+                        title={`${isEnabled ? 'Disable' : 'Enable'} ${label}`}
                       >
-                        <Icon className="h-6 w-6" />
+                        <ProviderMark provider={id} />
                       </Button>
                     );
                   })}
@@ -635,12 +633,12 @@ export const RoomSettingsMenu = ({
 };
 
 interface ProviderOption {
-  Icon: ComponentType<{ className?: string }>;
   id: SourceType;
+  label: string;
   variant: 'green' | 'orange' | 'tertiary-active';
 }
 
 const providerOptions: ProviderOption[] = [
-  { id: 'youtube', Icon: YouTubeIcon, variant: 'tertiary-active' },
-  { id: 'soundcloud', Icon: SoundCloudIcon, variant: 'orange' },
+  { id: 'youtube', label: 'YouTube', variant: 'tertiary-active' },
+  { id: 'soundcloud', label: 'SoundCloud', variant: 'tertiary-active' },
 ];

@@ -30,6 +30,7 @@ export {
   ArtworkRevealScript,
   PlaylistItemArtwork,
 } from './components/PlaylistItemArtwork';
+export * from './components/ProviderAttributionMark';
 export * from './components/ProviderIcon';
 export * from './components/ProviderMark';
 export * from './components/PublicRoomTile';

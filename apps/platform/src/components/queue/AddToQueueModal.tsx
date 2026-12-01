@@ -25,17 +25,18 @@ import {
   Button,
   CheckIcon,
   CloseIcon,
+  ExternalLinkIcon,
   GenerativeInput,
   IconButton,
   InfoIcon,
   Modal,
   PlaylistItemSearchResult,
   PlusIcon,
+  ProviderAttributionMark,
+  ProviderMark,
   SearchIcon,
-  SoundCloudIcon,
   SparklesIcon,
   Tooltip,
-  YouTubeIcon,
 } from '@vibes/ui/web';
 import React, { useEffect, useRef, useState } from 'preact/compat';
 import type { RoomActionData } from '../../routes/$id.$/utils/actions/clientAction';
@@ -684,6 +685,7 @@ export const AddToQueueModal: React.FC<Props> = ({
     <Modal
       alignment="top"
       ariaLabelledBy="add-song-title"
+      className="px-3! sm:px-7!"
       initialFocusRef={searchInputRef}
       isOpen={isVisible}
       onClose={onClose}
@@ -716,13 +718,13 @@ export const AddToQueueModal: React.FC<Props> = ({
         </div>
 
         {/* Provider Tabs */}
-        <div className="flex scrollbar-none gap-2 overflow-x-auto">
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
           {providerList.map((p) => (
             <Button
               key={p}
               disabled={isAIMode}
               size="none"
-              className="min-w-0 shrink-0 grow basis-0 gap-2 px-3 py-2.5 sm:grow-0 sm:basis-auto sm:px-5"
+              className="h-14 min-w-0 px-2 py-0 disabled:opacity-100"
               aria-pressed={selectedProvider === p}
               onClick={() => {
                 setSelectedProvider(p);
@@ -733,10 +735,7 @@ export const AddToQueueModal: React.FC<Props> = ({
               }}
               variant={selectedProvider === p ? 'tertiary' : 'ghost'}
             >
-              <ProviderIcon className="h-5 w-5" provider={p} />
-              <span className="sr-only min-[22.5rem]:not-sr-only">
-                {p.charAt(0).toUpperCase() + p.slice(1)}
-              </span>
+              <ProviderMark provider={p} />
             </Button>
           ))}
         </div>
@@ -918,7 +917,7 @@ export const AddToQueueModal: React.FC<Props> = ({
                     durationSeconds: parseISODuration(result.duration),
                   })}
                   onSelect={() => handleSelectResult(result)}
-                  attribution={<ProviderAttribution result={result} />}
+                  attribution={<ProviderAttribution result={result} compact />}
                 >
                   <PlaybackRestrictionNotice result={result} />
                 </PlaylistItemSearchResult>
@@ -1120,25 +1119,14 @@ export const AddToQueueModal: React.FC<Props> = ({
   );
 };
 
-interface ProviderIconProps {
-  className: string;
-  provider: SourceType;
-}
-
-const ProviderIcon: React.FC<ProviderIconProps> = ({ className, provider }) => {
-  if (provider === 'soundcloud') {
-    return <SoundCloudIcon className={className} />;
-  }
-
-  return <YouTubeIcon className={className} />;
-};
-
 interface ProviderAttributionProps {
   result: ProviderItem;
+  compact?: boolean;
 }
 
 const ProviderAttribution: React.FC<ProviderAttributionProps> = ({
   result,
+  compact = false,
 }) => {
   const providerUrl = getProviderItemUrl(
     result.source,
@@ -1146,30 +1134,26 @@ const ProviderAttribution: React.FC<ProviderAttributionProps> = ({
     result.providerUrl,
   );
 
-  if (providerUrl) {
+  if (compact && providerUrl) {
     return (
       <a
         href={providerUrl}
         target="_blank"
         rel="noreferrer"
-        className="text-theme hover:bg-theme focus:ring-secondary/40 flex min-w-12 shrink-0 cursor-pointer items-center justify-center self-stretch px-1.5 transition-colors focus:ring-2 focus:outline-hidden sm:min-w-16 sm:px-3.5"
         aria-label={`Open ${result.title} on ${providerNames[result.source]}`}
-        title={`Open on ${providerNames[result.source]}`}
+        className="text-theme-muted hover:text-theme focus-visible:outline-secondary flex h-11 w-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-2"
       >
-        <ProviderIcon className="h-6 w-9" provider={result.source} />
+        <ExternalLinkIcon className="h-4 w-4" />
       </a>
     );
   }
 
   return (
-    <div
-      className="text-theme flex min-w-12 shrink-0 items-center justify-center self-stretch px-1.5 sm:min-w-16 sm:px-3.5"
-      role="img"
-      aria-label={`${providerNames[result.source]} result`}
-      title={`${providerNames[result.source]} result`}
-    >
-      <ProviderIcon className="h-6 w-9" provider={result.source} />
-    </div>
+    <ProviderAttributionMark
+      provider={result.source}
+      title={result.title}
+      {...(providerUrl && { href: providerUrl })}
+    />
   );
 };
 

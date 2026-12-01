@@ -44,7 +44,7 @@ export const QueueBlock = React.memo(function QueueBlock({
     const list = block?.parentElement;
     if (!visible || !row || !list) return;
 
-    // Rows have one-line titles and reserved artwork. Measure the real pitch
+    // Rows reserve title and artwork space. Measure the real pitch
     // (including its Tailwind padding) to support font sizing and breakpoints.
     const measure = () => {
       if (row.offsetHeight > 0) {

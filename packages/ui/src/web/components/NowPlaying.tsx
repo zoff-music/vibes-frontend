@@ -4,11 +4,10 @@ import {
   type PlaylistItem,
 } from '@vibes/shared';
 import { type ReactNode, useState } from 'preact/compat';
-import { formatPlaybackSeconds, getProviderDisplayName } from '../../shared';
+import { formatPlaybackSeconds } from '../../shared';
 import { RemoteIcon } from '../icons';
 import { PlaylistItemArtwork } from './PlaylistItemArtwork';
-import { ProviderIcon } from './ProviderIcon';
-import { Tooltip } from './Tooltip';
+import { ProviderAttributionMark } from './ProviderAttributionMark';
 
 interface NowPlayingPlaylistItemProps {
   playlistItem: PlaylistItem;
@@ -86,7 +85,6 @@ export function NowPlayingPlaylistItem({
             density === 'compact' ? 'gap-3 p-3' : 'gap-3 p-3 sm:gap-4 sm:p-4',
           )}
         >
-          <div className="vhs-scanlines pointer-events-none absolute inset-0 animate-none!" />
           <div className="relative z-10 shrink-0">
             <PlaylistItemArtwork
               thumbnailUrl={playlistItem.thumbnailUrl}
@@ -94,59 +92,35 @@ export function NowPlayingPlaylistItem({
               height={64}
               fetchPriority={priority ? 'high' : 'auto'}
               className={classNames(
-                'rounded-xl border border-theme object-cover shadow-xs transition-transform group-hover/card:scale-105',
-                density === 'compact'
-                  ? 'h-12 w-12'
-                  : 'h-14 w-14 sm:h-16 sm:w-16',
+                'rounded-md border border-theme object-cover shadow-xs',
+                density === 'compact' ? 'h-12 w-12' : 'h-9 w-9 sm:h-16 sm:w-16',
               )}
             />
           </div>
           <div className="relative z-10 min-w-0 flex-1 overflow-hidden">
-            <h2 className="font-display text-theme mb-1 block max-w-full truncate text-xs">
+            <h2 className="font-body text-theme mb-1 line-clamp-2 max-w-full text-xs break-words normal-case">
               {playlistItem.title}
             </h2>
-            <div className="text-theme-muted flex min-w-0 items-center gap-2 overflow-hidden text-xs">
-              <span className="min-w-0 truncate">
+            <div className="text-theme-muted flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span className="line-clamp-2 min-w-0">
                 {playlistItem.publisher || 'Unknown Artist'}
               </span>
-              <span className="text-theme-subtle">•</span>
               <span className="text-theme-muted shrink-0 font-mono text-xs">
                 {formatPlaybackSeconds(playlistItem.duration)}
               </span>
             </div>
           </div>
-          <div className="relative z-10 flex shrink-0 items-center justify-center">
-            {providerUrl && providerLink && (
-              <Tooltip
-                align="end"
-                className="inline-flex"
-                content={`Open on ${getProviderDisplayName(playlistItem.sourceType)}`}
-              >
-                <a
-                  href={providerUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-theme hover:bg-theme focus:ring-secondary/40 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg px-1 transition-colors focus:ring-2 focus:outline-hidden"
-                  aria-label={`Open ${playlistItem.title} on ${getProviderDisplayName(playlistItem.sourceType)}`}
-                >
-                  <ProviderIcon
-                    className="h-6 w-9"
-                    provider={playlistItem.sourceType}
-                  />
-                </a>
-              </Tooltip>
+          <ProviderAttributionMark
+            provider={playlistItem.sourceType}
+            title={playlistItem.title}
+            {...(providerLink && providerUrl && { href: providerUrl })}
+            className={classNames(
+              'relative z-10',
+              density === 'compact'
+                ? '-mx-3 -my-3'
+                : '-mx-3 -my-3 sm:-mx-4 sm:-my-4',
             )}
-            {(!providerLink ||
-              (!providerUrl && playlistItem.sourceType === 'soundcloud')) && (
-              <ProviderIcon
-                className="text-theme h-6 w-9"
-                provider={playlistItem.sourceType}
-                role="img"
-                aria-hidden="false"
-                aria-label={getProviderDisplayName(playlistItem.sourceType)}
-              />
-            )}
-          </div>
+          />
         </div>
       </div>
     </>

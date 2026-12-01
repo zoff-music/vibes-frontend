@@ -27,7 +27,6 @@ import {
   settingsIcon,
   shareIcon,
   skipIcon,
-  soundCloudProviderIcon,
   sparklesIcon,
   spinnerIcon,
   sunIcon,
@@ -36,6 +35,9 @@ import {
   volumeMutedIcon,
   voteIcon,
 } from '../../shared';
+
+import soundCloudDark from '../assets/providers/soundcloud-symbol-dark.webp?no-inline';
+import soundCloudLight from '../assets/providers/soundcloud-symbol-light.webp?no-inline';
 
 export type IconProps = SVGProps<SVGSVGElement>;
 
@@ -152,10 +154,9 @@ const youTubeIconBody =
 const youTubeIconTriangle = 'M64.7,78.4L105.1,55L64.7,31.6z';
 
 /**
- * Official YouTube icon in its monochrome variants: Almost Black (#282828)
- * with a white triangle on light surfaces, and White with a knocked-out
- * triangle on dark surfaces. The geometry is unchanged and the mark never
- * renders smaller than the 24px minimum digital height.
+ * Official YouTube icon in its monochrome variants: Almost Black (#212121)
+ * or White, with a transparent triangle in both themes. The geometry is
+ * unchanged; attribution layouts reserve 24px of visible height.
  */
 export const YouTubeIcon = ({ className, ...props }: IconProps) => (
   <svg
@@ -166,30 +167,40 @@ export const YouTubeIcon = ({ className, ...props }: IconProps) => (
     data-provider-mark="youtube"
   >
     <path
-      className="fill-[#282828] dark:fill-white"
+      className="fill-[#212121] dark:fill-white"
       fillRule="evenodd"
       d={`${youTubeIconBody}${youTubeIconTriangle}`}
     />
-    <path className="fill-white dark:hidden" d={youTubeIconTriangle} />
   </svg>
 );
 
 /**
  * SoundCloud mark cropped to its glyph so it shares the YouTube icon's
- * minimum 36x24 slot and lines up with it in mixed-source lists.
+ * 24px visible height and lines up with it in mixed-source lists.
  */
 export const SoundCloudIcon = ({ className, ...props }: IconProps) => (
   <svg
     aria-hidden="true"
     {...props}
-    viewBox="0 6 24 12"
+    viewBox="20 45 102 46"
     fill="currentColor"
-    className={classNames('min-h-6 min-w-9 shrink-0', String(className ?? ''))}
+    className={classNames('min-h-6 min-w-14 shrink-0', String(className ?? ''))}
     data-provider-mark="soundcloud"
   >
-    {soundCloudProviderIcon.paths.map((path) => (
-      <path d={path} key={path} />
-    ))}
+    <image
+      href={soundCloudLight}
+      width="140"
+      height="136"
+      className="dark:hidden"
+    />
+    <image
+      href={soundCloudDark}
+      x="-4"
+      y="-4"
+      width="148"
+      height="142"
+      className="hidden dark:block"
+    />
   </svg>
 );
 

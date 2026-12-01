@@ -6,6 +6,7 @@ import { hydrate, render } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cdp, page } from 'vitest/browser';
+import { QueueItem } from './QueueItem';
 import { QueueList } from './QueueList';
 
 declare global {
@@ -124,4 +125,41 @@ describe.each([1280, 390])('queue at %ipx with 3,500 songs', (width) => {
       expect(root.querySelectorAll('img').length).toBeLessThan(96);
     }
   });
+});
+
+it('votes from the row while keeping provider and removal actions separate at 320px', async () => {
+  await page.viewport(320, 740);
+  const onVote = vi.fn();
+  const onRemove = vi.fn();
+  render(
+    <QueueItem
+      playlistItem={items[0]}
+      position={1}
+      onVote={onVote}
+      onRemove={onRemove}
+      isAdmin
+    />,
+    root,
+  );
+  const vote = page.getByRole('button', { name: /^Vote for Track 0 by/ });
+  await vote.click();
+  expect(onVote).toHaveBeenCalledExactlyOnceWith('0');
+  const link = root.querySelector('a');
+  expect(link?.href).toBe('https://www.youtube.com/watch?v=test');
+  link?.addEventListener('click', (event) => event.preventDefault());
+  await page.getByRole('link', { name: 'Open Track 0 on YouTube' }).click();
+  expect(onVote).toHaveBeenCalledTimes(1);
+  await page.getByRole('button', { name: 'Remove Track 0 from queue' }).click();
+  expect(onRemove).toHaveBeenCalledExactlyOnceWith('0');
+  expect(onVote).toHaveBeenCalledTimes(1);
+  const attribution = root.querySelector<HTMLElement>(
+    '[data-provider-clearspace]',
+  );
+  expect(attribution).not.toBeNull();
+  if (!attribution) return;
+  expect(getComputedStyle(attribution).padding).toBe('24px');
+  expect(attribution.querySelector('svg')?.getBoundingClientRect().height).toBe(
+    24,
+  );
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });
