@@ -82,7 +82,9 @@ export function NowPlayingPlaylistItem({
         <div
           className={classNames(
             'group/card panel-surface no-box backdrop-filter-none! relative flex min-w-0 items-center overflow-hidden rounded-2xl',
-            density === 'compact' ? 'gap-3 p-3' : 'gap-3 p-3 sm:gap-4 sm:p-4',
+            density === 'compact'
+              ? 'gap-3 py-2 pr-1.5 pl-3'
+              : 'gap-3 py-2 pr-1.5 pl-3 sm:gap-4 sm:py-3 sm:pr-2 sm:pl-4',
           )}
         >
           <div className="relative z-10 shrink-0">
@@ -92,20 +94,25 @@ export function NowPlayingPlaylistItem({
               height={64}
               fetchPriority={priority ? 'high' : 'auto'}
               className={classNames(
-                'rounded-md border border-theme object-cover shadow-xs',
-                density === 'compact' ? 'h-12 w-12' : 'h-9 w-9 sm:h-16 sm:w-16',
+                'rounded-lg border border-theme object-cover shadow-xs',
+                density === 'compact'
+                  ? 'h-12 w-12'
+                  : 'h-12 w-12 sm:h-14 sm:w-14',
               )}
             />
           </div>
           <div className="relative z-10 min-w-0 flex-1 overflow-hidden">
-            <h2 className="font-body text-theme mb-1 line-clamp-2 max-w-full text-xs break-words normal-case">
+            <h2 className="font-body text-theme mb-0.5 line-clamp-2 max-w-full text-xs leading-snug break-words normal-case sm:text-sm">
               {playlistItem.title}
             </h2>
-            <div className="text-theme-muted flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span className="line-clamp-2 min-w-0">
+            <div className="text-theme-muted flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+              <span className="line-clamp-1 min-w-0">
                 {playlistItem.publisher || 'Unknown Artist'}
               </span>
-              <span className="text-theme-muted shrink-0 font-mono text-xs">
+              <span aria-hidden="true" className="text-theme-subtle">
+                ·
+              </span>
+              <span className="text-theme-muted shrink-0 font-mono text-xs tabular-nums">
                 {formatPlaybackSeconds(playlistItem.duration)}
               </span>
             </div>
@@ -114,12 +121,7 @@ export function NowPlayingPlaylistItem({
             provider={playlistItem.sourceType}
             title={playlistItem.title}
             {...(providerLink && providerUrl && { href: providerUrl })}
-            className={classNames(
-              'relative z-10',
-              density === 'compact'
-                ? '-mx-3 -my-3'
-                : '-mx-3 -my-3 sm:-mx-4 sm:-my-4',
-            )}
+            className="relative z-10"
           />
         </div>
       </div>

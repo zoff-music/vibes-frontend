@@ -1,11 +1,14 @@
 import type { PlaybackStateV2, PlaylistItem, RoomV2 } from '@vibes/models';
 import {
   formatPlaybackSeconds,
-  getProviderDisplayName,
   getQueueRemainderLabel,
   getRoomLabels,
 } from '@vibes/ui/shared';
-import { ExplicitBadge, ProviderIcon, VoteIcon } from '@vibes/ui/web';
+import {
+  ExplicitBadge,
+  ProviderAttributionMark,
+  VoteIcon,
+} from '@vibes/ui/web';
 import { useEffect, useRef, useState } from 'preact/compat';
 import { QrCode } from '@/tizen/qr-code';
 import { TizenPlaybackStatus } from '@/tizen/tizen-playback-status';
@@ -69,18 +72,18 @@ export function TizenRoom({
   return (
     <div className="relative flex h-full overflow-hidden p-6">
       <section className="border-primary/30 bg-tv-card flex h-full w-[68%] shrink-0 flex-col overflow-hidden rounded-[2rem] border">
-        <div className="min-h-0 flex-1 bg-black">
+        <div className="relative min-h-0 flex-1 bg-black">
           <TizenProviderSurface
             isGenerating={isGenerating}
             playback={playback}
           />
         </div>
-        <div className="border-tv-border shrink-0 border-t bg-black px-8 py-5">
-          <div className="tv-space-x-6 flex items-end">
+        <div className="border-tv-border shrink-0 border-t bg-black py-5 pr-4 pl-8">
+          <div className="tv-space-x-6 flex items-center">
             {current?.thumbnailUrl && (
               <img
                 alt=""
-                className="border-tv-border size-20 shrink-0 rounded-xl border object-cover"
+                className="border-tv-border size-20 shrink-0 rounded-lg border object-cover"
                 src={current.thumbnailUrl}
               />
             )}
@@ -92,9 +95,14 @@ export function TizenRoom({
                 {current?.publisher ?? 'Waiting for the room queue'}
               </p>
             </div>
-            <span className="text-tv-muted shrink-0 text-xl">
-              {current ? getProviderDisplayName(current.sourceType) : ''}
-            </span>
+            {current && (
+              <ProviderAttributionMark
+                appearance="dark"
+                provider={current.sourceType}
+                size="lg"
+                title={current.title}
+              />
+            )}
           </div>
           <TizenPlaybackStatus
             durationSeconds={current?.duration ?? 0}
@@ -105,13 +113,13 @@ export function TizenRoom({
 
       <div className="h-full min-w-0 flex-1 pl-6">
         <aside className="border-primary/30 bg-tv-card flex h-full flex-col rounded-[2rem] border p-7">
-          <header className="tv-space-x-3 border-tv-border mb-5 flex items-center justify-between border-b pb-5">
-            <h2 className="text-tv-muted text-sm tracking-[0.2em] uppercase">
-              Up Next ({queued.length})
-            </h2>
-            <div className="tv-space-x-3 flex items-center">
-              <div className="tv-space-x-2 border-accent/30 text-tv-muted flex items-center rounded-full border px-4 py-2 text-sm">
-                <span className="bg-accent size-2 rounded-full" />
+          <header className="tv-space-y-3 border-tv-border mb-5 flex shrink-0 flex-col border-b pb-5">
+            <div className="tv-space-x-3 flex items-center justify-between">
+              <h2 className="text-tv-muted text-sm tracking-[0.2em] whitespace-nowrap uppercase">
+                Up Next ({queued.length})
+              </h2>
+              <div className="tv-space-x-2 border-accent/30 text-tv-muted flex shrink-0 items-center rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap">
+                <span className="bg-accent size-2 shrink-0 rounded-full" />
                 <span>
                   {displayedListenerCount}{' '}
                   {displayedListenerCount === 1
@@ -119,14 +127,14 @@ export function TizenRoom({
                     : labels.participants}
                 </span>
               </div>
-              <TizenRoomControls
-                key={current?.id ?? 'empty'}
-                hasCurrentItem={Boolean(current)}
-                room={room}
-                roomId={roomId}
-                onLeave={onLeave}
-              />
             </div>
+            <TizenRoomControls
+              key={current?.id ?? 'empty'}
+              hasCurrentItem={Boolean(current)}
+              room={room}
+              roomId={roomId}
+              onLeave={onLeave}
+            />
           </header>
 
           <div className="min-h-0 flex-1 overflow-hidden" ref={queueRef}>
@@ -142,7 +150,7 @@ export function TizenRoom({
                     .slice(0, visibleQueueLength)
                     .map((playlistItem, index) => (
                       <div
-                        className="tv-space-x-4 border-tv-border bg-tv-surface flex h-24 items-center rounded-2xl border px-4"
+                        className="tv-space-x-4 border-tv-border bg-tv-surface flex h-24 items-center rounded-2xl border pr-1.5 pl-4"
                         key={playlistItem.id}
                       >
                         <span className="text-tv-muted w-7 shrink-0 text-center text-xs">
@@ -150,7 +158,7 @@ export function TizenRoom({
                         </span>
                         <img
                           alt=""
-                          className="border-tv-border size-16 shrink-0 rounded-xl border object-cover"
+                          className="border-tv-border size-16 shrink-0 rounded-lg border object-cover"
                           decoding="async"
                           loading="lazy"
                           src={playlistItem.thumbnailUrl}
@@ -168,12 +176,11 @@ export function TizenRoom({
                           <VoteIcon className="size-4" />
                           <span>{playlistItem.voteCount ?? 0}</span>
                         </span>
-                        <span className="text-tv-muted shrink-0">
-                          <ProviderIcon
-                            className="size-[1.125rem]"
-                            provider={playlistItem.sourceType}
-                          />
-                        </span>
+                        <ProviderAttributionMark
+                          appearance="dark"
+                          provider={playlistItem.sourceType}
+                          title={playlistItem.title}
+                        />
                       </div>
                     ))}
                 </div>

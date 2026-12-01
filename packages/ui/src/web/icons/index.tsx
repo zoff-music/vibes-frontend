@@ -34,12 +34,20 @@ import {
   volumeIcon,
   volumeMutedIcon,
   voteIcon,
+  youTubeOfficialIconPath,
+  youTubeOfficialIconViewBox,
 } from '../../shared';
 
 import soundCloudDark from '../assets/providers/soundcloud-symbol-dark.webp?no-inline';
 import soundCloudLight from '../assets/providers/soundcloud-symbol-light.webp?no-inline';
 
+export type ProviderMarkAppearance = 'auto' | 'light' | 'dark';
+
 export type IconProps = SVGProps<SVGSVGElement>;
+
+export interface ProviderSvgIconProps extends IconProps {
+  appearance?: ProviderMarkAppearance;
+}
 
 interface DefinitionIconProps extends IconProps {
   definition: IconDefinition;
@@ -149,58 +157,75 @@ export const RemoteIcon = (props: IconProps) => (
   <DefinitionIcon definition={remoteIcon} aria-hidden="true" {...props} />
 );
 
-const youTubeIconBody =
-  'M154.8,17.5c-1.8-6.7-7.1-12-13.8-13.8c-12.1-3.3-60.8-3.3-60.8-3.3s-48.7,0-60.8,3.3c-6.7,1.8-12,7.1-13.8,13.8C2.4,29.7,2.4,55,2.4,55s0,25.3,3.3,37.5c1.8,6.7,7.1,12,13.8,13.8c12.1,3.3,60.8,3.3,60.8,3.3s48.7,0,60.8-3.3c6.7-1.8,12-7.1,13.8-13.8c3.3-12.1,3.3-37.5,3.3-37.5S158.1,29.7,154.8,17.5z';
-const youTubeIconTriangle = 'M64.7,78.4L105.1,55L64.7,31.6z';
-
 /**
  * Official YouTube icon in its monochrome variants: Almost Black (#212121)
  * or White, with a transparent triangle in both themes. The geometry is
- * unchanged; attribution layouts reserve 24px of visible height.
+ * unchanged; attribution layouts reserve at least 24px visible height and
+ * triangle-height clear space on every side.
  */
-export const YouTubeIcon = ({ className, ...props }: IconProps) => (
+export const YouTubeIcon = ({
+  appearance = 'auto',
+  className,
+  ...props
+}: ProviderSvgIconProps) => (
   <svg
     aria-hidden="true"
     {...props}
-    viewBox="2.4 0.4 155.7 109.2"
-    className={classNames('min-h-6 min-w-9 shrink-0', String(className ?? ''))}
+    viewBox={youTubeOfficialIconViewBox}
+    className={classNames(
+      'min-h-6 min-w-[34px] shrink-0',
+      String(className ?? ''),
+    )}
     data-provider-mark="youtube"
   >
     <path
-      className="fill-[#212121] dark:fill-white"
+      className={classNames(
+        appearance === 'auto' && 'fill-[#212121] dark:fill-white',
+        appearance === 'light' && 'fill-[#212121]',
+        appearance === 'dark' && 'fill-white',
+      )}
       fillRule="evenodd"
-      d={`${youTubeIconBody}${youTubeIconTriangle}`}
+      d={youTubeOfficialIconPath}
     />
   </svg>
 );
 
 /**
- * SoundCloud mark cropped to its glyph so it shares the YouTube icon's
- * 24px visible height and lines up with it in mixed-source lists.
+ * Official SoundCloud compact symbol cropped to its glyph so it balances
+ * optically alongside the YouTube icon in mixed-source lists while meeting
+ * SoundCloud's 24px minimum width.
  */
-export const SoundCloudIcon = ({ className, ...props }: IconProps) => (
+export const SoundCloudIcon = ({
+  appearance = 'auto',
+  className,
+  ...props
+}: ProviderSvgIconProps) => (
   <svg
     aria-hidden="true"
     {...props}
     viewBox="20 45 102 46"
     fill="currentColor"
-    className={classNames('min-h-6 min-w-14 shrink-0', String(className ?? ''))}
+    className={classNames('min-h-5 min-w-11 shrink-0', String(className ?? ''))}
     data-provider-mark="soundcloud"
   >
-    <image
-      href={soundCloudLight}
-      width="140"
-      height="136"
-      className="dark:hidden"
-    />
-    <image
-      href={soundCloudDark}
-      x="-4"
-      y="-4"
-      width="148"
-      height="142"
-      className="hidden dark:block"
-    />
+    {appearance !== 'dark' && (
+      <image
+        href={soundCloudLight}
+        width="140"
+        height="136"
+        className={appearance === 'auto' ? 'provider-mark-light' : ''}
+      />
+    )}
+    {appearance !== 'light' && (
+      <image
+        href={soundCloudDark}
+        x="-4"
+        y="-4"
+        width="148"
+        height="142"
+        className={appearance === 'auto' ? 'provider-mark-dark' : ''}
+      />
+    )}
   </svg>
 );
 

@@ -1,6 +1,6 @@
 import { resolvePlaylistItemThumbnail } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
-import { SoundCloudIcon, YouTubeIcon } from '@vibes/ui/web';
+import { ProviderAttributionMark } from '@vibes/ui/web';
 import React from 'preact/compat';
 import { QRCodeSVG } from 'qrcode.react';
 import { useCast } from './CastProvider';
@@ -29,7 +29,7 @@ export const ActiveView: React.FC = () => {
         </div>
 
         <div className="border-cast-border cast-compact:p-3 cast-compact:px-5 cast-short:py-2 dark:border-cast-border-dark dark:bg-cast-track-dark shrink-0 border-t bg-white px-8 py-5 max-sm:px-3.5 max-sm:py-2.5">
-          <div className="cast-compact:gap-3 flex items-end gap-6 max-sm:gap-3">
+          <div className="cast-compact:gap-3 flex items-center gap-6 max-sm:gap-3">
             <div className="cast-short:hidden relative shrink-0">
               <img
                 src={resolvePlaylistItemThumbnail(
@@ -49,14 +49,11 @@ export const ActiveView: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center justify-center pr-2 max-sm:pr-0 max-sm:[&_svg]:size-5">
-              {currentPlaylistItem.sourceType === 'soundcloud' && (
-                <SoundCloudIcon className="text-text-muted dark:text-dark-text-muted h-8 w-8" />
-              )}
-              {currentPlaylistItem.sourceType !== 'soundcloud' && (
-                <YouTubeIcon className="text-text-muted dark:text-dark-text-muted h-8 w-8" />
-              )}
-            </div>
+            <ProviderAttributionMark
+              provider={currentPlaylistItem.sourceType}
+              size="lg"
+              title={currentPlaylistItem.title}
+            />
           </div>
 
           <CastTrackProgress playlistItem={currentPlaylistItem} />

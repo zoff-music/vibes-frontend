@@ -1,6 +1,7 @@
 import type { SessionProfile } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import { NativePressable as Pressable } from '@vibes/ui/native';
+import { getProviderDisplayName } from '@vibes/ui/shared';
 import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Switch, Text, View } from 'react-native';
@@ -176,7 +177,7 @@ export function SettingsScreen() {
                       <SettingsRow
                         description={
                           room
-                            ? `${room.mode} mode · ${room.settings.enabledSources.join(', ')}`
+                            ? `${room.mode} mode · ${room.settings.enabledSources.map(getProviderDisplayName).join(', ')}`
                             : 'Join a room to configure it.'
                         }
                         disabled={!room}
@@ -190,7 +191,7 @@ export function SettingsScreen() {
                     <Card>
                       <Copy>
                         {providers.length
-                          ? providers.join(' · ')
+                          ? providers.map(getProviderDisplayName).join(' · ')
                           : 'No providers enabled'}
                       </Copy>
                       <Copy muted>

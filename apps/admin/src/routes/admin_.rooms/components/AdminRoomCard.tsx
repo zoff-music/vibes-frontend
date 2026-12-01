@@ -1,17 +1,7 @@
 import type { AdminRoomSummaryV2 } from '@vibes/models';
-import { getRoomLabels } from '@vibes/ui/shared';
-import {
-  Button,
-  ExplicitBadge,
-  SoundCloudIcon,
-  YouTubeIcon,
-} from '@vibes/ui/web';
-import type {
-  ChangeEvent,
-  JSX,
-  KeyboardEvent,
-  MouseEvent,
-} from 'preact/compat';
+import { getProviderDisplayName, getRoomLabels } from '@vibes/ui/shared';
+import { Button, ExplicitBadge } from '@vibes/ui/web';
+import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'preact/compat';
 
 interface AdminRoomCardProps {
   editingName: string;
@@ -58,8 +48,11 @@ export function AdminRoomCard({
               {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
             </span>
             {room.activeSources.map((source) => (
-              <span key={source} title={source}>
-                {sourceIcons[source]}
+              <span
+                key={source}
+                className="border-theme text-theme-muted rounded-full border px-2 py-0.5 text-xs"
+              >
+                {getProviderDisplayName(source)}
               </span>
             ))}
           </div>
@@ -161,8 +154,3 @@ export function AdminRoomCard({
     </article>
   );
 }
-
-const sourceIcons: Record<string, JSX.Element> = {
-  youtube: <YouTubeIcon className="h-4 w-4 text-red-500" />,
-  soundcloud: <SoundCloudIcon className="h-4 w-4 text-orange-500" />,
-};

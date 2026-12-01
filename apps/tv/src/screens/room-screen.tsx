@@ -3,6 +3,7 @@ import {
   NativeButton,
   NativeExplicitBadge,
   NativeIcon,
+  NativeProviderAttributionMark,
   NativeQrCode,
 } from '@vibes/ui/native';
 import {
@@ -21,7 +22,6 @@ import {
   View,
 } from 'react-native';
 import { PlaybackStatus } from '@/components/playback-status';
-import { ProviderIcon } from '@/components/provider-icon';
 import { ProviderSurface } from '@/components/provider-surface';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import type { TvSessionActions, TvSessionState } from '@/hooks/use-tv-session';
@@ -89,10 +89,10 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
     <View className="flex-1 flex-row gap-3 p-3">
       <View className="border-tv-border bg-tv-card min-w-0 flex-[1.85] overflow-hidden rounded-3xl border">
         <View className="min-h-0 flex-1 bg-black">{player}</View>
-        <View className="border-tv-border border-t bg-black px-5 py-3">
-          <View className="flex-row items-end gap-3">
+        <View className="border-tv-border border-t bg-black py-3 pr-2 pl-5">
+          <View className="flex-row items-center gap-3">
             {!compact && currentPlaylistItem?.thumbnailUrl && (
-              <View className="border-tv-border h-14 w-14 overflow-hidden rounded-xl border bg-black">
+              <View className="border-tv-border h-14 w-14 overflow-hidden rounded-lg border bg-black">
                 <Image
                   cachePolicy="memory-disk"
                   contentFit="cover"
@@ -117,10 +117,11 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
               </Text>
             </View>
             {currentPlaylistItem && (
-              <ProviderIcon
-                color="#8e82b8"
+              <NativeProviderAttributionMark
                 provider={currentPlaylistItem.sourceType}
-                size={compact ? 20 : 28}
+                scheme="dark"
+                size={compact ? 'default' : 'lg'}
+                title={currentPlaylistItem.title}
               />
             )}
           </View>
@@ -180,7 +181,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                   .map((playlistItem, index) => (
                     <View
                       className={classNames(
-                        'flex-row items-center gap-3 rounded-3xl border border-tv-border bg-tv-surface px-3',
+                        'flex-row items-center gap-3 rounded-3xl border border-tv-border bg-tv-surface pr-1 pl-3',
                         compact && 'h-16',
                         !compact && 'h-24',
                       )}
@@ -189,7 +190,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                       <Text className="font-heading text-tv-muted w-6 text-center text-xs">
                         {index + 1}
                       </Text>
-                      <View className="border-tv-border size-12 overflow-hidden rounded-xl border bg-black">
+                      <View className="border-tv-border size-12 overflow-hidden rounded-lg border bg-black">
                         <Image
                           cachePolicy="memory-disk"
                           contentFit="cover"
@@ -223,10 +224,10 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                           {playlistItem.voteCount ?? 0}
                         </Text>
                       </View>
-                      <ProviderIcon
-                        color="#8e82b8"
+                      <NativeProviderAttributionMark
                         provider={playlistItem.sourceType}
-                        size={18}
+                        scheme="dark"
+                        title={playlistItem.title}
                       />
                     </View>
                   ))}

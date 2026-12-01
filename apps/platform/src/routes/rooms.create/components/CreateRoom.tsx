@@ -261,7 +261,12 @@ export function CreateRoom() {
                 </p>
                 <fieldset
                   aria-labelledby="create-room-sources"
-                  className="m-0 grid min-w-0 grid-cols-1 gap-2 border-0 p-0 sm:grid-cols-2"
+                  className={classNames(
+                    'm-0 grid min-w-0 grid-cols-1 gap-2 border-0 p-0',
+                    providerOptions.filter(({ id }) =>
+                      loaderData.providers?.includes(id),
+                    ).length > 1 && 'sm:grid-cols-2',
+                  )}
                 >
                   {providerOptions
                     .filter(({ id }) => loaderData.providers?.includes(id))
@@ -272,10 +277,14 @@ export function CreateRoom() {
                         <Button
                           key={id}
                           value={id}
+                          size="none"
                           onClick={handleSourceToggle}
                           variant={isEnabled ? variant : 'tertiary'}
                           aria-pressed={isEnabled}
-                          className="h-14 w-full min-w-0 px-2 py-0 disabled:opacity-100"
+                          className={classNames(
+                            'h-14 w-full min-w-0 px-2 py-0 disabled:opacity-100',
+                            isEnabled && 'ring-1 ring-secondary/40',
+                          )}
                           title={`${isEnabled ? 'Disable' : 'Enable'} ${label}`}
                         >
                           <ProviderMark provider={id} />

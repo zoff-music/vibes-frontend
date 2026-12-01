@@ -30,7 +30,7 @@ export function YouTubeIframePlayer({
     <iframe
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
       allowFullScreen
-      className="h-full w-full border-0 bg-black"
+      className="absolute inset-0 block h-full min-h-[200px] w-full min-w-[200px] border-0 bg-black"
       referrerPolicy="strict-origin-when-cross-origin"
       src={source}
       title={title}

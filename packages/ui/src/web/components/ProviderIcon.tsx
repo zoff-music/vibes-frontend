@@ -1,8 +1,13 @@
 import type { SourceType } from '@vibes/shared';
-import type { SVGProps } from 'preact/compat';
-import { SoundCloudIcon, YouTubeIcon } from '../icons';
+import {
+  type ProviderMarkAppearance,
+  type ProviderSvgIconProps,
+  SoundCloudIcon,
+  YouTubeIcon,
+} from '../icons';
 
-interface ProviderIconProps extends SVGProps<SVGSVGElement> {
+interface ProviderIconProps extends ProviderSvgIconProps {
+  appearance?: ProviderMarkAppearance;
   provider: SourceType;
 }
 

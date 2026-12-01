@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "../../../../packages/tailwind/theme.css";
 
+@source "../../../../packages/ui/src/web";
+@source "../../../../packages/ui/src/shared";
+
 @theme {
   --font-heading: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
   --font-sans: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
@@ -108,4 +111,12 @@ a[href]:focus,
 
 .tv-space-y-10 > * + * {
   margin-top: 2.5rem;
+}
+
+.provider-mark-light {
+  display: none;
+}
+
+.provider-mark-dark {
+  display: block;
 }

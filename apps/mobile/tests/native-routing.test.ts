@@ -188,7 +188,7 @@ test('mobile panels consistently use the large radius and thumbnails stay compac
   for (const file of ['queue', 'search-results', 'remote/remote-control']) {
     assert.match(
       readFileSync(`apps/mobile/src/components/${file}.tsx`, 'utf8'),
-      /overflow-hidden rounded-xl bg-black/,
+      /overflow-hidden rounded-lg bg-black/,
     );
   }
   assert.match(

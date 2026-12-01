@@ -59,10 +59,12 @@ const QueueItemComponent: React.FC<Props> = ({
           title: `Added by ${playlistItem.addedBy}`,
         })}
         className={classNames(
-          'group relative w-full min-w-0 items-center rounded-md border border-theme bg-theme-surface transition-colors hover:border-theme-strong',
-          active && 'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1',
-          active && (density === 'compact' ? 'p-2' : 'p-2 @md:p-3'),
-          !active && 'flex h-[calc(var(--queue-row-size)-0.5rem)]',
+          'group relative flex w-full min-w-0 items-center rounded-2xl border border-theme bg-theme-surface transition-colors hover:border-theme-strong',
+          active &&
+            (density === 'compact'
+              ? 'gap-2.5 py-2 pr-1 pl-2.5'
+              : 'gap-3 py-2 pr-1.5 pl-3 @md:py-2.5 @md:pr-2 @md:pl-3.5'),
+          !active && 'h-[calc(var(--queue-row-size)-0.5rem)]',
           !active && (density === 'compact' ? 'p-2' : 'p-3'),
         )}
       >
@@ -73,19 +75,19 @@ const QueueItemComponent: React.FC<Props> = ({
             disabled={isVoting}
             aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
             aria-busy={isVoting}
-            className="focus-visible:outline-secondary absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait"
+            className="focus-visible:outline-secondary absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait"
           />
         )}
         {active && (
-          <div className="pointer-events-none col-start-1 row-start-1 flex items-center justify-center gap-2 @md:gap-3">
+          <div className="pointer-events-none flex shrink-0 items-center">
             <span className="sr-only">{position}</span>
             <PlaylistItemArtwork
               thumbnailUrl={playlistItem.thumbnailUrl}
               className={classNames(
-                'shrink-0 rounded-md border border-theme bg-theme-surface object-cover',
+                'shrink-0 rounded-lg border border-theme bg-theme-surface object-cover',
                 density === 'compact'
-                  ? 'h-10 w-10'
-                  : 'h-10 w-10 @md:h-12 @md:w-12',
+                  ? 'h-11 w-11'
+                  : 'h-11 w-11 @md:h-12 @md:w-12',
               )}
               fetchPriority={position <= 3 ? 'auto' : 'low'}
               loading={position <= 3 ? 'eager' : 'lazy'}
@@ -98,56 +100,57 @@ const QueueItemComponent: React.FC<Props> = ({
         {/* Preserve the matched text nodes as nearby controls mount/unmount. */}
         <div
           key="text"
-          className={classNames(
-            'pointer-events-none min-w-0 overflow-hidden',
-            active &&
-              'col-start-2 row-span-2 row-start-1 flex min-h-18 flex-col justify-center',
-            !active && 'flex-1',
-          )}
+          className="pointer-events-none min-w-0 flex-1 overflow-hidden"
         >
           <h3
             className={classNames(
-              'text-theme font-body max-w-full text-left text-xs normal-case',
+              'text-theme font-body max-w-full text-left text-xs leading-snug normal-case @sm:text-sm',
               active ? 'line-clamp-2 break-words' : 'block truncate',
             )}
           >
             {playlistItem.title}
           </h3>
-          <p className="text-theme-muted mt-1 line-clamp-2 text-xs leading-4">
-            {playlistItem.publisher || 'Unknown Artist'}
-          </p>
-          {active && (
-            <span className="text-theme-muted mt-1.5 text-xs tabular-nums">
-              {formatPlaybackSeconds(playlistItem.duration)}
+          <div className="text-theme-muted mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4">
+            <span className="line-clamp-1 min-w-0">
+              {playlistItem.publisher || 'Unknown Artist'}
             </span>
-          )}
+            {active && (
+              <>
+                <span aria-hidden="true" className="text-theme-subtle">
+                  ·
+                </span>
+                <span className="text-theme-muted shrink-0 tabular-nums">
+                  {formatPlaybackSeconds(playlistItem.duration)}
+                </span>
+              </>
+            )}
+            {active && onVote && (
+              <span
+                aria-hidden="true"
+                className={classNames(
+                  'inline-flex shrink-0 items-center gap-1 text-teal-800 dark:text-secondary tabular-nums @sm:hidden',
+                  isVoting && 'motion-safe:animate-pulse',
+                )}
+              >
+                <span className="text-theme-subtle">·</span>
+                <VoteIcon className="h-3.5 w-3.5" />
+                <span>{voteCount}</span>
+              </span>
+            )}
+          </div>
         </div>
 
         {active && (
-          <ProviderAttributionMark
-            provider={playlistItem.sourceType}
-            title={playlistItem.title}
-            {...(providerLink && providerUrl && { href: providerUrl })}
-            className={classNames(
-              'relative z-20 col-start-3 row-span-2 row-start-1 justify-self-end',
-              density === 'compact'
-                ? '-mr-2 @md:-mx-2 @md:-my-2'
-                : '-mr-2 @md:-mx-3 @md:-my-3',
-            )}
-          />
-        )}
-
-        {active && (
-          <div className="pointer-events-none col-start-1 row-start-2 flex shrink-0 flex-col items-center gap-1 justify-self-center">
+          <div className="relative z-20 flex shrink-0 items-center gap-1">
             {onVote && (
               <span
                 aria-hidden="true"
                 className={classNames(
-                  'text-teal-800 dark:text-secondary inline-flex h-8 min-w-10 items-center justify-center gap-1.5 text-xs tabular-nums',
+                  'pointer-events-none hidden h-8 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-teal-950/6 px-2.5 text-xs text-teal-800 tabular-nums @sm:inline-flex dark:bg-secondary/10 dark:text-secondary',
                   isVoting && 'motion-safe:animate-pulse',
                 )}
               >
-                <VoteIcon className="h-4 w-4" />
+                <VoteIcon className="h-3.5 w-3.5" />
                 <span>{voteCount}</span>
               </span>
             )}
@@ -155,7 +158,7 @@ const QueueItemComponent: React.FC<Props> = ({
             {isAdmin && (
               <Tooltip
                 align="end"
-                className="pointer-events-auto relative z-20 inline-flex"
+                className="pointer-events-auto inline-flex"
                 content="Remove"
               >
                 <Button
@@ -169,6 +172,12 @@ const QueueItemComponent: React.FC<Props> = ({
                 </Button>
               </Tooltip>
             )}
+
+            <ProviderAttributionMark
+              provider={playlistItem.sourceType}
+              title={playlistItem.title}
+              {...(providerLink && providerUrl && { href: providerUrl })}
+            />
           </div>
         )}
 

@@ -1,7 +1,7 @@
 import { classNames } from '@vibes/shared';
 import {
   PlaylistItemSearchResult,
-  ProviderIcon,
+  ProviderAttributionMark,
   QueueItem,
 } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
@@ -70,12 +70,10 @@ export function AddPlaylistItemSetupScene({
                   durationSeconds={playlistItem.duration}
                   onSelect={onAdd}
                   attribution={
-                    <span className="text-theme-muted flex shrink-0 items-center px-3">
-                      <ProviderIcon
-                        provider={playlistItem.sourceType}
-                        className="h-4 w-4"
-                      />
-                    </span>
+                    <ProviderAttributionMark
+                      provider={playlistItem.sourceType}
+                      title={playlistItem.title}
+                    />
                   }
                 >
                   <span className="text-primary mt-1 text-xs">

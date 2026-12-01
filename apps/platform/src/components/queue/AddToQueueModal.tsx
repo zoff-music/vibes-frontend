@@ -25,7 +25,6 @@ import {
   Button,
   CheckIcon,
   CloseIcon,
-  ExternalLinkIcon,
   GenerativeInput,
   IconButton,
   InfoIcon,
@@ -718,13 +717,21 @@ export const AddToQueueModal: React.FC<Props> = ({
         </div>
 
         {/* Provider Tabs */}
-        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+        <div
+          className={classNames(
+            'grid grid-cols-1 gap-2',
+            providerList.length > 1 && 'min-[360px]:grid-cols-2',
+          )}
+        >
           {providerList.map((p) => (
             <Button
               key={p}
               disabled={isAIMode}
               size="none"
-              className="h-14 min-w-0 px-2 py-0 disabled:opacity-100"
+              className={classNames(
+                'h-14 min-w-0 px-2 py-0 disabled:opacity-100',
+                selectedProvider === p && 'ring-1 ring-secondary/40',
+              )}
               aria-pressed={selectedProvider === p}
               onClick={() => {
                 setSelectedProvider(p);
@@ -733,7 +740,7 @@ export const AddToQueueModal: React.FC<Props> = ({
                 setPreviewItem(null);
                 setPreviewPlaylist(null);
               }}
-              variant={selectedProvider === p ? 'tertiary' : 'ghost'}
+              variant={selectedProvider === p ? 'tertiary-active' : 'tertiary'}
             >
               <ProviderMark provider={p} />
             </Button>
@@ -752,7 +759,9 @@ export const AddToQueueModal: React.FC<Props> = ({
               disabled={isGenerationSubmitting}
               hideLabel
               label={
-                isAIMode ? 'Playlist description' : `Search ${selectedProvider}`
+                isAIMode
+                  ? 'Playlist description'
+                  : `Search ${providerNames[selectedProvider]}`
               }
               prefix={<SearchIcon className="h-5 w-5" />}
               inputRef={searchInputRef}
@@ -762,7 +771,7 @@ export const AddToQueueModal: React.FC<Props> = ({
                   ? room.roomType === 'WATCH'
                     ? 'A trip through the solar system'
                     : 'Late-night synthwave for a rainy drive'
-                  : `Search ${selectedProvider}...`
+                  : `Search ${providerNames[selectedProvider]}...`
               }
               {...(isAIMode && { maxLength: generatedPlaylistPromptMaxLength })}
               onChange={handleSearchChange}
@@ -917,7 +926,7 @@ export const AddToQueueModal: React.FC<Props> = ({
                     durationSeconds: parseISODuration(result.duration),
                   })}
                   onSelect={() => handleSelectResult(result)}
-                  attribution={<ProviderAttribution result={result} compact />}
+                  attribution={<ProviderAttribution result={result} />}
                 >
                   <PlaybackRestrictionNotice result={result} />
                 </PlaylistItemSearchResult>
@@ -950,8 +959,8 @@ export const AddToQueueModal: React.FC<Props> = ({
 
       {/* Video Preview */}
       {previewItem && !justAdded && (
-        <div className="animate-scale-in border-theme bg-theme-surface mb-6 rounded-2xl border p-4">
-          <div className="flex items-center gap-4">
+        <div className="animate-scale-in border-theme bg-theme-surface mb-6 rounded-2xl border py-3 pr-2 pl-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative shrink-0">
               <img
                 src={resolvePlaylistItemThumbnail(previewItem.thumbnailUrl)}
@@ -959,20 +968,28 @@ export const AddToQueueModal: React.FC<Props> = ({
                 width={128}
                 height={96}
                 decoding="async"
-                className="border-theme bg-theme-surface h-24 w-32 rounded-xl border object-cover"
+                className="border-theme bg-theme-surface h-16 w-22 rounded-lg border object-cover sm:h-20 sm:w-28"
               />
-
-              <div className="bg-theme text-2xs text-theme absolute right-1.5 bottom-1.5 rounded-md px-2 py-0.5 backdrop-blur-sm">
-                {formatDuration(parseISODuration(previewItem.duration))}
-              </div>
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-theme mb-2 line-clamp-2 text-sm">
+              <h3 className="font-body text-theme mb-1 line-clamp-2 text-sm leading-snug normal-case">
                 {previewItem.title}
               </h3>
-              <p className="text-theme-muted line-clamp-1 text-xs">
-                {previewItem.publisher}
-              </p>
+              <div className="text-theme-muted flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+                <span className="line-clamp-1 min-w-0">
+                  {previewItem.publisher}
+                </span>
+                {previewItem.duration && (
+                  <>
+                    <span aria-hidden="true" className="text-theme-subtle">
+                      ·
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatDuration(parseISODuration(previewItem.duration))}
+                    </span>
+                  </>
+                )}
+              </div>
               <PlaybackRestrictionNotice result={previewItem} />
             </div>
             <ProviderAttribution result={previewItem} />
@@ -1018,7 +1035,7 @@ export const AddToQueueModal: React.FC<Props> = ({
             {previewPlaylist.items.slice(0, 100).map((item, index) => (
               <div
                 key={item.key}
-                className="border-theme flex items-center gap-3 border-t px-4 py-3 first:border-t-0"
+                className="border-theme flex items-center gap-3 border-t py-2 pr-1.5 pl-4 first:border-t-0"
               >
                 <span className="text-theme-subtle w-6 shrink-0 text-right text-xs">
                   {index + 1}
@@ -1121,32 +1138,16 @@ export const AddToQueueModal: React.FC<Props> = ({
 
 interface ProviderAttributionProps {
   result: ProviderItem;
-  compact?: boolean;
 }
 
 const ProviderAttribution: React.FC<ProviderAttributionProps> = ({
   result,
-  compact = false,
 }) => {
   const providerUrl = getProviderItemUrl(
     result.source,
     result.id,
     result.providerUrl,
   );
-
-  if (compact && providerUrl) {
-    return (
-      <a
-        href={providerUrl}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`Open ${result.title} on ${providerNames[result.source]}`}
-        className="text-theme-muted hover:text-theme focus-visible:outline-secondary flex h-11 w-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-2"
-      >
-        <ExternalLinkIcon className="h-4 w-4" />
-      </a>
-    );
-  }
 
   return (
     <ProviderAttributionMark

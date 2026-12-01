@@ -157,9 +157,35 @@ it('votes from the row while keeping provider and removal actions separate at 32
   );
   expect(attribution).not.toBeNull();
   if (!attribution) return;
-  expect(getComputedStyle(attribution).padding).toBe('24px');
-  expect(attribution.querySelector('svg')?.getBoundingClientRect().height).toBe(
-    24,
+  expect(getComputedStyle(attribution).padding).toBe('12px');
+  const markRect = attribution.querySelector('svg')?.getBoundingClientRect();
+  expect(markRect?.height).toBe(24);
+  expect(markRect?.width).toBeGreaterThanOrEqual(34);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+});
+
+it('renders compliant SoundCloud attribution with aligned clear space', async () => {
+  await page.viewport(320, 740);
+  render(
+    <QueueItem
+      playlistItem={{
+        ...items[0],
+        sourceType: 'soundcloud',
+        providerUrl: 'https://soundcloud.com/example/track',
+      }}
+      position={1}
+    />,
+    root,
   );
+  const link = root.querySelector('a');
+  expect(link?.href).toBe('https://soundcloud.com/example/track');
+  const attribution = root.querySelector<HTMLElement>(
+    '[data-provider-clearspace="soundcloud"]',
+  );
+  expect(attribution).not.toBeNull();
+  if (!attribution) return;
+  expect(getComputedStyle(attribution).padding).toBe('12px');
+  const markRect = attribution.querySelector('svg')?.getBoundingClientRect();
+  expect(markRect?.width).toBeGreaterThanOrEqual(44);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });

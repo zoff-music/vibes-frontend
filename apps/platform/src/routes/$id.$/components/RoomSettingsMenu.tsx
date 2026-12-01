@@ -478,11 +478,15 @@ export const RoomSettingsMenu = ({
                       <Button
                         key={id}
                         value={id}
+                        size="none"
                         disabled={room?.hasPassword && !isAdmin}
                         onClick={handleSourceToggle}
                         variant={isEnabled ? variant : 'tertiary'}
                         aria-pressed={isEnabled}
-                        className="h-14 w-full min-w-0 px-2 py-0 disabled:opacity-100"
+                        className={classNames(
+                          'h-14 w-full min-w-0 px-2 py-0 disabled:opacity-100',
+                          isEnabled && 'ring-1 ring-secondary/40',
+                        )}
                         title={`${isEnabled ? 'Disable' : 'Enable'} ${label}`}
                       >
                         <ProviderMark provider={id} />
