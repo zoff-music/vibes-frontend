@@ -1,6 +1,6 @@
 import { Link, useFetcher } from '@kasperrt/smolter/preact';
 import { useRoomMessages } from '@vibes/api';
-import { type PlaybackStateV2, type PlaylistItem } from '@vibes/models';
+import type { PlaybackStateV2, PlaylistItem, RoomType } from '@vibes/models';
 import {
   classNames,
   showToast,
@@ -30,6 +30,7 @@ import { useRoomQueueScroll } from '../hooks/useRoomQueueScroll';
 
 import type { RoomActionData } from '../utils/actions/clientAction';
 import { PlaybackProgress } from './PlaybackProgress';
+import { RoomGenerationStatus } from './RoomGenerationStatus';
 import { RoomMembers } from './RoomMembers';
 
 const LazyChatConversation = lazy(async () => {
@@ -51,6 +52,8 @@ interface RoomQueueProps {
   initialPlayback?: PlaybackStateV2;
   initialPlaylistItems?: PlaylistItem[];
   initialQueuedPlaylistItemCount?: number;
+  isGenerating?: boolean;
+  roomType: RoomType;
 }
 
 export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
@@ -65,6 +68,8 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     initialPlayback,
     initialPlaylistItems,
     initialQueuedPlaylistItemCount,
+    isGenerating = false,
+    roomType,
   }: RoomQueueProps) => {
     const {
       href,
@@ -264,6 +269,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
 
             {/* Up Next List */}
             <div className="flex min-h-0 flex-1 flex-col">
+              {isGenerating && <RoomGenerationStatus roomType={roomType} />}
               <div className="border-theme mb-3 flex shrink-0 items-center justify-between border-b">
                 <h2 className="sr-only">Queue, chat and people</h2>
                 <Link
