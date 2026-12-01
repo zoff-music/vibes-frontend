@@ -1,3 +1,4 @@
+import { classNames } from '@vibes/shared';
 import type { SVGProps } from 'preact/compat';
 import {
   alertIcon,
@@ -34,7 +35,6 @@ import {
   volumeIcon,
   volumeMutedIcon,
   voteIcon,
-  youTubeProviderIcon,
 } from '../../shared';
 
 export type IconProps = SVGProps<SVGSVGElement>;
@@ -147,8 +147,19 @@ export const RemoteIcon = (props: IconProps) => (
   <DefinitionIcon definition={remoteIcon} aria-hidden="true" {...props} />
 );
 
-export const YouTubeIcon = (props: IconProps) => (
-  <DefinitionIcon definition={youTubeProviderIcon} {...props} />
+export const YouTubeIcon = ({ className, ...props }: IconProps) => (
+  <svg
+    {...props}
+    viewBox="0 0 160 110"
+    className={classNames('min-h-6 min-w-9 shrink-0', String(className ?? ''))}
+    aria-hidden="true"
+  >
+    <path
+      fill="#FF0000"
+      d="M154.8,17.5c-1.8-6.7-7.1-12-13.8-13.8c-12.1-3.3-60.8-3.3-60.8-3.3s-48.7,0-60.8,3.3c-6.7,1.8-12,7.1-13.8,13.8C2.4,29.7,2.4,55,2.4,55s0,25.3,3.3,37.5c1.8,6.7,7.1,12,13.8,13.8c12.1,3.3,60.8,3.3,60.8,3.3s48.7,0,60.8-3.3c6.7-1.8,12-7.1,13.8-13.8c3.3-12.1,3.3-37.5,3.3-37.5S158.1,29.7,154.8,17.5z"
+    />
+    <polygon fill="#FFFFFF" points="64.7,78.4 105.1,55 64.7,31.6" />
+  </svg>
 );
 
 export const SoundCloudIcon = (props: IconProps) => (

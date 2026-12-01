@@ -171,10 +171,10 @@ export function PrivacyPolicyContent({
                 refresh after five days. If it cannot be refreshed, a separate
                 cleanup removes it after 25 days without a successful refresh,
                 including a paused or currently selected video. Individual
-                provider-item caches expire after one day. Import
-                staging is eligible for deletion after one day, with cleanup
-                scheduled every ten minutes. An expired current video stops
-                playing locally when the room receives the update.
+                provider-item caches expire after one day. Import staging is
+                eligible for deletion after one day, with cleanup scheduled
+                every ten minutes. An expired current video stops playing
+                locally when the room receives the update.
               </p>
               <p>
                 Videos YouTube marks as made for kids are excluded from search,

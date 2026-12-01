@@ -1383,7 +1383,7 @@ const VideoPlayerSession = ({
   }, [isVideoVisible, onVideoVisibleChange]);
 
   const containerClass = fill
-    ? 'relative flex h-full w-full flex-col overflow-hidden bg-black'
+    ? 'relative flex h-full min-h-video-min min-w-video-min w-full flex-col overflow-hidden bg-black'
     : 'relative flex h-full min-h-player-min w-full flex-col overflow-hidden bg-black';
 
   // Early return after all hooks have been called
@@ -1407,7 +1407,7 @@ const VideoPlayerSession = ({
         !isVisible && 'pointer-events-none opacity-0',
       )}
     >
-      <div className="relative min-h-0 flex-1 bg-black">
+      <div className="min-h-video-min min-w-video-min relative flex-1 bg-black">
         {youtubeVideoIdProp && (!isCastReceiver || castPlayerSize) && (
           <YouTubeFrame
             videoId={youtubeVideoIdProp}
@@ -1417,7 +1417,7 @@ const VideoPlayerSession = ({
             onEnd={handleEnd}
             onError={handleError}
             className={classNames(
-              'absolute inset-0 flex items-center justify-center [&_iframe]:max-h-full [&_iframe]:w-full',
+              'absolute inset-0 flex items-center justify-center [&_iframe]:min-h-video-min [&_iframe]:min-w-video-min [&_iframe]:max-h-full [&_iframe]:w-full',
               (youtubeHidden || !!error) && 'clip-hidden invisible',
               fill &&
                 'h-full min-h-0 w-full [&_iframe]:h-full [&_iframe]:max-w-full',

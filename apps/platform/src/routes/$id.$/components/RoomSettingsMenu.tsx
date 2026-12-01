@@ -637,10 +637,10 @@ export const RoomSettingsMenu = ({
 interface ProviderOption {
   Icon: ComponentType<{ className?: string }>;
   id: SourceType;
-  variant: 'green' | 'orange' | 'red';
+  variant: 'green' | 'orange' | 'tertiary-active';
 }
 
 const providerOptions: ProviderOption[] = [
-  { id: 'youtube', Icon: YouTubeIcon, variant: 'red' },
+  { id: 'youtube', Icon: YouTubeIcon, variant: 'tertiary-active' },
   { id: 'soundcloud', Icon: SoundCloudIcon, variant: 'orange' },
 ];

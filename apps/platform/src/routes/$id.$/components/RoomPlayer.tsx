@@ -649,7 +649,7 @@ export const RoomPlayer = React.memo(
         <div
           data-player-viewport
           className={classNames(
-            'border-theme relative isolate flex min-h-player-min w-full origin-top-left overflow-hidden rounded-player border bg-black sm:min-h-player-sm-min lg:aspect-auto lg:min-h-0 lg:flex-1',
+            'border-theme relative isolate flex min-h-player-min w-full origin-top-left overflow-hidden rounded-player border bg-black sm:min-h-player-sm-min lg:aspect-auto lg:min-h-[202px] lg:flex-1',
             minimized && '!aspect-video !min-h-[202px] !rounded-2xl',
           )}
         >
