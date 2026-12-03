@@ -1,11 +1,12 @@
 import type { PlaylistItem } from '@vibes/models';
+import { classNames } from '@vibes/shared';
 import type {} from '@vitest/browser-playwright';
 import '@vibes/tailwind/styles.css';
 import { domMax, LazyMotion } from 'framer-motion';
 import { hydrate, render } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cdp, page } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { QueueItem } from './QueueItem';
 import { QueueList } from './QueueList';
 
@@ -189,3 +190,48 @@ it('renders compliant SoundCloud attribution with aligned clear space', async ()
   expect(markRect?.width).toBeGreaterThanOrEqual(44);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });
+
+it.each(['theme-light', 'theme-dark'])(
+  'keeps full-width separators and the first row inside its scrollport in %s',
+  async (theme) => {
+    await page.viewport(1280, 800);
+    root.className = classNames(theme, 'h-64 w-96 overflow-y-auto');
+    render(
+      <LazyMotion features={domMax}>
+        <QueueList
+          playlistItems={items.slice(0, 12)}
+          onVote={vi.fn()}
+          isAdmin
+          onRemove={vi.fn()}
+        />
+      </LazyMotion>,
+      root,
+    );
+    const row = root.querySelector('article');
+    const next = root.querySelectorAll('article')[1];
+    expect(row).not.toBeNull();
+    expect(next).toBeDefined();
+    if (!row || !next) return;
+    const color = getComputedStyle(next).borderBottomColor;
+    expect(getComputedStyle(next).borderBottomWidth).toBe('1px');
+    expect(color).not.toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(next).borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    const bounds = root.getBoundingClientRect();
+    const rowBounds = row.getBoundingClientRect();
+    expect(rowBounds.top - bounds.top).toBeGreaterThanOrEqual(4);
+    expect(rowBounds.left - bounds.left).toBeGreaterThanOrEqual(4);
+    expect(
+      bounds.left + root.clientWidth - rowBounds.right,
+    ).toBeGreaterThanOrEqual(4);
+    expect(rowBounds.width).toBe(next.getBoundingClientRect().width);
+    const vote = page.getByRole('button', { name: /^Vote for Track 0 by/ });
+    await vote.hover();
+    await expect.poll(() => getComputedStyle(row).borderTopColor).toBe(color);
+    root.tabIndex = -1;
+    root.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(vote.element());
+    expect(getComputedStyle(vote.element()).outlineOffset).toBe('-2px');
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1280);
+  },
+);

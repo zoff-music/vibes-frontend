@@ -131,7 +131,7 @@ const QueueListComponent: React.FC<Props> = ({
       ref={ref}
       role="list"
       aria-label="Upcoming songs"
-      className="relative [--queue-row-size:4.125rem]"
+      className="relative p-1 [--queue-row-size:4.125rem]"
       onFocusCapture={(event) => {
         const target = event.target as HTMLElement;
         const row = target.closest<HTMLElement>('[data-queue-row]');

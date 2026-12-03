@@ -344,7 +344,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     layoutScroll
                     ref={queueScrollRef}
                     className={classNames(
-                      'scroll-mt-24 scroll-mb-24 rounded-2xl lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable]',
+                      'scroll-mt-24 scroll-mb-24 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable]',
                       queuedPlaylistItemCount === 0 && 'flex flex-1 flex-col',
                     )}
                   >

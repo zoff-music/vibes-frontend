@@ -58,7 +58,7 @@ const QueueItemComponent: React.FC<Props> = ({
           title: `Added by ${playlistItem.addedBy}`,
         })}
         className={classNames(
-          'group relative flex w-full min-w-0 items-center border border-transparent border-b-theme bg-transparent transition-colors hover:rounded-xl hover:border-theme-strong hover:bg-theme-surface focus-within:rounded-xl focus-within:border-theme-strong focus-within:bg-theme-surface',
+          'group relative flex w-full min-w-0 items-center border border-theme-strong border-x-transparent border-t-transparent bg-transparent transition-colors hover:rounded-xl hover:border-theme-strong hover:bg-theme-surface focus-within:rounded-xl focus-within:border-theme-strong focus-within:bg-theme-surface',
           active &&
             (density === 'compact'
               ? 'gap-2.5 py-2 pr-1 pl-2.5'
@@ -74,7 +74,7 @@ const QueueItemComponent: React.FC<Props> = ({
             disabled={isVoting}
             aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
             aria-busy={isVoting}
-            className="focus-visible:outline-secondary absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait"
+            className="focus-visible:outline-secondary absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-wait"
           />
         )}
         {active && (
