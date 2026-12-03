@@ -196,22 +196,23 @@ it.each([false, true])(
   async (touch) => {
     await page.viewport(728, 800);
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
-    await cdp().send('Input.dispatchMouseEvent', {
-      type: 'mouseMoved',
-      x: 0,
-      y: 790,
-    });
     const onVote = vi.fn();
     render(
-      <QueueItem
-        playlistItem={items[0]}
-        position={1}
-        onVote={onVote}
-        onRemove={vi.fn()}
-        isAdmin
-      />,
+      <>
+        <button type="button">Outside queue</button>
+        <QueueItem
+          playlistItem={items[0]}
+          position={1}
+          onVote={onVote}
+          onRemove={vi.fn()}
+          isAdmin
+        />
+      </>,
       root,
     );
+    // Target the test iframe's elements instead of CDP viewport coordinates,
+    // which can leave the pointer over the row on a different runner layout.
+    await page.getByRole('button', { name: 'Outside queue' }).hover();
     const remove = root.querySelector<HTMLButtonElement>(
       'button[aria-label^="Remove"]',
     );
@@ -226,7 +227,9 @@ it.each([false, true])(
     expect(attribution).not.toBeNull();
     if (!remove || !vote || !attribution || !remove.parentElement) return;
     const removal = remove.parentElement;
-    expect(getComputedStyle(removal).opacity).toBe(touch ? '1' : '0');
+    await expect
+      .poll(() => getComputedStyle(removal).opacity)
+      .toBe(touch ? '1' : '0');
     const voteBounds = vote.getBoundingClientRect();
     expect(remove.getBoundingClientRect().right).toBeLessThanOrEqual(
       voteBounds.left,
@@ -238,24 +241,17 @@ it.each([false, true])(
     remove.focus();
     expect(getComputedStyle(removal).opacity).toBe('1');
     remove.blur();
-    const x = voteBounds.left + voteBounds.width / 2;
-    const y = voteBounds.top + voteBounds.height / 2;
-    await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-    expect(getComputedStyle(removal).opacity).toBe('1');
-    await cdp().send('Input.dispatchMouseEvent', {
-      type: 'mousePressed',
-      x,
-      y,
-      button: 'left',
-      clickCount: 1,
+    const voteButton = page.getByRole('button', {
+      name: /^Vote for Track 0 by/,
     });
-    await cdp().send('Input.dispatchMouseEvent', {
-      type: 'mouseReleased',
-      x,
-      y,
-      button: 'left',
-      clickCount: 1,
-    });
+    const buttonBounds = voteButton.element().getBoundingClientRect();
+    const position = {
+      x: voteBounds.left + voteBounds.width / 2 - buttonBounds.left,
+      y: voteBounds.top + voteBounds.height / 2 - buttonBounds.top,
+    };
+    await voteButton.hover({ position });
+    await expect.poll(() => getComputedStyle(removal).opacity).toBe('1');
+    await voteButton.click({ position });
     expect(onVote).toHaveBeenCalledExactlyOnceWith('0');
   },
 );
