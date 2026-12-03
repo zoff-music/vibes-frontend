@@ -23,7 +23,15 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright(),
+      provider: playwright({
+        launchOptions: {
+          // Headless hosts may have no physical pointer. Establish a desktop
+          // baseline; individual tests can still switch to touch through CDP.
+          args: [
+            '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4',
+          ],
+        },
+      }),
       instances: [{ browser: 'chromium' }],
     },
     testTimeout: 30_000,

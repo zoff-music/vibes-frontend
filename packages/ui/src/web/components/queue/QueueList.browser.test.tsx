@@ -196,6 +196,9 @@ it.each([false, true])(
   async (touch) => {
     await page.viewport(728, 800);
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
+    expect(
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+    ).toBe(!touch);
     const onVote = vi.fn();
     render(
       <>
