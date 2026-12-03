@@ -13,6 +13,11 @@ overrides:
   # React Native's debugger shell and Expo spawn-async still request cross-spawn
   # 7.0; Windows batch-file command injection is fixed in 7.1.0+.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
+  # Preserve each ws major while applying the automatic-pong DoS fixes.
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  'ws@>=8.0.0 <8.23.0': 8.23.0
+  # Keep Metro and Vite on the sourcemap sourcesContent leak fix.
+  'terser@>=5.0.0 <5.51.3': 5.51.3
 auditConfig:
   ignoreGhsas:
     # picomatch ReDoS (all versions, no fix yet). Reached only through build
