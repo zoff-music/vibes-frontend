@@ -6,7 +6,6 @@ import {
 import React from 'preact/compat';
 import { formatPlaybackSeconds } from '../../../shared';
 import { TrashIcon, VoteIcon } from '../../icons';
-import { Button } from '../Button';
 import { PlaylistItemArtwork } from '../PlaylistItemArtwork';
 import { ProviderAttributionMark } from '../ProviderAttributionMark';
 import { Tooltip } from '../Tooltip';
@@ -59,12 +58,12 @@ const QueueItemComponent: React.FC<Props> = ({
           title: `Added by ${playlistItem.addedBy}`,
         })}
         className={classNames(
-          'group relative flex w-full min-w-0 items-center rounded-2xl border border-theme bg-theme-surface transition-colors hover:border-theme-strong',
+          'group relative flex w-full min-w-0 items-center border border-transparent border-b-theme bg-transparent transition-colors hover:rounded-xl hover:border-theme-strong hover:bg-theme-surface focus-within:rounded-xl focus-within:border-theme-strong focus-within:bg-theme-surface',
           active &&
             (density === 'compact'
               ? 'gap-2.5 py-2 pr-1 pl-2.5'
-              : 'gap-3 py-2 pr-1.5 pl-3 @md:py-2.5 @md:pr-2 @md:pl-3.5'),
-          !active && 'h-[calc(var(--queue-row-size)-0.5rem)]',
+              : 'gap-3 py-2 pr-1.5 pl-3 @md:pr-2 @md:pl-3.5'),
+          !active && 'h-[var(--queue-row-size)]',
           !active && (density === 'compact' ? 'p-2' : 'p-3'),
         )}
       >
@@ -75,7 +74,7 @@ const QueueItemComponent: React.FC<Props> = ({
             disabled={isVoting}
             aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
             aria-busy={isVoting}
-            className="focus-visible:outline-secondary absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait"
+            className="focus-visible:outline-secondary absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait"
           />
         )}
         {active && (
@@ -124,29 +123,33 @@ const QueueItemComponent: React.FC<Props> = ({
                 </span>
               </>
             )}
-            {active && onVote && (
-              <span
-                aria-hidden="true"
-                className={classNames(
-                  'inline-flex shrink-0 items-center gap-1 text-teal-800 dark:text-secondary tabular-nums @sm:hidden',
-                  isVoting && 'motion-safe:animate-pulse',
-                )}
-              >
-                <span className="text-theme-subtle">·</span>
-                <VoteIcon className="h-3.5 w-3.5" />
-                <span>{voteCount}</span>
-              </span>
-            )}
           </div>
         </div>
 
         {active && (
-          <div className="relative z-20 flex shrink-0 items-center gap-1">
+          <div className="pointer-events-none relative z-20 flex shrink-0 items-center gap-1">
+            {isAdmin && (
+              <Tooltip
+                align="end"
+                className="pointer-events-auto inline-flex group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0"
+                content="Remove"
+              >
+                <button
+                  type="button"
+                  onClick={handleRemove}
+                  className="text-theme-muted focus-visible:outline-secondary inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg p-2 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 dark:hover:text-red-400"
+                  aria-label={`Remove ${playlistItem.title} from queue`}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </button>
+              </Tooltip>
+            )}
+
             {onVote && (
               <span
                 aria-hidden="true"
                 className={classNames(
-                  'pointer-events-none hidden h-8 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-teal-950/6 px-2.5 text-xs text-teal-800 tabular-nums @sm:inline-flex dark:bg-secondary/10 dark:text-secondary',
+                  'pointer-events-none inline-flex h-8 min-w-9 shrink-0 items-center justify-center gap-1.5 px-1 text-xs text-teal-800 tabular-nums dark:text-secondary',
                   isVoting && 'motion-safe:animate-pulse',
                 )}
               >
@@ -155,25 +158,8 @@ const QueueItemComponent: React.FC<Props> = ({
               </span>
             )}
 
-            {isAdmin && (
-              <Tooltip
-                align="end"
-                className="pointer-events-auto inline-flex"
-                content="Remove"
-              >
-                <Button
-                  onClick={handleRemove}
-                  variant="destructive"
-                  size="none"
-                  className="min-h-9 min-w-9 p-2"
-                  aria-label={`Remove ${playlistItem.title} from queue`}
-                >
-                  <TrashIcon className="h-4 w-4" />
-                </Button>
-              </Tooltip>
-            )}
-
             <ProviderAttributionMark
+              className="pointer-events-auto"
               provider={playlistItem.sourceType}
               title={playlistItem.title}
               {...(providerLink && providerUrl && { href: providerUrl })}

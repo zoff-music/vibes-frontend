@@ -35,7 +35,7 @@
     "@vibes/tailwind": "workspace:*",
     "@vitejs/plugin-legacy": "8.2.4",
     "tailwindcss": "catalog:",
-    "terser": "5.51.2",
+    "terser": "5.51.3",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   }

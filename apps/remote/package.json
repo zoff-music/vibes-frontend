@@ -30,7 +30,7 @@
     "@types/react-dom": "19.3.0",
     "@vibes/tailwind": "workspace:*",
     "tailwindcss": "catalog:",
-    "terser": "5.51.2",
+    "terser": "5.51.3",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   }

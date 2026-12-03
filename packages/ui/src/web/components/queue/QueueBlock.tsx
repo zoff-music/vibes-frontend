@@ -74,7 +74,6 @@ export const QueueBlock = React.memo(function QueueBlock({
               data-queue-row={playlistItem.id}
               aria-posinset={start + offset + 1}
               aria-setsize={total}
-              className="pb-2"
               layout={skipAnimation ? false : 'position'}
               initial={
                 skipAnimation || initialItemIds.has(playlistItem.id)

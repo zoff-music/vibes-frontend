@@ -24,7 +24,17 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
-      instances: [{ browser: 'chromium' }],
+      instances: [
+        { browser: 'chromium', name: 'ui-browser' },
+        {
+          browser: 'chromium',
+          name: 'ui-browser-touch',
+          include: ['src/web/components/queue/QueueItem.browser.test.tsx'],
+          // Use a separate context: disabling CDP touch emulation on Linux
+          // resets hover/pointer media queries to the host's physical devices.
+          provider: playwright({ contextOptions: { hasTouch: true } }),
+        },
+      ],
     },
     testTimeout: 30_000,
   },
