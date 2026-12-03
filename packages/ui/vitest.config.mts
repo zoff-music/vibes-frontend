@@ -23,16 +23,18 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright({
-        launchOptions: {
-          // Headless hosts may have no physical pointer. Establish a desktop
-          // baseline; individual tests can still switch to touch through CDP.
-          args: [
-            '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4',
-          ],
+      provider: playwright(),
+      instances: [
+        { browser: 'chromium', name: 'ui-browser' },
+        {
+          browser: 'chromium',
+          name: 'ui-browser-touch',
+          include: ['src/web/components/queue/QueueItem.browser.test.tsx'],
+          // Use a separate context: disabling CDP touch emulation on Linux
+          // resets hover/pointer media queries to the host's physical devices.
+          provider: playwright({ contextOptions: { hasTouch: true } }),
         },
-      }),
-      instances: [{ browser: 'chromium' }],
+      ],
     },
     testTimeout: 30_000,
   },

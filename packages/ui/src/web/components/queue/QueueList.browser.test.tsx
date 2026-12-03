@@ -41,7 +41,6 @@ afterEach(async () => {
   root.remove();
   window.getSelection()?.removeAllRanges();
   await cdp().send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
 });
 
 describe.each([1280, 390])('queue at %ipx with 3,500 songs', (width) => {
@@ -190,71 +189,3 @@ it('renders compliant SoundCloud attribution with aligned clear space', async ()
   expect(markRect?.width).toBeGreaterThanOrEqual(44);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });
-
-it.each([false, true])(
-  'keeps removal reachable with touch=%s and orders delete before vote',
-  async (touch) => {
-    await page.viewport(728, 800);
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
-    expect(
-      window.matchMedia('(hover: hover) and (pointer: fine)').matches,
-    ).toBe(!touch);
-    const onVote = vi.fn();
-    render(
-      <>
-        <button type="button">Outside queue</button>
-        <QueueItem
-          playlistItem={items[0]}
-          position={1}
-          onVote={onVote}
-          onRemove={vi.fn()}
-          isAdmin
-        />
-      </>,
-      root,
-    );
-    // Target the test iframe's elements instead of CDP viewport coordinates,
-    // which can leave the pointer over the row on a different runner layout.
-    await page.getByRole('button', { name: 'Outside queue' }).hover();
-    const remove = root.querySelector<HTMLButtonElement>(
-      'button[aria-label^="Remove"]',
-    );
-    const vote = root.querySelector<HTMLElement>(
-      'span[aria-hidden="true"].tabular-nums',
-    );
-    const attribution = root.querySelector<HTMLElement>(
-      '[data-provider-clearspace]',
-    );
-    expect(remove).not.toBeNull();
-    expect(vote).not.toBeNull();
-    expect(attribution).not.toBeNull();
-    if (!remove || !vote || !attribution || !remove.parentElement) return;
-    const removal = remove.parentElement;
-    await expect
-      .poll(() => getComputedStyle(removal).opacity)
-      .toBe(touch ? '1' : '0');
-    const voteBounds = vote.getBoundingClientRect();
-    expect(remove.getBoundingClientRect().right).toBeLessThanOrEqual(
-      voteBounds.left,
-    );
-    expect(voteBounds.right).toBeLessThanOrEqual(
-      attribution.getBoundingClientRect().left,
-    );
-    expect(getComputedStyle(attribution).opacity).toBe('1');
-    remove.focus();
-    expect(getComputedStyle(removal).opacity).toBe('1');
-    remove.blur();
-    const voteButton = page.getByRole('button', {
-      name: /^Vote for Track 0 by/,
-    });
-    const buttonBounds = voteButton.element().getBoundingClientRect();
-    const position = {
-      x: voteBounds.left + voteBounds.width / 2 - buttonBounds.left,
-      y: voteBounds.top + voteBounds.height / 2 - buttonBounds.top,
-    };
-    await voteButton.hover({ position });
-    await expect.poll(() => getComputedStyle(removal).opacity).toBe('1');
-    await voteButton.click({ position });
-    expect(onVote).toHaveBeenCalledExactlyOnceWith('0');
-  },
-);
