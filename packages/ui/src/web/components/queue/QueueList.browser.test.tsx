@@ -41,6 +41,7 @@ afterEach(async () => {
   root.remove();
   window.getSelection()?.removeAllRanges();
   await cdp().send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
 });
 
 describe.each([1280, 390])('queue at %ipx with 3,500 songs', (width) => {
@@ -189,3 +190,72 @@ it('renders compliant SoundCloud attribution with aligned clear space', async ()
   expect(markRect?.width).toBeGreaterThanOrEqual(44);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });
+
+it.each([false, true])(
+  'keeps removal reachable with touch=%s and orders delete before vote',
+  async (touch) => {
+    await page.viewport(728, 800);
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
+    await cdp().send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: 0,
+      y: 790,
+    });
+    const onVote = vi.fn();
+    render(
+      <QueueItem
+        playlistItem={items[0]}
+        position={1}
+        onVote={onVote}
+        onRemove={vi.fn()}
+        isAdmin
+      />,
+      root,
+    );
+    const remove = root.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Remove"]',
+    );
+    const vote = root.querySelector<HTMLElement>(
+      'span[aria-hidden="true"].tabular-nums',
+    );
+    const attribution = root.querySelector<HTMLElement>(
+      '[data-provider-clearspace]',
+    );
+    expect(remove).not.toBeNull();
+    expect(vote).not.toBeNull();
+    expect(attribution).not.toBeNull();
+    if (!remove || !vote || !attribution || !remove.parentElement) return;
+    const removal = remove.parentElement;
+    expect(getComputedStyle(removal).opacity).toBe(touch ? '1' : '0');
+    const voteBounds = vote.getBoundingClientRect();
+    expect(remove.getBoundingClientRect().right).toBeLessThanOrEqual(
+      voteBounds.left,
+    );
+    expect(voteBounds.right).toBeLessThanOrEqual(
+      attribution.getBoundingClientRect().left,
+    );
+    expect(getComputedStyle(attribution).opacity).toBe('1');
+    remove.focus();
+    expect(getComputedStyle(removal).opacity).toBe('1');
+    remove.blur();
+    const x = voteBounds.left + voteBounds.width / 2;
+    const y = voteBounds.top + voteBounds.height / 2;
+    await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    expect(getComputedStyle(removal).opacity).toBe('1');
+    await cdp().send('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x,
+      y,
+      button: 'left',
+      clickCount: 1,
+    });
+    await cdp().send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x,
+      y,
+      button: 'left',
+      clickCount: 1,
+    });
+    expect(onVote).toHaveBeenCalledExactlyOnceWith('0');
+  },
+);
