@@ -13,6 +13,7 @@ import { useChatPreferenceStore } from '@vibes/shared/chatPreferenceStore';
 import {
   loadMotionLayoutFeatures,
   NowPlayingPlaylistItem,
+  PlaylistItemContextMenus,
   QueueList,
   ScrollButton,
 } from '@vibes/ui/web';
@@ -349,17 +350,27 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       queuedPlaylistItemCount === 0 && 'flex flex-1 flex-col',
                     )}
                   >
-                    <QueueList
-                      playlistItems={displayPlaylistItems.filter(
-                        (s) => s.id !== currentPlaylistItemData?.id,
-                      )}
-                      roomId={roomId}
-                      onVote={handleVote}
-                      onRemove={handleRemove}
-                      emptyHref={addPlaylistItemHref}
-                      isAdmin={isAdmin}
-                      votingPlaylistItemId={votingPlaylistItemId}
-                    />
+                    <PlaylistItemContextMenus
+                      key={roomId}
+                      action="vote"
+                      label={
+                        roomType === 'WATCH'
+                          ? 'Vote for video'
+                          : 'Vote for song'
+                      }
+                    >
+                      <QueueList
+                        playlistItems={displayPlaylistItems.filter(
+                          (s) => s.id !== currentPlaylistItemData?.id,
+                        )}
+                        roomId={roomId}
+                        onVote={handleVote}
+                        onRemove={handleRemove}
+                        emptyHref={addPlaylistItemHref}
+                        isAdmin={isAdmin}
+                        votingPlaylistItemId={votingPlaylistItemId}
+                      />
+                    </PlaylistItemContextMenus>
 
                     {queuedPlaylistItemCount >
                       visibleQueuedPlaylistItemCount && (

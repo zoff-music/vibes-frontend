@@ -29,6 +29,7 @@ import {
   IconButton,
   InfoIcon,
   Modal,
+  PlaylistItemContextMenus,
   PlaylistItemSearchResult,
   PlusIcon,
   ProviderAttributionMark,
@@ -916,21 +917,23 @@ export const AddToQueueModal: React.FC<Props> = ({
           !isLoading &&
           !justAdded && (
             <div className="animate-scale-in border-theme bg-theme-surface shadow-primary-popover mt-2 max-h-128 w-full overflow-hidden overflow-y-auto rounded-2xl border">
-              {searchResults.slice(0, visibleResultCount).map((result) => (
-                <PlaylistItemSearchResult
-                  key={result.id}
-                  title={result.title}
-                  publisher={result.publisher}
-                  thumbnailUrl={result.thumbnailUrl}
-                  {...(result.duration && {
-                    durationSeconds: parseISODuration(result.duration),
-                  })}
-                  onSelect={() => handleSelectResult(result)}
-                  attribution={<ProviderAttribution result={result} />}
-                >
-                  <PlaybackRestrictionNotice result={result} />
-                </PlaylistItemSearchResult>
-              ))}
+              <PlaylistItemContextMenus action="add" label={labels.add}>
+                {searchResults.slice(0, visibleResultCount).map((result) => (
+                  <PlaylistItemSearchResult
+                    key={result.id}
+                    title={result.title}
+                    publisher={result.publisher}
+                    thumbnailUrl={result.thumbnailUrl}
+                    {...(result.duration && {
+                      durationSeconds: parseISODuration(result.duration),
+                    })}
+                    onSelect={() => handleSelectResult(result)}
+                    attribution={<ProviderAttribution result={result} />}
+                  >
+                    <PlaybackRestrictionNotice result={result} />
+                  </PlaylistItemSearchResult>
+                ))}
+              </PlaylistItemContextMenus>
               {visibleResultCount < searchResults.length && (
                 <Button
                   variant="tertiary"

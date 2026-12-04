@@ -54,6 +54,7 @@ const QueueItemComponent: React.FC<Props> = ({
   return (
     <div className="@container w-full min-w-0">
       <article
+        data-playlist-item=""
         {...(playlistItem.addedBy && {
           title: `Added by ${playlistItem.addedBy}`,
         })}
@@ -70,6 +71,7 @@ const QueueItemComponent: React.FC<Props> = ({
         {active && onVote && (
           <button
             type="button"
+            data-playlist-action=""
             onClick={handleVote}
             disabled={isVoting}
             aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}

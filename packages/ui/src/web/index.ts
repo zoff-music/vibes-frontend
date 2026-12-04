@@ -35,6 +35,7 @@ export * from './components/ProviderIcon';
 export * from './components/ProviderMark';
 export * from './components/PublicRoomTile';
 export * from './components/queue/EmbedItem';
+export * from './components/queue/PlaylistItemContextMenus';
 export * from './components/queue/QueueItem';
 export * from './components/queue/QueueList';
 export * from './components/queue/SearchResult';
