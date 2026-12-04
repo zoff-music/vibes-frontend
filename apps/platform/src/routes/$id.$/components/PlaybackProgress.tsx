@@ -36,7 +36,7 @@ export const PlaybackProgress: React.FC<PlaybackProgressProps> = React.memo(
     }, [authoritativePlayback, getAuthoritativePositionMs]);
 
     return (
-      <div className="mt-3">
+      <div className="mt-3 pr-6 pl-4 @md:pr-7 @md:pl-5">
         <SharedPlaybackProgress
           durationMs={durationMs}
           positionMs={isSSR ? 0 : positionMs}

@@ -228,11 +228,12 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     return (
       <LazyMotion features={loadMotionLayoutFeatures}>
         <div className="mt-6 flex min-h-0 min-w-0 flex-1 flex-col lg:col-span-2 lg:mt-0 lg:h-full">
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="@container relative flex min-h-0 flex-1 flex-col">
             {/* Now Playing (Integrated into list style) */}
             {currentPlaylistItemData && (
               <div className="mb-2 shrink-0">
                 <NowPlayingPlaylistItem
+                  statusClassName="pr-6 pl-4 @md:pr-7 @md:pl-5"
                   priority
                   {...(listenerCount != null && {
                     statusAside: (
@@ -245,7 +246,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                         aria-label="Show people in this room"
                         {...(membersOpen && { 'aria-current': 'page' })}
                         className={classNames(
-                          'inline-flex min-h-11 cursor-pointer items-center border-b-2 px-1 hover:text-theme focus-visible:outline-2 focus-visible:outline-secondary',
+                          'inline-flex min-h-11 cursor-pointer items-center border-b-2 hover:text-theme focus-visible:outline-2 focus-visible:outline-secondary',
                           membersOpen
                             ? 'border-secondary text-theme'
                             : 'border-transparent text-theme-muted',
@@ -270,7 +271,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
             {/* Up Next List */}
             <div className="flex min-h-0 flex-1 flex-col">
               {isGenerating && <RoomGenerationStatus roomType={roomType} />}
-              <div className="border-theme mb-3 flex shrink-0 items-center justify-between border-b">
+              <div className="border-theme mr-6 mb-3 ml-4 flex shrink-0 items-center justify-between border-b @md:mr-7 @md:ml-5">
                 <h2 className="sr-only">Queue, chat and people</h2>
                 <Link
                   {...(!chatOpen && !membersOpen && { 'aria-current': 'page' })}
@@ -280,7 +281,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                   prefetch="intent"
                   prefetchData
                   className={classNames(
-                    'inline-flex min-h-12 cursor-pointer items-center border-b-2 px-1 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
+                    'inline-flex min-h-12 cursor-pointer items-center border-b-2 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
                     !chatOpen && !membersOpen
                       ? 'border-secondary text-theme'
                       : 'border-transparent text-theme-muted',
@@ -298,7 +299,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     prefetch="intent"
                     prefetchData
                     className={classNames(
-                      'inline-flex min-h-12 cursor-pointer items-center border-b-2 px-1 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
+                      'inline-flex min-h-12 cursor-pointer items-center border-b-2 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
                       chatOpen && !membersOpen
                         ? 'border-secondary text-theme'
                         : 'border-transparent text-theme-muted',
