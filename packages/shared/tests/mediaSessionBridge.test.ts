@@ -1,92 +1,106 @@
-import assert from 'node:assert/strict';
-import { afterEach, test, vi } from 'vitest';
-import { createMediaSessionBridge } from '../src/hooks/mediaSessionBridge.ts';
+import { afterEach, expect, test, vi } from 'vitest';
+import { MediaSessionBridge } from '../src/hooks/mediaSessionBridge';
 
-for (const userAgent of ['Chrome/130', 'Firefox/156']) {
-  test(`bridge owns and releases media resources for ${userAgent}`, async (t) => {
-    const isGecko = userAgent.includes('Firefox/');
-    let source: Blob | undefined;
-    let revoked = '';
-    class AudioStub extends EventTarget {
-      volume = 1;
-      loop = false;
-      preload = '';
-      paused = false;
-      loaded = false;
-      src: string;
+class TestAudio extends EventTarget {
+  loop = false;
+  preload = '';
+  volume = 1;
+  currentTime = 0;
+  paused = true;
+  constructor(public src: string) {
+    super();
+  }
+  async play() {
+    this.paused = false;
+  }
+  pause() {
+    this.paused = true;
+  }
+  removeAttribute(name: string) {
+    if (name === 'src') this.src = '';
+  }
+  load() {}
+}
+
+function installAudio() {
+  const elements: TestAudio[] = [];
+  vi.stubGlobal(
+    'Audio',
+    class extends TestAudio {
       constructor(src: string) {
-        super();
-        this.src = src;
+        super(src);
+        elements.push(this);
       }
-      pause() {
-        this.paused = true;
-      }
-      removeAttribute(name: string) {
-        assert.equal(name, 'src');
-        this.src = '';
-      }
-      load() {
-        this.loaded = true;
-      }
-    }
-    const originalAudio = Object.getOwnPropertyDescriptor(globalThis, 'Audio');
-    Object.defineProperty(globalThis, 'Audio', {
-      configurable: true,
-      value: AudioStub,
-    });
-    t.onTestFinished(() => {
-      if (originalAudio)
-        Object.defineProperty(globalThis, 'Audio', originalAudio);
-      else Reflect.deleteProperty(globalThis, 'Audio');
-    });
-    vi.spyOn(URL, 'createObjectURL').mockImplementation(
-      (blob: Blob | MediaSource) => {
-        assert.ok(blob instanceof Blob);
-        source = blob;
-        return 'blob:local-media-session';
-      },
-    );
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url: string) => {
-      revoked = url;
-    });
-    const bridge = createMediaSessionBridge(userAgent);
-    assert.equal(bridge.audio.src, 'blob:local-media-session');
-    assert.equal(bridge.audio.loop, true);
-    assert.ok(source);
-    const bytes = new Uint8Array(await source.arrayBuffer());
-    const header = new DataView(bytes.buffer);
-    assert.equal(new TextDecoder().decode(bytes.slice(0, 4)), 'RIFF');
-    assert.equal(header.getUint16(34, true), 8);
-    assert.equal(header.getUint32(40, true), 64000);
-    if (isGecko) {
-      assert.ok(bytes.slice(44).some((sample) => sample !== 128));
-      assert.ok(
-        bytes.slice(44).every((sample) => sample >= 127 && sample <= 129),
-      );
-      assert.equal(bridge.audio.volume, 0.000001);
-      assert.ok((1 / 128) * bridge.audio.volume < 1e-8);
-      bridge.audio.volume = 0.5;
-      bridge.audio.dispatchEvent(new Event('timeupdate'));
-      assert.equal(bridge.audio.volume, 0.000001);
-      bridge.audio.pause();
-      bridge.audio.volume = 0.5;
-      bridge.audio.dispatchEvent(new Event('timeupdate'));
-      assert.equal(bridge.audio.volume, 0.5);
-    } else {
-      assert.ok(bytes.slice(44).every((sample) => sample === 128));
-      assert.equal(bridge.audio.volume, 1);
-    }
-    bridge.dispose();
-    assert.equal(bridge.audio.paused, true);
-    assert.equal(bridge.audio.src, '');
-    assert.equal(revoked, 'blob:local-media-session');
-    bridge.audio.volume = 0.5;
-    bridge.audio.dispatchEvent(new Event('playing'));
-    assert.equal(bridge.audio.volume, 0.5);
-  });
+    },
+  );
+  return elements;
 }
 
 afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+test('Gecko retains an active anchor through refreshes and mirrors the room timeline on both elements', async () => {
+  const elements = installAudio();
+  const createUrl = vi.spyOn(URL, 'createObjectURL');
+  const revokeUrl = vi.spyOn(URL, 'revokeObjectURL');
+  const bridge = new MediaSessionBridge(209.5);
+  const [anchor, refresher] = elements;
+  expect(elements).toHaveLength(2);
+  expect(anchor.src).toEqual(refresher.src);
+  const blob = createUrl.mock.calls[0][0];
+  expect(blob).toBeInstanceOf(Blob);
+  if (!(blob instanceof Blob)) throw new Error('Expected a WAV blob');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const view = new DataView(bytes.buffer);
+  expect(view.getUint32(40, true) / view.getUint32(24, true)).toBe(209.5);
+  expect(bytes.length).toBe(44 + 209.5 * 8000);
+  expect(bytes.slice(44, 52)).toEqual(
+    Uint8Array.from([128, 129, 129, 129, 128, 127, 127, 127]),
+  );
+  expect((anchor.volume + refresher.volume) / 128).toBeLessThan(1e-8);
+
+  let volume = refresher.volume;
+  const changes: number[] = [];
+  Object.defineProperty(refresher, 'volume', {
+    get: () => volume,
+    set: (value: number) => {
+      expect(anchor.paused).toBe(false);
+      expect(anchor.volume).toBeGreaterThan(1e-7);
+      changes.push(value);
+      volume = value;
+    },
+  });
+  await bridge.play();
+  refresher.dispatchEvent(new Event('timeupdate'));
+  expect(changes).toEqual([0, anchor.volume]);
+  bridge.syncPosition(45);
+  expect(elements.map((audio) => audio.currentTime)).toEqual([45, 45]);
+  bridge.syncPosition(45.1);
+  expect(anchor.currentTime).toBe(45);
+  bridge.pause();
+  refresher.dispatchEvent(new Event('timeupdate'));
+  expect(changes).toHaveLength(2);
+  expect(elements.every((audio) => audio.paused)).toBe(true);
+
+  const url = anchor.src;
+  bridge.dispose();
+  expect(elements.every((audio) => audio.src === '')).toBe(true);
+  expect(revokeUrl).toHaveBeenCalledExactlyOnceWith(url);
+});
+
+test('other engines use one silent loop with no mirrored seeks', async () => {
+  const elements = installAudio();
+  const createUrl = vi.spyOn(URL, 'createObjectURL');
+  const bridge = new MediaSessionBridge();
+  expect(elements).toHaveLength(1);
+  expect(elements[0].loop).toBe(true);
+  const blob = createUrl.mock.calls[0][0];
+  if (!(blob instanceof Blob)) throw new Error('Expected a WAV blob');
+  const pcm = new Uint8Array(await blob.slice(44).arrayBuffer());
+  expect(pcm).toHaveLength(64000);
+  expect(pcm.every((sample) => sample === 128)).toBe(true);
+  bridge.syncPosition(45);
+  expect(elements[0].currentTime).toBe(0);
+  bridge.dispose();
 });

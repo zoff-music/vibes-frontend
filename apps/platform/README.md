@@ -74,17 +74,18 @@ room-scoped. Responses from previous-room player mutations are ignored.
 The return-to-room reminder is suppressed while a session is active.
 
 Hardware media keys use the room's Media Session handlers, including the same
-skip action as the room controls. While a room has a current item, a local,
-looping audio element keeps media-session ownership in the application
-document instead of the provider iframe. It follows playback state and releases
-its blob URL when the room session ends. It requires no native helper or browser
-extension; browser autoplay rules still apply, with playback retried on a user
-gesture. Chromium uses digital silence. Firefox/Zen require a nonzero PCM
-signal for audio-focus eligibility; its element volume attenuates the output
-below -160 dBFS. Media playback updates refresh ownership after a provider
-iframe takes focus. This is a browser workaround: ownership can briefly belong
-to the provider until the next bridge update. YouTube and SoundCloud remain
-the only audible media sources.
+Skip action and permissions as the room controls. Chromium uses a silent
+looping clip. On Firefox and Zen, two local audio elements share one blob URL.
+One stays active while the second refreshes Zoff's eligibility for media keys
+after an embedded player becomes audible. Keeping the first element active
+prevents routine refreshes from handing the controls back to the iframe.
+The combined helper signal peaks below -160 dBFS.
+
+For tracks with a known duration that fits in a WAV file, both Gecko helpers
+follow the song's duration and playback position. Zen can display an element's
+native timeline even when Zoff has published an explicit Media Session position.
+The helpers pause with the room, retry blocked playback on a user gesture, and
+release their media resources when the session ends.
 
 Persistence applies to same-document Platform navigation. Reloading, closing
 the tab or following a document-level link to another application still ends

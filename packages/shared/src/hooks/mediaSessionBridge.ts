@@ -1,69 +1,121 @@
-// Keep a media element in the application's document so browsers can route
-// hardware media actions to its MediaSession instead of a provider iframe.
-export function createMediaSessionBridge(userAgent = navigator.userAgent) {
-  const isGecko = userAgent.includes('Firefox/');
-  const sampleRate = 8000;
-  const samples = sampleRate * 8;
-  const bytes = new Uint8Array(44 + samples);
-  const header = new DataView(bytes.buffer);
+// The browser routes hardware media actions to a document with active media.
+const SAMPLE_RATE = 8000;
+const BLOCK_SAMPLES = SAMPLE_RATE * 8;
+// Even the two Gecko elements mixed together peak below -160 dBFS. Exact
+// silence (or element volume <= 1e-7) is ineligible for Gecko media control.
+const BRIDGE_VOLUME = 0.0000005;
+
+function bridgeWave(samples: number, gecko: boolean) {
+  const header = new ArrayBuffer(44);
+  const view = new DataView(header);
+  const bytes = new Uint8Array(header);
   const writeText = (offset: number, text: string) => {
-    for (let index = 0; index < text.length; index += 1) {
-      bytes[offset + index] = text.charCodeAt(index);
-    }
+    for (let i = 0; i < text.length; i++)
+      bytes[offset + i] = text.charCodeAt(i);
   };
   writeText(0, 'RIFF');
-  header.setUint32(4, 36 + samples, true);
+  view.setUint32(4, 36 + samples, true);
   writeText(8, 'WAVEfmt ');
-  header.setUint32(16, 16, true);
-  header.setUint16(20, 1, true);
-  header.setUint16(22, 1, true);
-  header.setUint32(24, sampleRate, true);
-  header.setUint32(28, sampleRate, true);
-  header.setUint16(32, 1, true);
-  header.setUint16(34, 8, true);
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, SAMPLE_RATE, true);
+  view.setUint32(28, SAMPLE_RATE, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
   writeText(36, 'data');
-  header.setUint32(40, samples, true);
-  bytes.fill(128, 44);
-  if (isGecko) {
-    // Gecko's audibility detector rejects exact PCM silence before applying
-    // element volume. A tiny signal, attenuated below audible output, lets
-    // this document own the session without duplicating provider audio.
-    for (let index = 0; index < samples; index += 1) {
-      bytes[44 + index] = 128 + Math.round(Math.sin((index * Math.PI) / 4));
+  view.setUint32(40, samples, true);
+
+  // Reuse the same immutable block for the entire track. A long video
+  // should not require allocating or synthesizing hours of PCM samples.
+  const pcm = new Uint8Array(Math.min(samples, BLOCK_SAMPLES)).fill(128);
+  if (gecko) {
+    for (let i = 0; i < pcm.length; i++) {
+      pcm[i] = 128 + Math.round(Math.sin((i * Math.PI) / 4));
+    }
+  }
+  const block = new Blob([pcm]);
+  const parts: BlobPart[] = [header];
+  for (let remaining = samples; remaining > 0; remaining -= block.size) {
+    parts.push(remaining >= block.size ? block : block.slice(0, remaining));
+  }
+  return new Blob(parts, { type: 'audio/wav' });
+}
+
+export class MediaSessionBridge {
+  private readonly url: string;
+  private readonly anchor: HTMLAudioElement;
+  private readonly refresher?: HTMLAudioElement;
+  private readonly mirrorsTrack: boolean;
+
+  constructor(geckoTrackDuration?: number) {
+    const gecko = geckoTrackDuration !== undefined;
+    // Keep 8-bit PCM word-aligned for the RIFF data chunk.
+    const samples =
+      Math.round(((geckoTrackDuration ?? 0) * SAMPLE_RATE) / 2) * 2;
+    // RIFF encodes its byte length in an unsigned 32-bit field.
+    this.mirrorsTrack = gecko && samples > 0 && samples <= 0xffffffff - 36;
+    this.url = URL.createObjectURL(
+      bridgeWave(this.mirrorsTrack ? samples : BLOCK_SAMPLES, gecko),
+    );
+    this.anchor = this.createAudio();
+    if (gecko) {
+      this.anchor.volume = BRIDGE_VOLUME;
+      this.refresher = this.createAudio();
+      this.refresher.volume = BRIDGE_VOLUME;
+      this.refresher.addEventListener('timeupdate', this.refreshOwnership);
     }
   }
 
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
-  const audio = new Audio(url);
-  audio.loop = true;
-  // Gecko ignores volume <= 1e-7 for ownership. At 1e-6, the signal's
-  // output peak is below -160 dBFS. Muting would make it ineligible.
-  if (isGecko) audio.volume = 0.000001;
-  audio.preload = 'auto';
-
-  const reclaim = () => {
-    if (audio.paused) return;
-    // A newly audible provider iframe can take Gecko's audio focus. Refresh
-    // on media updates (also delivered in background tabs), without polling
-    // timers, restarting playback, or changing the provider's volume.
-    audio.volume = 0;
-    audio.volume = 0.000001;
-  };
-  if (isGecko) {
-    audio.addEventListener('playing', reclaim);
-    audio.addEventListener('timeupdate', reclaim);
+  private createAudio() {
+    const audio = new Audio(this.url);
+    audio.loop = true;
+    audio.preload = 'auto';
+    return audio;
   }
 
-  const dispose = () => {
-    if (isGecko) {
-      audio.removeEventListener('playing', reclaim);
-      audio.removeEventListener('timeupdate', reclaim);
-    }
-    audio.pause();
-    audio.removeAttribute('src');
-    audio.load();
-    URL.revokeObjectURL(url);
+  private refreshOwnership = () => {
+    // Gecko gives control to a newly audible iframe, even mid-track. Keep
+    // the anchor continuously eligible while refreshing the second element:
+    // dropping the document's last audible element briefly routes Next to
+    // YouTube and makes Zen rebuild its controls on every update.
+    if (!this.refresher || this.refresher.paused || this.anchor.paused) return;
+    this.refresher.volume = 0;
+    this.refresher.volume = BRIDGE_VOLUME;
   };
 
-  return { audio, dispose };
+  get paused() {
+    return this.anchor.paused || this.refresher?.paused === true;
+  }
+
+  async play() {
+    await Promise.all([this.anchor.play(), this.refresher?.play()]);
+  }
+
+  pause() {
+    this.anchor.pause();
+    this.refresher?.pause();
+  }
+
+  syncPosition(position: number) {
+    // Zen also publishes the element's native timeline, even when the
+    // document has explicitly supplied a Media Session position.
+    if (!this.mirrorsTrack) return;
+    for (const audio of [this.anchor, this.refresher]) {
+      if (audio && Math.abs(audio.currentTime - position) > 0.75) {
+        audio.currentTime = position;
+      }
+    }
+  }
+
+  dispose() {
+    this.refresher?.removeEventListener('timeupdate', this.refreshOwnership);
+    for (const audio of [this.anchor, this.refresher]) {
+      if (!audio) continue;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    URL.revokeObjectURL(this.url);
+  }
 }
