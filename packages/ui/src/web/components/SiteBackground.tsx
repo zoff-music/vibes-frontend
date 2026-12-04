@@ -6,6 +6,7 @@ interface SiteBackgroundProps {
   showGrid?: boolean;
   isWarping?: boolean;
   ambient?: boolean;
+  still?: boolean;
 }
 
 export function SiteBackground({
@@ -13,11 +14,13 @@ export function SiteBackground({
   showGrid = false,
   isWarping = false,
   ambient = false,
+  still = false,
 }: SiteBackgroundProps) {
   const visible = usePageVisibility();
   const immersive = variant === 'landing';
   const [motionReady, setMotionReady] = useState(false);
-  const drifting = motionReady && (ambient || immersive);
+  const animate = motionReady && !still;
+  const drifting = animate && (ambient || immersive);
 
   // Keep the SSR background visible without promoting animated layers before paint.
   useEffect(() => {
@@ -80,7 +83,7 @@ export function SiteBackground({
           <div
             className={classNames(
               'site-grid-lines absolute right-0 left-0',
-              motionReady &&
+              animate &&
                 'motion-safe:animate-background-grid motion-safe:will-change-transform',
               isWarping && '[animation-duration:80ms]',
               !visible && 'animation-paused',

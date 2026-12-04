@@ -243,12 +243,33 @@
   }
 }
 
-@keyframes player-flight {
+/* The outgoing screenshot covers the live page except inside the growing circle. */
+@keyframes player-reveal {
   from {
-    transform: var(--player-flight-from, none);
+    clip-path: shape(
+      evenodd from 0 0,
+      hline to 100%,
+      vline to 100%,
+      hline to 0,
+      close,
+      move to var(--reveal-x) calc(var(--reveal-y) - 12px),
+      arc by 0 24px of 12px cw,
+      arc by 0 -24px of 12px cw,
+      close
+    );
   }
   to {
-    transform: none;
+    clip-path: shape(
+      evenodd from 0 0,
+      hline to 100%,
+      vline to 100%,
+      hline to 0,
+      close,
+      move to var(--reveal-x) calc(var(--reveal-y) - var(--reveal-radius)),
+      arc by 0 calc(2 * var(--reveal-radius)) of var(--reveal-radius) cw,
+      arc by 0 calc(-2 * var(--reveal-radius)) of var(--reveal-radius) cw,
+      close
+    );
   }
 }
 
@@ -461,10 +482,14 @@
      between the room and the floating player, or zooms in on its own. The
      browser animates captured bounds; the provider iframe stays mounted. */
   &.scene-transition:not(.scene-player) [data-room-player-surface],
-  &.scene-player [data-minimized="true"],
-  &.scene-player [data-minimized="false"] [data-player-viewport] {
+  &.scene-player [data-player-viewport] {
     /* biome-ignore lint/complexity/noImportantStyles: opt the player surface into scene capture */
     view-transition-name: room-video !important;
+  }
+
+  &.scene-player [data-minimized="true"] {
+    /* biome-ignore lint/complexity/noImportantStyles: capture the controls independently of the nested video */
+    view-transition-name: persistent-player !important;
   }
 
   &.scene-transition::view-transition-group(room-video) {
@@ -512,7 +537,8 @@
     animation: scene-in 380ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
   }
 
-  &.scene-enter::view-transition-old(root) {
+  &.scene-enter::view-transition-old(root),
+  &.scene-player::view-transition-old(root) {
     opacity: 1;
     animation: none;
   }
@@ -529,23 +555,60 @@
     animation: room-video-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Keep the video at its destination resolution throughout the flight. */
+  /* Keep the browser-generated player geometry on the same clock as the wipe. */
+  &.scene-player {
+    --player-duration: 520ms;
+    --player-easing: cubic-bezier(0.35, 0.05, 0.25, 1);
+  }
+
+  &.scene-player::view-transition-new(root) {
+    animation: room-reveal var(--player-duration) var(--player-easing) both;
+  }
+
+  /* Docking reveals the live public page through the outgoing room snapshot.
+     Returning keeps the homepage still and clips only the incoming room. */
+  @supports (clip-path: shape(from 0 0, arc by 0 24px of 12px cw, close)) {
+    &.scene-player-destination:has([data-minimized="true"]) {
+      view-transition-name: none;
+    }
+
+    &.scene-player::view-transition-old(root):only-child {
+      animation: player-reveal var(--player-duration) var(--player-easing) both;
+    }
+  }
+
+  /* The browser interpolates the two video rectangles above the reveal. */
   &.scene-player::view-transition-group(room-video) {
-    animation: none;
-    overflow: visible;
+    animation-duration: var(--player-duration);
+    animation-timing-function: var(--player-easing);
+    background: black;
   }
 
-  &.scene-player::view-transition-image-pair(room-video) {
-    transform-origin: top left;
-    animation: player-flight 260ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+  &.scene-player::view-transition-old(room-video),
+  &.scene-player::view-transition-new(room-video) {
+    object-fit: contain;
   }
 
+  /* Dissolve the outgoing picture over an opaque live frame. */
   &.scene-player::view-transition-old(room-video) {
-    display: none;
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: room-video-out 140ms ease-out both;
   }
 
   &.scene-player::view-transition-new(room-video) {
     animation: none;
+  }
+
+  &.scene-player::view-transition-old(persistent-player) {
+    display: block;
+    opacity: 1;
+    animation: room-video-out 90ms ease-out both;
+  }
+
+  &.scene-player::view-transition-new(persistent-player) {
+    animation: page-fade-in 130ms ease-out calc(var(--player-duration) - 130ms)
+      both;
   }
 
   @media (prefers-reduced-motion: reduce) {

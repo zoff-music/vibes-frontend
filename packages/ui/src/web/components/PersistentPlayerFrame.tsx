@@ -42,6 +42,7 @@ export class PersistentPlayerFrame extends Component<
     if (
       previous.minimized === this.props.minimized ||
       previous.roomHref !== this.props.roomHref ||
+      document.documentElement.classList.contains('scene-player') ||
       this.motionPreference?.matches
     )
       return null;
@@ -82,12 +83,6 @@ export class PersistentPlayerFrame extends Component<
       origin.top -
       (to.top + to.height / 2 - origin.top) * scale;
     const transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
-    const root = document.documentElement;
-    if (root.classList.contains('scene-player')) {
-      // The live destination image travels independently above the circular reveal.
-      root.style.setProperty('--player-flight-from', transform);
-      return;
-    }
     const motion = target.animate([{ transform }, { transform: 'none' }], {
       duration: 260,
       easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)',
