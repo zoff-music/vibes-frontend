@@ -130,9 +130,11 @@ events; an empty live snapshot must not fall back to stale preview rows.
 Every loaded queue row stays in the document so the browser's Find in Page
 (Ctrl+F / Cmd+F or the mobile browser menu) can locate titles and artists at
 any queue position and scroll to their voting controls. CSS `content-visibility:
-auto` skips offscreen layout and paint without removing searchable content;
-intersection tracking keeps artwork, provider links, voting controls and their
-tooltips mounted only near the viewport, and limits queue animations. Browsers
+auto` skips offscreen layout and paint. Each song reserves the same height
+before and after its controls mount, so scrolling to the end reaches the final row.
+Only rows near the viewport or holding focus mount artwork, links and controls.
+Rows keep their song IDs through vote reorders so neighboring songs animate
+from their own positions. Browsers
 without CSS containment support render the lightweight rows normally. Search includes the full queue once
 the live snapshot arrives; the initial server preview still contains 12 items.
 Run `pnpm --filter @vibes/ui test` for the 3,500-song desktop and

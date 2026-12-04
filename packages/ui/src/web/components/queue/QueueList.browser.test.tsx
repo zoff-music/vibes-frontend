@@ -2,7 +2,7 @@ import type { PlaylistItem } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import type {} from '@vitest/browser-playwright';
 import '@vibes/tailwind/styles.css';
-import { domMax, LazyMotion } from 'framer-motion';
+import { domMax, LazyMotion, m as motion } from 'framer-motion';
 import { hydrate, render } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -235,3 +235,79 @@ it.each(['theme-light', 'theme-dark'])(
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1280);
   },
 );
+
+it('reaches the last song and only shifts affected rows after a deep vote', async () => {
+  await page.viewport(1280, 800);
+  root.className = 'w-96';
+  let queue = items.slice(0, 500).map((item, index) => ({
+    ...item,
+    title:
+      index % 3 === 0
+        ? 'A longer song title that wraps onto another line'
+        : item.title,
+  }));
+  const onVote = (id: string) => {
+    const voted = queue.find((item) => item.id === id);
+    if (!voted) throw new Error('Missing voted song');
+    queue = [voted, ...queue.filter((item) => item.id !== id)];
+    render(view(), root);
+  };
+  const view = () => (
+    <LazyMotion features={domMax}>
+      <motion.div layoutScroll className="h-150 overflow-y-auto">
+        <QueueList playlistItems={queue} onVote={onVote} />
+      </motion.div>
+    </LazyMotion>
+  );
+  render(view(), root);
+  const scroller = root.firstElementChild;
+  if (!(scroller instanceof HTMLElement)) throw new Error('Missing scrollport');
+  const row = (id: number) => {
+    const element = root.querySelector<HTMLElement>(`[data-queue-row="${id}"]`);
+    if (!element) throw new Error(`Missing row ${id}`);
+    return element;
+  };
+  scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+  await expect
+    .poll(() => row(499).querySelector('button'), { timeout: 6000 })
+    .not.toBeNull();
+  await expect
+    .poll(
+      () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight,
+    )
+    .toBeLessThanOrEqual(1);
+  expect(row(499).getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    scroller.getBoundingClientRect().bottom,
+  );
+
+  row(432).scrollIntoView({ block: 'center' });
+  await expect.poll(() => row(432).querySelector('button')).not.toBeNull();
+  const moving = row(431);
+  const stationary = row(433);
+  const before = moving.getBoundingClientRect().top;
+  const after = stationary.getBoundingClientRect().top;
+  const scrollTop = scroller.scrollTop;
+  const vote = row(432).querySelector('button');
+  if (!vote) throw new Error('Missing vote control');
+  await page.elementLocator(vote).click();
+
+  // The preceding song crosses the old twelve-song boundary. Check its
+  // identity and both trajectories during the animation, not just final order.
+  for (let i = 0; i < 30; i++) {
+    await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    expect(row(431)).toBe(moving);
+    expect(document.activeElement).toBe(vote);
+    expect(root.querySelectorAll('[data-queue-row]')).toHaveLength(500);
+    expect(scroller.scrollTop).toBe(scrollTop);
+    expect(stationary.getBoundingClientRect().top).toBeCloseTo(after, 0);
+    expect(moving.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      before - 1,
+    );
+    expect(moving.getBoundingClientRect().top).toBeLessThanOrEqual(
+      before + moving.offsetHeight + 1,
+    );
+  }
+  await expect
+    .poll(() => moving.getBoundingClientRect().top)
+    .toBeCloseTo(before + moving.offsetHeight, 0);
+});

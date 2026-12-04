@@ -64,7 +64,6 @@ const QueueItemComponent: React.FC<Props> = ({
             (density === 'compact'
               ? 'gap-2.5 py-2 pr-1 pl-2.5'
               : 'gap-3 py-2 pr-1.5 pl-3 @md:pr-2 @md:pl-3.5'),
-          !active && 'h-[var(--queue-row-size)]',
           !active && (density === 'compact' ? 'p-2' : 'p-3'),
         )}
       >
