@@ -8,6 +8,7 @@ import { useThemeStore } from '@vibes/shared/themeStore';
 import { SiteBackground } from '@vibes/ui/web';
 import { useInView } from 'framer-motion';
 import { useRef, useSyncExternalStore } from 'preact/compat';
+import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { RetroSun } from './RetroSun';
 
 export function Background() {
@@ -17,6 +18,9 @@ export function Background() {
     router.subscribe,
     router.getSnapshot,
     router.getSnapshot,
+  );
+  const hasPlayer = usePersistentPlayerStore(
+    (state) => state.enabled && state.activeRoomId !== null,
   );
   const isWarping = useThemeStore((state) => state.isWarping);
   const isTabVisible = usePageVisibility();
@@ -38,6 +42,7 @@ export function Background() {
         variant={isHome ? 'landing' : 'page'}
         ambient={!isRoom}
         showGrid={showGrid}
+        still={hasPlayer && !isRoom}
         isWarping={isWarping}
       />
       {showSun && (

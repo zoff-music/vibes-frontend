@@ -71,24 +71,51 @@ test('route transitions hand off documents without starting a same-document capt
     }
   }
 
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const player = await page.evaluate(() => {
-    let commits = 0;
-    let captures = 0;
-    document.startViewTransition = () => {
-      captures += 1;
-      throw new Error('Reduced motion must skip capture');
-    };
-    window.transitions.playerViewTransition(
-      () => {
-        commits += 1;
-      },
-      { url: 'https://zoff.me/room', loaded: true, params: {}, state: 'idle' },
-      { url: 'https://zoff.me/features/music', params: {}, state: 'loading' },
-    );
-    return { commits, captures };
-  });
-  assert.deepEqual(player, { commits: 1, captures: 0 });
+  // Use the browser's real capture for a retained player in both directions.
+  await page.evaluate(() =>
+    Reflect.deleteProperty(document, 'startViewTransition'),
+  );
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    for (const restoring of [false, true]) {
+      const result = await page.evaluate((restoring) => {
+        const room = 'https://zoff.me/room';
+        const home = 'https://zoff.me/features/music';
+        window.dispatchEvent(
+          new PointerEvent('pointerdown', { clientX: 37, clientY: 53 }),
+        );
+        return new Promise((resolve) => {
+          window.transitions.playerViewTransition(
+            () => {
+              const root = document.documentElement;
+              resolve(
+                root.classList.contains('scene-player-destination')
+                  ? [
+                      root.style.getPropertyValue('--reveal-x'),
+                      root.style.getPropertyValue('--reveal-y'),
+                    ]
+                  : null,
+              );
+            },
+            {
+              url: restoring ? home : room,
+              loaded: true,
+              params: {},
+              state: 'idle',
+            },
+            { url: restoring ? room : home, params: {}, state: 'loading' },
+          );
+        });
+      }, restoring);
+      assert.deepEqual(
+        result,
+        reducedMotion === 'no-preference' ? ['37px', '53px'] : null,
+      );
+      await page.waitForFunction(
+        () => !document.documentElement.classList.contains('scene-player'),
+      );
+    }
+  }
 
   // Hydration commits immediately, preserving the incoming browser transition.
   await page.emulateMedia({ reducedMotion: 'no-preference' });

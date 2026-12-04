@@ -20,8 +20,8 @@ function clearSceneClasses() {
     'scene-transition',
     'scene-enter',
     'scene-player',
+    'scene-player-destination',
   );
-  document.documentElement.style.removeProperty('--player-flight-from');
 }
 
 function resetTransition() {
@@ -38,7 +38,11 @@ function setRevealOrigin() {
 
   if (lastPointer && Date.now() - lastPointer.at < 5000) {
     ({ x, y } = lastPointer);
-  } else if (document.activeElement instanceof HTMLElement) {
+  } else if (
+    document.activeElement instanceof HTMLElement &&
+    document.activeElement !== document.body &&
+    document.activeElement !== root
+  ) {
     const rect = document.activeElement.getBoundingClientRect();
     if (rect.width && rect.height) {
       x = rect.left + rect.width / 2;
@@ -46,6 +50,8 @@ function setRevealOrigin() {
     }
   }
 
+  x = Math.min(window.innerWidth, Math.max(0, x));
+  y = Math.min(window.innerHeight, Math.max(0, y));
   const radius = Math.ceil(
     Math.hypot(
       Math.max(x, window.innerWidth - x),
@@ -102,12 +108,14 @@ function runTransition(
     mode !== 'page',
   );
   document.documentElement.classList.toggle('scene-player', mode === 'player');
-  if (mode === 'enter' || mode === 'player') {
-    setRevealOrigin();
-    document.documentElement.classList.add('scene-enter');
-  }
+  document.documentElement.classList.toggle('scene-enter', mode === 'enter');
+  if (mode === 'enter' || mode === 'player') setRevealOrigin();
   const [error, transition] = safeWrap(() =>
-    document.startViewTransition(commit),
+    document.startViewTransition(() => {
+      if (mode === 'player' && activeTransition === transition)
+        document.documentElement.classList.add('scene-player-destination');
+      return commit();
+    }),
   );
   if (error || !transition) {
     resetTransition();

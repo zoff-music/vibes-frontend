@@ -880,10 +880,14 @@ Page modules export the shared `viewTransition` callback. Platform keeps its
 SSR root shell mounted; only `page-content` crossfades. The header, footer,
 background and persistent player do not fade on page navigation. Room entry and
 exit use one scene dissolve once route data is ready, with the outgoing scene
-held opaque beneath the destination. With persistent playback enabled, the video
-uses a shared snapshot to travel between its room and floating positions; same-room panels commit immediately
-so provider iframes stay live. Joining keeps the current page visible with
-inline button feedback instead of a blocking loading overlay. Device
+held opaque beneath the destination. Docking or restoring a persistent player
+reveals the destination through a circle expanding from the navigation control.
+The video and circle share their duration and easing. On return, the circle
+reveals the room over the stationary homepage as the video moves into place. The floating
+controls fade at the dock as the video departs or arrives. Background gradients
+and the grid stay still while the player is docked. Same-room panels also commit immediately so
+provider iframes stay live. Joining keeps the current page visible with inline
+button feedback instead of a blocking loading overlay. Device
 settings, filters, hash jumps and the homepage Music/Watch eclipse retain their
 own local behavior. Reduced motion and hidden tabs bypass snapshots; rapid
 navigation cancels the previous snapshot.
