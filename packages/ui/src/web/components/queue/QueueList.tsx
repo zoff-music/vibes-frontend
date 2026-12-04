@@ -1,10 +1,11 @@
 import { Link } from '@kasperrt/smolter/preact';
 import { type PlaylistItem, usePageVisibility } from '@vibes/shared';
-import { LayoutGroup, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import React from 'preact/compat';
 import { useQueueWindow } from '../../hooks/useQueueWindow';
 import { QueueEmptyIcon } from '../../icons';
-import { QueueBlock } from './QueueBlock';
+import { QueueFocus } from './QueueFocus';
+import { QueueRow } from './QueueRow';
 
 interface Props {
   playlistItems: PlaylistItem[];
@@ -14,11 +15,6 @@ interface Props {
   emptyHref?: string;
   isAdmin?: boolean;
   votingPlaylistItemId?: string | null;
-}
-
-interface WindowBlock {
-  start: number;
-  items: PlaylistItem[];
 }
 
 const EmptyQueueContent = () => (
@@ -43,63 +39,10 @@ const QueueListComponent: React.FC<Props> = ({
   isAdmin,
   votingPlaylistItemId,
 }) => {
-  const blocks = React.useMemo(() => {
-    const result: WindowBlock[] = [];
-    for (let start = 0; start < playlistItems.length; start += blockSize) {
-      result.push({
-        start,
-        items: playlistItems.slice(start, start + blockSize),
-      });
-    }
-    return result;
-  }, [playlistItems]);
   const [focusedItemId, setFocusedItemId] = React.useState<string | null>(null);
-  const focusedControl = React.useRef(0);
-  const focusedIndex = playlistItems.findIndex(
-    (item) => item.id === focusedItemId,
-  );
-  const focusedBlock =
-    focusedIndex >= 0 ? Math.floor(focusedIndex / blockSize) : null;
-  const [initialItemIds] = React.useState(
-    () => new Set(playlistItems.map((item) => item.id)),
-  );
-  const currentItemIds = React.useMemo(
-    () => new Set(playlistItems.map((item) => item.id)),
-    [playlistItems],
-  );
   const reducedMotion = useReducedMotion();
   const pageVisible = usePageVisibility();
-  const { ref, visibleBlocks } = useQueueWindow(blocks.length, pageVisible);
-  const instant = reducedMotion || !pageVisible;
-
-  React.useLayoutEffect(() => {
-    const list = ref.current;
-    if (
-      !list ||
-      !pageVisible ||
-      focusedItemId === null ||
-      focusedBlock === null
-    )
-      return;
-
-    const active = document.activeElement;
-    const activeRow = active?.closest<HTMLElement>('[data-queue-row]');
-    if (
-      active !== document.body &&
-      activeRow?.dataset.queueRow !== focusedItemId
-    )
-      return;
-
-    // Reordering across a block boundary remounts that row. Restore the same
-    // control without scrolling or stealing focus from somewhere else.
-    const block = list.querySelector(`[data-queue-block="${focusedBlock}"]`);
-    const row = [
-      ...(block?.querySelectorAll<HTMLElement>('[data-queue-row]') ?? []),
-    ].find((item) => item.dataset.queueRow === focusedItemId);
-    const control =
-      row?.querySelectorAll<HTMLElement>('a,button')[focusedControl.current];
-    if (control && control !== active) control.focus({ preventScroll: true });
-  }, [focusedBlock, focusedItemId, pageVisible, ref]);
+  const { ref, range } = useQueueWindow(playlistItems.length > 0, pageVisible);
 
   if (playlistItems.length === 0) {
     if (emptyHref) {
@@ -126,59 +69,49 @@ const QueueListComponent: React.FC<Props> = ({
   }
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a native <ol> may only contain <li>, but rows render inside block wrappers.
-    <div
-      ref={ref}
-      role="list"
-      aria-label="Upcoming songs"
-      className="relative p-1 [--queue-row-size:4.125rem]"
-      onFocusCapture={(event) => {
-        const target = event.target as HTMLElement;
-        const row = target.closest<HTMLElement>('[data-queue-row]');
-        focusedControl.current = row
-          ? [...row.querySelectorAll('a,button')].indexOf(target)
-          : 0;
-        setFocusedItemId(row?.dataset.queueRow ?? null);
-      }}
-      onBlurCapture={(event) => {
-        const target = event.relatedTarget;
-        const row =
-          target instanceof HTMLElement && ref.current?.contains(target)
-            ? target.closest<HTMLElement>('[data-queue-row]')
-            : null;
-        setFocusedItemId(row?.dataset.queueRow ?? null);
-      }}
-    >
-      {/* Drop stale projections and pending exits on either visibility edge.
+    <QueueFocus items={playlistItems} listRef={ref}>
+      <ol
+        ref={ref}
+        aria-label="Upcoming songs"
+        className="relative p-1 [overflow-anchor:none]"
+        onFocusCapture={(event) => {
+          const target = event.target as HTMLElement;
+          const row = target.closest<HTMLElement>('[data-queue-row]');
+          setFocusedItemId(row?.dataset.queueRow ?? null);
+        }}
+        onBlurCapture={(event) => {
+          const target = event.relatedTarget;
+          const row =
+            target instanceof HTMLElement && ref.current?.contains(target)
+              ? target.closest<HTMLElement>('[data-queue-row]')
+              : null;
+          setFocusedItemId(row?.dataset.queueRow ?? null);
+        }}
+      >
+        {/* Drop stale projections and pending exits on either visibility edge.
           Only queue rows remount; the room session and players stay mounted. */}
-      <LayoutGroup key={String(pageVisible)}>
-        {blocks.map(({ items, start }, index) => (
-          <QueueBlock
-            key={start}
-            index={index}
-            start={start}
-            total={playlistItems.length}
-            items={items}
-            visible={
-              visibleBlocks.has(index) ||
-              (focusedBlock !== null && Math.abs(index - focusedBlock) <= 1)
-            }
-            instant={instant}
-            initialItemIds={initialItemIds}
-            currentItemIds={currentItemIds}
-            {...(onRemove && { onRemove })}
-            {...(onVote && { onVote })}
-            {...(isAdmin !== undefined && { isAdmin })}
-            {...(votingPlaylistItemId !== undefined && {
-              votingPlaylistItemId,
-            })}
-          />
-        ))}
-      </LayoutGroup>
-    </div>
+        <LayoutGroup key={String(pageVisible)}>
+          <AnimatePresence initial={false}>
+            {playlistItems.map((item, index) => (
+              <QueueRow
+                key={item.id}
+                item={item}
+                position={index + 1}
+                total={playlistItems.length}
+                visible={index >= range.start && index < range.end}
+                focused={focusedItemId === item.id}
+                instant={reducedMotion || !pageVisible}
+                isVoting={votingPlaylistItemId === item.id}
+                {...(onRemove && { onRemove })}
+                {...(onVote && { onVote })}
+                {...(isAdmin !== undefined && { isAdmin })}
+              />
+            ))}
+          </AnimatePresence>
+        </LayoutGroup>
+      </ol>
+    </QueueFocus>
   );
 };
 
 export const QueueList = React.memo(QueueListComponent);
-
-const blockSize = 12;
