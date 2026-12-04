@@ -19,6 +19,7 @@ interface NowPlayingPlaylistItemProps {
   isHost?: boolean;
   priority?: boolean;
   statusAside?: ReactNode;
+  statusClassName?: string;
 }
 
 export function NowPlayingPlaylistItem({
@@ -31,6 +32,7 @@ export function NowPlayingPlaylistItem({
   isHost = false,
   priority = false,
   statusAside,
+  statusClassName,
 }: NowPlayingPlaylistItemProps) {
   const [entrance, setEntrance] = useState({
     id: playlistItem.id,
@@ -50,7 +52,12 @@ export function NowPlayingPlaylistItem({
   return (
     <>
       {showStatus && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div
+          className={classNames(
+            'mb-3 flex flex-wrap items-center gap-2',
+            statusClassName,
+          )}
+        >
           <div
             className={classNames(
               'h-2 w-2 rounded-full',
