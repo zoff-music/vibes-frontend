@@ -22,9 +22,13 @@ export function PlaylistItemSearchResult({
   children,
 }: PlaylistItemSearchResultProps) {
   return (
-    <div className="border-theme @container min-w-0 border-t first:border-t-0">
+    <div
+      data-playlist-item=""
+      className="border-theme @container min-w-0 border-t first:border-t-0"
+    >
       <div className="flex min-w-0 items-center">
         <Button
+          data-playlist-action=""
           onClick={onSelect}
           variant="ghost"
           shape="rounded"
