@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { usePlaybackStore } from '../stores/playbackStore';
 import { safeWrap, safeWrapAsync } from '../wrap';
 import { configureMediaSessionActions } from './mediaSessionActions';
-import { createMediaSessionBridge } from './mediaSessionBridge';
+import { MediaSessionBridge } from './mediaSessionBridge';
 import { mediaSessionPosition } from './mediaSessionPosition';
 
 interface UseMediaSessionProps {
@@ -27,13 +27,19 @@ export function useMediaSession({
   onSkip,
   onPrevious,
 }: UseMediaSessionProps) {
-  const bridgeRef = useRef<ReturnType<typeof createMediaSessionBridge> | null>(
-    null,
-  );
+  const bridgeRef = useRef<MediaSessionBridge | null>(null);
   const playingRef = useRef(isPlaying);
   playingRef.current = isPlaying;
   const playlistItemId = currentPlaylistItem?.id;
   const hasPlaylistItem = Boolean(playlistItemId);
+  const duration = currentPlaylistItem?.duration ?? 0;
+  const geckoTrackDuration =
+    typeof navigator !== 'undefined' && navigator.userAgent.includes('Firefox/')
+      ? duration
+      : undefined;
+  const title = currentPlaylistItem?.title;
+  const publisher = currentPlaylistItem?.publisher;
+  const thumbnailUrl = currentPlaylistItem?.thumbnailUrl;
   const installActionsRef = useRef<() => void>(() => {});
   const pauseRef = useRef(onPause);
   const playRef = useRef(onPlay);
@@ -43,14 +49,13 @@ export function useMediaSession({
 
   useEffect(() => {
     if (!hasPlaylistItem || !('mediaSession' in navigator)) return;
-    const bridge = createMediaSessionBridge();
+    const bridge = new MediaSessionBridge(geckoTrackDuration);
     bridgeRef.current = bridge;
-    const onPlaying = () => installActionsRef.current();
-    bridge.audio.addEventListener('playing', onPlaying);
+    if (playingRef.current) void safeWrapAsync(bridge.play());
     const resume = () => {
       installActionsRef.current();
-      if (playingRef.current && bridge.audio.paused) {
-        void safeWrapAsync(bridge.audio.play());
+      if (playingRef.current && bridge.paused) {
+        void safeWrapAsync(bridge.play());
       }
     };
     // Autoplay may be blocked until the first user gesture in the room.
@@ -61,21 +66,17 @@ export function useMediaSession({
       document.removeEventListener('pointerdown', resume, true);
       document.removeEventListener('keydown', resume, true);
       window.removeEventListener('focus', resume);
-      bridge.audio.removeEventListener('playing', onPlaying);
       bridgeRef.current = null;
       bridge.dispose();
     };
-  }, [hasPlaylistItem]);
+  }, [hasPlaylistItem, geckoTrackDuration]);
 
   useEffect(() => {
     const bridge = bridgeRef.current;
     if (!playlistItemId || !bridge) return;
-    if (isPlaying) {
-      void safeWrapAsync(bridge.audio.play());
-    } else {
-      bridge.audio.pause();
-    }
-  }, [playlistItemId, isPlaying]);
+    if (!isPlaying) bridge.pause();
+    else if (bridge.paused) void safeWrapAsync(bridge.play());
+  }, [isPlaying, playlistItemId]);
 
   useEffect(() => {
     pauseRef.current = onPause;
@@ -91,31 +92,36 @@ export function useMediaSession({
     const updatePosition = () => {
       const state = usePlaybackStore.getState();
       const positionMs =
-        state.currentPlaylistItem?.id === currentPlaylistItem?.id
+        state.currentPlaylistItem?.id === playlistItemId
           ? state.actualPositionMs
           : 0;
-      const position = mediaSessionPosition(
-        currentPlaylistItem?.duration ?? 0,
-        positionMs,
-      );
+      const position = mediaSessionPosition(duration, positionMs);
       safeWrap(() => {
-        if (position) session.setPositionState(position);
-        else session.setPositionState();
+        if (position) {
+          session.setPositionState(position);
+          bridgeRef.current?.syncPosition(position.position ?? 0);
+        } else {
+          session.setPositionState();
+        }
       });
     };
     updatePosition();
-    const unsubscribe = usePlaybackStore.subscribe(updatePosition);
-    return () => {
-      unsubscribe();
-      safeWrap(() => session.setPositionState());
-    };
-  }, [currentPlaylistItem]);
+    return usePlaybackStore.subscribe((state, previous) => {
+      if (
+        state.currentPlaylistItem?.id === playlistItemId &&
+        state.actualPositionMs !== previous.actualPositionMs
+      ) {
+        updatePosition();
+      }
+    });
+  }, [playlistItemId, duration]);
 
   useEffect(
     () => () => {
       if (!('mediaSession' in navigator)) return;
       navigator.mediaSession.metadata = null;
       navigator.mediaSession.playbackState = 'none';
+      safeWrap(() => navigator.mediaSession.setPositionState?.());
     },
     [],
   );
@@ -125,28 +131,29 @@ export function useMediaSession({
       return;
     }
 
-    navigator.mediaSession.playbackState = currentPlaylistItem
+    navigator.mediaSession.playbackState = hasPlaylistItem
       ? isPlaying
         ? 'playing'
         : 'paused'
       : 'none';
+  }, [hasPlaylistItem, isPlaying]);
 
-    if (!currentPlaylistItem || !('MediaMetadata' in window)) {
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    if (!hasPlaylistItem || !('MediaMetadata' in window)) {
       navigator.mediaSession.metadata = null;
 
       return;
     }
 
-    const artwork = currentPlaylistItem.thumbnailUrl
-      ? [{ src: currentPlaylistItem.thumbnailUrl }]
-      : [];
+    const artwork = thumbnailUrl ? [{ src: thumbnailUrl }] : [];
     navigator.mediaSession.metadata = new MediaMetadata({
       album: 'Zoff',
-      artist: currentPlaylistItem.publisher,
+      artist: publisher,
       artwork,
-      title: currentPlaylistItem.title,
+      title,
     });
-  }, [currentPlaylistItem, isPlaying]);
+  }, [hasPlaylistItem, title, publisher, thumbnailUrl]);
 
   const installActions = useCallback(() => {
     if (!('mediaSession' in navigator)) {
