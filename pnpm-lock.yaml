@@ -200,7 +200,6 @@ catalogs:
       version: 4.3.5
 
 overrides:
-  node-forge@<1.4.4: 1.4.4
   glob@>=9.0.0 <=14.0.1: 14.0.6
   minimatch@>=7.0.0 <11.0.1: 11.0.8
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2

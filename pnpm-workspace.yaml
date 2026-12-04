@@ -6,8 +6,6 @@ catalog:
   '@tailwindcss/vite': 4.3.5
   tailwindcss: 4.3.5
 overrides:
-  # Reject RSA multi-prime keys instead of leaking factors (GHSA-w73w-hhm4-q25p).
-  'node-forge@<1.4.4': 1.4.4
   # config-tv still requests glob 11; cancellation is fixed in 14.0.2+.
   'glob@>=9.0.0 <=14.0.1': 14.0.6
   # Expo fingerprint still requests minimatch 10; amplification is fixed in 11.0.1+.
