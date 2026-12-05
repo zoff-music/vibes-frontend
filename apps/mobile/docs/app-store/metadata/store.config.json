@@ -18,7 +18,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "Updated YouTube and SoundCloud branding across room creation, room settings, search, now playing, and the shared queue. Search results and queue items now link directly to their source with clear provider attribution, and embedded players maintain full minimum sizing.",
+        "releaseNotes": "Tap a listener’s name to see their room status. Room admins can time someone out for five minutes, ban them from participating, or lift a ban. Restricted listeners can keep listening, and chat shows when a timeout ends.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",
