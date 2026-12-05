@@ -8,8 +8,8 @@ catalog:
 overrides:
   # config-tv still requests glob 11; cancellation is fixed in 14.0.2+.
   'glob@>=9.0.0 <=14.0.1': 14.0.6
-  # Expo fingerprint still requests minimatch 10; amplification is fixed in 11.0.1+.
-  'minimatch@>=7.0.0 <11.0.1': 11.0.8
+  # Expo fingerprint still requests minimatch 10. Use the release that fixes CVE-2026-141514.
+  'minimatch@>=7.0.0 <11.0.10': 11.0.10
   # React Native's debugger shell and Expo spawn-async still request cross-spawn
   # 7.0; Windows batch-file command injection is fixed in 7.1.0+.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
