@@ -15,6 +15,7 @@ import {
   adminUserSchema,
   adminUsersSchema,
   emptyObjectSchema,
+  moderationLogSchema,
   optionalAdminMessageUsageSearchSchema,
   roomTypeQuerySchema,
   sessionProfileSchema,
@@ -68,6 +69,7 @@ const endpoints = {
       response: emptyObjectSchema,
     },
   },
+  '/admin/restrictions': { get: { response: moderationLogSchema } },
   '/admin/messages/usage': {
     get: {
       $search: optionalAdminMessageUsageSearchSchema,

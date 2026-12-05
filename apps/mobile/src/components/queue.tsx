@@ -26,13 +26,13 @@ interface QueueProps {
   header?: ReactElement;
   showHeading?: boolean;
   onDelete?: (playlistItem: PlaylistItem) => void;
-  onVote: (playlistItem: PlaylistItem) => void;
+  onVote?: (playlistItem: PlaylistItem) => void;
   playlistItems: PlaylistItem[];
 }
 
 interface QueueItemProps {
   onDelete?: (playlistItem: PlaylistItem) => void;
-  onVote: (playlistItem: PlaylistItem) => void;
+  onVote?: (playlistItem: PlaylistItem) => void;
   playlistItem: PlaylistItem;
 }
 
@@ -56,10 +56,11 @@ const QueueItem = memo(function QueueItem({
       )}
     >
       <Pressable
+        disabled={!onVote}
         accessibilityLabel={`Vote for ${playlistItem.title}`}
         className="min-w-0 flex-1 flex-row items-center gap-3 rounded-l-3xl py-2.5 pr-1 pl-3 active:opacity-80"
         onPress={() => {
-          onVote(playlistItem);
+          onVote?.(playlistItem);
         }}
       >
         <View className="size-12 overflow-hidden rounded-lg bg-black">
@@ -205,7 +206,7 @@ export function Queue({
         layout={LinearTransition.duration(180)}
       >
         <QueueItem
-          onVote={onVote}
+          {...(onVote && { onVote })}
           playlistItem={item}
           {...(onDelete
             ? {

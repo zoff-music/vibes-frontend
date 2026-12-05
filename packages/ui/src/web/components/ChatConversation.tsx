@@ -8,6 +8,8 @@ import { ScrollButton } from './ScrollButton';
 
 interface ChatConversationProps {
   messages: RoomMessage[];
+  restriction?: string;
+  onName?: (userId: string, name: string, trigger: HTMLButtonElement) => void;
   onSend: (text: string) => Promise<boolean>;
   error?: string;
   sending?: boolean;
@@ -16,6 +18,8 @@ interface ChatConversationProps {
 }
 
 export function ChatConversation({
+  restriction = '',
+  onName,
   messages,
   onSend,
   active,
@@ -49,7 +53,7 @@ export function ChatConversation({
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (sending || !draft.trim()) return;
+    if (restriction || sending || !draft.trim()) return;
 
     const sent = await onSend(draft.trim());
 
@@ -90,7 +94,11 @@ export function ChatConversation({
             </p>
           )}
           {messages.map((message) => (
-            <ChatMessageLine key={message.id} message={message} />
+            <ChatMessageLine
+              key={message.id}
+              message={message}
+              {...(onName && { onName })}
+            />
           ))}
         </div>
       </div>
@@ -123,7 +131,8 @@ export function ChatConversation({
           <span className="sr-only">Room message</span>
           <input
             ref={inputRef}
-            value={draft}
+            disabled={Boolean(restriction)}
+            value={restriction || draft}
             onChange={(event) => setDraft(event.currentTarget.value)}
             placeholder="Send a message…"
             maxLength={chatMessageMaxLength}
@@ -132,7 +141,7 @@ export function ChatConversation({
         </label>
         <Button
           type="submit"
-          disabled={sending || !draft.trim()}
+          disabled={Boolean(restriction) || sending || !draft.trim()}
           size="icon"
           aria-label="Send message"
           className="h-12! w-12!"

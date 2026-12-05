@@ -3,15 +3,19 @@ import { useRoomMessages } from '@vibes/api';
 import type { PlaybackStateV2, PlaylistItem, RoomType } from '@vibes/models';
 import {
   classNames,
+  restrictionLabel,
   showToast,
   useChatTimeline,
   usePlaybackStore,
   useQueueStore,
+  useRestrictionClock,
   useRoomStore,
 } from '@vibes/shared';
 import { useChatPreferenceStore } from '@vibes/shared/chatPreferenceStore';
 import {
+  Button,
   loadMotionLayoutFeatures,
+  Modal,
   NowPlayingPlaylistItem,
   PlaylistItemContextMenus,
   QueueList,
@@ -28,11 +32,11 @@ import React, {
 import { useQueueScrollControls } from '../hooks/useQueueScrollControls';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 import { useRoomQueueScroll } from '../hooks/useRoomQueueScroll';
-
 import type { RoomActionData } from '../utils/actions/clientAction';
 import { PlaybackProgress } from './PlaybackProgress';
 import { RoomGenerationStatus } from './RoomGenerationStatus';
 import { RoomMembers } from './RoomMembers';
+import { RoomModeration } from './RoomModeration';
 
 const LazyChatConversation = lazy(async () => {
   const module = await import('@vibes/ui/web/components/ChatConversation');
@@ -85,7 +89,31 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     // An explicit chat URL selects its surface during SSR and the first render.
     // The stored preference controls discovery, not an already-selected route.
     const chatEnabled = chatOpen || chatPreference;
-    const chat = useChatTimeline(roomId, chatEnabled);
+    const restrictions = useRoomStore((state) =>
+      state.room?.id === roomId ? state.members?.restrictions : undefined,
+    );
+    const userId = useRoomStore((state) => state.userId);
+    const own = restrictions?.find((item) => item.userId === userId);
+    const now = useRestrictionClock(restrictions);
+    const label = restrictionLabel(own, now);
+    const [dismissed, setDismissed] = useState('');
+    const noticeKey = own ? `${own.action}/${own.redactedAt}` : '';
+    const [target, setTarget] = useState<{
+      userId: string;
+      name: string;
+      trigger: HTMLButtonElement;
+    } | null>(null);
+    const selectName = (
+      id: string,
+      name: string,
+      trigger: HTMLButtonElement,
+    ) => {
+      setTarget({ userId: id, name, trigger });
+    };
+    const selectedRestriction = restrictions?.find(
+      (item) => item.userId === target?.userId,
+    );
+    const chat = useChatTimeline(roomId, chatEnabled, restrictions);
     useEffect(() => {
       chat.selectChat(chatOpen && chatEnabled && !membersOpen);
     }, [chatOpen, chat.selectChat, chatEnabled, membersOpen]);
@@ -169,7 +197,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     /* 3. Handlers */
     const handleVote = React.useCallback(
       (playlistItemId: string) => {
-        if (votingPlaylistItemId) {
+        if (label || votingPlaylistItemId) {
           return;
         }
 
@@ -186,7 +214,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
           },
         );
       },
-      [voteFetcher, votingPlaylistItemId, roomId],
+      [voteFetcher, votingPlaylistItemId, roomId, label],
     );
 
     const handleRemove = React.useCallback(
@@ -317,7 +345,9 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     'flex min-h-64 flex-1 flex-col lg:min-h-0',
                 )}
               >
-                {membersOpen && <RoomMembers roomId={roomId} />}
+                {membersOpen && (
+                  <RoomMembers roomId={roomId} now={now} onName={selectName} />
+                )}
                 {chatOpen && !membersOpen && (
                   <div className="flex min-h-0 flex-1 flex-col">
                     <Suspense
@@ -331,6 +361,8 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       }
                     >
                       <LazyChatConversation
+                        restriction={label}
+                        onName={selectName}
                         loading={!chatConnected && !chatError}
                         messages={chat.messages}
                         active={chatOpen && !isSSR}
@@ -364,7 +396,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                           (s) => s.id !== currentPlaylistItemData?.id,
                         )}
                         roomId={roomId}
-                        onVote={handleVote}
+                        {...(!label && { onVote: handleVote })}
                         onRemove={handleRemove}
                         emptyHref={addPlaylistItemHref}
                         isAdmin={isAdmin}
@@ -407,6 +439,38 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
             </div>
           </div>
         </div>
+        {target && (
+          <RoomModeration
+            key={target.userId}
+            roomId={roomId}
+            canModerate={Boolean(isAdmin && userId !== target.userId)}
+            target={target}
+            {...(selectedRestriction && { restriction: selectedRestriction })}
+            onClose={() => setTarget(null)}
+          />
+        )}
+        {label && noticeKey !== dismissed && (
+          <Modal
+            size="sm"
+            isOpen
+            ariaLabelledBy="room-restriction-title"
+            onClose={() => setDismissed(noticeKey)}
+          >
+            <h2 className="text-xl font-bold" id="room-restriction-title">
+              {own?.action === 'ban'
+                ? 'Banned from participating'
+                : 'You have been timed out'}
+            </h2>
+            <p className="my-4">
+              You can keep listening. Chat, votes, skip votes and hosting are
+              disabled{' '}
+              {own?.action === 'ban'
+                ? 'until a room admin lifts the ban.'
+                : 'for five minutes.'}
+            </p>
+            <Button onClick={() => setDismissed(noticeKey)}>Got it</Button>
+          </Modal>
+        )}
       </LazyMotion>
     );
   },

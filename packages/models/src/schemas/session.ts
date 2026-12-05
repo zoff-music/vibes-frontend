@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import { displayNameMaxLength } from '../limits';
+import { restrictionSchema } from './moderation';
 import { objectInputSchema } from './object-input';
 import { roomV2Schema } from './room';
 
@@ -25,6 +26,7 @@ export type RoomMember = v.InferOutput<typeof roomMemberSchema>;
 
 export const roomMembersSchema = /* @__PURE__ */ v.object({
   members: v.array(roomMemberSchema),
+  restrictions: v.optional(v.array(restrictionSchema)),
   castReceivers: v.number(),
 });
 export type RoomMembers = v.InferOutput<typeof roomMembersSchema>;

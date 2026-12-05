@@ -1,15 +1,29 @@
 import { useRoomMessages } from '@vibes/api';
-import { classNames, useChatTimeline } from '@vibes/shared';
+import type { ModerationRequest } from '@vibes/models';
+import {
+  classNames,
+  restrictionLabel,
+  useChatTimeline,
+  useRestrictionClock,
+} from '@vibes/shared';
 import { useMutation } from '@vibes/shared/use-request';
 import { NativeChatConversation } from '@vibes/ui/native';
-import { type ReactElement, type ReactNode, useState } from 'react';
-import { View } from 'react-native';
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { TabButton } from '@/components/tab-button';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTabletLandscapeLayout } from '@/hooks/use-tablet-landscape-layout';
 import { mobileApi } from '@/lib/api';
+import { useRoomSession } from '@/providers/app-provider';
 import { useChatPreference } from '@/providers/chat-preference-provider';
 import { usePhoneNavigationGeometry } from '@/providers/phone-navigation-provider';
+import { moderateListener } from '@/requests/moderate-listener';
 import { updateMessages } from '@/requests/update-messages';
 
 interface Props {
@@ -32,7 +46,59 @@ export function RoomChatPanel({
   const { isTablet, isTabletLandscape } = useTabletLandscapeLayout();
   const preference = useChatPreference();
   const enabled = preference.loaded && preference.enabled;
-  const chat = useChatTimeline(roomId, enabled);
+  const { room, members } = useRoomSession();
+  const restrictions = members?.restrictions;
+  const now = useRestrictionClock(restrictions);
+  const own = restrictions?.find((item) => item.userId === room?.userId);
+  const label = restrictionLabel(own, now);
+  const noticeKey =
+    label && own ? `${roomId}/${own.action}/${own.redactedAt}` : '';
+  const shown = useRef('');
+  useEffect(() => {
+    if (!noticeKey || noticeKey === shown.current) return;
+    shown.current = noticeKey;
+    Alert.alert(
+      own?.action === 'ban'
+        ? 'Banned from participating'
+        : 'You have been timed out',
+      `You can keep listening. Chat, votes, skip votes and hosting are disabled ${own?.action === 'ban' ? 'until a room admin lifts the ban.' : 'for five minutes.'}`,
+    );
+  }, [noticeKey, own?.action]);
+  const [people, setPeople] = useState(false);
+  const [, submitModeration] = useMutation(moderateListener, { id: roomId });
+  const selectName = (userId: string, name: string) => {
+    const restriction = restrictions?.find((item) => item.userId === userId);
+    if (!room?.isAdmin || userId === room.userId) {
+      Alert.alert(name, restrictionLabel(restriction, now) || 'Room listener');
+      return;
+    }
+    const apply = async (action: ModerationRequest['action']) => {
+      const result = await submitModeration({ userId, action });
+      if (result.error) Alert.alert('Moderation unavailable', result.error);
+    };
+    const choices =
+      restriction?.action === 'ban'
+        ? [{ text: 'Unban listener', onPress: () => void apply('unban') }]
+        : [
+            ...(!restrictionLabel(restriction, now)
+              ? [
+                  {
+                    text: 'Time out for 5 minutes',
+                    onPress: () => void apply('timeout'),
+                  },
+                ]
+              : []),
+            {
+              text: 'Ban from participating',
+              onPress: () => void apply('ban'),
+            },
+          ];
+    Alert.alert(name, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      ...choices,
+    ]);
+  };
+  const chat = useChatTimeline(roomId, enabled, restrictions);
   const [error, setError] = useState('');
   const [, fetcherSubmit] = useMutation(updateMessages, {
     id: roomId,
@@ -53,7 +119,7 @@ export function RoomChatPanel({
 
     return Boolean(result.data);
   };
-  const tabs = enabled && (
+  const tabs = (
     <View
       className={classNames(
         'mb-4 flex-row gap-3',
@@ -63,18 +129,68 @@ export function RoomChatPanel({
       <TabButton
         label="Up next"
         count={count}
-        selected={!chat.open}
-        onPress={() => chat.selectChat(false)}
+        selected={!people && !chat.open}
+        onPress={() => {
+          setPeople(false);
+          chat.selectChat(false);
+        }}
       />
+      {enabled && (
+        <TabButton
+          label="Chat"
+          selected={!people && chat.open}
+          {...(chat.unread > 0 && { count: chat.unread })}
+          onPress={() => {
+            setPeople(false);
+            chat.selectChat(true);
+          }}
+        />
+      )}
       <TabButton
-        label="Chat"
-        selected={chat.open}
-        {...(chat.unread > 0 && { count: chat.unread })}
-        onPress={() => chat.selectChat(true)}
+        label="People"
+        selected={people}
+        onPress={() => setPeople(true)}
       />
     </View>
   );
 
+  if (people) {
+    const listeners = [...(members?.members ?? [])];
+    for (const item of restrictions ?? []) {
+      if (
+        restrictionLabel(item, now) &&
+        !listeners.some((listener) => listener.userId === item.userId)
+      )
+        listeners.push({
+          userId: item.userId,
+          name: item.name,
+          isAdmin: false,
+          isHost: false,
+          isModerator: false,
+        });
+    }
+    return (
+      <View className="flex-1">
+        {tabs}
+        <ScrollView>
+          {listeners.map((listener) => (
+            <Text
+              key={listener.userId}
+              onPress={() => selectName(listener.userId, listener.name)}
+              accessibilityRole="button"
+              className="text-mobile-text dark:text-mobile-dark-text p-4 font-bold"
+            >
+              {listener.name}{' '}
+              {restrictionLabel(
+                restrictions?.find((item) => item.userId === listener.userId),
+                now,
+              )}
+            </Text>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  }
   if (!chat.open) {
     return renderQueue(
       <>
@@ -103,6 +219,8 @@ export function RoomChatPanel({
         )}
       >
         <NativeChatConversation
+          restriction={label}
+          onName={selectName}
           controlShape="pill"
           messages={chat.messages}
           onSend={send}

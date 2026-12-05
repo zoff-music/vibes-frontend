@@ -1,4 +1,5 @@
 import { useRemoteEvents, useRoomEventsV3 } from '@vibes/api';
+import type { RoomMembers } from '@vibes/models';
 import {
   type PlaybackStateV2,
   type PlaylistItem,
@@ -84,6 +85,7 @@ interface PlaybackSessionState {
 }
 
 interface RoomSessionState {
+  members?: RoomMembers;
   controllerRemote: ControllerRemoteSession | null;
   loading: boolean;
   providers: Providers;
@@ -128,6 +130,10 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [, roomSessionActionSubmit] = useMutation(updateRoomSession);
   const [, remoteSessionFetcherSubmit] = useMutation(updateRemoteSession);
   const { showToast } = useToast();
+  const [presence, setPresence] = useState<{
+    id: string;
+    members: RoomMembers;
+  } | null>(null);
   const [roomId, setRoomIdValue] = useState('');
   const [room, setRoom] = useState<RoomV2 | null>(null);
   const [playlistItems, setPlaylistItems] = useState<PlaylistItem[]>([]);
@@ -498,6 +504,8 @@ export function AppProvider({ children }: PropsWithChildren) {
       },
       onPlaylistItemsUpdate: (nextPlaylistItems: PlaylistItem[]) =>
         setPlaylistItems(filterMobilePlaylistItems(nextPlaylistItems)),
+      onMembersUpdate: (members: RoomMembers) =>
+        setPresence({ id: roomId, members }),
       onUsersUpdate: handleUsersUpdate,
     }),
     [
@@ -505,6 +513,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       applyRoomUpdate,
       handleGenerationUpdate,
       handleUsersUpdate,
+      roomId,
       room,
       showToast,
     ],
@@ -595,6 +604,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   );
   const roomSessionValue = useMemo<RoomSessionState>(
     () => ({
+      ...(presence?.id === roomId && { members: presence.members }),
       controllerRemote,
       loading,
       providers,
@@ -602,7 +612,15 @@ export function AppProvider({ children }: PropsWithChildren) {
       roomId,
       playlistItems,
     }),
-    [controllerRemote, loading, providers, room, roomId, playlistItems],
+    [
+      presence,
+      controllerRemote,
+      loading,
+      providers,
+      room,
+      roomId,
+      playlistItems,
+    ],
   );
 
   const hasRoom = Boolean(room);

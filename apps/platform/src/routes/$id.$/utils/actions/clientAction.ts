@@ -9,6 +9,7 @@ import type {
   AddPlaylistRequestV2,
   AddPlaylistResponse,
   CastingTokenResponse,
+  ModerationRequest,
   PlaybackStateV2,
   ProviderItem,
   ProviderPlaylist,
@@ -22,6 +23,7 @@ import type {
 import { createErrorData } from '../../../../utils/room-actions/error';
 
 export type RoomActionIntent =
+  | 'moderate'
   | 'sendMessage'
   | 'addPlaylist'
   | 'addPlaylistItem'
@@ -60,6 +62,7 @@ export interface RoomActionData {
 }
 
 export interface RoomActionRequest {
+  moderation?: ModerationRequest;
   playlistAuthorization?: string;
   text?: string;
   action?: 'pause' | 'play' | 'seek';
@@ -105,6 +108,16 @@ export async function clientAction({
     return playlistAction(roomId, body, request.signal);
   }
 
+  if (body.intent === 'moderate' && body.moderation) {
+    const [error] = await api.post(
+      '/rooms/{id}/restrictions',
+      { id: roomId },
+      body.moderation,
+      { retry: 0 },
+    );
+    if (error) return createErrorData(body.intent, error);
+    return { intent: body.intent };
+  }
   if (body.intent === 'sendMessage') {
     const [error] = await api.post(
       '/rooms/{id}/messages',

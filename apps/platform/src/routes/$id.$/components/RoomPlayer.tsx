@@ -8,11 +8,13 @@ import {
 import {
   browserDebugLog,
   classNames,
+  restrictionLabel,
   safeWrapAsync,
   showToast,
   useMediaSession,
   usePlaybackStore,
   useQueueStore,
+  useRestrictionClock,
   useRoomStore,
 } from '@vibes/shared';
 import {
@@ -176,7 +178,16 @@ export const RoomPlayer = React.memo(
     const hasHostPlaybackAuthority = isHost;
     const canControlRoomPlayback =
       displayRoom?.mode !== 'host' || hasHostPlaybackAuthority;
+    const restrictions = useRoomStore((state) =>
+      state.room?.id === roomId ? state.members?.restrictions : undefined,
+    );
+    const now = useRestrictionClock(restrictions);
+    const restricted = restrictionLabel(
+      restrictions?.find((item) => item.userId === displayRoom?.userId),
+      now,
+    );
     const canSkipPlaylistItem =
+      !restricted &&
       (canControlRoomPlayback || isAdmin) &&
       (isAdmin || Boolean(displayRoom?.settings.skipAllowed));
 

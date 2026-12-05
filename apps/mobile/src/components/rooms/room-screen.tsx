@@ -1,5 +1,11 @@
 import type { PlaylistItem } from '@vibes/models';
-import { classNames, getProviderItemUrl, safeWrapAsync } from '@vibes/shared';
+import {
+  classNames,
+  getProviderItemUrl,
+  restrictionLabel,
+  safeWrapAsync,
+  useRestrictionClock,
+} from '@vibes/shared';
 import { useMutation } from '@vibes/shared/use-request';
 import {
   NativeExplicitBadge,
@@ -50,7 +56,12 @@ export function RoomScreen() {
     playerEnabled,
     playerPreferenceLoaded,
   } = usePlaybackSession();
-  const { room, roomId, playlistItems } = useRoomSession();
+  const { members, room, roomId, playlistItems } = useRoomSession();
+  const now = useRestrictionClock(members?.restrictions);
+  const restricted = restrictionLabel(
+    members?.restrictions?.find((item) => item.userId === room?.userId),
+    now,
+  );
   const { resetLocalPlayback, setLocalPlaying } = usePlaybackActions();
   const { leaveRoom, setError } = useRoomActions();
   const [{ resolvedScheme }] = useThemePreference();
@@ -101,6 +112,7 @@ export function RoomScreen() {
     room.mode === 'host' && Boolean(room.userId) && room.hostId === room.userId;
   const canControlPlayback = room.mode === 'server' || hasHostPlaybackAuthority;
   const canSkip =
+    !restricted &&
     (canControlPlayback || room.isAdmin) &&
     (room.isAdmin || room.settings.skipAllowed);
   const labels = getRoomLabels(room.roomType);
@@ -356,7 +368,9 @@ export function RoomScreen() {
             showHeading={showHeading}
             emptyMessage={emptyQueueMessage}
             playlistItems={queuedPlaylistItems}
-            onVote={(playlistItem) => void vote(playlistItem)}
+            {...(!restricted && {
+              onVote: (playlistItem: PlaylistItem) => void vote(playlistItem),
+            })}
             {...(room.isAdmin
               ? {
                   onDelete: (playlistItem: PlaylistItem) =>
@@ -397,7 +411,10 @@ export function RoomScreen() {
                 contained
                 emptyMessage={emptyQueueMessage}
                 playlistItems={queuedPlaylistItems}
-                onVote={(playlistItem) => void vote(playlistItem)}
+                {...(!restricted && {
+                  onVote: (playlistItem: PlaylistItem) =>
+                    void vote(playlistItem),
+                })}
                 {...(room.isAdmin
                   ? {
                       onDelete: (playlistItem: PlaylistItem) =>

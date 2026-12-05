@@ -3,6 +3,7 @@ export * from './hooks/useChatTimeline';
 export * from './hooks/useMediaSession';
 export * from './hooks/usePageVisibility';
 export * from './hooks/usePlaybackDrift';
+export * from './hooks/useRestriction';
 export * from './stores/playbackStore';
 export * from './stores/queueStore';
 export * from './stores/roomStore';

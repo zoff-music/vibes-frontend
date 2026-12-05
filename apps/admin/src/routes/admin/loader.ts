@@ -4,11 +4,13 @@ import type {
   AdminListenerUsage,
   AdminMessageUsage,
   AdminSearchUsage,
+  ModerationLog,
   StatsV2,
 } from '@vibes/models';
 import { getServerApi } from '../../http.server';
 
 export interface AdminOverviewLoaderData {
+  moderationLog: ModerationLog;
   listenerUsage: AdminListenerUsage;
   messageUsage: AdminMessageUsage;
   searchUsage: AdminSearchUsage;
@@ -28,6 +30,7 @@ export async function loader({
     musicResult,
     watchResult,
     messageResult,
+    moderationResult,
   ] = await Promise.all([
     serverApi.get('/admin/searches/usage', null, {
       signal: request.signal,
@@ -52,7 +55,12 @@ export async function loader({
       { $search: {} },
       { signal: request.signal, headers },
     ),
+    serverApi.get('/admin/restrictions', null, {
+      headers,
+      signal: request.signal,
+    }),
   ]);
+  const [moderationError, moderationLog] = moderationResult;
   const [messageError, messageUsage] = messageResult;
   const [searchError, searchUsage] = searchResult;
   const [listenerError, listenerUsage] = listenerResult;
@@ -60,6 +68,8 @@ export async function loader({
   const [watchError, watchStats] = watchResult;
 
   if (
+    moderationError ||
+    !moderationLog ||
     messageError ||
     !messageUsage ||
     searchError ||
@@ -77,6 +87,7 @@ export async function loader({
       isAuthorizationError(listenerError)
     ) {
       return {
+        moderationLog: [],
         messageUsage: { roomId: '', total: 0, points: [], generatedAt: '' },
         listenerUsage: { points: [], generatedAt: '' },
         searchUsage: { points: [], generatedAt: '' },
@@ -100,6 +111,7 @@ export async function loader({
   }
 
   return {
+    moderationLog,
     messageUsage,
     listenerUsage,
     searchUsage,

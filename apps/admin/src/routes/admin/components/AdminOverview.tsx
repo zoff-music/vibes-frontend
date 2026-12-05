@@ -13,8 +13,14 @@ const usageDateFormatter = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function AdminOverview() {
-  const { listenerUsage, searchUsage, musicStats, watchStats, messageUsage } =
-    useLoaderData<AdminOverviewLoaderData>();
+  const {
+    moderationLog,
+    listenerUsage,
+    searchUsage,
+    musicStats,
+    watchStats,
+    messageUsage,
+  } = useLoaderData<AdminOverviewLoaderData>();
 
   return (
     <main className="space-y-8">
@@ -66,6 +72,56 @@ export function AdminOverview() {
         ))}
       </section>
 
+      <section aria-labelledby="moderation-title">
+        <h2
+          id="moderation-title"
+          className="text-2xl font-black tracking-tight"
+        >
+          Room moderation log
+        </h2>
+        {moderationLog.length === 0 && (
+          <p className="text-theme-muted">No moderation actions recorded.</p>
+        )}
+        {moderationLog.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="text-theme-muted text-left">
+                Latest 200 actions · UTC
+              </caption>
+              <thead>
+                <tr>
+                  {['Time', 'Room', 'Action', 'Listener', 'Room admin'].map(
+                    (label) => (
+                      <th key={label} scope="col" className="p-2">
+                        {label}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {moderationLog.map((entry) => (
+                  <tr key={entry.id} className="border-theme border-t">
+                    <td className="p-2">
+                      {usageDateFormatter.format(entry.createdAt)}
+                    </td>
+                    <td className="p-2" title={entry.roomId}>
+                      {entry.roomName}
+                    </td>
+                    <td className="p-2">{entry.action}</td>
+                    <td className="p-2" title={entry.userId}>
+                      {entry.name}
+                    </td>
+                    <td className="p-2" title={entry.actorId}>
+                      {entry.actorName}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
       <section aria-labelledby="chat-usage-title">
         <h2
           id="chat-usage-title"
