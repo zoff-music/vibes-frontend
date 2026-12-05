@@ -4,23 +4,12 @@ import {
   MessageUsageChart,
   SearchUsageChart,
 } from '@vibes/ui/web';
+import { adminDateTimeFormatter } from '../../../constants/adminDateTimeFormatter';
 import type { AdminOverviewLoaderData } from '../loader';
 
-const usageDateFormatter = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'medium',
-  timeZone: 'UTC',
-});
-
 export function AdminOverview() {
-  const {
-    moderationLog,
-    listenerUsage,
-    searchUsage,
-    musicStats,
-    watchStats,
-    messageUsage,
-  } = useLoaderData<AdminOverviewLoaderData>();
+  const { listenerUsage, searchUsage, musicStats, watchStats, messageUsage } =
+    useLoaderData<AdminOverviewLoaderData>();
 
   return (
     <main className="space-y-8">
@@ -72,56 +61,6 @@ export function AdminOverview() {
         ))}
       </section>
 
-      <section aria-labelledby="moderation-title">
-        <h2
-          id="moderation-title"
-          className="text-2xl font-black tracking-tight"
-        >
-          Room moderation log
-        </h2>
-        {moderationLog.length === 0 && (
-          <p className="text-theme-muted">No moderation actions recorded.</p>
-        )}
-        {moderationLog.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <caption className="text-theme-muted text-left">
-                Latest 200 actions · UTC
-              </caption>
-              <thead>
-                <tr>
-                  {['Time', 'Room', 'Action', 'Listener', 'Room admin'].map(
-                    (label) => (
-                      <th key={label} scope="col" className="p-2">
-                        {label}
-                      </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {moderationLog.map((entry) => (
-                  <tr key={entry.id} className="border-theme border-t">
-                    <td className="p-2">
-                      {usageDateFormatter.format(entry.createdAt)}
-                    </td>
-                    <td className="p-2" title={entry.roomId}>
-                      {entry.roomName}
-                    </td>
-                    <td className="p-2">{entry.action}</td>
-                    <td className="p-2" title={entry.userId}>
-                      {entry.name}
-                    </td>
-                    <td className="p-2" title={entry.actorId}>
-                      {entry.actorName}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
       <section aria-labelledby="chat-usage-title">
         <h2
           id="chat-usage-title"
@@ -146,7 +85,9 @@ export function AdminOverview() {
           {listenerUsage.generatedAt && (
             <p className="text-theme-subtle mt-1 text-xs">
               Updated{' '}
-              {usageDateFormatter.format(new Date(listenerUsage.generatedAt))}{' '}
+              {adminDateTimeFormatter.format(
+                new Date(listenerUsage.generatedAt),
+              )}{' '}
               UTC
             </p>
           )}
@@ -170,7 +111,8 @@ export function AdminOverview() {
           {searchUsage.generatedAt && (
             <p className="text-theme-subtle mt-1 text-xs">
               Updated{' '}
-              {usageDateFormatter.format(new Date(searchUsage.generatedAt))} UTC
+              {adminDateTimeFormatter.format(new Date(searchUsage.generatedAt))}{' '}
+              UTC
             </p>
           )}
         </div>
