@@ -442,8 +442,9 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
         {target && (
           <RoomModeration
             key={target.userId}
+            now={now}
             roomId={roomId}
-            canModerate={Boolean(isAdmin && userId !== target.userId)}
+            canModerate={Boolean(isAdmin && userId && userId !== target.userId)}
             target={target}
             {...(selectedRestriction && { restriction: selectedRestriction })}
             onClose={() => setTarget(null)}

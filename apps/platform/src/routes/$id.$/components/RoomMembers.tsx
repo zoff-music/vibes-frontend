@@ -47,6 +47,7 @@ export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
         <ul className="space-y-2">
           {members.map((member) => (
             <li
+              data-room-member
               key={member.userId}
               className="border-theme bg-theme-surface text-theme relative flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-2xl border p-3 sm:gap-3"
             >
