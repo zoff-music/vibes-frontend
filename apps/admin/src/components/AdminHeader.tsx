@@ -60,6 +60,13 @@ export function AdminHeader() {
                 >
                   Users
                 </NavLink>
+                <NavLink
+                  to="/admin/logs"
+                  prefetch="intent"
+                  className={siteNavigationClassName}
+                >
+                  Logs
+                </NavLink>
               </>
             )}
             <Tooltip
