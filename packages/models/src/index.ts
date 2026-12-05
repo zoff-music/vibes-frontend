@@ -6,6 +6,7 @@ export * from './schemas/chat';
 export * from './schemas/common';
 export * from './schemas/config';
 export * from './schemas/generate';
+export * from './schemas/moderation';
 export * from './schemas/playback';
 export * from './schemas/playlist';
 export * from './schemas/remote';

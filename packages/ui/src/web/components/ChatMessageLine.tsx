@@ -7,9 +7,10 @@ import { Tooltip } from './Tooltip';
 
 interface ChatMessageLineProps {
   message: RoomMessage;
+  onName?: (userId: string, name: string, trigger: HTMLButtonElement) => void;
 }
 
-export function ChatMessageLine({ message }: ChatMessageLineProps) {
+export function ChatMessageLine({ message, onName }: ChatMessageLineProps) {
   const activity = message.kind !== 'chat' || message.activity === true;
   const separator = activity ? ' ' : ': ';
   const crownLabel = message.isModerator ? 'Moderator' : 'Room admin';
@@ -50,9 +51,31 @@ export function ChatMessageLine({ message }: ChatMessageLineProps) {
           <RemoteIcon aria-hidden="true" className="h-4 w-4" />
         </span>
       )}
-      <span className={classNames('font-bold', chatNameColor(message.userId))}>
-        {message.name}
-      </span>
+      {onName && message.userId && (
+        <button
+          type="button"
+          className={classNames(
+            'font-bold rounded-sm focus-visible:outline-2',
+            chatNameColor(message.userId),
+          )}
+          onClick={(event) =>
+            onName(message.userId, message.name, event.currentTarget)
+          }
+          onContextMenu={(event) => {
+            event.preventDefault();
+            onName(message.userId, message.name, event.currentTarget);
+          }}
+        >
+          {message.name}
+        </button>
+      )}
+      {(!onName || !message.userId) && (
+        <span
+          className={classNames('font-bold', chatNameColor(message.userId))}
+        >
+          {message.name}
+        </span>
+      )}
       <span className="text-theme-muted">{separator}</span>
       <span className={classNames(activity && 'text-theme-muted')}>
         {formatChatMessage(message)}

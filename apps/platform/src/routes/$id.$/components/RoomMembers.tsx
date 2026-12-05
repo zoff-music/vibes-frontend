@@ -1,11 +1,13 @@
-import { classNames, useRoomStore } from '@vibes/shared';
+import { classNames, restrictionLabel, useRoomStore } from '@vibes/shared';
 import { CrownIcon, chatNameColor, RemoteIcon } from '@vibes/ui/web';
 
 interface RoomMembersProps {
   roomId: string;
+  now: number;
+  onName?: (userId: string, name: string, trigger: HTMLButtonElement) => void;
 }
 
-export function RoomMembers({ roomId }: RoomMembersProps) {
+export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
   const presence = useRoomStore((state) =>
     state.room?.id === roomId ? state.members : null,
   );
@@ -15,6 +17,19 @@ export function RoomMembers({ roomId }: RoomMembersProps) {
       Number(right.userId === userId) - Number(left.userId === userId),
   );
 
+  for (const item of presence?.restrictions ?? []) {
+    if (
+      restrictionLabel(item, now) &&
+      !members.some((member) => member.userId === item.userId)
+    )
+      members.push({
+        name: item.name,
+        userId: item.userId,
+        isHost: false,
+        isAdmin: false,
+        isModerator: false,
+      });
+  }
   return (
     <section
       aria-label="People in this room"
@@ -25,7 +40,7 @@ export function RoomMembers({ roomId }: RoomMembersProps) {
           Connecting to room members…
         </p>
       )}
-      {presence && presence.members.length === 0 && (
+      {presence && members.length === 0 && (
         <p className="text-theme-muted p-4 text-sm">No listeners connected.</p>
       )}
       {presence && (
@@ -63,7 +78,30 @@ export function RoomMembers({ roomId }: RoomMembersProps) {
                   chatNameColor(member.userId),
                 )}
               >
-                {member.name}
+                {onName && (
+                  <button
+                    type="button"
+                    className="rounded-sm font-bold focus-visible:outline-2"
+                    onClick={(event) =>
+                      onName(member.userId, member.name, event.currentTarget)
+                    }
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      onName(member.userId, member.name, event.currentTarget);
+                    }}
+                  >
+                    {member.name}
+                  </button>
+                )}
+                {!onName && member.name}
+              </span>
+              <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                {restrictionLabel(
+                  presence.restrictions?.find(
+                    (item) => item.userId === member.userId,
+                  ),
+                  now,
+                )}
               </span>
               {member.userId === userId && (
                 <span className="text-theme-muted text-xs">You</span>

@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+
 // Global type declaration for Node.js process in browser-oriented builds.
 declare const process:
   | {
@@ -25,6 +26,7 @@ import {
   itemsQueryV3Schema,
   itemsResultV3Schema,
   messageResponseSchema,
+  moderationRequestSchema,
   optionalSseQuerySchema,
   playbackFailureRequestV2Schema,
   playbackStateV2Schema,
@@ -186,6 +188,12 @@ const endpoints = {
     },
   },
 
+  '/rooms/{id}/restrictions': {
+    post: {
+      request: moderationRequestSchema,
+      response: moderationRequestSchema,
+    },
+  },
   '/rooms/{id}/messages': {
     post: { request: createMessageSchema, response: roomMessageSchema },
     sse: {

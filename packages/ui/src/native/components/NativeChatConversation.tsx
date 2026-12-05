@@ -13,6 +13,8 @@ import { NativeIcon } from '../icons/NativeIcon';
 import { NativeButton } from './NativePrimitives';
 
 interface Props {
+  restriction?: string;
+  onName?: (id: string, name: string) => void;
   controlShape?: 'rounded' | 'pill';
   messages: RoomMessage[];
   onSend: (text: string) => Promise<boolean>;
@@ -30,6 +32,8 @@ export function NativeChatConversation({
   messages,
   onSend,
   error,
+  restriction = '',
+  onName,
   controlShape = 'rounded',
 }: Props) {
   const isDark = useColorScheme() === 'dark';
@@ -40,7 +44,7 @@ export function NativeChatConversation({
   const nearBottom = useRef(true);
   const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
   const send = async () => {
-    if (sending || !draft.trim()) return;
+    if (restriction || sending || !draft.trim()) return;
 
     setSending(true);
     const sent = await onSend(draft.trim());
@@ -101,7 +105,14 @@ export function NativeChatConversation({
               </View>
             )}
             <Text className="font-heading text-native-text dark:text-native-dark-text min-w-0 flex-1 text-sm leading-6">
-              <Text className={nameColors[chatNameColorIndex(message.userId)]}>
+              <Text
+                {...(onName && {
+                  accessibilityRole: 'button' as const,
+                  onPress: () => onName(message.userId, message.name),
+                  onLongPress: () => onName(message.userId, message.name),
+                })}
+                className={nameColors[chatNameColorIndex(message.userId)]}
+              >
                 {message.name}
               </Text>
               {message.kind === 'chat' && !message.activity ? ': ' : ' '}
@@ -129,7 +140,8 @@ export function NativeChatConversation({
         <TextInput
           accessibilityLabel="Room message"
           placeholder="Send a message…"
-          value={draft}
+          value={restriction || draft}
+          editable={!restriction}
           onChangeText={setDraft}
           onSubmitEditing={() => void send()}
           returnKeyType="send"
@@ -146,7 +158,7 @@ export function NativeChatConversation({
           pressFeedback={controlShape === 'pill'}
           accessibilityLabel="Send message"
           label="Send"
-          disabled={sending || !draft.trim()}
+          disabled={Boolean(restriction) || sending || !draft.trim()}
           onPress={() => void send()}
         />
       </View>
