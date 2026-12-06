@@ -33,23 +33,25 @@ export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
   return (
     <section
       aria-label="People in this room"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl lg:[scrollbar-gutter:stable]"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl"
     >
       {!presence && (
-        <p role="status" className="text-theme-muted p-4 text-sm">
+        <p role="status" className="text-theme-muted px-3 py-2 text-sm">
           Connecting to room members…
         </p>
       )}
       {presence && members.length === 0 && (
-        <p className="text-theme-muted p-4 text-sm">No listeners connected.</p>
+        <p className="text-theme-muted px-3 py-2 text-sm">
+          No listeners connected.
+        </p>
       )}
       {presence && (
-        <ul className="space-y-2">
+        <ul className="space-y-1">
           {members.map((member) => (
             <li
               data-room-member
               key={member.userId}
-              className="border-theme bg-theme-surface text-theme relative flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-2xl border p-3 sm:gap-3"
+              className="border-theme bg-theme-surface text-theme relative flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-sm"
             >
               {(member.isAdmin || member.isModerator) && (
                 <span
@@ -82,7 +84,7 @@ export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
                 {onName && (
                   <button
                     type="button"
-                    className="rounded-sm font-bold focus-visible:outline-2"
+                    className="max-w-full cursor-pointer rounded-sm text-left font-bold before:absolute before:inset-0 focus-visible:outline-2"
                     onClick={(event) =>
                       onName(member.userId, member.name, event.currentTarget)
                     }
@@ -96,7 +98,7 @@ export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
                 )}
                 {!onName && member.name}
               </span>
-              <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
+              <span className="text-xs font-bold text-amber-700 empty:hidden dark:text-amber-300">
                 {restrictionLabel(
                   presence.restrictions?.find(
                     (item) => item.userId === member.userId,
@@ -112,7 +114,7 @@ export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
         </ul>
       )}
       {presence && presence.castReceivers > 0 && (
-        <p className="text-theme-muted p-4 text-sm">
+        <p className="text-theme-muted px-3 py-2 text-sm">
           {presence.castReceivers} Cast{' '}
           {presence.castReceivers === 1 ? 'receiver' : 'receivers'}
         </p>
