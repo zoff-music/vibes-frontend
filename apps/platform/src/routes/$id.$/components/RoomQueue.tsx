@@ -38,6 +38,8 @@ import { RoomGenerationStatus } from './RoomGenerationStatus';
 import { RoomMembers } from './RoomMembers';
 import { RoomModeration } from './RoomModeration';
 
+const queueContentMargins = 'mr-6 ml-4 @md:mr-7 @md:ml-5';
+
 const LazyChatConversation = lazy(async () => {
   const module = await import('@vibes/ui/web/components/ChatConversation');
 
@@ -300,7 +302,12 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
             {/* Up Next List */}
             <div className="flex min-h-0 flex-1 flex-col">
               {isGenerating && <RoomGenerationStatus roomType={roomType} />}
-              <div className="border-theme mr-6 mb-3 ml-4 flex shrink-0 items-center justify-between border-b @md:mr-7 @md:ml-5">
+              <div
+                className={classNames(
+                  'border-theme mb-3 flex shrink-0 items-center justify-between border-b',
+                  queueContentMargins,
+                )}
+              >
                 <h2 className="sr-only">Queue, chat and people</h2>
                 <Link
                   {...(!chatOpen && !membersOpen && { 'aria-current': 'page' })}
@@ -341,6 +348,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
               <div
                 className={classNames(
                   'relative min-h-0 lg:flex lg:flex-1 lg:flex-col',
+                  membersOpen && queueContentMargins,
                   (chatOpen || membersOpen || queuedPlaylistItemCount === 0) &&
                     'flex min-h-64 flex-1 flex-col lg:min-h-0',
                 )}
