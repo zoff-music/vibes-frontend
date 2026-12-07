@@ -34,6 +34,7 @@ export type RoomActionIntent =
   | 'providerPlaylist'
   | 'providerItem'
   | 'removePlaylistItem'
+  | 'reportPlaybackFailure'
   | 'resetPlayback'
   | 'search'
   | 'skip'
@@ -206,6 +207,19 @@ export async function clientAction({
     }
 
     return { intent: body.intent, playback };
+  }
+
+  if (body.intent === 'reportPlaybackFailure') {
+    if (!body.playlistItemId) {
+      return { error: 'Song is required', intent: body.intent };
+    }
+    const [error] = await api.v2.post(
+      '/rooms/{id}/failures',
+      { id: roomId },
+      { playlistItemId: body.playlistItemId },
+    );
+    if (error) return createErrorData(body.intent, error);
+    return { intent: body.intent };
   }
 
   if (body.intent === 'skip') {

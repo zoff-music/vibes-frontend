@@ -765,8 +765,8 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
 
         if (
           (!shouldReset || attempts > 0) &&
-          Math.abs(widgetPositionMs - actualPositionMs) <
-            SYNCHRONIZATION_TOLERANCE_MS
+          Math.abs(widgetPositionMs - actualPositionMs) <=
+            ALIGNED_POSITION_TOLERANCE_MS
         )
           return;
 
@@ -1004,7 +1004,6 @@ export const SoundCloudPlayer = memo(
 );
 
 const ALIGNED_POSITION_TOLERANCE_MS = 2000;
-const SYNCHRONIZATION_TOLERANCE_MS = 2000;
 const SEEK_SETTLING_MS = 4000;
 const SEEK_RETRY_DELAY_MS = 1000;
 const MAX_SEEK_ATTEMPTS = 3;

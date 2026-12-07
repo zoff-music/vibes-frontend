@@ -134,6 +134,8 @@ export const RoomPlayer = React.memo(
   }: RoomPlayerProps) => {
     /* 1. Hooks */
     const playbackFetcher = useFetcher<RoomActionData>();
+    const failureFetcher = useFetcher<RoomActionData>();
+    const reportedFailureRef = useRef<string | null>(null);
     const submittedRoom = useRef<string | null>(null);
     const playlistItems = useQueueStore((state) => state.playlistItems);
     const { isConnected, castDeviceName } = useCasting(roomId);
@@ -404,8 +406,19 @@ export const RoomPlayer = React.memo(
         providerErrorRef.current = errorCode
           ? { playlistItemId, errorCode, roomId }
           : null;
+        const reportKey = `${roomId}:${playlistItemId}`;
+        if (!errorCode || reportedFailureRef.current === reportKey) return;
+        reportedFailureRef.current = reportKey;
+        failureFetcher.submit(
+          { intent: 'reportPlaybackFailure', playlistItemId },
+          {
+            action: `/${encodeURIComponent(roomId)}`,
+            encType: 'application/json',
+            method: 'post',
+          },
+        );
       },
-      [roomId],
+      [failureFetcher, roomId],
     );
 
     const skip = useCallback(
