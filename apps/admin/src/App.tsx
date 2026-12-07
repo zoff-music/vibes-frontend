@@ -13,7 +13,11 @@ export function App() {
     <>
       <ToastViewport />
       <SiteBackground variant="landing" showGrid />
-      <SiteLayout header={<AdminHeader />} footer={<SiteFooter />}>
+      <SiteLayout
+        contentClassName="flex flex-col"
+        header={<AdminHeader />}
+        footer={<SiteFooter />}
+      >
         <AdminLayout>
           <Outlet />
         </AdminLayout>

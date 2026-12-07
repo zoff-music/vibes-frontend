@@ -25,7 +25,7 @@ export function AdminErrorView({
         </Button>
         <Link
           className="text-theme-muted hover:text-theme focus-visible:ring-primary mt-3 inline-flex w-full items-center justify-center rounded-xl px-4 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          to="/admin"
+          to="/admin/login"
         >
           Return to sign in
         </Link>

@@ -1,5 +1,5 @@
 import type { AdminUser } from '@vibes/models';
-import { Button } from '@vibes/ui/web';
+import { Button, Input } from '@vibes/ui/web';
 import type { ChangeEvent, FormEvent, MouseEvent } from 'preact/compat';
 
 interface AdminUserCardProps {
@@ -77,26 +77,23 @@ export function AdminUserCard({
         >
           <input name="intent" type="hidden" value="resetPassword" />
           <input name="adminId" type="hidden" value={admin.id} />
-          <label className="min-w-0 flex-1">
-            <span className="text-theme-muted mb-2 block text-xs font-semibold tracking-widest uppercase">
-              New password
-            </span>
-            <input
-              autoComplete="new-password"
-              className="border-theme bg-theme-surface text-theme focus:border-primary w-full rounded-xl border px-4 py-3 font-mono text-base outline-hidden transition-colors"
-              disabled={isSubmitting}
-              maxLength={128}
-              minLength={16}
-              name="password"
-              onChange={onResetPasswordChange}
-              required
-              type="password"
-              value={resetPassword}
-            />
-          </label>
-          <div className="flex gap-2">
+          <Input
+            label="New password"
+            containerClassName="min-w-0 flex-1"
+            autoComplete="new-password"
+            disabled={isSubmitting}
+            maxLength={128}
+            minLength={16}
+            name="password"
+            onChange={onResetPasswordChange}
+            required
+            type="password"
+            value={resetPassword}
+          />
+          <div className="flex flex-wrap gap-2">
             <Button
               disabled={resetPassword.length < 16 || isSubmitting}
+              size="field"
               type="submit"
               variant="primary"
             >
@@ -104,6 +101,7 @@ export function AdminUserCard({
             </Button>
             <Button
               disabled={isSubmitting}
+              size="field"
               onClick={onCancelReset}
               variant="secondary"
             >

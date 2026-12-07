@@ -1,5 +1,6 @@
 import { classNames } from '@vibes/shared';
 import React from 'preact/compat';
+import { fieldControlClassName } from './fieldControlStyles';
 
 interface InputOptions {
   label?: string;
@@ -17,7 +18,7 @@ export const Input: React.FC<Props> = ({
   label,
   error,
   id,
-  containerClassName = '',
+  containerClassName = 'mb-4',
   ...props
 }) => {
   const generatedId = React.useId();
@@ -25,11 +26,11 @@ export const Input: React.FC<Props> = ({
   const errorId = `${inputId}-error`;
 
   return (
-    <div className={classNames('mb-4 w-full', containerClassName)}>
+    <div className={classNames('w-full', containerClassName)}>
       {label && (
         <label
           htmlFor={inputId}
-          className="text-theme-muted mb-2 ml-1 block text-sm font-medium"
+          className="text-theme-muted mb-2 block text-sm font-medium"
         >
           {label}
         </label>
@@ -41,7 +42,8 @@ export const Input: React.FC<Props> = ({
           'aria-invalid': true,
         })}
         className={classNames(
-          'w-full rounded-lg border bg-theme-surface px-4 py-3 text-base text-theme placeholder:text-theme-subtle focus:outline-hidden focus:ring-2 focus:ring-primary',
+          fieldControlClassName,
+          'w-full',
           error ? 'border-error' : 'border-theme',
         )}
         {...props}

@@ -6,7 +6,7 @@
         "appID": "LD5V872A6N.me.zoff.mobile",
         "paths": [
           "NOT /add",
-          "NOT /admin",
+          "NOT /admin/*",
           "NOT /callback",
           "NOT /casting",
           "NOT /embed",

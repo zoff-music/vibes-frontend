@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
+import { type LoaderFunctionArgs, redirect } from '@kasperrt/smolter/preact';
 import { getHttpError } from '@vibes/api';
 import type { AdminRoomResultV2 } from '@vibes/models';
 import { getServerApi } from '../../http.server';
@@ -20,7 +20,7 @@ export interface AdminRoomsLoaderData {
 
 export async function loader({
   request,
-}: LoaderFunctionArgs): Promise<AdminRoomsLoaderData> {
+}: LoaderFunctionArgs): Promise<AdminRoomsLoaderData | Response> {
   const serverApi = getServerApi(request);
   const cookieHeader = request.headers.get('cookie');
   const headers = cookieHeader ? { Cookie: cookieHeader } : undefined;
@@ -58,18 +58,7 @@ export async function loader({
     const status = error ? getHttpError(error)?.response.status : null;
 
     if (status === 401 || status === 403) {
-      return {
-        roomResult: { rooms: [], from, to: from, total: 0, count: 0 },
-        roomSearch: {
-          flagged,
-          q,
-          sortBy,
-          order,
-          from,
-          to,
-          pageSize: to - from + 1,
-        },
-      };
+      return redirect('/admin/login');
     }
 
     throw new Response('Admin rooms temporarily unavailable', {

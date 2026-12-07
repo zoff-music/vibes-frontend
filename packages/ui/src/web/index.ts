@@ -39,10 +39,12 @@ export * from './components/queue/PlaylistItemContextMenus';
 export * from './components/queue/QueueItem';
 export * from './components/queue/QueueList';
 export * from './components/queue/SearchResult';
+export * from './components/RetroSunGradient';
 export * from './components/RoomGenerationProgress';
 export * from './components/ScrollButton';
 export * from './components/SegmentedControl';
 export * from './components/SegmentedToggle';
+export * from './components/Select';
 export * from './components/SiteBackground';
 export * from './components/SiteFooter';
 export * from './components/SiteHeader';
@@ -62,7 +64,6 @@ export { useInitialControlPaint } from './hooks/useInitialControlPaint';
 export * from './hooks/useProgressiveList';
 export * from './icons';
 export * from './player';
-
 export {
   enterSceneViewTransition,
   immediateViewTransition,

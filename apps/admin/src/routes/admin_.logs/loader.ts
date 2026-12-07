@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
+import { type LoaderFunctionArgs, redirect } from '@kasperrt/smolter/preact';
 import { getHttpError } from '@vibes/api';
 import type { ModerationLog } from '@vibes/models';
 import { getServerApi } from '../../http.server';
@@ -9,7 +9,7 @@ export interface AdminLogsLoaderData {
 
 export async function loader({
   request,
-}: LoaderFunctionArgs): Promise<AdminLogsLoaderData> {
+}: LoaderFunctionArgs): Promise<AdminLogsLoaderData | Response> {
   const serverApi = getServerApi(request);
   const cookieHeader = request.headers.get('cookie');
   const headers = cookieHeader ? { Cookie: cookieHeader } : undefined;
@@ -26,7 +26,7 @@ export async function loader({
     const status = error ? getHttpError(error)?.response.status : null;
 
     if (status === 401 || status === 403) {
-      return { moderationLog: [] };
+      return redirect('/admin/login');
     }
 
     throw new Response('Admin logs temporarily unavailable', {

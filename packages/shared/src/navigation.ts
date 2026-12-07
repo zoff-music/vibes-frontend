@@ -1,5 +1,11 @@
 import { safeWrapAsync } from '@vibes/shared/wrap';
 
+const appPorts: [string, string][] = [
+  ['/remotes', '3007'],
+  ['/embed', '3006'],
+  ['/casting/receiver', '3003'],
+];
+
 /** Keep separate development servers reachable through their normal site links. */
 export function localAppURL(url: URL) {
   if (!['localhost', '127.0.0.1'].includes(url.hostname)) return url;
@@ -7,14 +13,13 @@ export function localAppURL(url: URL) {
   if (!['3001', '3005', '3006', '3007'].includes(url.port)) return url;
 
   const target = new URL(url);
-  const apps: [string, string][] = [
-    ['/admin', '3005'],
-    ['/remotes', '3007'],
-    ['/embed', '3006'],
-    ['/casting/receiver', '3003'],
-  ];
+  if (target.pathname.startsWith('/admin/')) {
+    target.port = '3005';
+    return target;
+  }
+
   target.port =
-    apps.find(
+    appPorts.find(
       ([prefix]) =>
         target.pathname === prefix || target.pathname.startsWith(`${prefix}/`),
     )?.[1] ?? '3001';

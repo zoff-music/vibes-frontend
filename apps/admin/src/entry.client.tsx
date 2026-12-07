@@ -16,7 +16,7 @@ mountApplication(
   routes,
   {
     ...root,
-    loaderPath: '/resources/root',
+    loaderPath: '/admin/resources/roots',
   } as RootModule,
   { deployment },
 );

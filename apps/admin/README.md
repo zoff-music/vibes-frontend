@@ -30,7 +30,7 @@ From the repository root:
 pnpm --filter @vibes/admin dev
 ```
 
-The development server runs at `http://localhost:3005/admin`.
+The development server runs at `http://localhost:3005/admin/login`; the dashboard is at `/admin/overview`.
 
 Validate the app with:
 

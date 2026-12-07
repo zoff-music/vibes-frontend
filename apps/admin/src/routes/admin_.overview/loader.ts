@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
+import { type LoaderFunctionArgs, redirect } from '@kasperrt/smolter/preact';
 import { getHttpError } from '@vibes/api';
 import type {
   AdminListenerUsage,
@@ -18,7 +18,7 @@ export interface AdminOverviewLoaderData {
 
 export async function loader({
   request,
-}: LoaderFunctionArgs): Promise<AdminOverviewLoaderData> {
+}: LoaderFunctionArgs): Promise<AdminOverviewLoaderData | Response> {
   const serverApi = getServerApi(request);
   const cookieHeader = request.headers.get('cookie');
   const headers = cookieHeader ? { Cookie: cookieHeader } : undefined;
@@ -76,21 +76,7 @@ export async function loader({
       isAuthorizationError(searchError) ||
       isAuthorizationError(listenerError)
     ) {
-      return {
-        messageUsage: { roomId: '', total: 0, points: [], generatedAt: '' },
-        listenerUsage: { points: [], generatedAt: '' },
-        searchUsage: { points: [], generatedAt: '' },
-        musicStats: musicStats ?? {
-          totalListeners: 0,
-          totalRooms: 0,
-          totalPlaylistItems: 0,
-        },
-        watchStats: watchStats ?? {
-          totalListeners: 0,
-          totalRooms: 0,
-          totalPlaylistItems: 0,
-        },
-      };
+      return redirect('/admin/login');
     }
 
     throw new Response('Admin overview temporarily unavailable', {

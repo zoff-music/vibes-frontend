@@ -34,9 +34,9 @@ test('route transitions hand off documents without starting a same-document capt
     for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await page.emulateMedia({ reducedMotion });
       for (const destination of [
-        'https://zoff.me/admin',
+        'https://zoff.me/admin/login',
         'https://example.com/',
-        'http://localhost:3005/admin',
+        'http://localhost:3005/admin/login',
       ]) {
         const result = await page.evaluate(
           ({ handler, destination }) => {
@@ -62,7 +62,7 @@ test('route transitions hand off documents without starting a same-document capt
         );
         assert.equal(result.captures, 0);
         const optIn =
-          destination === 'https://zoff.me/admin' &&
+          destination === 'https://zoff.me/admin/login' &&
           reducedMotion === 'no-preference';
         assert.deepEqual(result.commits, [
           optIn ? { crossDocument: [] } : null,
@@ -131,7 +131,12 @@ test('route transitions hand off documents without starting a same-document capt
         commits += 1;
       },
       { url: 'https://zoff.me/', loaded: false, params: {}, state: 'idle' },
-      { url: 'https://zoff.me/admin', loaded: true, params: {}, state: 'idle' },
+      {
+        url: 'https://zoff.me/admin/login',
+        loaded: true,
+        params: {},
+        state: 'idle',
+      },
     );
     return { commits, captures };
   });

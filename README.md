@@ -19,7 +19,7 @@ the existing typed API handlers directly; Tizen keeps Smolter for DOM routing.
 | App | Command | Local URL |
 | --- | --- | --- |
 | Platform | `pnpm --filter @vibes/platform dev` | http://127.0.0.1:3001/ |
-| Admin | `pnpm --filter @vibes/admin dev` | http://127.0.0.1:3005/admin |
+| Admin | `pnpm --filter @vibes/admin dev` | http://127.0.0.1:3005/admin/login |
 | Embed | `pnpm --filter @vibes/embed dev` | http://127.0.0.1:3006/embed/ROOM |
 | Remote | `pnpm --filter @vibes/remote dev` | http://127.0.0.1:3007/remotes/join |
 | Cast | `pnpm --filter @vibes/cast dev` | http://127.0.0.1:3003/casting/receiver/ |

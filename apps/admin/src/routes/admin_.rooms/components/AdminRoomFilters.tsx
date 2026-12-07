@@ -1,11 +1,11 @@
-import { Button } from '@vibes/ui/web';
+import { Button, Input, Select } from '@vibes/ui/web';
 import {
   type ChangeEvent,
   type FormEvent,
   useEffect,
   useState,
 } from 'preact/compat';
-import type { AdminRoomSearch } from '../../admin_.rooms/loader';
+import type { AdminRoomSearch } from '../loader';
 
 interface AdminRoomFiltersProps {
   disabled: boolean;
@@ -56,8 +56,9 @@ export function AdminRoomFilters({
       className="panel-surface border-theme flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row"
       onSubmit={handleSearch}
     >
-      <input
-        className="border-theme bg-theme-surface text-theme placeholder:text-theme-subtle focus:border-primary min-w-0 flex-1 rounded-xl border px-4 py-3 text-base outline-hidden transition-colors"
+      <Input
+        aria-label="Search rooms by name"
+        containerClassName="min-w-0 flex-1"
         disabled={disabled}
         maxLength={roomQueryMaximumLength}
         onChange={handleQueryChange}
@@ -65,9 +66,8 @@ export function AdminRoomFilters({
         type="search"
         value={query}
       />
-      <select
+      <Select
         aria-label="Sort rooms"
-        className="border-theme bg-theme-surface text-theme focus:border-primary rounded-xl border px-4 py-3 text-base outline-hidden transition-colors"
         disabled={disabled}
         onChange={handleSort}
         value={`${search.sortBy}:${search.order}`}
@@ -77,8 +77,8 @@ export function AdminRoomFilters({
             {option.label}
           </option>
         ))}
-      </select>
-      <Button disabled={disabled} type="submit" variant="tertiary">
+      </Select>
+      <Button disabled={disabled} size="field" type="submit" variant="tertiary">
         Search
       </Button>
     </form>

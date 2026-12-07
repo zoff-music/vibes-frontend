@@ -16,7 +16,13 @@ export type ButtonVariant =
 
 export type ButtonShape = 'pill' | 'rounded';
 
-export type ButtonSize = 'none' | 'small' | 'medium' | 'large' | 'icon';
+export type ButtonSize =
+  | 'none'
+  | 'small'
+  | 'medium'
+  | 'field'
+  | 'large'
+  | 'icon';
 
 export type ButtonContentAlignment = 'center' | 'between';
 
