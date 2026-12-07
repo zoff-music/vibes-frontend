@@ -23,13 +23,15 @@ test('local app links preserve route parameters and the Cast entry slash', () =>
 });
 
 test('admin room URLs stay on the platform while admin pages and assets use the admin server', () => {
-  for (const path of ['/admin', '/admin/', '/administrator', '/admin/queue']) {
+  for (const path of ['/admin', '/administrator', '/rooms/admin']) {
     assert.equal(
       localAppURL(new URL(path, 'http://localhost:3005')).port,
       '3001',
     );
   }
   for (const path of [
+    '/admin/',
+    '/admin/future-page/nested',
     '/admin/login',
     '/admin/overview',
     '/admin/assets/app.js',
