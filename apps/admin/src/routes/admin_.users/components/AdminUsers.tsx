@@ -1,4 +1,4 @@
-import { Button } from '@vibes/ui/web';
+import { Button, Input } from '@vibes/ui/web';
 import { AdminUserCard } from '../components/AdminUserCard';
 import { useAdminUsers } from '../hooks/useAdminUsers';
 
@@ -59,44 +59,37 @@ export function AdminUsers() {
 
         <fetcher.Form className="mt-5 grid gap-4 md:grid-cols-2" method="post">
           <input name="intent" type="hidden" value="createUser" />
-          <label className="block">
-            <span className="text-theme-muted mb-2 block text-xs font-semibold tracking-widest uppercase">
-              Username
-            </span>
-            <input
-              autoComplete="off"
-              className="border-theme bg-theme-surface text-theme focus:border-primary w-full rounded-xl border px-4 py-3 font-mono text-base outline-hidden transition-colors"
-              disabled={isSubmitting}
-              maxLength={64}
-              minLength={3}
-              name="username"
-              onChange={handleUsernameChange}
-              pattern="[A-Za-z0-9_-]+"
-              required
-              type="text"
-              value={username}
-            />
-          </label>
-          <label className="block">
-            <span className="text-theme-muted mb-2 block text-xs font-semibold tracking-widest uppercase">
-              Password
-            </span>
-            <input
-              autoComplete="new-password"
-              className="border-theme bg-theme-surface text-theme focus:border-primary w-full rounded-xl border px-4 py-3 font-mono text-base outline-hidden transition-colors"
-              disabled={isSubmitting}
-              maxLength={128}
-              minLength={16}
-              name="password"
-              onChange={handleNewPasswordChange}
-              required
-              type="password"
-              value={newPassword}
-            />
-          </label>
+          <Input
+            label="Username"
+            containerClassName="min-w-0"
+            autoComplete="off"
+            disabled={isSubmitting}
+            maxLength={64}
+            minLength={3}
+            name="username"
+            onChange={handleUsernameChange}
+            pattern="[A-Za-z0-9_\-]+"
+            required
+            type="text"
+            value={username}
+          />
+          <Input
+            label="Password"
+            containerClassName="min-w-0"
+            autoComplete="new-password"
+            disabled={isSubmitting}
+            maxLength={128}
+            minLength={16}
+            name="password"
+            onChange={handleNewPasswordChange}
+            required
+            type="password"
+            value={newPassword}
+          />
           <div className="md:col-span-2">
             <Button
               disabled={!username || newPassword.length < 16 || isSubmitting}
+              size="field"
               type="submit"
               variant="primary"
             >

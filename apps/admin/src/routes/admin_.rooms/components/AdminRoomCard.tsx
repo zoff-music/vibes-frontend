@@ -1,6 +1,6 @@
 import type { AdminRoomSummaryV2 } from '@vibes/models';
 import { getProviderDisplayName, getRoomLabels } from '@vibes/ui/shared';
-import { Button, ExplicitBadge } from '@vibes/ui/web';
+import { Button, ExplicitBadge, Input, LinkButton } from '@vibes/ui/web';
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'preact/compat';
 
 interface AdminRoomCardProps {
@@ -78,12 +78,14 @@ export function AdminRoomCard({
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1">
-          <a
-            className="text-primary hover:bg-primary/10 focus-visible:outline-secondary inline-flex min-h-9 items-center rounded-full px-3 text-sm transition-colors focus-visible:outline-2"
-            href={`/${encodeURIComponent(room.id)}`}
+          <LinkButton
+            reloadDocument
+            size="small"
+            to={`/${encodeURIComponent(room.id)}`}
+            variant="ghost"
           >
             Open
-          </a>
+          </LinkButton>
           <Button
             disabled={isLoading || isEditing}
             onClick={onStartRename}
@@ -124,9 +126,9 @@ export function AdminRoomCard({
       </div>
       {isEditing && (
         <div className="border-theme mt-3 flex min-w-0 flex-wrap items-center gap-2 border-t pt-3">
-          <input
+          <Input
             aria-label="Room name"
-            className="border-theme bg-theme text-theme focus:border-primary min-w-0 flex-1 rounded-full border px-3 py-2 text-base outline-hidden"
+            containerClassName="min-w-0 sm:flex-1"
             disabled={isLoading}
             onChange={onEditingNameChange}
             onKeyDown={onEditingNameKeyDown}
@@ -136,7 +138,7 @@ export function AdminRoomCard({
           <Button
             disabled={!editingName.trim() || isLoading}
             onClick={onSaveRename}
-            size="small"
+            size="field"
             variant="tertiary"
           >
             Save
@@ -144,7 +146,7 @@ export function AdminRoomCard({
           <Button
             disabled={isLoading}
             onClick={onCancelRename}
-            size="small"
+            size="field"
             variant="ghost"
           >
             Cancel

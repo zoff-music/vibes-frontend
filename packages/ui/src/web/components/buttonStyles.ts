@@ -57,6 +57,7 @@ export function buttonClassName({
     none: '',
     small: 'px-3 py-1.5',
     medium: 'px-5 py-2.5',
+    field: 'min-h-12 px-5 py-2',
     large: 'px-6 py-4',
     icon: 'h-11 w-11 shrink-0 p-0',
   };
