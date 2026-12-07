@@ -1,4 +1,5 @@
 import '@vibes/tailwind/styles.css';
+import type { PlaybackStateV2 } from '@vibes/models';
 import { usePlaybackStore } from '@vibes/shared';
 import { hydrate, render } from 'preact';
 import { act } from 'preact/test-utils';
@@ -183,5 +184,64 @@ it.each([
     await reload.click();
     await expect.poll(() => instances.length).toBe(3);
     expect(replacement.destroy).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([
+  { offsetMs: 1500, reset: false, playing: false, shouldSeek: false },
+  { offsetMs: 1500, reset: false, playing: true, shouldSeek: false },
+  { offsetMs: 2000, reset: false, playing: false, shouldSeek: false },
+  { offsetMs: 2000, reset: false, playing: true, shouldSeek: false },
+  { offsetMs: 2100, reset: false, playing: false, shouldSeek: true },
+  { offsetMs: 2100, reset: false, playing: true, shouldSeek: true },
+  { offsetMs: 1500, reset: true, playing: false, shouldSeek: true },
+  { offsetMs: 1500, reset: true, playing: true, shouldSeek: true },
+])(
+  'respects alignment tolerance for refreshed snapshots (offset=$offsetMs, reset=$reset, playing=$playing)',
+  async ({ offsetMs, reset, playing, shouldSeek }) => {
+    vi.spyOn(Date, 'now').mockReturnValue(1800000000000);
+    window.YT = { Player: PlayerDouble };
+    const state: PlaybackStateV2 = {
+      currentPlaylistItem: {
+        id: 'reconnected-item',
+        sourceId: 'reconnected-video',
+        sourceType: 'youtube',
+        title: 'Video',
+        publisher: 'Publisher',
+        duration: 600,
+        thumbnailUrl: '',
+        addedAt: '2026-01-01T00:00:00Z',
+      },
+      isPlaying: playing,
+      positionMs: 42000,
+      updatedAt: '2026-01-01T00:00:00Z',
+      serverTimeMs: Date.now(),
+    };
+    usePlaybackStore.getState().resetPlaybackState(state, 'server');
+    root = document.createElement('div');
+    document.body.append(root);
+    await act(() => render(<VideoPlayer fill allowUnmutedAutoplay />, root));
+    await expect.poll(() => instances.length).toBe(1);
+    const original = instances[0]!;
+    await act(() =>
+      original.configuration.events.onReady({ target: original }),
+    );
+    const seek = vi.spyOn(original, 'seekTo');
+    const load = vi.spyOn(original, 'loadVideoById');
+    original.position = (state.positionMs - offsetMs) / 1000;
+    await act(() => {
+      const fresh = {
+        ...state,
+        updatedAt: '2026-01-01T00:00:01Z',
+        serverTimeMs: Date.now(),
+      };
+      if (reset)
+        usePlaybackStore.getState().resetPlaybackState(fresh, 'server');
+      else usePlaybackStore.getState().setPlaybackState(fresh, 'server');
+    });
+    expect(seek.mock.calls.length > 0).toBe(shouldSeek);
+    expect(load).not.toHaveBeenCalled();
+    expect(original.destroy).not.toHaveBeenCalled();
+    expect(instances).toHaveLength(1);
   },
 );

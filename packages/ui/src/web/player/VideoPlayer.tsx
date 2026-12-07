@@ -348,7 +348,9 @@ const VideoPlayerSession = ({
           loadVideo(player, videoId, targetTime, !shouldPlay);
         } else if (
           Math.abs(player.getCurrentTime() - targetTime) >
-          AUTHORITATIVE_SEEK_THRESHOLD_SECONDS
+          (shouldReset
+            ? AUTHORITATIVE_SEEK_THRESHOLD_SECONDS
+            : ALIGNED_POSITION_TOLERANCE_MS / 1000)
         ) {
           player.seekTo(targetTime, true);
 
