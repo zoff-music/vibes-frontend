@@ -39,7 +39,7 @@ export async function action({ request }: ActionFunctionArgs) {
       return getActionError(error, 'Failed to sign out.');
     }
 
-    return redirect('/admin', {
+    return redirect('/admin/login', {
       headers: getResponseHeaders(setCookieHeaders),
     });
   }
@@ -64,7 +64,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return getActionError(error, 'Invalid admin username or password.');
   }
 
-  return redirect('/admin', {
+  return redirect('/admin/overview', {
     headers: getResponseHeaders(setCookieHeaders),
   });
 }

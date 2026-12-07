@@ -6,7 +6,7 @@ export function loader() {
       'User-agent: *',
       'Allow: /',
       'Disallow: /api/',
-      'Disallow: /admin',
+      'Disallow: /admin/',
       'Disallow: /callback',
       'Disallow: /resources/',
       'Disallow: /remote/',

@@ -20,7 +20,10 @@ export const adminMeta: MetaFunction<typeof loader> = ({
     title = 'Admin Logs | Zoff';
   }
 
-  if (loaderData && 'session' in loaderData && !loaderData.session.authorized) {
+  if (
+    location.pathname === '/admin/login' ||
+    (loaderData && 'session' in loaderData && !loaderData.session.authorized)
+  ) {
     title = 'Admin Sign In | Zoff';
   }
 

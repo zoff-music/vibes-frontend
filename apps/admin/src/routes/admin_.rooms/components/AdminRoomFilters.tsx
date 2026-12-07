@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from 'preact/compat';
-import type { AdminRoomSearch } from '../../admin_.rooms/loader';
+import type { AdminRoomSearch } from '../loader';
 
 interface AdminRoomFiltersProps {
   disabled: boolean;

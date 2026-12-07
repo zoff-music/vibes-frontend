@@ -39,7 +39,7 @@ export function AdminHeader() {
             {data?.session.authorized && (
               <>
                 <NavLink
-                  to="/admin"
+                  to="/admin/overview"
                   end
                   prefetch="intent"
                   className={siteNavigationClassName}

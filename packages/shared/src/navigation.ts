@@ -1,5 +1,21 @@
 import { safeWrapAsync } from '@vibes/shared/wrap';
 
+const appPorts: [string, string][] = [
+  ['/admin/login', '3005'],
+  ['/admin/overview', '3005'],
+  ['/admin/rooms', '3005'],
+  ['/admin/users', '3005'],
+  ['/admin/logs', '3005'],
+  ['/admin/resources', '3005'],
+  ['/admin/assets', '3005'],
+  ['/admin/_vibes', '3005'],
+  ['/admin/_vibes-manifest.json', '3005'],
+  ['/admin/smolter-manifest.json', '3005'],
+  ['/remotes', '3007'],
+  ['/embed', '3006'],
+  ['/casting/receiver', '3003'],
+];
+
 /** Keep separate development servers reachable through their normal site links. */
 export function localAppURL(url: URL) {
   if (!['localhost', '127.0.0.1'].includes(url.hostname)) return url;
@@ -7,14 +23,8 @@ export function localAppURL(url: URL) {
   if (!['3001', '3005', '3006', '3007'].includes(url.port)) return url;
 
   const target = new URL(url);
-  const apps: [string, string][] = [
-    ['/admin', '3005'],
-    ['/remotes', '3007'],
-    ['/embed', '3006'],
-    ['/casting/receiver', '3003'],
-  ];
   target.port =
-    apps.find(
+    appPorts.find(
       ([prefix]) =>
         target.pathname === prefix || target.pathname.startsWith(`${prefix}/`),
     )?.[1] ?? '3001';

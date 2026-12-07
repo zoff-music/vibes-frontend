@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
+import { type LoaderFunctionArgs, redirect } from '@kasperrt/smolter/preact';
 import { getHttpError } from '@vibes/api';
 import type { AdminUser } from '@vibes/models';
 import { getServerApi } from '../../http.server';
@@ -9,7 +9,7 @@ export interface AdminUsersLoaderData {
 
 export async function loader({
   request,
-}: LoaderFunctionArgs): Promise<AdminUsersLoaderData> {
+}: LoaderFunctionArgs): Promise<AdminUsersLoaderData | Response> {
   const serverApi = getServerApi(request);
   const cookieHeader = request.headers.get('cookie');
   const headers = cookieHeader ? { Cookie: cookieHeader } : undefined;
@@ -22,7 +22,7 @@ export async function loader({
     const status = error ? getHttpError(error)?.response.status : null;
 
     if (status === 401 || status === 403) {
-      return { users: [] };
+      return redirect('/admin/login');
     }
 
     throw new Response('Admin users temporarily unavailable', {

@@ -10,7 +10,6 @@ export const zoffProtocol = 'zoff:';
 export const zoffWwwHostname = 'www.zoff.me';
 export const reservedPaths = new Set([
   'add',
-  'admin',
   'callback',
   'casting',
   'embed',

@@ -1,7 +1,7 @@
 import { Button } from '@vibes/ui/web';
-import { AdminRoomFilters } from '../../admin/components/AdminRoomFilters';
 import { AdminRoomCard } from '../components/AdminRoomCard';
 import { useAdminRooms } from '../hooks/useAdminRooms';
+import { AdminRoomFilters } from './AdminRoomFilters';
 
 export function AdminRooms() {
   const {

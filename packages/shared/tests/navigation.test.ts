@@ -22,6 +22,26 @@ test('local app links preserve route parameters and the Cast entry slash', () =>
   );
 });
 
+test('admin room URLs stay on the platform while admin pages and assets use the admin server', () => {
+  for (const path of ['/admin', '/admin/', '/administrator', '/admin/queue']) {
+    assert.equal(
+      localAppURL(new URL(path, 'http://localhost:3005')).port,
+      '3001',
+    );
+  }
+  for (const path of [
+    '/admin/login',
+    '/admin/overview',
+    '/admin/assets/app.js',
+    '/admin/_vibes',
+  ]) {
+    assert.equal(
+      localAppURL(new URL(path, 'http://localhost:3001')).port,
+      '3005',
+    );
+  }
+});
+
 test('cross-app navigation retains the outgoing page without a delay or dimming', async (context) => {
   const names = ['window', 'document', 'location', 'matchMedia'] as const;
   const originals = names.map((name) =>
@@ -75,15 +95,15 @@ test('cross-app navigation retains the outgoing page without a delay or dimming'
   assert.equal(document.documentElement.dataset.pageExit, undefined);
 
   setCookie.mockRejectedValueOnce(new Error('Cookies unavailable'));
-  await leaveDocument(new URL('http://localhost:3005/admin'));
-  assert.equal(destination, 'http://localhost:3005/admin');
+  await leaveDocument(new URL('http://localhost:3005/admin/login'));
+  assert.equal(destination, 'http://localhost:3005/admin/login');
   vi.stubGlobal('cookieStore', undefined);
   await leaveDocument(new URL('http://localhost:3001/'));
   assert.equal(destination, 'http://localhost:3001/');
 
   reduced = true;
-  await leaveDocument(new URL('http://localhost:3005/admin'));
-  assert.equal(destination, 'http://localhost:3005/admin');
+  await leaveDocument(new URL('http://localhost:3005/admin/login'));
+  assert.equal(destination, 'http://localhost:3005/admin/login');
   assert.equal(document.documentElement.dataset.pageExit, undefined);
   assert.equal(
     isLocalAppHandoff(
