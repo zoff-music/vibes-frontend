@@ -59,7 +59,9 @@ export const remoteUpdateRequestV2Schema = /* @__PURE__ */ v.pipe(
     partyMode: v.optional(v.boolean()),
     roomId: v.optional(v.string()),
     currentPlaylistItemId: v.optional(v.string()),
-    playbackPositionMs: v.optional(v.pipe(v.number(), v.finite())),
+    playbackPositionMs: v.optional(
+      v.pipe(v.number(), v.finite(), v.transform(Math.round)),
+    ),
     playbackIsPlaying: v.optional(v.boolean()),
   }),
 );
