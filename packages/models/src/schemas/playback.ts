@@ -3,7 +3,9 @@ import { playlistItemSchema } from './playlist';
 
 export const roomActionRequestSchema = /* @__PURE__ */ v.object({
   action: v.picklist(['play', 'pause', 'seek', 'skip', 'vote']),
-  positionMs: v.optional(v.pipe(v.number(), v.finite())),
+  positionMs: v.optional(
+    v.pipe(v.number(), v.finite(), v.transform(Math.round)),
+  ),
 });
 
 export type RoomActionRequest = v.InferOutput<typeof roomActionRequestSchema>;
