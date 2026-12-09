@@ -143,8 +143,11 @@ Only the main app’s exact localhost origin has updater and restart permissions
 This repository owns everything needed to build a release. `vibes-infra` only
 runs it with credentials and hosts the result:
 
-1. Bumping the version on `main` (or changing `release/`) makes `release.yaml`
-   compile the macOS app on GitHub's macOS runners and ad-hoc sign it. It then
+1. Bumping the version on `main` (or changing `release/`) makes
+   `desktop-release.yaml` compile the macOS app for both architectures on
+   GitHub's Apple Silicon runners (Intel is cross-compiled) and ad-hoc sign it.
+   It runs separately from the web `release.yaml`, so it never delays a
+   Platform deploy. Run it by hand from the Actions tab to rebuild. It then
    builds the drag-to-Applications disk image with `dmgbuild`, using
    `release/dmg/settings.py` and the Zoff background (1x and 2x). Those runners
    have no credentials.
@@ -160,7 +163,8 @@ runs it with credentials and hosts the result:
    - Builds the Linux AppImage and the Windows installer (cross-compiled).
    - Signs every update with the Tauri key.
    - Publishes `vX.Y.Z/`, the stable download links and `latest.json` to
-     `https://assets.zoff.me/desktop/`.
+     `https://assets.zoff.me/desktop/`. `latest.json` is written last, and the
+     Apps page shows download links only once it exists.
 
 macOS builds are ad-hoc signed until a Developer ID Application certificate
 exists. Gatekeeper then asks first-time users to approve Zoff under

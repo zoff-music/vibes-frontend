@@ -1,0 +1,194 @@
+name: desktop-release
+
+# Separate from the web release so a slow macOS build never queues a Platform
+# deploy behind it. Download links on the Apps page only appear once the VM job
+# has published every file and written latest.json last.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/desktop/**"
+      - "apps/platform/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/desktop-release.yaml"
+      - ".github/workflows/security.yaml"
+      - ".github/workflows/tests.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vibes-frontend-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  security:
+    if: github.repository == 'zoff-music/vibes-frontend' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/security.yaml
+
+  tests:
+    uses: ./.github/workflows/tests.yaml
+
+  desktop-version:
+    if: github.repository == 'zoff-music/vibes-frontend' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: version
+        env:
+          BEFORE_SHA: ${{ github.event.before || '0000000000000000000000000000000000000000' }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          if [[ ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
+          fi
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { appendFileSync } from 'node:fs';
+          const read = (sha) => {
+            try {
+              return JSON.parse(execFileSync('git', ['show', `${sha}:apps/desktop/src-tauri/tauri.conf.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).version;
+            } catch {
+              return null;
+            }
+          };
+          const version = read(process.env.RELEASE_SHA);
+          const initial = /^0+$/.test(process.env.BEFORE_SHA);
+          const previous = initial ? null : read(process.env.BEFORE_SHA);
+          // A new builder image is needed for a version change or a changed builder definition.
+          // The VM job only publishes versions newer than the live feed.
+          const builder = !initial && execFileSync('git', ['diff', '--name-only', process.env.BEFORE_SHA, process.env.RELEASE_SHA, '--', 'apps/desktop/release/'], { encoding: 'utf8' }).trim() !== '';
+          const forced = process.env.FORCE === 'true';
+          const release = Boolean(version) && (forced || version !== previous || builder);
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version ?? ''}\nrelease=${release}\n`);
+          JS
+
+  desktop-macos:
+    needs: [security, tests, desktop-version]
+    if: needs.desktop-version.outputs.release == 'true'
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: aarch64
+            name: Apple-Silicon
+            node: arm64
+          # Cross-compiled on Apple Silicon: the Intel runners take 3x longer.
+          - arch: x86_64
+            name: Intel
+            node: x64
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.12.1'
+      - name: Install dependencies
+        env:
+          TARGET: ${{ matrix.arch }}-apple-darwin
+        run: |
+          npm install --global pnpm@12.18.0
+          pnpm install --frozen-lockfile
+          rustup target add "$TARGET"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: ${{ matrix.arch }}-apple-darwin
+      # Unsigned compile of public source only. Signing, notarization, update
+      # signatures and publication happen on the release VM with its own credentials.
+      - name: Compile unsigned app bundle
+        env:
+          ZOFF_DESKTOP_RELEASE: '1'
+          ZOFF_NODE_ARCH: ${{ matrix.node }}
+          TARGET: ${{ matrix.arch }}-apple-darwin
+        run: |
+          pnpm --filter @vibes/platform build
+          pnpm --filter @vibes/desktop exec tauri build --ci --target "$TARGET" --bundles app
+      # Ad-hoc signature until a Developer ID exists; the drag-to-Applications
+      # disk image (background, layout, volume icon) is built with dmgbuild,
+      # which writes the Finder layout directly instead of scripting Finder.
+      - name: Package app bundle and disk image
+        env:
+          ARCH: ${{ matrix.arch }}
+          NAME: ${{ matrix.name }}
+        run: |
+          bundle=apps/desktop/src-tauri/target/$ARCH-apple-darwin/release/bundle/macos
+          codesign --force --deep --sign - "$bundle/Zoff.app"
+          python3 -m venv "$RUNNER_TEMP/dmgbuild"
+          "$RUNNER_TEMP/dmgbuild/bin/pip" install --quiet dmgbuild==2.0.0
+          mkdir -p "$RUNNER_TEMP/desktop"
+          "$RUNNER_TEMP/dmgbuild/bin/dmgbuild" -s apps/desktop/release/dmg/settings.py \
+            -D app="$bundle/Zoff.app" -D assets="$PWD/apps/desktop/release/dmg" \
+            Zoff "$RUNNER_TEMP/desktop/Zoff-macOS-$NAME.dmg"
+          tar -C "$bundle" -cf "$RUNNER_TEMP/desktop/macos-$ARCH.tar" Zoff.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos-${{ matrix.arch }}
+          path: ${{ runner.temp }}/desktop
+          retention-days: 3
+          if-no-files-found: error
+
+  desktop-builder:
+    needs: [desktop-version, desktop-macos]
+    permissions:
+      contents: read
+      packages: write
+    environment: production
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-macos-*
+          merge-multiple: true
+          path: apps/desktop/release/macos
+      - name: Free runner disk for the builder image
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Image tag
+        id: image
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: echo "tag=ghcr.io/${GITHUB_REPOSITORY,,}/desktop:main-$(date -u +%Y%m%d%H%M%S)-${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Self-contained release builder: toolchains, node_modules, the Platform
+      # build, Node runtimes, Cargo crates and the unsigned macOS bundles. The VM
+      # runs it with credentials and the download volume; it installs nothing.
+      - name: Publish desktop release builder
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: apps/desktop/release/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: |
+            DESKTOP_VERSION=${{ needs.desktop-version.outputs.version }}
+            REVISION=${{ github.sha }}
+          tags: ${{ steps.image.outputs.tag }}
