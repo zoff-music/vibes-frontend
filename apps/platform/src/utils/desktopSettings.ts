@@ -64,6 +64,13 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
     keywords: ['dark mode', 'light mode', 'color', 'colour', 'system'],
   },
   {
+    id: 'setting-artwork',
+    tab: 'appearance',
+    title: 'Match cover tint color',
+    description: 'Tint the app using the current track’s artwork',
+    keywords: ['palette', 'artwork', 'hue', 'colour'],
+  },
+  {
     id: 'setting-sidebar',
     tab: 'appearance',
     title: 'Show sidebar',

@@ -139,7 +139,13 @@ export function useDesktopDefaultsRestore() {
   const inspectorOpen = useDesktopUiStore((state) => state.inspectorOpen);
   const setInspectorOpen = useDesktopUiStore((state) => state.setInspectorOpen);
 
+  const matchCoverColor = useDesktopUiStore((state) => state.matchCoverColor);
+  const setMatchCoverColor = useDesktopUiStore(
+    (state) => state.setMatchCoverColor,
+  );
+
   const hasChanges =
+    matchCoverColor ||
     themeId !== 'auto' ||
     !chatEnabled ||
     !autoRejoin ||
@@ -148,6 +154,7 @@ export function useDesktopDefaultsRestore() {
     !inspectorOpen;
 
   const restore = () => {
+    setMatchCoverColor(false);
     setTheme('auto');
     setChatEnabled(true);
     setAutoRejoin(true);
@@ -297,6 +304,10 @@ export function GeneralSettings() {
 
 /** Settings › Appearance: theme cards and desktop workspace panels. */
 export function AppearanceSettings() {
+  const matchCoverColor = useDesktopUiStore((state) => state.matchCoverColor);
+  const setMatchCoverColor = useDesktopUiStore(
+    (state) => state.setMatchCoverColor,
+  );
   const themeId = useThemeStore((state) => state.themeId);
   const setTheme = useThemeStore((state) => state.setTheme);
   const sidebarOpen = useDesktopUiStore((state) => state.sidebarOpen);
@@ -369,6 +380,17 @@ export function AppearanceSettings() {
             );
           })}
         </fieldset>
+        <FormRow
+          id="setting-artwork"
+          label="Match cover tint color"
+          description="Tint the app using the current track’s artwork."
+        >
+          <Switch
+            label="Match cover tint color"
+            checked={matchCoverColor}
+            onChange={setMatchCoverColor}
+          />
+        </FormRow>
       </FormSection>
 
       <FormSection

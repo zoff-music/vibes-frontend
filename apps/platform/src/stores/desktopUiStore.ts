@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import type { SettingsTab } from '../utils/desktopSettings';
 
 interface DesktopUiState {
+  matchCoverColor: boolean;
+  setMatchCoverColor: (enabled: boolean) => void;
   sidebarOpen: boolean;
   inspectorOpen: boolean;
   hydrated: boolean;
@@ -51,6 +53,16 @@ function writePersisted(sidebarOpen: boolean, inspectorOpen: boolean) {
 }
 
 export const useDesktopUiStore = create<DesktopUiState>((set, get) => ({
+  matchCoverColor: false,
+  setMatchCoverColor: (matchCoverColor) => {
+    set({ matchCoverColor });
+    safeWrap(() =>
+      localStorage.setItem(
+        'zoff-desktop-artwork-mode',
+        matchCoverColor ? 'matching' : 'off',
+      ),
+    );
+  },
   sidebarOpen: true,
   inspectorOpen: true,
   hydrated: false,
@@ -66,8 +78,13 @@ export const useDesktopUiStore = create<DesktopUiState>((set, get) => ({
   hydrate: () => {
     if (get().hydrated) return;
     const saved = readPersisted();
+    const [, mode] = safeWrap(() =>
+      localStorage.getItem('zoff-desktop-artwork-mode'),
+    );
     set({
       hydrated: true,
+      matchCoverColor:
+        mode === 'matching' || mode === 'analogous' || mode === 'complementary',
       sidebarOpen: saved.sidebarOpen ?? true,
       inspectorOpen: saved.inspectorOpen ?? true,
     });

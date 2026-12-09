@@ -18,11 +18,14 @@ import {
 } from './DesktopToolbar';
 import { RoomPreviewPanel } from './RoomPreviewPanel';
 
+import { useArtworkPalette } from './useArtworkPalette';
+
 interface DesktopShellProps {
   children: ReactNode;
 }
 
 export function DesktopShell({ children }: DesktopShellProps) {
+  useArtworkPalette();
   const location = useURLLocation();
   const navigate = useNavigate();
   const sidebarOpen = useDesktopUiStore((state) => state.sidebarOpen);
