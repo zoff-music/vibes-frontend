@@ -24,10 +24,25 @@ export interface DesktopNowPlaying {
   roomId: string | null;
   roomName: string | null;
   title: string | null;
+  /** Channel or artist, when the provider reports one. */
+  publisher: string | null;
+  thumbnailUrl: string | null;
+  durationMs: number;
+  /** Position at `positionAt` (epoch ms); the tray extrapolates while playing. */
+  positionMs: number;
+  positionAt: number;
+  volume: number;
   isPlaying: boolean;
   canPlay: boolean;
   canSkip: boolean;
 }
+
+/** Commands the tray sends to whichever window is playing. */
+export type DesktopPlaybackCommand =
+  | 'play-pause'
+  | 'next'
+  | 'open'
+  | `volume:${number}`;
 
 export interface DesktopUpdateState {
   status:
@@ -60,6 +75,12 @@ interface ZoffDesktopBridge {
   ) => Promise<DesktopSettings | null>;
   openAccessibilitySettings: () => Promise<void>;
   nowPlaying: (state: DesktopNowPlaying) => void;
+  /** Tray window only: the playing window's latest state. */
+  trayState?: () => Promise<DesktopNowPlaying | null>;
+  /** Tray window only: control the playing window or open the main window. */
+  trayCommand?: (command: DesktopPlaybackCommand) => Promise<void>;
+  /** Tray window only: fit the popover window to its content. */
+  trayResize?: (height: number) => Promise<void>;
   /**
    * open: pop the room's player out into the floating window.
    * close: close the floating window. return: from the floating window, bring

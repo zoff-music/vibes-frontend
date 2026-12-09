@@ -375,12 +375,17 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
       openAccessibilitySettings: () => invoke('accessibility'),
       nowPlaying: (raw: unknown) => {
         const state = (raw ?? {}) as NowPlayingState;
+        // The tray mirrors every change (song, position, volume); the native
+        // menus only need the controls' enabled state.
+        void safeWrapAsync(invoke('now_playing', { state }));
         const sig = `${state.roomId ?? ''}|${state.isPlaying ? 1 : 0}|${state.canPlay ? 1 : 0}|${state.canSkip ? 1 : 0}`;
         if (sig === lastNowPlayingSig) return;
         lastNowPlayingSig = sig;
-        void safeWrapAsync(invoke('now_playing', { state }));
         void syncMenuHandles(state);
       },
+      trayState: () => invoke('tray_state'),
+      trayCommand: (command: string) => invoke('tray_command', { command }),
+      trayResize: (height: number) => invoke('tray_resize', { height }),
       floating: (action: string, roomId?: string) =>
         invoke('floating', { action, roomId: roomId ?? null }),
     }),
@@ -401,7 +406,10 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
   window.addEventListener(
     'DOMContentLoaded',
     () => {
-      void safeWrapAsync(installMenu());
+      // The app menu is app-wide on macOS; the tray popover leaves it alone.
+      if (getCurrentWindow().label !== 'tray') {
+        void safeWrapAsync(installMenu());
+      }
       let lastTheme = '';
       const syncTheme = () => {
         const next = document.documentElement.classList.contains('dark')

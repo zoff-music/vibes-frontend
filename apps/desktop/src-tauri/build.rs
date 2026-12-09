@@ -8,6 +8,9 @@ fn main() {
             "share",
             "now_playing",
             "floating",
+            "tray_state",
+            "tray_command",
+            "tray_resize",
         ]),
     ))
     .expect("desktop capabilities");

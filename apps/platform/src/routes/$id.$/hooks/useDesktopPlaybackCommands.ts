@@ -1,5 +1,5 @@
 import type { PlaylistItem } from '@vibes/models';
-import { showToast } from '@vibes/shared';
+import { showToast, usePlaybackStore } from '@vibes/shared';
 import { useEffect, useRef } from 'preact/hooks';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { desktopBridge } from '../../../utils/desktopBridge';
@@ -74,6 +74,12 @@ export function useDesktopPlaybackCommands(
         current.setVolume(Math.max(0, current.volume - VOLUME_STEP));
       }
       if (command === 'mute') current.toggleMuted();
+      if (typeof command === 'string' && command.startsWith('volume:')) {
+        const level = Number(command.slice('volume:'.length));
+        if (Number.isFinite(level)) {
+          current.setVolume(Math.round(Math.min(100, Math.max(0, level))));
+        }
+      }
     };
 
     const onCommand = (event: Event) => run((event as CustomEvent).detail);
@@ -107,17 +113,49 @@ export function useDesktopPlaybackCommands(
   }, [enabled]);
 
   const title = currentPlaylistItem?.title ?? null;
+  const publisher = currentPlaylistItem?.publisher ?? null;
+  const thumbnailUrl = currentPlaylistItem?.thumbnailUrl ?? null;
+  const durationMs = (currentPlaylistItem?.duration ?? 0) * 1000;
+  const { volume } = options;
+  // The room's position anchor (play, pause, seek, next song); the tray
+  // extrapolates from it while playing, like the transport bar does.
+  const positionMs = usePlaybackStore(
+    (state) => state.authoritativePlayback.positionMs,
+  );
+  const positionAt = usePlaybackStore(
+    (state) => state.authoritativeClientReferenceTime,
+  );
   useEffect(() => {
     if (!enabled) return;
     desktopBridge()?.nowPlaying({
       roomId,
       roomName,
       title,
+      publisher,
+      thumbnailUrl,
+      durationMs,
+      positionMs,
+      positionAt,
+      volume,
       isPlaying,
       canPlay,
       canSkip,
     });
-  }, [enabled, roomId, roomName, title, isPlaying, canPlay, canSkip]);
+  }, [
+    enabled,
+    roomId,
+    roomName,
+    title,
+    publisher,
+    thumbnailUrl,
+    durationMs,
+    volume,
+    isPlaying,
+    canPlay,
+    canSkip,
+    positionMs,
+    positionAt,
+  ]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -126,6 +164,12 @@ export function useDesktopPlaybackCommands(
         roomId: null,
         roomName: null,
         title: null,
+        publisher: null,
+        thumbnailUrl: null,
+        durationMs: 0,
+        positionMs: 0,
+        positionAt: Date.now(),
+        volume: 0,
         isPlaying: false,
         canPlay: false,
         canSkip: false,
