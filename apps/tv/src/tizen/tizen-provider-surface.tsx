@@ -1,68 +1,56 @@
-import type { PlaybackStateV2 } from '@vibes/models';
+import type { PlaybackStateV2, PlaylistItem } from '@vibes/models';
 import { SoundCloudPlayer } from '@vibes/ui/web';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { YouTubeIframePlayer } from '@/tizen/youtube-iframe-player';
 
 interface TizenProviderSurfaceProps {
   isGenerating: boolean;
+  musicRoom: boolean;
+  preloadSoundCloudItem: PlaylistItem | null;
   playback: PlaybackStateV2;
 }
 
 export function TizenProviderSurface({
   isGenerating,
+  musicRoom,
+  preloadSoundCloudItem,
   playback,
 }: TizenProviderSurfaceProps) {
   const generationMessage = useGenerationMessage(isGenerating);
   const playlistItem = playback.currentPlaylistItem;
 
-  if (isGenerating && !playlistItem) {
-    return (
-      <div className="tv-space-y-6 bg-tv-surface flex h-full flex-col items-center justify-center">
-        <div className="border-tv-border border-t-accent size-14 animate-spin rounded-full border-4" />
-        <div className="animate-pulse text-3xl">{generationMessage}</div>
-        <div className="text-tv-muted text-xl">
-          Playlist items will appear here automatically.
-        </div>
-      </div>
-    );
-  }
-
-  if (!playlistItem) {
-    return (
-      <div className="text-tv-muted flex h-full items-center justify-center bg-black text-4xl">
-        Nothing playing yet
-      </div>
-    );
-  }
-
-  if (playlistItem.sourceType === 'youtube') {
-    return (
-      <YouTubeIframePlayer
-        key={`${playlistItem.sourceId}:${playback.updatedAt}`}
-        isPlaying={playback.isPlaying}
-        positionMs={playback.positionMs}
-        sourceId={playlistItem.sourceId}
-        title={playlistItem.title}
-      />
-    );
-  }
-
-  if (playlistItem.sourceType === 'soundcloud') {
-    return <SoundCloudPlayer fill allowUnmutedAutoplay />;
-  }
-
   return (
-    <div className="relative flex h-full items-center justify-center overflow-hidden bg-black">
-      <img
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover opacity-40"
-        src={playlistItem.thumbnailUrl}
-      />
-      <img
-        alt=""
-        className="relative size-80 rounded-3xl object-cover"
-        src={playlistItem.thumbnailUrl}
-      />
-    </div>
+    <>
+      {musicRoom && (
+        <SoundCloudPlayer
+          fill
+          isVisible={playlistItem?.sourceType === 'soundcloud'}
+          preloadPlaylistItem={preloadSoundCloudItem}
+        />
+      )}
+      {playlistItem?.sourceType === 'youtube' && (
+        <YouTubeIframePlayer
+          key={`${playlistItem.sourceId}:${playback.updatedAt}`}
+          isPlaying={playback.isPlaying}
+          positionMs={playback.positionMs}
+          sourceId={playlistItem.sourceId}
+          title={playlistItem.title}
+        />
+      )}
+      {!playlistItem && isGenerating && (
+        <div className="tv-space-y-6 bg-tv-surface absolute inset-0 flex flex-col items-center justify-center">
+          <div className="border-tv-border border-t-accent size-14 animate-spin rounded-full border-4" />
+          <div className="animate-pulse text-3xl">{generationMessage}</div>
+          <div className="text-tv-muted text-xl">
+            Playlist items will appear here automatically.
+          </div>
+        </div>
+      )}
+      {!playlistItem && !isGenerating && (
+        <div className="text-tv-muted absolute inset-0 flex items-center justify-center bg-black text-4xl">
+          Nothing playing yet
+        </div>
+      )}
+    </>
   );
 }
