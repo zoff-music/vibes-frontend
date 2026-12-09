@@ -1,0 +1,290 @@
+import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
+import { classNames } from '@vibes/shared';
+import { PersistentPlayerFrame } from '@vibes/ui/web';
+import { lazy, Suspense } from 'preact/compat';
+import {
+  DesktopSettings,
+  readSettingsTab,
+} from '../../../components/desktop/DesktopSettings';
+import { useCastStore } from '../../../stores/castStore';
+import { useDesktopUiStore } from '../../../stores/desktopUiStore';
+import { DeferredRoomGenerationProgress as RoomGenerationProgress } from '../components/DeferredRoomGenerationProgress';
+import { RoomConnections } from '../components/RoomConnections';
+import { RoomPlayer } from '../components/RoomPlayer';
+import { RoomQueue } from '../components/RoomQueue';
+import { useDesktopRoomMenus } from '../hooks/useDesktopRoomMenus';
+import { useRoomView } from '../hooks/useRoomView';
+import type { RoomLoaderData } from '../loader';
+import { DesktopRoomPage, type DesktopRoomPageName } from './DesktopRoomPage';
+import { UserCount } from './UserCount';
+
+const LazyPartyScreenJoinCard = lazy(async () => {
+  const module = await import('../components/PartyScreenJoinCard');
+
+  return {
+    default: module.PartyScreenJoinCard,
+  };
+});
+
+const LazyAddModal = lazy(async () => {
+  const [module] = await Promise.all([
+    import('./DesktopAddPage'),
+    import('../utils/actions/playlist/clientAction'),
+  ]);
+  return { default: module.DesktopAddPage };
+});
+
+const LazyRoomSettings = lazy(async () => {
+  const module = await import('./DesktopRoomSettingsPage');
+  return { default: module.DesktopRoomSettings };
+});
+
+interface DesktopRoomViewProps {
+  loaderData: RoomLoaderData;
+  minimized: boolean;
+  persistent: boolean;
+  /** Floating player window: only the player and its controls. */
+  floating: boolean;
+  onClose: () => void;
+}
+
+/**
+ * Desktop room: stage, inspector and transport in one grid. Add, Share and
+ * Room Settings replace the stage while the player docks as a PiP card.
+ */
+export function DesktopRoomView({
+  loaderData: initialData,
+  minimized,
+  persistent,
+  floating,
+  onClose,
+}: DesktopRoomViewProps) {
+  const view = useRoomView(initialData, minimized);
+  const location = useURLLocation();
+  const navigate = useNavigate();
+  const inspectorOpen = useDesktopUiStore((state) => state.inspectorOpen);
+  const {
+    loaderData,
+    id,
+    displayRoom,
+    panelHref,
+    isPartyScreen,
+    isAddModalVisible,
+    showSettings,
+    showShare,
+    showGenerationProgress,
+    generationError,
+  } = view;
+
+  useDesktopRoomMenus({
+    enabled: !minimized && !floating,
+    room: displayRoom,
+    isAdmin: view.isAdmin,
+    shareUrl: view.shareUrl,
+    open: view.openPanel,
+    onOpenAdminLogin: view.handleOpenAdminLogin,
+    onOpenPartyScreen: view.handleOpenPartyScreen,
+  });
+
+  const page = activePage(!minimized && !isPartyScreen, showShare);
+  const addModalOpen = !minimized && !isPartyScreen && isAddModalVisible;
+  const settingsModalOpen = !minimized && !isPartyScreen && showSettings;
+  const showInspector = !minimized && (isPartyScreen || inspectorOpen);
+  const sourceTypes = new Set(
+    [
+      loaderData.playback?.currentPlaylistItem,
+      ...loaderData.playlistItems,
+    ].flatMap((item) => (item ? [item.sourceType] : [])),
+  );
+  const connections = (
+    <RoomConnections
+      providers={loaderData.providers}
+      sourceTypes={sourceTypes}
+    />
+  );
+  const player = (
+    <RoomPlayer
+      desktop
+      floating={floating}
+      pip={Boolean(page)}
+      onExpandPip={view.handleCloseSettings}
+      minimized={minimized}
+      roomId={id}
+      displayRoom={displayRoom}
+      addPlaylistItemHref={panelHref('add')}
+      castHref={panelHref('cast')}
+      initialPlayback={loaderData.playback}
+      providers={loaderData.providers}
+      {...view.playerPreloadProps}
+    />
+  );
+
+  if (floating) {
+    return (
+      <section
+        aria-label={`${displayRoom.name} player`}
+        className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-black font-sans"
+      >
+        {connections}
+        {player}
+      </section>
+    );
+  }
+
+  return (
+    <PersistentPlayerFrame
+      minimized={minimized}
+      persistent={persistent}
+      roomName={displayRoom.name}
+      roomHref={`/${encodeURIComponent(id)}`}
+      onClose={() => {
+        onClose();
+        useCastStore.getState().cleanup();
+      }}
+    >
+      {connections}
+      <section
+        role={minimized ? 'region' : 'main'}
+        aria-label={`Room ${displayRoom.name}`}
+        className={classNames(
+          'relative flex w-full min-w-0 flex-col',
+          !minimized && 'h-[calc(100dvh-3.25rem)] overflow-hidden',
+          isPartyScreen && 'bg-theme',
+        )}
+      >
+        {showGenerationProgress && <RoomGenerationProgress isFailed={false} />}
+        {!showGenerationProgress && generationError && (
+          <RoomGenerationProgress error={generationError} isFailed />
+        )}
+        {!showGenerationProgress && minimized && player}
+        {!showGenerationProgress && !minimized && (
+          <div
+            className={classNames(
+              'desktop-room-grid relative grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)_4.5rem]',
+              showInspector
+                ? 'desktop-room-grid-inspector grid-cols-[minmax(0,1fr)_22.5rem]'
+                : 'grid-cols-1',
+              page && 'desktop-room-grid-pip',
+            )}
+          >
+            {page && (
+              <DesktopRoomPage
+                roomId={id}
+                displayRoom={displayRoom}
+                shareUrl={view.shareUrl}
+                onOpenPartyScreen={view.handleOpenPartyScreen}
+                onClose={view.handleCloseSettings}
+              />
+            )}
+            {player}
+            {showInspector && (
+              <aside
+                aria-label="Inspector"
+                className="desktop-inspector border-theme bg-theme-surface col-start-2 row-start-1 flex h-full min-h-0 min-w-0 flex-col border-l"
+              >
+                <RoomQueue
+                  key={id}
+                  desktop
+                  listenerCount={
+                    <UserCount
+                      initialCount={displayRoom.userCount ?? 0}
+                      roomId={id}
+                      roomType={displayRoom.roomType}
+                    />
+                  }
+                  chatOpen={view.chatOpen}
+                  roomId={id}
+                  isSSR={view.isSSR}
+                  addPlaylistItemHref={panelHref('add')}
+                  isAdmin={view.isAdmin}
+                  initialPlayback={loaderData.playback}
+                  initialPlaylistItems={loaderData.playlistItems}
+                  isGenerating={view.isGenerating}
+                  roomType={displayRoom.roomType}
+                  {...view.queuePreviewProps}
+                />
+                {isPartyScreen && (
+                  <Suspense fallback={<div className="h-52 shrink-0" />}>
+                    <LazyPartyScreenJoinCard
+                      onExit={view.handleExitPartyScreen}
+                      roomName={displayRoom.name}
+                      roomType={displayRoom.roomType}
+                      url={view.shareUrl}
+                    />
+                  </Suspense>
+                )}
+              </aside>
+            )}
+          </div>
+        )}
+      </section>
+      {addModalOpen && (
+        <Suspense fallback={null}>
+          <LazyAddModal
+            room={displayRoom}
+            providers={loaderData.providers}
+            onClose={view.handleCloseSettings}
+            onOpenAdminLogin={view.handleOpenAdminLogin}
+            onOpenRoomSettings={() => view.openPanel('settings')}
+            generationCount={displayRoom.generationCount}
+            roomGenerationMaxDailyCount={
+              displayRoom.roomGenerationMaxDailyCount
+            }
+            roomGenerationMaxExistingPlaylistItems={
+              displayRoom.roomGenerationMaxExistingPlaylistItems
+            }
+            hasGenerationPermission={!displayRoom.hasPassword || view.isAdmin}
+            isGenerating={view.isGenerating}
+            onGenerationStarted={view.handleGenerationStarted}
+          />
+        </Suspense>
+      )}
+      {settingsModalOpen && (
+        <DesktopSettings
+          tab={readSettingsTab(location.search, 'room')}
+          room={displayRoom}
+          onClose={view.handleCloseSettings}
+          onSelect={(nextTab) =>
+            void navigate(`${location.pathname}?tab=${nextTab}`, {
+              replace: true,
+              preventScrollReset: true,
+            })
+          }
+        >
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="text-theme-muted flex min-h-32 items-center justify-center gap-2 text-xs"
+              >
+                <span className="border-theme border-t-primary size-4 animate-spin rounded-full border-2" />
+                Loading room settings…
+              </div>
+            }
+          >
+            <LazyRoomSettings
+              room={displayRoom}
+              isAdmin={view.isAdmin}
+              providers={loaderData.providers}
+              adminError={view.adminError}
+              adminPassword={view.adminPassword}
+              focusAdminLogin={view.focusAdminLogin}
+              isAuthenticating={view.isAuthenticating}
+              onAdminPasswordChange={view.setAdminPassword}
+              onJoinAdmin={view.handleJoinAdmin}
+            />
+          </Suspense>
+        </DesktopSettings>
+      )}
+    </PersistentPlayerFrame>
+  );
+}
+
+function activePage(
+  enabled: boolean,
+  share: boolean,
+): DesktopRoomPageName | null {
+  if (!enabled) return null;
+  if (share) return 'share';
+  return null;
+}

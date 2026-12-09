@@ -232,6 +232,7 @@
   --text-2xs--line-height: 1rem;
   --text-caption: 0.6875rem;
   --text-caption--line-height: 1rem;
+  --text-ui: 0.8125rem;
 
   --tracking-display: 0.2em;
   --tracking-logo: 0.22em;
@@ -248,6 +249,7 @@
   --spacing-player-lg-min: 25rem;
   --spacing-settings-max: 70vh;
 
+  --color-night: #120b1e;
   --color-youtube: #ff0000;
   --color-soundcloud: #ff5500;
   --color-on-soundcloud: #1c0900;

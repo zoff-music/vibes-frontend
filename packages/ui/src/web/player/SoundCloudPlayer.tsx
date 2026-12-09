@@ -86,6 +86,11 @@ interface Props {
   onLocalVolumeChange?: () => void;
   onProviderError?: (playlistItemId: string, errorCode: string | null) => void;
   onNeedsUserGestureChange?: (needsGesture: boolean) => void;
+  /**
+   * The host allows unmuted autoplay (desktop app): never show click-to-play,
+   * keep asking the widget to play until it does.
+   */
+  autoplayOnly?: boolean;
   showInitialPlaybackOverlay?: boolean;
   volume?: number;
 }
@@ -100,6 +105,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   onLocalPlay,
   onProviderError,
   onNeedsUserGestureChange,
+  autoplayOnly = false,
   showInitialPlaybackOverlay = false,
   volume = MAX_VOLUME,
 }) => {
@@ -612,6 +618,30 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
     playWidget,
   ]);
 
+  // Autoplay-only hosts retry instead of waiting for a click-to-play gesture.
+  useEffect(() => {
+    if (!autoplayOnly || !isActive || !isReady || !isPlaying || isWidgetPlaying)
+      return;
+
+    const interval = setInterval(() => {
+      const widget = widgetRef.current;
+
+      if (!widget || loadingSourceIdRef.current || !shouldWidgetPlay()) return;
+
+      playWidget(widget);
+    }, AUTOPLAY_RETRY_MS);
+
+    return () => clearInterval(interval);
+  }, [
+    autoplayOnly,
+    isActive,
+    isReady,
+    isPlaying,
+    isWidgetPlaying,
+    shouldWidgetPlay,
+    playWidget,
+  ]);
+
   useEffect(() => {
     const sourceId = providerPlaylistItem?.sourceId;
 
@@ -886,6 +916,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   }, [onLocalPlay, playWidget]);
 
   const showClickToPlay =
+    !autoplayOnly &&
     isActive &&
     (needsUserGesture ||
       (isReady && isPlaying && !isWidgetPlaying && !isPlaybackStarting) ||
@@ -895,9 +926,10 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
     if (!isActive) return;
 
     onNeedsUserGestureChange?.(
-      showClickToPlay || (isPlaying && !isWidgetPlaying),
+      !autoplayOnly && (showClickToPlay || (isPlaying && !isWidgetPlaying)),
     );
   }, [
+    autoplayOnly,
     isActive,
     isPlaying,
     isWidgetPlaying,
@@ -998,6 +1030,7 @@ export const SoundCloudPlayer = memo(
     previous.onLocalPlay === next.onLocalPlay &&
     previous.onLocalSeek === next.onLocalSeek &&
     previous.onNeedsUserGestureChange === next.onNeedsUserGestureChange &&
+    previous.autoplayOnly === next.autoplayOnly &&
     previous.showInitialPlaybackOverlay === next.showInitialPlaybackOverlay &&
     previous.preloadPlaylistItem?.id === next.preloadPlaylistItem?.id &&
     previous.volume === next.volume,
@@ -1017,6 +1050,8 @@ const PLAYBACK_SAMPLE_MS = 500;
 const PLAYBACK_SAMPLE_TIMEOUT_MS = 2000;
 const PLAYBACK_CONFIRMATION_SAMPLES = 2;
 const PLAYBACK_START_TIMEOUT_MS = 10000;
+
+const AUTOPLAY_RETRY_MS = 1500;
 
 const SOUNDCLOUD_WIDGET_OPTIONS = {
   hide_related: true,

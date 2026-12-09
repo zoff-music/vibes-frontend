@@ -14,6 +14,14 @@ export const viewTransition: NonNullable<RouteModule['viewTransition']> = (
   previous,
   next,
 ) => {
+  if (
+    typeof navigator !== 'undefined' &&
+    /ZoffDesktop/.test(navigator.userAgent)
+  ) {
+    immediateViewTransition(commit, previous, next);
+    return;
+  }
+
   const { enabled, activeRoomId } = usePersistentPlayerStore.getState();
   const leavingPlayer = previous.path === '/:id/*' && next.path !== '/:id/*';
   const restoringPlayer =

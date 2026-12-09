@@ -1,6 +1,6 @@
 ---
 name: vibes-frontend
-description: Build, refactor, review, or debug the Vibes TypeScript frontend monorepo, including Preact + Smolter SSR web apps, Expo mobile and Android TV apps, Samsung Tizen TV, Chromecast, shared UI platform boundaries, API integration, Biome, Tailwind, and NativeWind.
+description: Build, refactor, review, or debug the Vibes TypeScript frontend monorepo, including Preact + Smolter SSR web apps, the Tauri 2 macOS desktop app, Expo mobile and Android TV apps, Samsung Tizen TV, Chromecast, shared UI platform boundaries, API integration, Biome, Tailwind, and NativeWind.
 ---
 
 # Vibes Frontend
@@ -14,7 +14,7 @@ Apply these repository-specific rules together with `AGENTS.md`.
 
 ## Workflow
 
-1. Identify the target runtime before editing: DOM web, native mobile, Android TV, Tizen TV, or Cast.
+1. Identify the target runtime before editing: DOM web, Tauri desktop, native mobile, Android TV, Tizen TV, or Cast.
 2. Read the target app's README, nearby code, and package exports.
 3. Preserve the `@vibes/ui/web`, `@vibes/ui/native`, and `@vibes/ui/shared` boundaries.
 4. Keep routes and entrypoints thin; move workflows into hooks and substantial rendering into components or screens.
@@ -27,6 +27,7 @@ Apply these repository-specific rules together with `AGENTS.md`.
 - `apps/embed`: standalone Preact + Smolter SSR embed player.
 - `apps/remote`: lightweight Preact + Smolter SSR paired-controller web app.
 - `apps/cast`: Chromecast receiver.
+- `apps/desktop`: Tauri 2 macOS desktop shell wrapping `apps/platform`'s built SSR bundle through a loopback Node sidecar (`http://localhost:3018`), native menus, floating player window, and a typed webview bridge.
 - `apps/mobile`: native-only Expo Router app for iOS and Android phones/tablets.
 - `apps/tv`: one TV product with a shared session layer, delivered through an Expo Android TV renderer and a Samsung TV DOM renderer.
 - `packages/api`: the transport package and the only package that owns `wiretyped`, backend REST calls, typed request capabilities, SSE plumbing, and narrowly scoped reusable SSE hooks.
@@ -77,6 +78,16 @@ Apply these repository-specific rules together with `AGENTS.md`.
 - Use `getServerApi()` in server loaders/actions and `useFetcher` or `fetcher.Form` for route mutations.
 - Keep browser-only APIs behind client guards and prevent hydration mismatches.
 - Preserve content-hashed assets and the pnpm workspace build system.
+
+## Desktop (Tauri)
+
+- `apps/desktop` (`@vibes/desktop`) is a Tauri 2 macOS shell over `apps/platform`. Do not create a second `src/routes` tree or duplicate Platform UI inside `apps/desktop`; keep shared DOM routes, desktop chrome (`apps/platform/src/components/desktop`), room library/preferences routes, and API/SSE integration in `apps/platform` and shared packages.
+- Keep native Rust commands (`src-tauri/src/`), dynamic macOS menus, `NSSharingServicePicker`, login items, media-key shortcuts, window bounds, and the loopback-only Node SSR sidecar (`src/server.ts`, `src/sidecar.ts`, `src/paths.ts`) inside `apps/desktop`.
+- Restrict the typed bridge (`window.zoffDesktop`, built from `src/bridge.ts`) to the app's exact loopback origin (`http://localhost:3018`) and top-level app windows; never expose it to provider iframes.
+- Keep desktop modals (such as Settings and Add Song / Add Video) floating over the live workspace so opening them never shifts the layout or shrinks the active player to PiP.
+- In Add Song / Add Video, search one active source at a time (YouTube or SoundCloud); never fire both providers simultaneously. Show SoundCloud only in Music rooms (with an `Off` badge + link to Room Settings when disabled for that room) and never in Watch rooms.
+- Preserve WKWebView persistent website storage, single-instance launching (`--route=/path`), floating player window behavior, and `autoplayOnly` playback (never render click-to-play overlays on desktop while keeping official YouTube/SoundCloud players, attribution marks, and minimum player dimensions unobstructed).
+- Build and check the TypeScript sidecar/bridge with `pnpm --filter @vibes/desktop validate` (cross-platform, no Rust required) and include native Rust checks on macOS with `pnpm --filter @vibes/desktop validate:native` or `pnpm --filter @vibes/desktop build`.
 
 ## API and Errors
 
@@ -133,6 +144,7 @@ pnpm typecheck
 Also run the target validation command, for example:
 
 ```sh
+pnpm --filter @vibes/desktop validate
 pnpm --filter @vibes/mobile validate
 pnpm --filter @vibes/tv validate
 ```

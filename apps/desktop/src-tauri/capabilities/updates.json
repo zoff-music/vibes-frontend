@@ -1,0 +1,7 @@
+{
+  "identifier": "updates",
+  "description": "Only the main local application can check, download and install signed releases.",
+  "windows": ["main"],
+  "remote": {"urls": ["http://localhost:3018/*"]},
+  "permissions": ["updater:default", "process:allow-restart"]
+}

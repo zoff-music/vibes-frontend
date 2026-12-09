@@ -6,7 +6,6 @@ import {
   CloseIcon,
   IconButton,
   PlaylistItemSearchResult,
-  ProviderAttributionMark,
   ProviderMark,
   SearchIcon,
 } from '@vibes/ui/web';
@@ -156,12 +155,6 @@ export function DemoAddModal({
                       thumbnailUrl={item.thumbnailUrl}
                       durationSeconds={item.duration}
                       onSelect={noop}
-                      attribution={
-                        <ProviderAttributionMark
-                          provider={item.sourceType}
-                          title={item.title}
-                        />
-                      }
                     />
                   </div>
                 ))}

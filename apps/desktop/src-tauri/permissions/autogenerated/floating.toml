@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-floating"
+description = "Enables the floating command without any pre-configured scope."
+commands.allow = ["floating"]
+
+[[permission]]
+identifier = "deny-floating"
+description = "Denies the floating command without any pre-configured scope."
+commands.deny = ["floating"]

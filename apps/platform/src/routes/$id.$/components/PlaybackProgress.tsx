@@ -27,12 +27,32 @@ export const PlaybackProgress: React.FC<PlaybackProgressProps> = React.memo(
 
       if (!authoritativePlayback.isPlaying) return;
 
-      const interval = setInterval(
-        updatePosition,
-        PLAYBACK_POSITION_INTERVAL_MS,
-      );
+      let interval: ReturnType<typeof setInterval> | null = null;
+      const start = () => {
+        if (interval || document.hidden) return;
+        interval = setInterval(updatePosition, PLAYBACK_POSITION_INTERVAL_MS);
+      };
+      const stop = () => {
+        if (!interval) return;
+        clearInterval(interval);
+        interval = null;
+      };
+      const onVisibilityChange = () => {
+        if (document.hidden) {
+          stop();
+          return;
+        }
+        updatePosition();
+        start();
+      };
 
-      return () => clearInterval(interval);
+      start();
+      document.addEventListener('visibilitychange', onVisibilityChange);
+
+      return () => {
+        stop();
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      };
     }, [authoritativePlayback, getAuthoritativePositionMs]);
 
     return (
@@ -46,4 +66,4 @@ export const PlaybackProgress: React.FC<PlaybackProgressProps> = React.memo(
   },
 );
 
-const PLAYBACK_POSITION_INTERVAL_MS = 250;
+const PLAYBACK_POSITION_INTERVAL_MS = 500;

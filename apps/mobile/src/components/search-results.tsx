@@ -1,20 +1,11 @@
 import type { ProviderItem, SourceType } from '@vibes/models';
-import {
-  classNames,
-  formatDuration,
-  getProviderItemUrl,
-  parseISODuration,
-} from '@vibes/shared';
-import {
-  NativeProviderAttributionMark,
-  NativePressable as Pressable,
-} from '@vibes/ui/native';
+import { classNames, formatDuration, parseISODuration } from '@vibes/shared';
+import { NativePressable as Pressable } from '@vibes/ui/native';
 import { getProviderDisplayName } from '@vibes/ui/shared';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
 import { Empty } from '@/components/native';
-import { useThemePreference } from '@/providers/theme-provider';
 
 interface SearchResultsProps {
   loading: boolean;
@@ -29,16 +20,9 @@ export function SearchResults({
   provider,
   results,
 }: SearchResultsProps) {
-  const [{ resolvedScheme }] = useThemePreference();
-
   return (
     <View>
       {results.map((result, index) => {
-        const providerUrl = getProviderItemUrl(
-          result.source,
-          result.id,
-          result.providerUrl,
-        );
         const durationSeconds = result.duration
           ? parseISODuration(result.duration)
           : 0;
@@ -53,7 +37,7 @@ export function SearchResults({
           >
             <Pressable
               accessibilityLabel={`Add ${result.title}`}
-              className="min-h-18 min-w-0 flex-1 flex-row items-center gap-3 rounded-l-3xl py-3 pr-1 pl-3 active:opacity-80"
+              className="min-h-18 min-w-0 flex-1 flex-row items-center gap-3 rounded-3xl p-3 active:opacity-80"
               onPress={() => void onAdd(result)}
             >
               <View className="h-12 w-16 overflow-hidden rounded-lg bg-black">
@@ -87,13 +71,6 @@ export function SearchResults({
                 </Text>
               </View>
             </Pressable>
-            <NativeProviderAttributionMark
-              provider={result.source}
-              scheme={resolvedScheme}
-              title={result.title}
-              {...(providerUrl && { href: providerUrl })}
-              className="mr-1"
-            />
           </View>
         );
       })}

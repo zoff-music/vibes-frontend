@@ -16,6 +16,8 @@
       "!**/test-results",
       "!apps/*/android",
       "!apps/*/ios",
+      "!apps/desktop/src-tauri/target",
+      "!apps/desktop/src-tauri/gen",
       "vitest.config.mts",
       "tsconfig.tests.json",
       "!**/.vitest"
@@ -81,6 +83,7 @@
       "includes": [
         "apps/admin/**",
         "apps/cast/**",
+        "apps/desktop/**",
         "apps/embed/**",
         "apps/platform/**",
         "apps/remote/**",
