@@ -43,6 +43,7 @@ export default {
         'text-inverse': '#ffffff',
       },
       fontFamily: {
+        sans: ['"MSW98UI"', '"MS Sans Serif"', 'Tahoma', 'sans-serif'],
         body: ['"MSW98UI"', '"MS Sans Serif"', 'Tahoma', 'sans-serif'],
         heading: ['"MSW98UI"', '"MS Sans Serif"', 'Tahoma', 'sans-serif'],
         mono: ['"MSW98UI"', '"Lucida Console"', '"Courier New"', 'monospace'],

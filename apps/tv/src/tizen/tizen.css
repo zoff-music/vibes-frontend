@@ -6,6 +6,7 @@
 
 @theme {
   --font-heading: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
+  --font-body: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
   --font-sans: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
   --color-tv-background: #120b1e;
   --color-tv-card: #1a102a;

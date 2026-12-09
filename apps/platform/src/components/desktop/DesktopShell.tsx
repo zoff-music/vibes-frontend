@@ -221,7 +221,7 @@ export function DesktopShell({ children }: DesktopShellProps) {
   return (
     <div
       className={classNames(
-        'desktop-shell bg-theme text-theme min-h-screen font-sans',
+        'desktop-shell bg-theme text-theme min-h-screen font-body',
         sidebarOpen && 'desktop-sidebar-visible',
       )}
     >

@@ -358,7 +358,7 @@ export function RoomUsageChart({
                 as="div"
                 className="min-w-0 flex-1"
                 content={
-                  <span className="block w-72 space-y-2 font-sans text-sm whitespace-normal">
+                  <span className="font-body block w-72 space-y-2 text-sm whitespace-normal">
                     <span className="text-theme-muted block">
                       {timestampFormat(bucket.timestamp)}
                     </span>
@@ -459,7 +459,7 @@ export function RoomUsageChart({
             <span className="min-w-0 flex-1 break-words">
               {describeRoom(room)}
             </span>
-            <span className="shrink-0 font-sans tabular-nums">
+            <span className="font-body shrink-0 tabular-nums">
               {(summaryMode === 'peak'
                 ? Math.max(
                     0,
@@ -522,7 +522,7 @@ export function RoomUsageChart({
                   {describeRoom(room)}
                   <span className="text-theme-muted block text-xs">{room}</span>
                 </span>
-                <span className="shrink-0 font-sans tabular-nums">
+                <span className="font-body shrink-0 tabular-nums">
                   {total.toLocaleString()}
                 </span>
               </Button>

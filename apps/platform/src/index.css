@@ -431,8 +431,8 @@
   }
 }
 
-/* Section headings inside the desktop app use the system font, like macOS
-   forms and lists. Page titles (h1) keep the Zoff display face. */
+/* Section headings inside the desktop app inherit the Zoff body font without
+   uppercase or wide tracking. Page titles (h1) keep the display face. */
 @layer base {
   .desktop-shell :is(h2, h3, h4, h5, h6) {
     font-family: inherit;
@@ -447,7 +447,7 @@
 }
 
 /* Tray popover: a transparent borderless window, so the rounded card is the
-   whole visible surface. It uses the system font like the desktop shell. */
+   whole visible surface. */
 @layer base {
   html:has(.tray-player),
   html:has(.tray-player) body {
@@ -456,8 +456,7 @@
   }
 
   .tray-player {
-    font-family:
-      -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-family: theme("fontFamily.body");
   }
 }
 

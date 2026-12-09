@@ -24,6 +24,16 @@ export const caretIcon = {
   paths: ['M4 8h4v2h2v2h4v-2h2V8h4v4h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4z'],
 } satisfies IconDefinition;
 
+export const chevronLeftIcon = {
+  viewBox: squareViewBox,
+  paths: ['M13 4h4v4h-2v2h-2v4h2v2h2v4h-4v-2h-2v-2H9v-2H7v-4h2V8h2V6h2z'],
+} satisfies IconDefinition;
+
+export const chevronRightIcon = {
+  viewBox: squareViewBox,
+  paths: ['M7 4h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H7v-4h2v-2h2v-4H9V8H7z'],
+} satisfies IconDefinition;
+
 export const sunIcon = {
   viewBox: squareViewBox,
   paths: [
