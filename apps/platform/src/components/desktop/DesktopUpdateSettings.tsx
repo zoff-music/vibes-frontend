@@ -1,46 +1,53 @@
 import { useDesktopUpdate } from '../../hooks/useDesktopUpdate';
-import { desktopBridge } from '../../utils/desktopBridge';
+import {
+  type DesktopUpdateState,
+  desktopBridge,
+} from '../../utils/desktopBridge';
 import { FormRow, FormSection, PushButton } from './controls';
+
+const buttonLabels: Record<DesktopUpdateState['status'], string> = {
+  idle: 'Check for Updates',
+  checking: 'Checking…',
+  available: 'Update & Restart',
+  downloading: 'Downloading…',
+  installing: 'Restarting…',
+  error: 'Check for Updates',
+  disabled: 'Check for Updates',
+};
+
+const busyStatuses = new Set<DesktopUpdateState['status']>([
+  'checking',
+  'downloading',
+  'installing',
+  'disabled',
+]);
+
+/** Available: one click downloads, installs and restarts. Otherwise check again. */
+function runUpdateAction(state: DesktopUpdateState) {
+  const bridge = desktopBridge();
+  if (!bridge || busyStatuses.has(state.status)) return;
+  if (state.status === 'available') void bridge.installUpdate();
+  else void bridge.checkUpdate();
+}
 
 export function DesktopUpdateSettings() {
   const state = useDesktopUpdate();
   if (!state) return null;
-  const working =
-    state.status === 'checking' ||
-    state.status === 'downloading' ||
-    state.status === 'installing';
-  const ready = state.status === 'ready';
-  const available =
-    state.status === 'available' ||
-    (state.status === 'error' && Boolean(state.version));
-  const action = () => {
-    const bridge = desktopBridge();
-    if (!bridge) return;
-    if (ready) void bridge.installUpdate();
-    else if (available) void bridge.downloadUpdate();
-    else void bridge.checkUpdate();
-  };
   return (
     <FormSection
       id="setting-about-updates"
       title="Software Update"
-      footer="Zoff checks automatically. Downloads and restarts happen only when you choose, so playback is never interrupted unexpectedly."
+      footer="Zoff checks for updates automatically. Updating downloads the signed release, installs it and restarts Zoff."
     >
       <FormRow
         label={state.version ? `Zoff ${state.version}` : 'Stable releases'}
         description={state.message}
       >
         <PushButton
-          disabled={working || state.status === 'disabled'}
-          onClick={action}
+          disabled={busyStatuses.has(state.status)}
+          onClick={() => runUpdateAction(state)}
         >
-          {ready
-            ? 'Restart & Install'
-            : available
-              ? 'Download Update'
-              : working
-                ? 'Please Wait…'
-                : 'Check for Updates'}
+          {buttonLabels[state.status]}
         </PushButton>
       </FormRow>
       {state.status === 'downloading' && (
@@ -65,30 +72,35 @@ export function DesktopUpdateSettings() {
   );
 }
 
+const noticeLabels: Partial<Record<DesktopUpdateState['status'], string>> = {
+  available: 'Update Available',
+  downloading: 'Downloading Update…',
+  installing: 'Restarting…',
+};
+
+/** Sidebar prompt for a newer release; clicking it updates and restarts. */
 export function DesktopUpdateNotice() {
   const state = useDesktopUpdate();
-  if (
-    !state ||
-    !['available', 'downloading', 'ready', 'installing'].includes(state.status)
-  )
-    return null;
+  const label = state && noticeLabels[state.status];
+  if (!state || !label) return null;
+  const working = state.status !== 'available';
+  const progress =
+    state.status === 'downloading' && state.progress !== null
+      ? ` · ${state.progress}%`
+      : '';
   return (
     <button
       type="button"
-      onClick={() =>
-        window.dispatchEvent(
-          new CustomEvent('zoff-command', { detail: 'about' }),
-        )
-      }
-      className="text-primary-dark dark:text-primary-light hover:bg-theme-hover focus-visible:outline-primary text-ui mb-1 w-full rounded-lg px-3 py-2 text-left font-medium"
+      disabled={working}
+      onClick={() => runUpdateAction(state)}
+      className="text-primary-dark dark:text-primary-light hover:bg-theme-hover focus-visible:outline-primary text-ui mb-1 flex w-full flex-col rounded-lg px-3 py-2 text-left font-medium disabled:cursor-default disabled:opacity-70"
     >
-      {state.status === 'ready'
-        ? 'Update Ready to Install'
-        : state.status === 'downloading'
-          ? 'Downloading Update…'
-          : state.status === 'installing'
-            ? 'Installing Update…'
-            : `Update to ${state.version}`}
+      <span>{label}</span>
+      <span className="text-theme-muted text-caption font-normal">
+        Zoff {state.version}
+        {progress}
+        {state.status === 'available' && ' · Click to update and restart'}
+      </span>
     </button>
   );
 }

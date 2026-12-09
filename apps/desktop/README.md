@@ -124,10 +124,12 @@ Tauri config, Cargo.toml and Cargo.lock together, then commit the reviewed sourc
 Use increasing stable SemVer versions. The About panel and native bridge use the
 Tauri version; release preparation rejects mismatched versions.
 
-Signed releases check for updates after 15 seconds and hourly. The main window
-owns one poller independent of room navigation. A sidebar notice leads to
-Settings → About, with release notes, download progress, retry and an explicit
-Restart & Install action. Checks never download or restart automatically.
+Release builds check for updates 15 seconds after launch and then hourly. One
+poller runs in the main window, independent of room navigation. When a newer
+release exists, the sidebar shows **Update Available** and Settings → About
+shows **Update & Restart** with the release notes. One click downloads the
+signed update with progress, installs it and restarts Zoff. Nothing downloads
+or restarts until the user clicks. A failed download stays retryable.
 Unsigned local builds show that updates require a signed release build.
 
 Release builds set `ZOFF_DESKTOP_RELEASE=1`, which enables the updater UI. The

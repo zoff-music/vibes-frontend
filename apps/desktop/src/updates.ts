@@ -8,7 +8,6 @@ export interface UpdateState {
     | 'checking'
     | 'available'
     | 'downloading'
-    | 'ready'
     | 'installing'
     | 'error'
     | 'disabled';
@@ -36,43 +35,49 @@ export function updateState(): UpdateState {
   return { ...state };
 }
 
+/** Checks the signed feed and announces a newer release; nothing is downloaded yet. */
 export async function checkUpdate() {
-  if (busy || state.status === 'ready' || state.status === 'disabled') return;
+  if (busy || state.status === 'disabled') return;
   busy = true;
   publish({ status: 'checking', message: 'Checking for updates…' });
   const [error, next] = await safeWrapAsync(check({ timeout: 20000 }));
+  busy = false;
   if (error) {
     publish({
-      status: 'error',
-      message: 'Could not check for updates. Please try again.',
+      status: pending ? 'available' : 'error',
+      message: pending
+        ? `Zoff ${state.version} is available.`
+        : 'Could not check for updates. Zoff will try again later.',
     });
-  } else {
-    if (pending) await safeWrapAsync(pending.close());
-    pending = next;
-    publish({
-      status: next ? 'available' : 'idle',
-      version: next?.version ?? null,
-      notes: next?.body ?? null,
-      message: next
-        ? `Zoff ${next.version} is available.`
-        : 'You’re up to date.',
-    });
+    return;
   }
-  busy = false;
+  if (pending && pending !== next) await safeWrapAsync(pending.close());
+  pending = next;
+  publish({
+    status: next ? 'available' : 'idle',
+    version: next?.version ?? null,
+    notes: next?.body ?? null,
+    progress: null,
+    message: next ? `Zoff ${next.version} is available.` : 'You’re up to date.',
+  });
 }
 
-export async function downloadUpdate() {
-  if (busy || !pending || state.status === 'ready') return;
+/**
+ * One click: download the signed update, install it and restart Zoff.
+ * The updater verifies the signature before anything is installed.
+ */
+export async function installUpdate() {
+  if (busy || !pending) return;
   busy = true;
   publish({
     status: 'downloading',
     progress: null,
-    message: 'Downloading update…',
+    message: `Downloading Zoff ${state.version}…`,
   });
   let received = 0;
   let total = 0;
   const [error] = await safeWrapAsync(
-    pending.download((event) => {
+    pending.downloadAndInstall((event) => {
       if (event.event === 'Started') total = event.data.contentLength ?? 0;
       if (event.event === 'Progress') {
         received += event.data.chunkLength;
@@ -82,31 +87,24 @@ export async function downloadUpdate() {
             : null,
         });
       }
+      if (event.event === 'Finished')
+        publish({
+          status: 'installing',
+          message: 'Installing and restarting…',
+        });
     }),
   );
-  publish({
-    status: error ? 'error' : 'ready',
-    progress: error ? null : 100,
-    message: error
-      ? 'Download failed. Try again when you’re online.'
-      : 'Ready to install. Restart when you’re finished listening.',
-  });
-  busy = false;
-}
-
-export async function installUpdate() {
-  if (busy || !pending || state.status !== 'ready') return;
-  busy = true;
-  publish({ status: 'installing', message: 'Installing and restarting…' });
-  const [error] = await safeWrapAsync(pending.install());
   if (error) {
     publish({
-      status: 'ready',
-      message: 'Could not install the update. Try restarting to install again.',
+      status: 'available',
+      progress: null,
+      message:
+        'The update could not be installed. Check your connection and try again.',
     });
     busy = false;
     return;
   }
+  publish({ status: 'installing', message: 'Restarting…' });
   const [restartError] = await safeWrapAsync(relaunch());
   if (restartError)
     publish({

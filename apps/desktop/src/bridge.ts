@@ -1,6 +1,5 @@
 import {
   checkUpdate,
-  downloadUpdate,
   installUpdate,
   startUpdates,
   updateState,
@@ -369,7 +368,6 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
       platform: navigator.platform,
       updateState,
       checkUpdate,
-      downloadUpdate,
       installUpdate,
       menu: popup,
       settings: () => invoke('settings'),
