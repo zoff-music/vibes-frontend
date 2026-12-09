@@ -1,4 +1,4 @@
-import { Link, useFetcher } from '@kasperrt/smolter/preact';
+import { Link, useFetcher, useRouter } from '@kasperrt/smolter/preact';
 import { classNames, getProviderItemUrl } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
@@ -6,7 +6,7 @@ import {
   PreviewPlayer,
   ProviderAttributionMark,
 } from '@vibes/ui/web';
-import { useEffect, useRef } from 'preact/compat';
+import { useEffect, useRef, useSyncExternalStore } from 'preact/compat';
 import { usePersistentPlayerVolume } from '../../hooks/usePersistentPlayerVolume';
 import {
   type PreviewRoom,
@@ -26,8 +26,21 @@ import { roomTone } from './roomTone';
  * the provider's own player, without joining it. Space or Esc closes it.
  */
 export function RoomPreviewPanel() {
+  const router = useRouter();
+  const snapshot = useSyncExternalStore(
+    router.subscribe,
+    router.getSnapshot,
+    router.getSnapshot,
+  );
   const room = useRoomPreviewStore((state) => state.room);
-  if (!room) return null;
+  const close = useRoomPreviewStore((state) => state.close);
+  const inRoom = snapshot.path === '/:id/*' && !snapshot.error;
+
+  useEffect(() => {
+    if (inRoom && room) close();
+  }, [close, inRoom, room]);
+
+  if (!room || inRoom) return null;
 
   return <PreviewContent key={room.id} room={room} />;
 }

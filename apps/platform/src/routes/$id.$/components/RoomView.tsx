@@ -50,9 +50,10 @@ interface RoomViewProps {
   /** Desktop floating player window: only the player and its controls. */
   floating?: boolean;
   onClose: () => void;
+  onPopOut?: () => void;
 }
 
-type WebRoomViewProps = Omit<RoomViewProps, 'floating'>;
+type WebRoomViewProps = Omit<RoomViewProps, 'floating' | 'onPopOut'>;
 
 export function RoomView({
   loaderData,
@@ -60,6 +61,7 @@ export function RoomView({
   persistent,
   floating = false,
   onClose,
+  onPopOut,
 }: RoomViewProps) {
   const desktop = Boolean(useRouteLoaderData<RootLoaderData>('root')?.desktop);
 
@@ -71,6 +73,7 @@ export function RoomView({
         persistent={persistent}
         floating={floating}
         onClose={onClose}
+        {...(onPopOut && { onPopOut })}
       />
     );
   }

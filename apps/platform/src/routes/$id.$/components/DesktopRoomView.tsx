@@ -46,6 +46,7 @@ interface DesktopRoomViewProps {
   /** Floating player window: only the player and its controls. */
   floating: boolean;
   onClose: () => void;
+  onPopOut?: () => void;
 }
 
 /**
@@ -58,6 +59,7 @@ export function DesktopRoomView({
   persistent,
   floating,
   onClose,
+  onPopOut,
 }: DesktopRoomViewProps) {
   const view = useRoomView(initialData, minimized);
   const location = useURLLocation();
@@ -108,6 +110,7 @@ export function DesktopRoomView({
       floating={floating}
       pip={Boolean(page)}
       onExpandPip={view.handleCloseSettings}
+      {...(onPopOut && { onPopOut })}
       minimized={minimized}
       roomId={id}
       displayRoom={displayRoom}
@@ -156,18 +159,20 @@ export function DesktopRoomView({
         {!showGenerationProgress && generationError && (
           <RoomGenerationProgress error={generationError} isFailed />
         )}
-        {!showGenerationProgress && minimized && player}
-        {!showGenerationProgress && !minimized && (
+        {!showGenerationProgress && (
           <div
             className={classNames(
-              'desktop-room-grid relative grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)_4.5rem]',
-              showInspector
-                ? 'desktop-room-grid-inspector grid-cols-[minmax(0,1fr)_22.5rem]'
-                : 'grid-cols-1',
-              page && 'desktop-room-grid-pip',
+              minimized
+                ? 'flex flex-col'
+                : 'desktop-room-grid relative grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)_4.5rem]',
+              !minimized &&
+                (showInspector
+                  ? 'desktop-room-grid-inspector grid-cols-[minmax(0,1fr)_22.5rem]'
+                  : 'grid-cols-1'),
+              !minimized && page && 'desktop-room-grid-pip',
             )}
           >
-            {page && (
+            {!minimized && page && (
               <DesktopRoomPage
                 roomId={id}
                 displayRoom={displayRoom}
@@ -177,7 +182,7 @@ export function DesktopRoomView({
               />
             )}
             {player}
-            {showInspector && (
+            {!minimized && showInspector && (
               <aside
                 aria-label="Inspector"
                 className="desktop-inspector border-theme bg-theme-surface col-start-2 row-start-1 flex h-full min-h-0 min-w-0 flex-col border-l"

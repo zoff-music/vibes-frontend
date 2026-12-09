@@ -39,7 +39,7 @@ export const playerSurfaceClass: Record<PlayerLayout, string> = {
   web: webSurface,
   'web-mini': classNames(webSurface, '!block'),
   desktop: 'contents',
-  'desktop-mini': 'block',
+  'desktop-mini': 'contents',
   'desktop-pip': 'contents',
   floating: 'flex h-full min-h-0 w-full flex-col',
 };
@@ -49,7 +49,7 @@ export const playerStageClass: Record<PlayerLayout, string> = {
   web: 'contents',
   'web-mini': 'contents',
   desktop: 'col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col p-4 lg:p-5',
-  'desktop-mini': 'contents',
+  'desktop-mini': 'flex min-h-0 min-w-0 flex-col',
   'desktop-pip': 'desktop-pip',
   floating: 'flex min-h-0 min-w-0 flex-1 flex-col',
 };
