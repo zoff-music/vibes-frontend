@@ -51,8 +51,12 @@ export const desktopReleases: Record<DesktopSystem, DesktopRelease> = {
   },
 };
 
-export function downloadUrl(file: string): string {
-  return `${downloadRoot}/${file}`;
+/**
+ * The published version's immutable file. Each release gets new URLs, so no
+ * browser or CDN can serve a stale file or a 404 cached before it existed.
+ */
+export function downloadUrl(version: string, file: string): string {
+  return `${downloadRoot}/v${version}/${file}`;
 }
 
 export function isDesktopSystem(system: System): system is DesktopSystem {
