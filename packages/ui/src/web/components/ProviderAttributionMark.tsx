@@ -11,14 +11,16 @@ interface ProviderAttributionMarkProps {
   provider: SourceType;
   size?: 'default' | 'lg';
   title: string;
+  variant?: 'icon' | 'text';
 }
 
 /**
- * Per-item provider attribution. The YouTube icon renders at 24px (or 28px
- * on TV/Cast) inside a zone whose padding reserves at least one full play-
- * triangle height of clear space on every side (12px > 10.3px at 24px;
- * 16px > 12px at 28px). SoundCloud renders at an optically balanced width
- * above its 24px minimum inside the same aligned zone.
+ * Per-item provider attribution. The icon variant renders the YouTube icon at
+ * 24px (or 28px on TV/Cast) inside a zone whose padding reserves at least one
+ * full play-triangle height of clear space on every side (12px > 10.3px at
+ * 24px; 16px > 12px at 28px), with SoundCloud at an optically balanced width
+ * above its 24px minimum. The text variant renders a compact, non-invasive
+ * provider name for dense queue lists.
  */
 export function ProviderAttributionMark({
   appearance = 'auto',
@@ -27,8 +29,51 @@ export function ProviderAttributionMark({
   provider,
   size = 'default',
   title,
+  variant = 'icon',
 }: ProviderAttributionMarkProps) {
   const providerName = getProviderDisplayName(provider);
+
+  if (variant === 'text') {
+    const textSizeClass = size === 'lg' ? 'text-xs' : 'text-caption';
+
+    if (!href) {
+      return (
+        <span
+          className={classNames(
+            'text-theme-subtle inline-flex shrink-0 items-center px-1.5 py-1 font-sans leading-none font-normal whitespace-nowrap',
+            textSizeClass,
+            className,
+          )}
+          data-provider-clearspace={provider}
+        >
+          {providerName}
+        </span>
+      );
+    }
+
+    return (
+      <Tooltip
+        align="end"
+        className={classNames('inline-flex shrink-0', className)}
+        content={`Open on ${providerName}`}
+      >
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className={classNames(
+            'text-theme-subtle hover:text-theme focus-visible:ring-secondary/40 inline-flex shrink-0 cursor-pointer items-center rounded-md px-1.5 py-1 font-sans leading-none font-normal whitespace-nowrap transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-hidden',
+            textSizeClass,
+          )}
+          aria-label={`Open ${title} on ${providerName}`}
+          data-provider-clearspace={provider}
+        >
+          {providerName}
+        </a>
+      </Tooltip>
+    );
+  }
+
   const paddingClass = size === 'lg' ? 'p-4' : 'p-3';
   const minZoneClass =
     size === 'lg' ? 'min-h-15 min-w-20' : 'min-h-12 min-w-16';

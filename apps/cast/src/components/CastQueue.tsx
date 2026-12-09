@@ -63,7 +63,7 @@ export function CastQueue({ playlistItems }: Props) {
             {visiblePlaylistItems.map((playlistItem, index) => (
               <div
                 key={playlistItem.id}
-                className="cast-compact:gap-3 border-cast-border bg-surface cast-compact:pl-3 cast-compact:pr-1 dark:border-cast-border-dark dark:bg-cast-surface-dark flex h-(--cast-queue-track-height) items-center gap-4 rounded-2xl border pr-1.5 pl-4 max-sm:gap-2 max-sm:pr-1 max-sm:pl-2"
+                className="cast-compact:gap-3 border-cast-border bg-surface cast-compact:px-3 dark:border-cast-border-dark dark:bg-cast-surface-dark flex h-(--cast-queue-track-height) items-center gap-4 rounded-2xl border px-4 max-sm:gap-2 max-sm:px-2"
               >
                 <span className="text-text-subtle dark:text-dark-text-subtle w-7 shrink-0 text-center text-xs">
                   {index + 1}
@@ -84,7 +84,7 @@ export function CastQueue({ playlistItems }: Props) {
                     {formatPlaybackSeconds(playlistItem.duration)}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-2">
                   <div className="text-secondary flex items-center gap-1">
                     <VoteIcon className="h-4 w-4" />
                     <span className="min-w-4 text-center text-xs tabular-nums">
@@ -92,8 +92,10 @@ export function CastQueue({ playlistItems }: Props) {
                     </span>
                   </div>
                   <ProviderAttributionMark
+                    className="text-text-subtle dark:text-dark-text-subtle"
                     provider={playlistItem.sourceType}
                     title={playlistItem.title}
+                    variant="text"
                   />
                 </div>
               </div>

@@ -7,6 +7,7 @@ import { hydrate, render } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
+import { ProviderAttributionMark } from '../ProviderAttributionMark';
 import { QueueItem } from './QueueItem';
 import { QueueList } from './QueueList';
 
@@ -158,14 +159,12 @@ it('votes from the row while keeping provider and removal actions separate at 32
   );
   expect(attribution).not.toBeNull();
   if (!attribution) return;
-  expect(getComputedStyle(attribution).padding).toBe('12px');
-  const markRect = attribution.querySelector('svg')?.getBoundingClientRect();
-  expect(markRect?.height).toBe(24);
-  expect(markRect?.width).toBeGreaterThanOrEqual(34);
+  expect(attribution.textContent).toBe('YouTube');
+  expect(attribution.querySelector('svg')).toBeNull();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });
 
-it('renders compliant SoundCloud attribution with aligned clear space', async () => {
+it('renders compact SoundCloud text attribution in queue rows', async () => {
   await page.viewport(320, 740);
   render(
     <QueueItem
@@ -185,10 +184,44 @@ it('renders compliant SoundCloud attribution with aligned clear space', async ()
   );
   expect(attribution).not.toBeNull();
   if (!attribution) return;
-  expect(getComputedStyle(attribution).padding).toBe('12px');
-  const markRect = attribution.querySelector('svg')?.getBoundingClientRect();
-  expect(markRect?.width).toBeGreaterThanOrEqual(44);
+  expect(attribution.textContent).toBe('SoundCloud');
+  expect(attribution.querySelector('svg')).toBeNull();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+});
+
+it('keeps compliant clear space on icon-variant provider marks', async () => {
+  await page.viewport(320, 740);
+  render(
+    <div>
+      <ProviderAttributionMark
+        provider="youtube"
+        title="Track 0"
+        href="https://www.youtube.com/watch?v=test"
+      />
+      <ProviderAttributionMark
+        provider="soundcloud"
+        title="Track 1"
+        href="https://soundcloud.com/example/track"
+      />
+    </div>,
+    root,
+  );
+  const yt = root.querySelector<HTMLElement>(
+    '[data-provider-clearspace="youtube"]',
+  );
+  const sc = root.querySelector<HTMLElement>(
+    '[data-provider-clearspace="soundcloud"]',
+  );
+  expect(yt).not.toBeNull();
+  expect(sc).not.toBeNull();
+  if (!yt || !sc) return;
+  expect(getComputedStyle(yt).padding).toBe('12px');
+  const ytRect = yt.querySelector('svg')?.getBoundingClientRect();
+  expect(ytRect?.height).toBe(24);
+  expect(ytRect?.width).toBeGreaterThanOrEqual(34);
+  expect(getComputedStyle(sc).padding).toBe('12px');
+  const scRect = sc.querySelector('svg')?.getBoundingClientRect();
+  expect(scRect?.width).toBeGreaterThanOrEqual(44);
 });
 
 it.each(['theme-light', 'theme-dark'])(

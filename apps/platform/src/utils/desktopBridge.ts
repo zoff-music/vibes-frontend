@@ -18,6 +18,7 @@ export interface DesktopSettings {
   defaultPlayer: boolean;
   openAtLogin: boolean;
   mediaKeysTrusted: boolean;
+  trayIcon: boolean;
 }
 
 export interface DesktopNowPlaying {

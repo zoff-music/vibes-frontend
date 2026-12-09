@@ -573,6 +573,12 @@ function MacSettings() {
 
   if (!bridge || !settings) return null;
 
+  const isMac = bridge.platform.includes('Mac');
+  const trayLabel = isMac ? 'Show menu bar icon' : 'Show system tray icon';
+  const trayDescription = isMac
+    ? 'Keep a Zoff icon in the menu bar with a Now Playing popover.'
+    : 'Keep a Zoff icon in the system tray with a Now Playing popover.';
+
   const update = async (
     patch: Partial<Omit<DesktopSettings, 'mediaKeysTrusted'>>,
   ) => {
@@ -589,6 +595,17 @@ function MacSettings() {
       title="System"
       footer="Media keys and Control Center always work while a room is playing. As the default player, Zoff also answers them when another app played last."
     >
+      <FormRow
+        id="setting-tray-icon"
+        label={trayLabel}
+        description={trayDescription}
+      >
+        <Switch
+          label={trayLabel}
+          checked={settings.trayIcon}
+          onChange={(trayIcon) => void update({ trayIcon })}
+        />
+      </FormRow>
       <FormRow
         id="setting-default-player"
         label="Use Zoff as the default music player"

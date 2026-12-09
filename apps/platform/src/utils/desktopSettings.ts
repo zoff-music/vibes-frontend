@@ -112,6 +112,22 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
     keywords: ['reconnect', 'auto join', 'return'],
   },
   {
+    id: 'setting-tray-icon',
+    tab: 'playback',
+    title: 'Show tray / menu bar icon',
+    description:
+      'Keep a Zoff icon in the menu bar or system tray with a Now Playing popover',
+    keywords: [
+      'tray',
+      'menu bar',
+      'menubar',
+      'status bar',
+      'system tray',
+      'icon',
+      'popover',
+    ],
+  },
+  {
     id: 'setting-default-player',
     tab: 'playback',
     title: 'Use Zoff as the default music player',
