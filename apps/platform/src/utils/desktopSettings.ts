@@ -113,7 +113,7 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
   },
   {
     id: 'setting-tray-icon',
-    tab: 'playback',
+    tab: 'general',
     title: 'Show tray / menu bar icon',
     description:
       'Keep a Zoff icon in the menu bar or system tray with a Now Playing popover',
@@ -128,6 +128,13 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
     ],
   },
   {
+    id: 'setting-open-at-login',
+    tab: 'general',
+    title: 'Open at login',
+    description: 'Start Zoff in the background when you log in to your Mac',
+    keywords: ['autostart', 'startup', 'launch', 'boot', 'mac'],
+  },
+  {
     id: 'setting-default-player',
     tab: 'playback',
     title: 'Use Zoff as the default music player',
@@ -139,13 +146,6 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
       'accessibility',
       'control center',
     ],
-  },
-  {
-    id: 'setting-open-at-login',
-    tab: 'playback',
-    title: 'Open at login',
-    description: 'Start Zoff in the background when you log in to your Mac',
-    keywords: ['autostart', 'startup', 'launch', 'boot', 'mac'],
   },
   {
     id: 'setting-room-mode',
