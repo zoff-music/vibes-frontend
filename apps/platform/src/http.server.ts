@@ -2,10 +2,8 @@ import {
   createApiClientWithBaseUrl,
   createApiV3ClientWithBaseUrl,
 } from '@vibes/api';
-import {
-  createTracedApiFetchLifecycle,
-  getServerRequestHeaders,
-} from '@vibes/serve';
+import { createTracedApiFetchLifecycle } from '@vibes/serve/api-tracing';
+import { getServerRequestHeaders } from '@vibes/serve/request-headers';
 import { safeWrap } from '@vibes/shared';
 
 const FALLBACK_API_BASE_URL = 'http://localhost:8080';
@@ -48,18 +46,25 @@ function resolveServerApiBaseUrl(request?: Request) {
   return FALLBACK_API_BASE_URL;
 }
 
+const isDesktop =
+  typeof process !== 'undefined' && process.env?.ZOFF_DESKTOP === 'true';
+
 export function getServerApi(request?: Request) {
   const baseUrl = resolveServerApiBaseUrl(request);
 
   return createApiClientWithBaseUrl(baseUrl, {
     customHeaders: getServerRequestHeaders(request),
-    fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
+    ...(!isDesktop && {
+      fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
+    }),
   });
 }
 
 export function getServerApiV3(request?: Request) {
   return createApiV3ClientWithBaseUrl(resolveServerApiBaseUrl(request), {
     customHeaders: getServerRequestHeaders(request),
-    fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
+    ...(!isDesktop && {
+      fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
+    }),
   });
 }

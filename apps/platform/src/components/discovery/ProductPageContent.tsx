@@ -1,6 +1,5 @@
 import { Accordion, ArrowRightIcon, LinkButton } from '@vibes/ui/web';
 import type { ReactNode } from 'preact/compat';
-import { appStoreUrl, playStoreUrl } from '../../seo/metadata';
 import type { ProductPage } from '../../seo/productPages';
 import { SitePage } from '../layout/SitePage';
 import { ExploreZoff } from './ExploreZoff';
@@ -11,6 +10,9 @@ interface ProductPageContentProps {
   preview: ReactNode;
   children?: ReactNode;
   watch?: boolean;
+  downloads?: ReactNode;
+  /** Replaces the default call to action, e.g. OS-aware downloads. */
+  actions?: ReactNode;
 }
 
 // The shared layout for every Music and Watch guide: what it is, how it
@@ -20,9 +22,9 @@ export function ProductPageContent({
   preview,
   children,
   watch = false,
+  downloads,
+  actions,
 }: ProductPageContentProps) {
-  const apps = page.slug === 'apps';
-
   return (
     <SitePage>
       <article aria-labelledby="page-heading">
@@ -37,7 +39,7 @@ export function ProductPageContent({
             <p className="text-theme-muted mt-6 max-w-lg leading-relaxed sm:text-lg">
               {page.introduction}
             </p>
-            {!apps && (
+            {!actions && (
               <LinkButton
                 to={watch ? '/features/watch' : '/rooms/create'}
                 prefetch="intent"
@@ -51,47 +53,15 @@ export function ProductPageContent({
                 />
               </LinkButton>
             )}
-            {apps && (
-              <>
-                <nav
-                  aria-label="Download Zoff"
-                  className="mt-7 grid max-w-sm grid-cols-2 gap-3"
-                >
-                  <a href={appStoreUrl} className={storeLinkClassName}>
-                    App Store
-                    <ArrowRightIcon
-                      aria-hidden="true"
-                      className="size-4 shrink-0"
-                    />
-                  </a>
-                  <a href={playStoreUrl} className={storeLinkClassName}>
-                    Google Play
-                    <ArrowRightIcon
-                      aria-hidden="true"
-                      className="size-4 shrink-0"
-                    />
-                  </a>
-                </nav>
-                <LinkButton
-                  to="/rooms/create"
-                  prefetch="intent"
-                  variant="primary"
-                  className="mt-3 min-h-12 gap-6"
-                >
-                  {page.actionLabel}
-                  <ArrowRightIcon
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                </LinkButton>
-              </>
-            )}
+            {actions}
             <p className="text-theme-muted mt-3 text-xs">
               Always free. No account needed.
             </p>
           </div>
           <div className="min-w-0 lg:col-span-3">{preview}</div>
         </header>
+
+        {downloads}
 
         <section
           aria-label="How it works"
@@ -147,6 +117,3 @@ export function ProductPageContent({
     </SitePage>
   );
 }
-
-const storeLinkClassName =
-  'flex min-h-12 items-center justify-between gap-3 rounded-full border border-theme bg-theme-surface px-5 py-3 text-sm text-theme transition-colors hover:border-secondary hover:bg-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary';

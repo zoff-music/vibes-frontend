@@ -14,9 +14,15 @@ import {
   roomNameInputSchema,
 } from '@vibes/models';
 import { safeParse } from 'valibot';
+import {
+  generationErrorMessage,
+  rememberGeneration,
+} from '../../utils/generateRoom';
+import type { PendingGeneration } from '../../utils/pendingGeneration';
 
 export interface RoomsCreateActionData {
   checkedName?: string;
+  generation?: PendingGeneration;
   error?: string;
   rateLimitMessage?: string;
   reservation?: RoomNameReservation;
@@ -46,6 +52,23 @@ export async function clientAction({
 
   if (intent === 'reserveRoomName') {
     return reserveRoomName(formData, request);
+  }
+
+  if (intent === 'generateRoom') {
+    const prompt = String(formData.get('prompt') ?? '').trim();
+    const roomType = formData.get('roomType') === 'WATCH' ? 'WATCH' : 'MUSIC';
+
+    if (!prompt) return { error: 'Describe the playlist you want.' };
+
+    const [error, generation] = await api.post(
+      '/generations',
+      null,
+      { prompt, roomType },
+      { retry: 0, signal: request.signal },
+    );
+    if (error) return { error: await generationErrorMessage(error) };
+
+    return { generation: rememberGeneration(generation.id, prompt, roomType) };
   }
 
   const name = String(formData.get('name') ?? '').trim();

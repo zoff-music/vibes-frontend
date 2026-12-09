@@ -151,3 +151,276 @@
     mask-image: none;
   }
 }
+
+/* Desktop (Electron) shell. Window chrome is drawn by the app: the top 52px of
+   the sidebar and the toolbar are window drag regions around the traffic lights. */
+@utility bg-theme-hover {
+  background-color: var(--theme-bg-hover);
+}
+@utility divide-theme {
+  & > :not(:last-child) {
+    border-color: var(--theme-border);
+  }
+}
+
+@utility bg-theme-border {
+  background-color: var(--theme-border);
+}
+
+.desktop-shell {
+  color-scheme: light dark;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.desktop-shell :is(input, textarea, [contenteditable], main p, main li) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.desktop-sidebar-visible .desktop-content {
+  margin-left: 14.5rem;
+}
+.desktop-drag {
+  user-select: none;
+}
+.desktop-drag :is(a, button, input, label, nav, [role="menu"]) {
+  user-select: auto;
+}
+
+.desktop-brand img {
+  width: 24px;
+  height: 24px;
+}
+.desktop-brand > span {
+  display: block;
+}
+.desktop-brand .font-wide {
+  font-size: 18px;
+}
+.desktop-brand .text-xs {
+  display: none;
+}
+
+/* Desktop Library grids: crisp, balanced columns with no empty middle gulf. */
+.desktop-library-row-discover {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr) 7.5rem 6rem 2.25rem;
+}
+.desktop-library-row-saved {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 8rem 4.25rem;
+}
+
+@media (max-width: 767px) {
+  .desktop-library-row-discover {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 7rem 2.25rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .desktop-library-row-discover {
+    grid-template-columns: minmax(0, 1fr) 7rem 2.25rem;
+  }
+  .desktop-library-row-saved {
+    grid-template-columns: minmax(0, 1fr) 7rem 4.25rem;
+  }
+}
+
+/* Desktop mini-player: crisp macOS PiP card with compliant 366x206px YouTube viewport. */
+.desktop-shell [data-minimized="true"] {
+  width: 24rem;
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  background-color: var(--theme-bg-elevated);
+  box-shadow: 0 12px 32px var(--theme-shadow);
+}
+
+/* Desktop GPU/CPU savings & native flat elevation: avoid expensive
+   backdrop-filter blur readbacks over video and heavy 60px web shadows. */
+.desktop-shell :is(.panel-surface, .panel-strong, .crt-frame, .neon-panel) {
+  backdrop-filter: none;
+  background-color: var(--theme-bg-surface);
+  box-shadow: 0 1px 2px var(--theme-shadow);
+}
+.desktop-shell .vhs-scanlines {
+  animation: none;
+}
+.desktop-transport {
+  contain: layout style paint;
+}
+
+/* Room preview (Quick Look) floats centred over the content column, clear of
+   the bottom-right persistent player. */
+.desktop-preview-panel {
+  left: 50%;
+}
+.desktop-sidebar-visible .desktop-preview-panel {
+  left: calc(50% + 7.25rem);
+}
+
+/* Desktop room stage. Pages (Add, Room Settings, Share) share the stage's grid
+   cell; the player wrapper stays mounted and floats as picture-in-picture, so
+   the provider iframe never reloads. The 360px-wide 16:9 viewport keeps the
+   YouTube player above its 200x200 minimum. */
+.desktop-room-grid {
+  --desktop-inspector-width: 0px;
+}
+.desktop-room-grid-inspector {
+  --desktop-inspector-width: 22.5rem;
+}
+.desktop-pip {
+  position: absolute;
+  right: calc(var(--desktop-inspector-width) + 1.25rem);
+  bottom: calc(4.5rem + 1.25rem);
+  z-index: 20;
+  display: flex;
+  width: 22.5rem;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.75rem;
+  background-color: var(--theme-bg-elevated);
+  box-shadow:
+    0 18px 40px var(--theme-shadow),
+    0 2px 6px var(--theme-shadow);
+}
+.desktop-pip [data-player-viewport] {
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  flex: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Compact PlayerLoading inside docked PiP so artwork and title never clip. */
+.desktop-pip [role="status"] {
+  gap: 0.25rem;
+  padding-inline: 1rem;
+}
+.desktop-pip [role="status"] img {
+  width: 6rem;
+  margin-bottom: 0.25rem;
+}
+.desktop-pip [role="status"] .font-display {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.desktop-pip-bar {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.625rem;
+  color: var(--theme-text-muted);
+  font-size: 11px;
+  cursor: default;
+}
+.desktop-pip-bar:hover {
+  color: var(--theme-text);
+  background-color: var(--theme-bg-hover);
+}
+.desktop-stage-page {
+  background-color: var(--theme-bg);
+}
+/* Leaves room under the content for the picture-in-picture player. */
+.desktop-page-body {
+  padding-bottom: 17rem;
+}
+/* With the inspector open, the player docks at the top of it as a Now Playing
+   card instead of covering the page. 12.5rem keeps it above 200px tall. */
+.desktop-room-grid-inspector.desktop-room-grid-pip .desktop-pip {
+  top: 0.75rem;
+  right: 0.75rem;
+  bottom: auto;
+  width: calc(var(--desktop-inspector-width) - 1.5rem);
+  box-shadow: 0 6px 18px var(--theme-shadow);
+}
+.desktop-room-grid-inspector.desktop-room-grid-pip
+  .desktop-pip
+  [data-player-viewport] {
+  height: 12.5rem;
+  aspect-ratio: auto;
+}
+.desktop-room-grid-pip .desktop-inspector {
+  padding-top: 15.75rem;
+}
+.desktop-room-grid-inspector.desktop-room-grid-pip .desktop-page-body {
+  padding-bottom: 2rem;
+}
+
+/* Desktop track lists: compact rows, hover and selection like Music. Rows off
+   screen skip layout and paint. */
+.desktop-queue-row {
+  display: flex;
+  height: 3.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.25rem 0 0.5rem;
+  border-radius: 0.375rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.25rem;
+}
+.desktop-queue-row:hover {
+  background-color: var(--theme-bg-hover);
+}
+.desktop-result-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.5rem;
+}
+.desktop-focus-section > div {
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-secondary) 35%, transparent);
+}
+
+/* Settings modal (T3 Code-inspired floating two-pane modal over the live app). */
+.desktop-settings-modal {
+  max-width: 68rem;
+  max-height: 52rem;
+  animation: desktop-settings-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes desktop-settings-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes settings-search-pulse {
+  0% {
+    background-color: color-mix(
+      in srgb,
+      var(--color-secondary) 20%,
+      transparent
+    );
+    box-shadow: inset 0 0 0 2px
+      color-mix(in srgb, var(--color-secondary) 55%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+.settings-search-target-pulse {
+  animation: settings-search-pulse 1.4s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop-settings-modal,
+  .settings-search-target-pulse {
+    animation: none;
+  }
+}
+
+/* Section headings inside the desktop app use the system font, like macOS
+   forms and lists. Page titles (h1) keep the Zoff display face. */
+@layer base {
+  .desktop-shell :is(h2, h3, h4, h5, h6) {
+    font-family: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .desktop-shell input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}

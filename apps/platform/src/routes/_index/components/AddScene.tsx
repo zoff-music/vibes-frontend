@@ -1,9 +1,5 @@
 import { classNames } from '@vibes/shared';
-import {
-  PlaylistItemSearchResult,
-  ProviderAttributionMark,
-  QueueItem,
-} from '@vibes/ui/web';
+import { PlaylistItemSearchResult, QueueItem } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { queueDemoPlaylistItems } from '../../../components/seo/preview';
 
@@ -69,12 +65,6 @@ export function AddPlaylistItemSetupScene({
                   thumbnailUrl={playlistItem.thumbnailUrl}
                   durationSeconds={playlistItem.duration}
                   onSelect={onAdd}
-                  attribution={
-                    <ProviderAttributionMark
-                      provider={playlistItem.sourceType}
-                      title={playlistItem.title}
-                    />
-                  }
                 >
                   <span className="text-primary mt-1 text-xs">
                     + Add to queue

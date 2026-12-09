@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import type { IncomingHttpHeaders } from 'node:http';
 import path from 'node:path';
 import { constants as zlibConstants } from 'node:zlib';
 import {
@@ -15,7 +16,8 @@ import compression from 'compression';
 import express, { type Request, type Response } from 'express';
 import type { Manifest } from 'vite';
 import { createCriticalCss } from './criticalCss.ts';
-import { metricsApp } from './metrics.ts';
+import { startDefaultMetrics } from './metrics.ts';
+import { createMetricsApp } from './metricsApp.ts';
 import {
   createBodySizeLimitMiddleware,
   createFrameProtectionMiddleware,
@@ -62,13 +64,27 @@ export const handleServerError = (
   console.error(error);
 };
 
+export interface PrerenderVariant {
+  /** Picks the prerendered variant, e.g. the visitor's OS; undefined skips variants. */
+  select: (path: string, headers: IncomingHttpHeaders) => string | undefined;
+  /** Request headers the choice depends on, sent as `Vary`. */
+  vary: string[];
+}
+
+export interface PrerenderConfig {
+  paths: string[];
+  directory: string;
+  /** Prerendered files are `<theme>.html`, or `<theme>.<variant>.html`. */
+  variant?: PrerenderVariant;
+}
+
 type ServerMode =
   | {
       type: 'ssr';
       loadBuild: () => Promise<unknown>;
       /** Inline per-document critical CSS built by `@vibes/serve/critical-css/vite`. */
       criticalCss?: boolean;
-      prerender?: { paths: string[]; directory: string };
+      prerender?: PrerenderConfig;
     }
   | {
       type: 'spa';
@@ -242,8 +258,12 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
           if (/(?:^|;)\s*session=[^;]+/.test(cookies)) return next();
           const theme = getThemeFromCookies(cookies);
 
+          const variant = prerender.variant?.select(route, req.headers);
+          if (variant) res.vary(prerender.variant?.vary.join(', ') ?? '');
+
           res.set('Cache-Control', 'no-cache');
-          res.sendFile(path.join(route.slice(1), `${theme}.html`), {
+          const file = variant ? `${theme}.${variant}.html` : `${theme}.html`;
+          res.sendFile(path.join(route.slice(1), file), {
             root: prerender.directory,
           });
         });
@@ -444,9 +464,12 @@ export async function startServer(config: ServerConfig) {
   server.headersTimeout = 10_000;
 
   const metricsServer = !config.dev
-    ? metricsApp.listen(config.metricsPort, () => {
-        console.log(`Metrics server listening on port ${config.metricsPort}`);
-      })
+    ? (() => {
+        startDefaultMetrics();
+        return createMetricsApp().listen(config.metricsPort, () => {
+          console.log(`Metrics server listening on port ${config.metricsPort}`);
+        });
+      })()
     : undefined;
 
   function shutdown() {

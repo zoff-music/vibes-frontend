@@ -4,6 +4,7 @@ import { extname, join, relative } from 'node:path';
 const webRouteSourceDirectories = [
   'apps/admin/src',
   'apps/cast',
+  'apps/desktop/src',
   'apps/embed/src',
   'apps/platform/src',
   'apps/remote/src',
@@ -66,10 +67,14 @@ function hasClientRequestCall(source) {
 
 const violations = [];
 
-for (const directory of ['apps/mobile/src/routes', 'apps/tv/src/routes']) {
+for (const directory of [
+  'apps/desktop/src/routes',
+  'apps/mobile/src/routes',
+  'apps/tv/src/routes',
+]) {
   if (existsSync(directory) && listSourceFiles(directory).length > 0) {
     violations.push(
-      `${directory}: native apps must not have a second route tree`,
+      `${directory}: ${directory.startsWith('apps/desktop/') ? 'desktop shell must reuse apps/platform routes instead of adding a second route tree' : 'native apps must not have a second route tree'}`,
     );
   }
 }

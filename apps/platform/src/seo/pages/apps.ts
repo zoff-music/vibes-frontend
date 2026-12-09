@@ -3,13 +3,13 @@ import type { ProductPage } from '../productPages';
 export const page: ProductPage = {
   slug: 'apps',
   label: 'Apps & devices',
-  title: 'Mobile and TV Apps for iOS, Android & Android TV | Zoff',
+  title: 'Download Zoff for macOS, Windows, Linux, iOS & Android',
   description:
-    'Get Zoff for iOS and Android, play on Android TV or Chromecast, and listen in your browser. One shared queue across your devices. Free, no account needed.',
+    'Get Zoff for macOS, Windows, Linux, iOS and Android, or play on TV and in your browser. One shared queue across your devices. Free, no account needed.',
   heading: 'Zoff on every screen.',
   accent: 'Same room. Any device.',
   introduction:
-    'Join from the iOS and Android apps, any browser, Android TV or Chromecast. Let the big screen play and use your phone as the remote.',
+    'Join from your Mac, Windows or Linux desktop, iOS and Android apps, any browser, Android TV or Chromecast. Let the big screen play and use your phone as the remote.',
   actionLabel: 'Start a room',
   sections: [
     {
