@@ -9,6 +9,7 @@ import { formatPlaybackSeconds } from '@vibes/ui/shared';
 import {
   PlaylistItemArtwork,
   ProviderAttributionMark,
+  TrashIcon,
   VoteIcon,
 } from '@vibes/ui/web';
 import React, {
@@ -238,14 +239,18 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
     }
   };
 
+  const canVote = Boolean(onVote) && !isVoting;
+
   return (
     <li
       data-queue-row={item.id}
       aria-posinset={position}
       aria-setsize={total}
-      className="desktop-queue-row group"
+      className={classNames(
+        'desktop-queue-row group relative',
+        canVote && 'cursor-pointer',
+      )}
       onContextMenu={(event) => void openMenu(event)}
-      onDblClick={() => onVote?.(item.id)}
       {...(item.addedBy && { title: `Added by ${item.addedBy}` })}
     >
       <PlaylistItemArtwork
@@ -272,12 +277,12 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
       </div>
       <button
         type="button"
-        disabled={!onVote || isVoting}
+        disabled={!canVote}
         onClick={() => onVote?.(item.id)}
         aria-label={`Vote for ${item.title}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
-        title="Vote up (double-click the row)"
+        title="Click row to vote up"
         className={classNames(
-          'inline-flex h-6 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-caption tabular-nums transition-colors disabled:cursor-default',
+          'inline-flex h-6 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-caption tabular-nums transition-colors after:absolute after:inset-0 disabled:cursor-default',
           focusRing,
           voteCount > 0 && 'text-teal-800 dark:text-secondary',
           voteCount === 0 &&
@@ -289,8 +294,22 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
         <VoteIcon className="size-3" />
         {voteCount > 0 && voteCount}
       </button>
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => onRemove(item.id)}
+          aria-label={`Remove ${item.title} from queue`}
+          title="Remove from queue"
+          className={classNames(
+            'text-theme-subtle hover:bg-error/12 hover:text-error relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-md opacity-0 transition-colors group-focus-within:opacity-100 group-hover:opacity-100',
+            focusRing,
+          )}
+        >
+          <TrashIcon className="size-3.5" />
+        </button>
+      )}
       <ProviderAttributionMark
-        className="shrink-0"
+        className="relative z-10 shrink-0"
         provider={item.sourceType}
         title={item.title}
         {...(providerUrl && { href: providerUrl })}

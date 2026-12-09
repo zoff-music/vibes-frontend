@@ -83,7 +83,7 @@ export function DesktopSharePage({
         closeLabel="Close Share"
       />
 
-      <div className="desktop-page-body mx-auto flex w-full max-w-2xl flex-col gap-6 px-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 pb-6">
         <FormSection title="Link">
           <div className="flex items-center gap-2 px-3 py-2.5">
             <input
