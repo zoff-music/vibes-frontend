@@ -31,7 +31,9 @@ const classicName = `tizen-classic-${hash(classic.code)}.js`;
 await writeFile(new URL(`assets/${classicName}`, output), classic.code);
 await unlink(modulePath);
 
-for (const match of html.matchAll(/href="\.\/assets\/([^"]+\.css)"/g)) {
+for (const match of html.matchAll(
+  /<link rel="stylesheet"(?: crossorigin)? href="\.\/assets\/([a-zA-Z0-9._-]+\.css)"/g,
+)) {
   const cssPath = new URL(`assets/${match[1]}`, output);
   const result = await postcss([
     presetEnv({
@@ -46,7 +48,11 @@ for (const match of html.matchAll(/href="\.\/assets\/([^"]+\.css)"/g)) {
   const name = `tizen-${hash(result.css)}.css`;
   await writeFile(new URL(`assets/${name}`, output), result.css);
   await unlink(cssPath);
-  html = html.replaceAll(match[1], name);
+  // A packaged file has an opaque origin. Load its local CSS without CORS.
+  html = html.replace(
+    match[0],
+    `<link rel="stylesheet" href="./assets/${name}"`,
+  );
 }
 
 const polyfills = await build({

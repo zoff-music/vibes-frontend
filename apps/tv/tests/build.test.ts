@@ -21,6 +21,14 @@ test('packaged entry uses classic scripts and the hosted player without a local 
       assert.doesNotMatch(script, /https:\/\/zoff\.me\/tv-player/);
     }
   }
+  const stylesheet = html.match(
+    /<link rel="stylesheet" href="(\.\/assets\/tizen-[a-f0-9]+\.css)"/,
+  );
+  assert(
+    stylesheet,
+    'packaged CSS must load from file: without a CORS request',
+  );
+  assert((await readFile(new URL(stylesheet[1], output))).length > 0);
   for (const name of await readdir(new URL('assets/', output))) {
     if (!name.endsWith('.css')) continue;
     assert.doesNotMatch(
