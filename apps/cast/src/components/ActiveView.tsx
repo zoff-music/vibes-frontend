@@ -44,7 +44,7 @@ export const ActiveView: React.FC = () => {
               <h1 className="cast-compact:mb-1 font-display cast-compact:text-lg text-text dark:text-dark-text mb-2 truncate text-2xl leading-tight max-sm:mb-1 max-sm:text-base">
                 {currentPlaylistItem.title}
               </h1>
-              <p className="cast-compact:text-sm text-text-muted dark:text-dark-text-muted truncate font-sans text-lg font-light max-sm:text-xs">
+              <p className="cast-compact:text-sm text-text-muted dark:text-dark-text-muted font-body truncate text-lg font-light max-sm:text-xs">
                 {currentPlaylistItem.publisher || 'Unknown publisher'}
               </p>
             </div>

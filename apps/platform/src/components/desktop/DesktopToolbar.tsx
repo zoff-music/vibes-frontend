@@ -232,7 +232,7 @@ export function DesktopToolbar({
             >
               <PlusIcon className="size-3.5 shrink-0" />
               <span>{roomLabels.add}</span>
-              <kbd className="text-theme-subtle text-2xs ml-0.5 font-sans">
+              <kbd className="text-theme-subtle text-2xs ml-0.5 font-mono">
                 ⌘K
               </kbd>
             </Link>

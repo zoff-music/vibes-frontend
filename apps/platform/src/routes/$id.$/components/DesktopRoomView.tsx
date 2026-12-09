@@ -124,7 +124,7 @@ export function DesktopRoomView({
     return (
       <section
         aria-label={`${displayRoom.name} player`}
-        className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-black font-sans"
+        className="font-body flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-black"
       >
         {connections}
         {player}

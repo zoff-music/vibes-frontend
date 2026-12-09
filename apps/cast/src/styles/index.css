@@ -6,6 +6,13 @@
 @source "../../../../packages/ui/src/web";
 @source "../../../../packages/ui/src/shared";
 
+@layer base {
+  :root,
+  body {
+    font-family: theme("fontFamily.body");
+  }
+}
+
 /* Compound queries are variants, not length-valued container breakpoints. */
 @custom-variant cast-compact (
   @media (min-width: 640px) and (max-width: 1100px),

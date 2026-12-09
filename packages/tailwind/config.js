@@ -46,6 +46,15 @@ export default {
         error: '#ff2e63',
       },
       fontFamily: {
+        sans: [
+          '"MSW98UI"',
+          '"MSW98UI Fallback"',
+          '"MS Sans Serif"',
+          'Tahoma',
+          '"Zen Maru Gothic"',
+          'system-ui',
+          'sans-serif',
+        ],
         body: [
           '"MSW98UI"',
           '"MSW98UI Fallback"',

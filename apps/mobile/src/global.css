@@ -7,6 +7,7 @@
 
 @theme {
   --font-heading: "MSW98UI";
+  --font-body: "MSW98UI";
   --font-sans: "MSW98UI";
   --color-accent: #00b4d4;
   --color-error: #d91465;

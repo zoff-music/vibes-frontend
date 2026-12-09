@@ -306,7 +306,9 @@ export function NativeSoundCloudPlayer({
               );
             }}
           >
-            <Text className="text-sm text-white">▶ Click to play</Text>
+            <Text className="font-heading text-sm text-white">
+              ▶ Click to play
+            </Text>
           </Pressable>
         </View>
       )}

@@ -40,7 +40,7 @@ export function ProviderAttributionMark({
       return (
         <span
           className={classNames(
-            'text-theme-subtle inline-flex shrink-0 items-center px-1.5 py-1 font-sans leading-none font-normal whitespace-nowrap',
+            'text-theme-subtle font-body inline-flex shrink-0 items-center px-1.5 py-1 leading-none font-normal whitespace-nowrap',
             textSizeClass,
             className,
           )}
@@ -62,7 +62,7 @@ export function ProviderAttributionMark({
           target="_blank"
           rel="noreferrer"
           className={classNames(
-            'text-theme-subtle hover:text-theme focus-visible:ring-secondary/40 inline-flex shrink-0 cursor-pointer items-center rounded-md px-1.5 py-1 font-sans leading-none font-normal whitespace-nowrap transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-hidden',
+            'text-theme-subtle hover:text-theme focus-visible:ring-secondary/40 font-body inline-flex shrink-0 cursor-pointer items-center rounded-md px-1.5 py-1 leading-none font-normal whitespace-nowrap transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-hidden',
             textSizeClass,
           )}
           aria-label={`Open ${title} on ${providerName}`}
