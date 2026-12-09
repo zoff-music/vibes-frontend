@@ -24,6 +24,7 @@ import {
   separator,
 } from '../../utils/desktopBridge';
 import { focusRing } from './desktopStyles';
+import { QueueTrackTitle } from './QueueTrackTitle';
 
 interface DesktopQueueListProps {
   playlistItems: PlaylistItem[];
@@ -38,7 +39,7 @@ interface DesktopQueueListProps {
   onAdd: () => void;
 }
 
-const ROW_HEIGHT = 52;
+const ROW_HEIGHT = 58;
 const OVERSCAN = 6;
 const DEFAULT_VIEWPORT_HEIGHT = 640;
 const providerName = { youtube: 'YouTube', soundcloud: 'SoundCloud' } as const;
@@ -157,6 +158,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
     <ol
       aria-label={`Up next, ${total} ${itemLabel}s`}
       style={{
+        '--queue-row-height': `${ROW_HEIGHT}px`,
         paddingTop: `${topSpacer}px`,
         paddingBottom: `${bottomSpacer}px`,
       }}
@@ -199,6 +201,12 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
   onVote,
   onRemove,
 }: DesktopQueueRowProps) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const readingTitle = hovered || focused;
+  const staticTitle =
+    readingTitle &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const voteCount = item.voteCount || 0;
   const providerUrl = getProviderItemUrl(
     item.sourceType,
@@ -250,21 +258,38 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
         'desktop-queue-row group relative',
         canVote && 'cursor-pointer',
       )}
+      onPointerEnter={(event) => setHovered(event.pointerType !== 'touch')}
+      onPointerLeave={() => setHovered(false)}
+      onFocusIn={() => setFocused(true)}
+      onFocusOut={(event) =>
+        setFocused(
+          event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget),
+        )
+      }
       onContextMenu={(event) => void openMenu(event)}
-      {...(item.addedBy && { title: `Added by ${item.addedBy}` })}
+      title={
+        staticTitle
+          ? item.title
+          : item.addedBy
+            ? `Added by ${item.addedBy}`
+            : ''
+      }
     >
       <PlaylistItemArtwork
         thumbnailUrl={item.thumbnailUrl}
-        width={36}
-        height={36}
+        width={42}
+        height={42}
         loading="lazy"
         fetchPriority="low"
-        className="border-theme size-9 shrink-0 rounded-md border object-cover"
+        className="border-theme size-10.5 shrink-0 rounded-md border object-cover"
       />
       <div className="min-w-0 flex-1">
-        <p className="text-theme text-ui truncate leading-tight">
-          {item.title}
-        </p>
+        <QueueTrackTitle
+          key={item.title}
+          title={item.title}
+          active={readingTitle}
+        />
         <div className="text-theme-muted text-caption mt-0.5 flex min-w-0 items-center gap-1 leading-tight">
           <span className="min-w-0 truncate">
             {item.publisher || 'Unknown Artist'}
@@ -291,19 +316,28 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
           />
         </div>
       </div>
-      <div className="flex shrink-0 flex-row-reverse items-center gap-1">
+      <div
+        className={
+          readingTitle || voteCount > 0
+            ? 'flex shrink-0 flex-row-reverse items-center gap-1'
+            : 'contents'
+        }
+      >
         <button
           type="button"
           disabled={!canVote}
           onClick={() => onVote?.(item.id)}
           aria-label={`Vote for ${item.title}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
-          title="Click row to vote up"
+          title={staticTitle ? item.title : ''}
           className={classNames(
             'inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-caption leading-none tabular-nums transition-colors after:absolute after:inset-0 disabled:cursor-default',
             focusRing,
             voteCount > 0 && 'text-teal-800 dark:text-secondary',
             voteCount === 0 &&
               'text-theme-subtle opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
+            voteCount === 0 &&
+              !readingTitle &&
+              'absolute inset-0 h-full w-full',
             onVote && 'hover:bg-secondary/15',
             isVoting && 'motion-safe:animate-pulse',
           )}
