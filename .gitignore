@@ -72,3 +72,6 @@ pnpm-debug.log*
 .vscode/
 .cache/
 ITERATIONS.md
+
+# Unsigned macOS bundles staged for the desktop builder image
+apps/desktop/release/macos/

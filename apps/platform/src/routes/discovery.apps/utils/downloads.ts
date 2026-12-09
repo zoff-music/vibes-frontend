@@ -28,12 +28,12 @@ export const desktopReleases: Record<DesktopSystem, DesktopRelease> = {
   mac: {
     name: 'macOS',
     requirement: 'macOS 13.5 or later',
-    format: '.zip',
+    format: '.dmg',
     downloads: [
-      { name: 'Apple Silicon', file: 'Zoff-macOS-Apple-Silicon.zip' },
-      { name: 'Intel', file: 'Zoff-macOS-Intel.zip' },
+      { name: 'Apple Silicon', file: 'Zoff-macOS-Apple-Silicon.dmg' },
+      { name: 'Intel', file: 'Zoff-macOS-Intel.dmg' },
     ],
-    help: 'Open the download and move Zoff to Applications.',
+    help: 'Open the disk image and drag Zoff to Applications.',
   },
   windows: {
     name: 'Windows',
