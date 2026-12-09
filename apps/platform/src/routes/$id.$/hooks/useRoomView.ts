@@ -3,6 +3,7 @@ import {
   useNavigate,
   useNavigationType,
   useRevalidator,
+  useRouteLoaderData,
   useSearchParams,
 } from '@kasperrt/smolter/preact';
 import { useRoomEventsV3 } from '@vibes/api';
@@ -32,7 +33,9 @@ import {
 } from 'preact/compat';
 import { useRemoteControl } from '../../../components/remote/RemoteControlProvider';
 import { useRememberRoom } from '../../../hooks/useRememberRoom';
+import type { RootLoaderData } from '../../../root/loader';
 import { useCastStore } from '../../../stores/castStore';
+import { publicUrl } from '../../../utils/desktopBridge';
 import {
   GENERATION_REFRESH_DELAY_MS,
   roomEntryInitialState,
@@ -53,6 +56,9 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     loaderData.room.name,
     minimized,
     loaderData.room.roomType,
+  );
+  const isDesktop = Boolean(
+    useRouteLoaderData<RootLoaderData>('root')?.desktop,
   );
   const { panel, open, href, chatOpen, peopleOpen } = useRoomPanel(
     loaderData.room.id,
@@ -158,7 +164,7 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
       createRoomShareUrl(
         typeof window === 'undefined'
           ? loaderData.pageUrl
-          : window.location.href,
+          : publicUrl(window.location.href),
         id,
         currentPlaylistItem,
         usersCount,
@@ -438,8 +444,9 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     );
   }, [currentPlaylistItem, displayRoom.name, minimized]);
 
+  // Desktop opens share and settings as pages, not dismissable popovers.
   useEffect(() => {
-    if (!showShare) return;
+    if (!showShare || isDesktop) return;
 
     const handleOutsideClick = (event: MouseEvent) => {
       const target = event.target as Node | null;
@@ -471,10 +478,10 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
       window.clearTimeout(timeout);
       document.removeEventListener('click', handleOutsideClick);
     };
-  }, [showShare, open, id]);
+  }, [showShare, open, id, isDesktop]);
 
   useEffect(() => {
-    if (!showSettings) return;
+    if (!showSettings || isDesktop) return;
 
     const handleOutsideClick = (event: MouseEvent) => {
       const target = event.target as Node | null;
@@ -504,7 +511,7 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
       window.clearTimeout(timeout);
       document.removeEventListener('click', handleOutsideClick);
     };
-  }, [showSettings, open, id]);
+  }, [showSettings, open, id, isDesktop]);
 
   const roomEntryInitial =
     navigationType === 'PUSH' &&
@@ -516,6 +523,7 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
   return {
     loaderData,
     panelHref: href,
+    openPanel: open,
     id,
     headerRef,
     shareButtonRef,

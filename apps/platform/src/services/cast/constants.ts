@@ -14,7 +14,12 @@ export const DEVELOPMENT_MODE =
 export const CUSTOM_RECEIVER_URL =
   import.meta.env.VITE_CAST_RECEIVER_URL || '/casting/receiver/';
 
+const isDesktopApp = () =>
+  typeof navigator !== 'undefined' && /ZoffDesktop/.test(navigator.userAgent);
+
 export const LOCAL_EMULATOR_ENABLED = (() => {
+  if (isDesktopApp()) return false;
+
   const envValue = import.meta.env.VITE_CAST_LOCAL_EMULATOR;
 
   if (envValue === 'true' || envValue === '1') return true;
@@ -32,6 +37,8 @@ export const LOCAL_EMULATOR_DEVICE_ID = 'local-cast-emulator';
 export const CAST_DEVICE_PICKER_ID = 'chromecast-available';
 
 export const isGoogleCastSupportedBrowser = () => {
+  if (isDesktopApp()) return false;
+
   if (LOCAL_EMULATOR_ENABLED) return true;
 
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {

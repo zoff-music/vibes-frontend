@@ -48,6 +48,8 @@ export function Layout({ children }: Props) {
     <Document
       lang="en"
       data-debug={loaderData?.debug === true}
+      // WKWebView allows unmuted autoplay, so desktop never waits for a gesture.
+      {...(loaderData?.desktop && { 'data-playback-gesture-unlocked': 'true' })}
       className={classNames(
         themeClass,
         'initial-control-paint page-transitions motion-safe:scroll-smooth',

@@ -167,12 +167,21 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   },
 
   setLocalPlaybackAligned: (isAligned) => {
+    const current = get();
     if (isAligned) {
+      if (!current.hasLocalPlaybackChanges && current.localIsPlaying === null) {
+        return;
+      }
+
       set({
         hasLocalPlaybackChanges: false,
         localIsPlaying: null,
       });
 
+      return;
+    }
+
+    if (current.hasLocalPlaybackChanges) {
       return;
     }
 

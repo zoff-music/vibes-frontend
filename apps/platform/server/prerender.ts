@@ -9,7 +9,6 @@ export const prerender = {
   directory: fileURLToPath(new URL('server/prerender/', output)),
   paths: [
     '/faq',
-    '/discovery/apps',
     '/discovery/cinema',
     '/discovery/listening',
     '/discovery/queue',

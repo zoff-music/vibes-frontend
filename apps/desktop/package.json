@@ -1,0 +1,33 @@
+{
+  "name": "@vibes/desktop",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:shell": "node src/build.ts",
+    "build": "pnpm --filter @vibes/platform build && tauri build",
+    "dev": "tauri dev",
+    "start": "tauri dev",
+    "package": "pnpm build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --error-on-warnings src",
+    "test": "pnpm --workspace-root exec vitest run --project desktop",
+    "validate": "pnpm typecheck && pnpm lint && pnpm build:shell && pnpm test",
+    "validate:native": "pnpm validate && pnpm check:native",
+    "check:native": "cargo check --manifest-path src-tauri/Cargo.toml",
+    "test:runtime": "pnpm --workspace-root exec vitest run --project desktop apps/desktop/src/runtime.test.ts",
+    "version:set": "node src/version.ts"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "@vibes/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/node": "26.6.6",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}

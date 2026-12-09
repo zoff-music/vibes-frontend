@@ -10,9 +10,10 @@ import {
 } from '@vibes/api';
 import type { RoomType } from '@vibes/models';
 import {
-  type PendingGeneration,
-  savePendingGeneration,
-} from '../../../../utils/pendingGeneration';
+  generationErrorMessage,
+  rememberGeneration,
+} from '../../../../utils/generateRoom';
+import type { PendingGeneration } from '../../../../utils/pendingGeneration';
 
 export interface HomeActionData {
   error?: string;
@@ -32,47 +33,30 @@ export async function clientAction({
   if (intent === 'generateRoom') {
     const prompt = String(formData.get('prompt') ?? '').trim();
     const roomType = formData.get('roomType') === 'WATCH' ? 'WATCH' : 'MUSIC';
-
     if (!prompt) {
       return {
-        error: 'Describe the playlist you want.',
         intent: 'generateRoom',
+        error: 'Describe the playlist you want.',
       };
     }
 
-    const [createError, generation] = await api.post(
+    const [error, generation] = await api.post(
       '/generations',
       null,
-      {
-        prompt,
-        roomType,
-      },
+      { prompt, roomType },
       { retry: 0 },
     );
 
-    if (createError) {
-      const apiErrorMessage = await getAPIErrorMessage(createError);
-
+    if (error) {
       return {
         intent: 'generateRoom',
-        error:
-          apiErrorMessage ??
-          getRateLimitMessage(createError) ??
-          'Could not generate your room. Please try again.',
+        error: await generationErrorMessage(error),
       };
     }
 
-    const pending: PendingGeneration = {
-      id: generation.id,
-      prompt,
-      roomType,
-      createdAt: Date.now(),
-    };
-    savePendingGeneration(roomType, pending);
-
     return {
       intent: 'generateRoom',
-      generation: pending,
+      generation: rememberGeneration(generation.id, prompt, roomType),
       generationRoomType: roomType,
     };
   }

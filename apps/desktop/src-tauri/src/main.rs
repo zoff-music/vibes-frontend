@@ -1,0 +1,605 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod sharing;
+use serde::{Deserialize, Serialize};
+use std::{
+    io::{BufRead, BufReader},
+    process::{Child, Command, Stdio},
+    sync::Mutex,
+    time::Duration,
+};
+use tauri::{webview::PageLoadEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_autostart::ManagerExt as AutostartExt;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_opener::OpenerExt;
+
+const ORIGIN: &str = "http://localhost:3018";
+const BRIDGE: &str = include_str!("../../dist/bridge.js");
+
+#[cfg(target_os = "macos")]
+#[link(name = "ApplicationServices", kind = "framework")]
+extern "C" {
+    fn AXIsProcessTrusted() -> bool;
+}
+
+fn media_keys_trusted() -> bool {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        AXIsProcessTrusted()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
+}
+
+fn initial_background_color(floating: bool) -> tauri::window::Color {
+    if floating {
+        return tauri::window::Color(18, 11, 30, 255);
+    }
+    #[cfg(target_os = "macos")]
+    if !sharing::is_dark_appearance() {
+        return tauri::window::Color(246, 235, 255, 255);
+    }
+    tauri::window::Color(18, 11, 30, 255)
+}
+
+fn is_allowed_embed_host(host: &str) -> bool {
+    const ALLOWED_DOMAINS: &[&str] = &[
+        "youtube.com",
+        "youtube-nocookie.com",
+        "youtu.be",
+        "googlevideo.com",
+        "google.com",
+        "gstatic.com",
+        "doubleclick.net",
+        "googlesyndication.com",
+        "soundcloud.com",
+        "sndcdn.com",
+        "recaptcha.net",
+    ];
+    let lower = host.to_ascii_lowercase();
+    ALLOWED_DOMAINS
+        .iter()
+        .any(|domain| lower == *domain || lower.ends_with(&format!(".{domain}")))
+}
+
+struct Server(Mutex<Child>);
+impl Drop for Server {
+    fn drop(&mut self) {
+        if let Ok(child) = self.0.get_mut() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+#[derive(Default, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct Settings {
+    default_player: bool,
+    open_at_login: bool,
+    media_keys_trusted: bool,
+}
+
+struct Preferences(Mutex<Settings>);
+
+#[derive(Default)]
+struct Playback(Mutex<std::collections::HashMap<String, bool>>);
+
+#[derive(Default)]
+struct PendingCommands(Mutex<Vec<String>>);
+
+fn trusted(window: &WebviewWindow) -> Result<(), String> {
+    let url = window.url().map_err(|e| e.to_string())?;
+    if url.origin().ascii_serialization() == ORIGIN {
+        Ok(())
+    } else {
+        Err("Untrusted desktop origin".into())
+    }
+}
+
+fn dispatch(window: &WebviewWindow, command: &str) {
+    if let Ok(value) = serde_json::to_string(command) {
+        let _ = window.eval(format!(
+            "window.dispatchEvent(new CustomEvent('zoff-command',{{detail:{value}}}))"
+        ));
+    }
+}
+
+fn player(app: &tauri::AppHandle) -> Option<WebviewWindow> {
+    app.get_webview_window("floating")
+        .or_else(|| app.get_webview_window("main"))
+}
+
+fn sync_media_shortcuts(app: &tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let _ = app.global_shortcut().unregister_all();
+    if !enabled {
+        return Ok(media_keys_trusted());
+    }
+    let trusted_now = media_keys_trusted();
+    if !trusted_now {
+        return Ok(false);
+    }
+    for key in ["MediaPlayPause", "MediaTrackNext", "MediaTrackPrevious"] {
+        let _ = app.global_shortcut().register(key);
+    }
+    Ok(true)
+}
+
+fn run_playback_command(app: &tauri::AppHandle, command: &str) -> Result<(), String> {
+    if let Some(target) = player(app) {
+        let state = app.state::<Playback>();
+        let active = state
+            .0
+            .lock()
+            .map_err(|e| e.to_string())?
+            .get(target.label())
+            .copied()
+            .unwrap_or(false);
+        dispatch(
+            &target,
+            if command == "play-pause" && !active {
+                "resume"
+            } else {
+                command
+            },
+        );
+        return Ok(());
+    }
+
+    // No window open (e.g. launched in background or closed to Dock): reopen
+    // main window and queue resume/command until the page finishes loading.
+    let queued = if command == "play-pause" {
+        "resume"
+    } else {
+        command
+    };
+    if let Ok(mut pending) = app.state::<PendingCommands>().0.lock() {
+        pending.push(queued.to_owned());
+    }
+    show_main(app, None);
+    Ok(())
+}
+
+#[tauri::command]
+fn native_command(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    command: String,
+) -> Result<(), String> {
+    trusted(&window)?;
+    if ![
+        "play-pause",
+        "next",
+        "previous",
+        "resume",
+        "volume-up",
+        "volume-down",
+        "mute",
+    ]
+    .contains(&command.as_str())
+    {
+        return Err("Unknown playback command".into());
+    }
+    run_playback_command(&app, &command)
+}
+
+#[tauri::command]
+fn settings(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    state: tauri::State<Preferences>,
+) -> Result<Settings, String> {
+    trusted(&window)?;
+    let mut current = state.0.lock().map_err(|e| e.to_string())?;
+    let trusted_now = media_keys_trusted();
+    if current.default_player && trusted_now != current.media_keys_trusted {
+        let _ = sync_media_shortcuts(&app, true);
+    }
+    current.media_keys_trusted = trusted_now;
+    Ok(current.clone())
+}
+
+#[tauri::command]
+fn update_settings(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    state: tauri::State<Preferences>,
+    patch: serde_json::Value,
+) -> Result<Settings, String> {
+    trusted(&window)?;
+    let mut current = state.0.lock().map_err(|e| e.to_string())?;
+    let mut next = current.clone();
+    if let Some(value) = patch.get("openAtLogin").and_then(|v| v.as_bool()) {
+        if value {
+            app.autolaunch().enable()
+        } else {
+            app.autolaunch().disable()
+        }
+        .map_err(|e| e.to_string())?;
+        next.open_at_login = value;
+    }
+    if let Some(value) = patch.get("defaultPlayer").and_then(|v| v.as_bool()) {
+        next.media_keys_trusted = sync_media_shortcuts(&app, value)?;
+        next.default_player = value;
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(
+        dir.join("desktop.json"),
+        serde_json::to_vec(&next).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    *current = next.clone();
+    Ok(next)
+}
+
+#[tauri::command]
+fn accessibility(app: tauri::AppHandle, window: WebviewWindow) -> Result<(), String> {
+    trusted(&window)?;
+    app.opener()
+        .open_url(
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+            None::<&str>,
+        )
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn share(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    url: String,
+    x: Option<f64>,
+    y: Option<f64>,
+) -> Result<(), String> {
+    trusted(&window)?;
+    let parsed: tauri::Url = url.parse().map_err(|_| "Invalid URL")?;
+    if parsed.scheme() != "https" {
+        return Err("Only HTTPS links can be opened".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = app;
+        let anchor = x.zip(y).filter(|(ax, ay)| ax.is_finite() && ay.is_finite());
+        sharing::show(&window, url, anchor)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (x, y);
+        app.opener()
+            .open_url(url, None::<&str>)
+            .map_err(|e| e.to_string())
+    }
+}
+
+#[tauri::command]
+fn now_playing(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    state: serde_json::Value,
+) -> Result<(), String> {
+    trusted(&window)?;
+    app.state::<Playback>()
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .insert(
+            window.label().to_owned(),
+            state.get("roomId").and_then(|v| v.as_str()).is_some(),
+        );
+    if window.label() == "main" && state.get("isPlaying").and_then(|v| v.as_bool()) == Some(true) {
+        if let Some(floating) = app.get_webview_window("floating") {
+            let _ = floating.close();
+        }
+    }
+    Ok(())
+}
+
+/// Desktop user agent; the shared app keys its desktop layout on `ZoffDesktop`.
+#[cfg(target_os = "macos")]
+const USER_AGENT: &str =
+    "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15 ZoffDesktop/0.2";
+#[cfg(target_os = "windows")]
+const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36 ZoffDesktop";
+#[cfg(target_os = "linux")]
+const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 Safari/605.1.15 ZoffDesktop";
+/// Floating player: 16:9 video over a 44pt control strip, at least YouTube's
+/// 200 x 200 minimum viewport.
+const FLOATING_SIZE: (f64, f64) = (480.0, 314.0);
+const FLOATING_MIN: (f64, f64) = (356.0, 244.0);
+
+fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Result<WebviewWindow> {
+    let floating = label == "floating";
+    let url = format!("{ORIGIN}{route}").parse().expect("valid local URL");
+    let external = app.clone();
+    let nav_external = app.clone();
+    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+        .title(if floating { "Zoff Player" } else { "Zoff" })
+        .user_agent(&if floating {
+            format!("{USER_AGENT} ZoffFloating")
+        } else {
+            USER_AGENT.to_owned()
+        })
+        .initialization_script(BRIDGE)
+        // Matches --theme-bg so there is no light/dark flash before first paint.
+        .background_color(initial_background_color(floating))
+        .on_new_window(move |url, _| {
+            if matches!(url.scheme(), "http" | "https") {
+                let _ = external.opener().open_url(url.as_str(), None::<&str>);
+            }
+            tauri::webview::NewWindowResponse::Deny
+        })
+        // WKWebView calls this for provider subframes too. Allow Zoff's local
+        // origin and official YouTube/SoundCloud/ad embed hosts; open other
+        // external links in the user's default browser.
+        .on_navigation(move |url| {
+            if url.origin().ascii_serialization() == ORIGIN || url.as_str() == "about:blank" {
+                return true;
+            }
+            if url.scheme() == "https" && url.host_str().is_some_and(is_allowed_embed_host) {
+                return true;
+            }
+            if matches!(url.scheme(), "http" | "https") {
+                let _ = nav_external.opener().open_url(url.as_str(), None::<&str>);
+            }
+            false
+        });
+
+    if !floating {
+        let pending_app = app.clone();
+        builder = builder.on_page_load(move |win, payload| {
+            if !matches!(payload.event(), PageLoadEvent::Finished) {
+                return;
+            }
+            if let Ok(mut pending) = pending_app.state::<PendingCommands>().0.lock() {
+                for cmd in pending.drain(..) {
+                    dispatch(&win, &cmd);
+                }
+            }
+        });
+    }
+
+    if floating {
+        // Picture-in-picture: borderless, above every app and on every Space,
+        // bottom-right of the screen the first time (window-state restores it
+        // afterwards). Clicks act on the first click, without focusing it.
+        let (width, height) = FLOATING_SIZE;
+        builder = builder
+            .inner_size(width, height)
+            .min_inner_size(FLOATING_MIN.0, FLOATING_MIN.1)
+            .decorations(false)
+            .shadow(true)
+            .always_on_top(true)
+            .visible_on_all_workspaces(true)
+            .accept_first_mouse(true)
+            .maximizable(false)
+            .minimizable(false)
+            .focused(false)
+            // Always visible while it plays; never throttle it.
+            .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let scale = monitor.scale_factor();
+            let area = monitor.work_area();
+            let x = (area.position.x as f64 + area.size.width as f64) / scale - width - 24.0;
+            let y = (area.position.y as f64 + area.size.height as f64) / scale - height - 24.0;
+            builder = builder.position(x, y);
+        }
+    } else {
+        builder = builder
+            .inner_size(1360.0, 880.0)
+            .min_inner_size(900.0, 600.0)
+            // A minimized room keeps playing; WebKit may throttle it but must
+            // not suspend it.
+            .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Throttle);
+    }
+    #[cfg(target_os = "macos")]
+    if !floating {
+        builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay)
+            .hidden_title(true)
+            .traffic_light_position(tauri::LogicalPosition::new(16.0, 19.0));
+    }
+    builder.build()
+}
+
+/// `--route=/path` opens the main window at a local route (also used by a
+/// second launch, which hands its arguments to the running app).
+fn route_arg(args: &[String]) -> Option<String> {
+    args.iter()
+        .find_map(|arg| arg.strip_prefix("--route="))
+        .filter(|route| route.starts_with('/') && !route.starts_with("//"))
+        .map(str::to_owned)
+}
+
+fn show_main(app: &tauri::AppHandle, route: Option<String>) {
+    match app.get_webview_window("main") {
+        Some(main) => {
+            if let Some(route) = route {
+                if let Ok(url) = format!("{ORIGIN}{route}").parse() {
+                    let _ = main.navigate(url);
+                }
+            }
+            let _ = main.unminimize();
+            let _ = main.show();
+            let _ = main.set_focus();
+        }
+        None => {
+            let _ = create_window(app, "main", route.as_deref().unwrap_or("/library"));
+        }
+    }
+}
+
+#[tauri::command]
+fn floating(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    action: String,
+    room_id: Option<String>,
+) -> Result<(), String> {
+    trusted(&window)?;
+    match action.as_str() {
+        "open" => {
+            let id = room_id.ok_or("Room required")?;
+            let mut url: tauri::Url = format!("{ORIGIN}/").parse().map_err(|_| "Invalid origin")?;
+            url.path_segments_mut()
+                .map_err(|_| "Invalid path")?
+                .push(&id);
+            if let Some(old) = app.get_webview_window("floating") {
+                old.close().map_err(|e| e.to_string())?;
+            }
+            create_window(&app, "floating", url.path()).map_err(|e| e.to_string())?;
+        }
+        "close" => {
+            if let Some(win) = app.get_webview_window("floating") {
+                win.close().map_err(|e| e.to_string())?;
+            }
+        }
+        "return" => {
+            let url = window.url().map_err(|e| e.to_string())?;
+            if let Some(main) = app.get_webview_window("main") {
+                main.show().map_err(|e| e.to_string())?;
+                main.set_focus().map_err(|e| e.to_string())?;
+                dispatch(
+                    &main,
+                    &format!("room:{}", url.path().trim_start_matches('/')),
+                );
+            } else {
+                create_window(&app, "main", url.path()).map_err(|e| e.to_string())?;
+            }
+        }
+        _ => return Err("Unknown floating action".into()),
+    }
+    Ok(())
+}
+
+fn main() {
+    tauri::Builder::default()
+        // A second launch focuses this one instead of failing on the server port.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            show_main(app, route_arg(&args));
+        }))
+        .manage(Playback::default())
+        .manage(PendingCommands::default())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .args(["--background"])
+                .build(),
+        )
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        let key = shortcut.to_string();
+                        let command = if key.contains("Next") {
+                            "next"
+                        } else if key.contains("Previous") {
+                            "previous"
+                        } else {
+                            "play-pause"
+                        };
+                        let _ = run_playback_command(app, command);
+                    }
+                })
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![
+            settings,
+            native_command,
+            update_settings,
+            accessibility,
+            share,
+            now_playing,
+            floating
+        ])
+        .setup(|app| {
+            let resources = if cfg!(debug_assertions) {
+                std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist")
+            } else {
+                app.path().resource_dir()?
+            };
+            let runtime = resources.join("runtime");
+            let node = runtime.join(if cfg!(target_os = "windows") { "node.exe" } else { "node" });
+            let mut command = Command::new(node);
+            #[cfg(target_os = "windows")]
+            {
+                use std::os::windows::process::CommandExt;
+                command.creation_flags(0x08000000);
+            }
+            let mut child = command
+                // The sidecar only renders pages and proxies the API: a small
+                // young generation and size-optimized code cut its memory by a
+                // third without slowing renders. (Lite mode breaks fetch.)
+                .args([
+                    "--max-semi-space-size=1",
+                    "--max-old-space-size=192",
+                    "--optimize-for-size",
+                ])
+                .arg(resources.join("server.mjs"))
+                .arg(&runtime)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::inherit())
+                .spawn()?;
+            let stdout = child.stdout.take().ok_or("Missing server stdout")?;
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    if line.starts_with("ZOFF_READY ") {
+                        let _ = tx.send(());
+                    } else {
+                        eprintln!("{line}");
+                    }
+                }
+            });
+            app.manage(Server(Mutex::new(child)));
+            rx.recv_timeout(Duration::from_secs(30))?;
+            let file = app.path().app_data_dir()?.join("desktop.json");
+            let mut settings: Settings = std::fs::read(file)
+                .ok()
+                .and_then(|v| serde_json::from_slice(&v).ok())
+                .unwrap_or_default();
+            settings.open_at_login = app.autolaunch().is_enabled().unwrap_or(false);
+            settings.media_keys_trusted =
+                sync_media_shortcuts(app.handle(), settings.default_player)
+                    .unwrap_or_else(|_| media_keys_trusted());
+            app.manage(Preferences(Mutex::new(settings)));
+            let args: Vec<String> = std::env::args().collect();
+            let background = args.iter().any(|arg| arg == "--background");
+            // Open-at-login stays truly lightweight: skip creating the WebKit
+            // window until the user clicks the Dock icon or presses Play.
+            if !background {
+                let route = route_arg(&args).unwrap_or_else(|| "/library".to_owned());
+                create_window(app.handle(), "main", &route)?;
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                if let Ok(mut playback) = window.app_handle().state::<Playback>().0.lock() {
+                    playback.remove(window.label());
+                }
+                if window.label() == "floating" {
+                    if let Some(main) = window.app_handle().get_webview_window("main") {
+                        dispatch(&main, "floating-closed");
+                    }
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("Unable to start Zoff")
+        .run(|app, event| match event {
+            // Like other Mac apps, closing the last window keeps Zoff running
+            // (media keys, Dock); quitting is explicit.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::ExitRequested {
+                code: None, api, ..
+            } => api.prevent_exit(),
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => show_main(app, None),
+            _ => {}
+        });
+}

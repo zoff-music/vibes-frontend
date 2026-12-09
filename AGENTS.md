@@ -21,7 +21,8 @@ Non-negotiable conventions. Follow strictly.
 - **Use `@vibes/api`** for ALL API calls / SSE.
 - **Only SSE hooks in `@vibes/api`** - reusable SSE subscription hooks are allowed. REST/request hooks, providers, stores, and application state orchestration are forbidden; REST capabilities remain plain React-free functions.
 - **NEVER use `fetch()` or `new EventSource()`** in app code. Only `@vibes/api` clients; native API construction may inject `expo/fetch`.
-- **Smolter REST boundary** - In every DOM app, including Cast and Samsung Tizen, REST calls belong only in `loader`, `clientLoader`, `action`, or `clientAction` modules. Components may submit through fetchers and subscribe to SSE through `@vibes/api`, but must never execute REST requests inline.
+- **Smolter REST boundary** - In every DOM app, including Desktop (`apps/platform` rendered inside `apps/desktop`), Cast, and Samsung Tizen, REST calls belong only in `loader`, `clientLoader`, `action`, or `clientAction` modules. Components may submit through fetchers and subscribe to SSE through `@vibes/api`, but must never execute REST requests inline.
+- **Desktop shell boundary** - `apps/desktop` is a Tauri 2 macOS shell hosting `apps/platform`'s built SSR bundle through a loopback-only Node sidecar (`http://localhost:3018`) and a small typed bridge (`window.zoffDesktop`). Keep UI routes, components, stores, and API calls in `apps/platform` and shared packages; do not add a second `src/routes` tree or inline `@vibes/api` REST calls in `apps/desktop`. Keep native Rust commands, window management, menus, macOS sharing, login items, and media-key integration inside `apps/desktop`.
 - **Native navigation** - Mobile uses Expo Router; Android TV keeps Expo’s registered root and single-screen session flow. Do not implement or add a native router or route registry. Native app hooks call typed API handlers directly. Samsung Tizen remains a Smolter DOM app.
 - **Unified Build System** - Apps build through the pnpm workspace
 - **Content Hashing** - All assets use content-based hashing for cache busting
@@ -34,6 +35,7 @@ Non-negotiable conventions. Follow strictly.
 - Root modules live in `src/root`. Client hydration and server rendering use `entry.client.tsx` and `entry.server.tsx`.
 - Mobile's only route tree is Expo Router's `src/app`; screens/components, hooks and typed request functions live outside it. Do not retain a parallel `src/routes` tree or native loader/action modules.
 - Android TV has a registered root; Tizen keeps its DOM routes in `src/tizen/routes`.
+- Desktop (`apps/desktop`) keeps its Tauri Rust shell in `src-tauri/` and its Node sidecar, path guards, and typed webview bridge in `src/`; desktop-specific DOM components and routes live inside `apps/platform` (`src/components/desktop`, `src/routes/library`, `src/routes/preferences`, and desktop views under `src/routes/$id.$`).
 - Shared packages are `api`, `models`, `shared`, `ui`, `serve` and `tailwind`. Import other packages through their declared exports, never relative source paths.
 - Do not add forwarding packages or aliases that duplicate existing exports. Keep framework-required entrypoints.
 
@@ -109,7 +111,7 @@ const [error, playbackState] = await api.v2.put('/rooms/{id}/states', { id: room
 - Preserve shared elements during navigation. Hash changes must not start page view transitions.
 - Use `shouldRevalidate` and targeted revalidation instead of refreshing every route after every action.
 - Shared Zustand stores own room, queue and playback state. Subscribe to backend events through the SSE hooks in `@vibes/api`; do not implement parallel transports.
-- SoundCloud is available only for Music rooms. Keep official YouTube and SoundCloud players and Cast SDK behavior.
+- SoundCloud is available only for Music rooms. Keep official YouTube and SoundCloud players and Cast SDK behavior. Desktop runs inside WKWebView with `autoplayOnly` (never showing click-to-play overlays) while keeping official provider controls, branding, attribution marks, and minimum player dimensions (YouTube ≥ 200 × 200 CSS px) unobstructed.
 
 ## Styling
 

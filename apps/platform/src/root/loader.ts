@@ -45,6 +45,11 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
 
   return {
     // Matches startServer: production SSR inlines critical CSS unless CRITICAL_CSS=false.
+    desktop:
+      process.env.ZOFF_DESKTOP === 'true' ||
+      /ZoffDesktop/.test(request.headers.get('user-agent') ?? ''),
+    // The desktop app's floating picture-in-picture player window.
+    floating: /ZoffFloating/.test(request.headers.get('user-agent') ?? ''),
     criticalCss:
       process.env.NODE_ENV === 'production' &&
       process.env.CRITICAL_CSS !== 'false',

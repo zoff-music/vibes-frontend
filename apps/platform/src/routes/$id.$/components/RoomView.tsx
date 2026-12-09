@@ -1,3 +1,4 @@
+import { useRouteLoaderData } from '@kasperrt/smolter/preact';
 import { classNames, usePlaybackStore } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
@@ -8,6 +9,7 @@ import {
 } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { lazy, Suspense } from 'preact/compat';
+import type { RootLoaderData } from '../../../root/loader';
 import { useCastStore } from '../../../stores/castStore';
 import { DeferredModalLoading } from '../components/DeferredModalLoading';
 import { DeferredRoomGenerationProgress as RoomGenerationProgress } from '../components/DeferredRoomGenerationProgress';
@@ -19,6 +21,7 @@ import { roomEntryTransition, roomEntryVisibleState } from '../constants';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
 import { loadAddToQueueModal } from '../utils/preloadQueueModal';
+import { DesktopRoomView } from './DesktopRoomView';
 import { RoomOverlayPanels } from './RoomOverlayPanels';
 import { UserCount } from './UserCount';
 
@@ -44,15 +47,50 @@ interface RoomViewProps {
   loaderData: RoomLoaderData;
   minimized: boolean;
   persistent: boolean;
+  /** Desktop floating player window: only the player and its controls. */
+  floating?: boolean;
   onClose: () => void;
 }
 
+type WebRoomViewProps = Omit<RoomViewProps, 'floating'>;
+
 export function RoomView({
+  loaderData,
+  minimized,
+  persistent,
+  floating = false,
+  onClose,
+}: RoomViewProps) {
+  const desktop = Boolean(useRouteLoaderData<RootLoaderData>('root')?.desktop);
+
+  if (desktop) {
+    return (
+      <DesktopRoomView
+        loaderData={loaderData}
+        minimized={minimized}
+        persistent={persistent}
+        floating={floating}
+        onClose={onClose}
+      />
+    );
+  }
+
+  return (
+    <WebRoomView
+      loaderData={loaderData}
+      minimized={minimized}
+      persistent={persistent}
+      onClose={onClose}
+    />
+  );
+}
+
+function WebRoomView({
   loaderData: initialData,
   minimized,
   persistent,
   onClose,
-}: RoomViewProps) {
+}: WebRoomViewProps) {
   const {
     loaderData,
     panelHref,

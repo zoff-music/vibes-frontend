@@ -14,7 +14,8 @@
     "./tv-player": "./src/tv-player.ts",
     "./navigation": "./src/navigation.ts",
     "./requests": "./src/requests.ts",
-    "./use-request": "./src/hooks/use-request.ts"
+    "./use-request": "./src/hooks/use-request.ts",
+    "./system": "./src/system.ts"
   },
   "scripts": {
     "lint": "biome check --error-on-warnings src tests",

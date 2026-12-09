@@ -46,6 +46,10 @@ android/
 *.orig.*
 .metro-health-check*
 
+# Desktop (Tauri) generated output
+**/src-tauri/target/
+**/src-tauri/gen/
+
 # Test and coverage output
 **/.vitest/
 coverage/
@@ -68,3 +72,6 @@ pnpm-debug.log*
 .vscode/
 .cache/
 ITERATIONS.md
+
+# Unsigned macOS bundles staged for the desktop builder image
+apps/desktop/release/macos/
