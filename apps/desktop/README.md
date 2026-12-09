@@ -143,39 +143,42 @@ Only the main app’s exact localhost origin has updater and restart permissions
 This repository owns everything needed to build a release. `vibes-infra` only
 runs it with credentials and hosts the result:
 
-1. Bumping the version on `main` (or changing `release/`) makes
-   `desktop-release.yaml` compile the macOS app for both architectures on
-   GitHub's Apple Silicon runners (Intel is cross-compiled) and ad-hoc sign it.
-   It runs separately from the web `release.yaml`, so it never delays a
-   Platform deploy. Run it by hand from the Actions tab to rebuild. It then
-   builds the drag-to-Applications disk image with `dmgbuild`, using
-   `release/dmg/settings.py` and the Zoff background (1x and 2x). Those runners
-   have no credentials.
-2. `release/Dockerfile` then publishes the self-contained builder image
-   `ghcr.io/zoff-music/vibes-frontend/desktop`. It holds pinned toolchains
-   (Rust, cargo-xwin, NSIS/LLVM, Node), `node_modules`, the Platform build, both
-   bundled Node runtimes, the fetched Cargo crates and the macOS apps and DMGs.
+1. Bumping the version on `main` (or changing `release/`) triggers
+   `desktop-release.yaml`, which publishes the self-contained Linux builder image
+   `ghcr.io/zoff-music/vibes-frontend/desktop` using GitHub Actions BuildKit
+   layer caching. It runs separately from the web `release.yaml`, so it never
+   delays a Platform deploy. Run it by hand from the Actions tab to rebuild.
+2. `release/Dockerfile` bundles every pinned toolchain (Rust with Linux, Windows
+   and macOS targets, `cargo-xwin`, NSIS/LLVM, `osxcross`, `rcodesign`,
+   `libdmg-hfsplus`, `hfsprogs`, Python DMG helpers, Node), `node_modules`, the
+   Platform build, all four bundled Node runtimes, and fetched Cargo crates. No
+   macOS runner or signing credential is used in GitHub Actions.
 3. Flux pins the image in `vibes-infra`, which runs it once as a Kubernetes Job
-   on the VM. It mounts the OpenBao credentials as files and attaches the
-   download volume.
+   on the VM. It mounts the OpenBao credentials as files, attaches a persistent
+   build-cache volume (`ZOFF_BUILD_CACHE`) for Cargo and `cargo-xwin`, and
+   attaches the download volume.
 4. `release/release.sh` does the rest:
    - Skips unless the version is newer than the live feed.
-   - Builds the Linux AppImage and the Windows installer (cross-compiled).
-   - Signs every update with the Tauri key.
+   - Builds the Linux AppImage, the Windows NSIS installer (cross-compiled), and
+     both macOS targets (`aarch64-apple-darwin` Apple Silicon and
+     `x86_64-apple-darwin` Intel) cross-compiled with `osxcross`.
+   - Assembles `Zoff.app`, ad-hoc signs it with `rcodesign`, and creates the
+     styled drag-to-Applications `.dmg` (`release/package-macos.py`) with
+     1x/2x Retina background, custom volume icon, and Finder `.DS_Store` layout.
+   - Signs every update (including macOS `.app.tar.gz`) with the Tauri key.
    - Publishes `vX.Y.Z/`, the stable download links and `latest.json` to
      `https://assets.zoff.me/desktop/`. `latest.json` is written last, and the
      Apps page shows download links only once it exists.
 
-macOS builds are ad-hoc signed until a Developer ID Application certificate
-exists. Gatekeeper then asks first-time users to approve Zoff under
-**System Settings → Privacy & Security → Open Anyway**. A Developer ID
-signature has to be applied before the DMG is created, so enabling it means
-adding signing and notarization to the macOS job. That is an explicit decision
-about where the certificate may live.
+macOS builds are ad-hoc signed with `rcodesign` until a Developer ID Application
+certificate exists. Gatekeeper then asks first-time users to approve Zoff under
+**System Settings → Privacy & Security → Open Anyway**. Because macOS bundling
+and signing happen inside the VM release Job, enabling Developer ID signing and
+notarization later only requires supplying credentials through OpenBao on the VM.
 
 To regenerate the background, edit and render it at 660×400 and 1320×800 as
-`release/dmg/background.png` and `background@2x.png`. dmgbuild combines them
-into a Retina TIFF.
+`release/dmg/background.png` and `background@2x.png`. `release/package-macos.py`
+combines them into a two-page Retina TIFF (72 DPI and 144 DPI).
 
 Add new build dependencies to the Dockerfile, never to `vibes-infra`. Never
 reuse a published version. To test the builder locally:
@@ -183,9 +186,6 @@ reuse a published version. To test the builder locally:
 ```sh
 docker build --platform linux/amd64 -f apps/desktop/release/Dockerfile .
 ```
-
-Place `macos-aarch64.tar` and `macos-x86_64.tar` in `apps/desktop/release/macos/`
-first; that directory is git-ignored.
 
 Supported release targets: macOS 13.5+ Apple Silicon and Intel (DMG), Windows x64
 (NSIS), Linux x64 (AppImage, built on Ubuntu 24.04, so glibc 2.39+). Linux auto-updates require a writable AppImage;

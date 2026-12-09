@@ -1,8 +1,9 @@
 name: desktop-release
 
-# Separate from the web release so a slow macOS build never queues a Platform
-# deploy behind it. Download links on the Apps page only appear once the VM job
-# has published every file and written latest.json last.
+# Separate from the web release so desktop builder image publishes never queue a
+# Platform deploy behind them. All four targets (Linux, Windows, macOS arm64 and
+# x64) are built on Linux inside the VM Job; download links on the Apps page
+# only appear once the VM job has published every file and written latest.json.
 on:
   push:
     branches: ["main"]
@@ -74,84 +75,9 @@ jobs:
           appendFileSync(process.env.GITHUB_OUTPUT, `version=${version ?? ''}\nrelease=${release}\n`);
           JS
 
-  desktop-macos:
+  desktop-builder:
     needs: [security, tests, desktop-version]
     if: needs.desktop-version.outputs.release == 'true'
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - arch: aarch64
-            name: Apple-Silicon
-            node: arm64
-          # Cross-compiled on Apple Silicon: the Intel runners take 3x longer.
-          - arch: x86_64
-            name: Intel
-            node: x64
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '26.12.1'
-      - name: Install dependencies
-        env:
-          TARGET: ${{ matrix.arch }}-apple-darwin
-        run: |
-          npm install --global pnpm@12.18.0
-          pnpm install --frozen-lockfile
-          rustup target add "$TARGET"
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            apps/desktop/src-tauri/target
-          key: desktop-${{ matrix.arch }}-apple-darwin-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock', 'apps/desktop/src-tauri/Cargo.toml') }}
-          restore-keys: desktop-${{ matrix.arch }}-apple-darwin-
-      # Unsigned compile of public source only. Signing, notarization, update
-      # signatures and publication happen on the release VM with its own credentials.
-      - name: Compile unsigned app bundle
-        env:
-          ZOFF_DESKTOP_RELEASE: '1'
-          ZOFF_NODE_ARCH: ${{ matrix.node }}
-          TARGET: ${{ matrix.arch }}-apple-darwin
-        run: |
-          pnpm --filter @vibes/platform build
-          pnpm --filter @vibes/desktop exec tauri build --ci --target "$TARGET" --bundles app
-      # Ad-hoc signature until a Developer ID exists; the drag-to-Applications
-      # disk image (background, layout, volume icon) is built with dmgbuild,
-      # which writes the Finder layout directly instead of scripting Finder.
-      - name: Package app bundle and disk image
-        env:
-          ARCH: ${{ matrix.arch }}
-          NAME: ${{ matrix.name }}
-        run: |
-          bundle=apps/desktop/src-tauri/target/$ARCH-apple-darwin/release/bundle/macos
-          codesign --force --deep --sign - "$bundle/Zoff.app"
-          python3 -m venv "$RUNNER_TEMP/dmgbuild"
-          "$RUNNER_TEMP/dmgbuild/bin/pip" install --quiet dmgbuild==2.0.0
-          mkdir -p "$RUNNER_TEMP/desktop"
-          "$RUNNER_TEMP/dmgbuild/bin/dmgbuild" -s apps/desktop/release/dmg/settings.py \
-            -D app="$bundle/Zoff.app" -D assets="$PWD/apps/desktop/release/dmg" \
-            Zoff "$RUNNER_TEMP/desktop/Zoff-macOS-$NAME.dmg"
-          tar -C "$bundle" -cf "$RUNNER_TEMP/desktop/macos-$ARCH.tar" Zoff.app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-macos-${{ matrix.arch }}
-          path: ${{ runner.temp }}/desktop
-          retention-days: 3
-          if-no-files-found: error
-
-  desktop-builder:
-    needs: [desktop-version, desktop-macos]
     permissions:
       contents: read
       packages: write
@@ -162,11 +88,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: desktop-macos-*
-          merge-multiple: true
-          path: apps/desktop/release/macos
       - name: Free runner disk for the builder image
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - name: Image tag
@@ -182,9 +103,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Self-contained release builder: toolchains, node_modules, the Platform
-      # build, Node runtimes, Cargo crates and the unsigned macOS bundles. The VM
-      # runs it with credentials and the download volume; it installs nothing.
+      # Self-contained Linux release builder: toolchains (including osxcross,
+      # rcodesign, libdmg-hfsplus and cargo-xwin), node_modules, the Platform
+      # build, all four Node runtimes and fetched Cargo crates. The VM runs it
+      # with credentials, build cache and the download volume.
       - name: Publish desktop release builder
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
@@ -193,6 +115,8 @@ jobs:
           platforms: linux/amd64
           push: true
           provenance: false
+          cache-from: type=gha,scope=desktop-builder
+          cache-to: type=gha,mode=max,scope=desktop-builder
           build-args: |
             DESKTOP_VERSION=${{ needs.desktop-version.outputs.version }}
             REVISION=${{ github.sha }}
