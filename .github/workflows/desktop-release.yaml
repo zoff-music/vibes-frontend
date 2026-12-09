@@ -107,10 +107,15 @@ jobs:
           npm install --global pnpm@12.18.0
           pnpm install --frozen-lockfile
           rustup target add "$TARGET"
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
         with:
-          workspaces: apps/desktop/src-tauri
-          key: ${{ matrix.arch }}-apple-darwin
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            apps/desktop/src-tauri/target
+          key: desktop-${{ matrix.arch }}-apple-darwin-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock', 'apps/desktop/src-tauri/Cargo.toml') }}
+          restore-keys: desktop-${{ matrix.arch }}-apple-darwin-
       # Unsigned compile of public source only. Signing, notarization, update
       # signatures and publication happen on the release VM with its own credentials.
       - name: Compile unsigned app bundle
