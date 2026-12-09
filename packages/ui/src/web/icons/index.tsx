@@ -9,6 +9,8 @@ import {
   castIcon,
   checkCircleIcon,
   checkIcon,
+  chevronLeftIcon,
+  chevronRightIcon,
   closeIcon,
   copyIcon,
   crownIcon,
@@ -69,6 +71,12 @@ export const ArrowRightIcon = (props: IconProps) => (
 );
 export const ChevronDownIcon = (props: IconProps) => (
   <DefinitionIcon definition={caretIcon} {...props} />
+);
+export const ChevronLeftIcon = (props: IconProps) => (
+  <DefinitionIcon definition={chevronLeftIcon} {...props} />
+);
+export const ChevronRightIcon = (props: IconProps) => (
+  <DefinitionIcon definition={chevronRightIcon} {...props} />
 );
 export const SunIcon = (props: IconProps) => (
   <DefinitionIcon definition={sunIcon} {...props} />

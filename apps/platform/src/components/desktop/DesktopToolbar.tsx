@@ -3,8 +3,8 @@ import type { RoomType } from '@vibes/models';
 import { classNames, useRoomStore } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CloseIcon,
   ExplicitBadge,
   PlusIcon,
@@ -127,7 +127,7 @@ export function DesktopToolbar({
           onClick={() => window.history.back()}
           className={classNames(toolButton, toolIdle)}
         >
-          <ArrowLeftIcon className="size-4" />
+          <ChevronLeftIcon className="size-4" />
         </button>
         <button
           type="button"
@@ -136,7 +136,7 @@ export function DesktopToolbar({
           onClick={() => window.history.forward()}
           className={classNames(toolButton, toolIdle)}
         >
-          <ArrowRightIcon className="size-4" />
+          <ChevronRightIcon className="size-4" />
         </button>
       </div>
 
