@@ -1,11 +1,14 @@
 import {
   useLoaderData,
+  useNavigate,
   useRouteLoaderData,
   useRouter,
 } from '@kasperrt/smolter/preact';
+import { safeWrapAsync, showToast } from '@vibes/shared';
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -15,6 +18,7 @@ import type { RootLoaderData } from '../../root/loader';
 import type { RoomLoaderData } from '../../routes/$id.$/loader';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
+import { useRoomPreviewStore } from '../../stores/roomPreviewStore';
 import { desktopBridge } from '../../utils/desktopBridge';
 
 const RoomView = lazy(async () => {
@@ -26,6 +30,7 @@ const RoomView = lazy(async () => {
 // provider iframes: moving their DOM nodes can reset playback too.
 export function RoomSession() {
   const router = useRouter();
+  const navigate = useNavigate();
   const snapshot = useSyncExternalStore(
     router.subscribe,
     router.getSnapshot,
@@ -39,15 +44,30 @@ export function RoomSession() {
   const isDesktop = Boolean(rootData?.desktop);
   const isFloatingWindow = Boolean(rootData?.floating);
   // Desktop: the room always keeps playing while you browse the app. With the
-  // persistent player on, leaving the room pops the player out into the
+  // floating player setting on, leaving the room pops the player out into the
   // floating window instead of the in-app mini player.
   const floatOut = isDesktop && !isFloatingWindow && enabled;
   const retain = isDesktop ? !isFloatingWindow && !floatOut : enabled;
   const [retained, setRetained] = useState<RoomLoaderData | null>(null);
   const current = active ? data : retain ? retained : null;
-  const leftRoom = useRef<{ id: string; name: string } | null>(null);
+  const lastRoomRef = useRef<{ id: string; name: string } | null>(null);
+  const prevFloatOutRef = useRef(floatOut);
   const setActiveRoomId = usePersistentPlayerStore(
     (state) => state.setActiveRoomId,
+  );
+
+  const openFloatingWindow = useCallback(
+    async (room: { id: string; name: string }) => {
+      const bridge = desktopBridge();
+      if (!bridge) return;
+      useDesktopUiStore.getState().setFloatingRoom(room);
+      const [err] = await safeWrapAsync(bridge.floating('open', room.id));
+      if (err) {
+        useDesktopUiStore.getState().setFloatingRoom(null);
+        showToast('Could not open floating player', 'error');
+      }
+    },
+    [],
   );
 
   useEffect(() => {
@@ -63,17 +83,63 @@ export function RoomSession() {
   const roomId = data?.room?.id;
   const roomName = data?.room?.name;
   useEffect(() => {
+    const prevFloatOut = prevFloatOutRef.current;
+    prevFloatOutRef.current = floatOut;
+
+    if (isFloatingWindow) return;
+
+    const bridge = desktopBridge();
+
     if (active && roomId) {
-      leftRoom.current = { id: roomId, name: roomName ?? roomId };
+      lastRoomRef.current = { id: roomId, name: roomName ?? roomId };
+      // Never show a room preview or floating player window while already inside a room.
+      if (useRoomPreviewStore.getState().room) {
+        useRoomPreviewStore.getState().close();
+      }
+      if (useDesktopUiStore.getState().floatingRoom) {
+        useDesktopUiStore.getState().setFloatingRoom(null);
+      }
+      if (bridge) {
+        void safeWrapAsync(bridge.floating('close'));
+      }
       return;
     }
-    const room = leftRoom.current;
-    leftRoom.current = null;
-    const bridge = desktopBridge();
-    if (!room || !floatOut || !bridge) return;
-    useDesktopUiStore.getState().setFloatingRoom(room);
-    void bridge.floating('open', room.id);
-  }, [active, roomId, roomName, floatOut]);
+
+    if (floatOut) {
+      const room = lastRoomRef.current;
+      if (!room) return;
+      lastRoomRef.current = null;
+      void openFloatingWindow(room);
+      return;
+    }
+
+    if (prevFloatOut && useDesktopUiStore.getState().floatingRoom) {
+      useDesktopUiStore.getState().setFloatingRoom(null);
+      if (bridge) {
+        void safeWrapAsync(bridge.floating('close'));
+      }
+    }
+  }, [
+    active,
+    roomId,
+    roomName,
+    floatOut,
+    isFloatingWindow,
+    openFloatingWindow,
+  ]);
+
+  const handlePopOut = useCallback(() => {
+    if (!current || isFloatingWindow) return;
+    const room = { id: current.room.id, name: current.room.name };
+    lastRoomRef.current = null;
+    setRetained(null);
+    void openFloatingWindow(room);
+    if (active) {
+      void navigate('/library');
+    }
+  }, [active, current, isFloatingWindow, navigate, openFloatingWindow]);
+
+  const canPopOut = isDesktop && !isFloatingWindow && Boolean(desktopBridge());
 
   return (
     <Suspense fallback={null}>
@@ -83,7 +149,9 @@ export function RoomSession() {
           minimized={!active}
           persistent={isDesktop || enabled}
           floating={isFloatingWindow}
+          {...(canPopOut && { onPopOut: handlePopOut })}
           onClose={() => {
+            lastRoomRef.current = null;
             setRetained(null);
           }}
         />
