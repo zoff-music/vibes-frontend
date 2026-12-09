@@ -8,7 +8,7 @@ import {
   type System,
   systems,
   systemUserAgents,
-} from '../src/utils/system.ts';
+} from '@vibes/shared/system';
 
 const output = new URL('../dist/', import.meta.url);
 

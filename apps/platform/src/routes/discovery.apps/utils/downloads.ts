@@ -1,6 +1,6 @@
-import type { System } from '../../../utils/system';
+import type { System } from '@vibes/shared/system';
 
-export type { System } from '../../../utils/system';
+export type { System } from '@vibes/shared/system';
 export type DesktopSystem = Extract<System, 'mac' | 'windows' | 'linux'>;
 
 export interface DesktopDownload {
