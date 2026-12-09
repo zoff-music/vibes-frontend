@@ -58,7 +58,7 @@ export function DesktopDownloads({
             system={id}
             current={system === id}
             appleSilicon={appleSilicon}
-            published={version !== null}
+            version={version}
           />
         ))}
       </ul>
@@ -124,14 +124,15 @@ interface SystemCardProps {
   system: DesktopSystem;
   current: boolean;
   appleSilicon: boolean;
-  published: boolean;
+  /** The published version; null until its files are live. */
+  version: string | null;
 }
 
 function SystemCard({
   system,
   current,
   appleSilicon,
-  published,
+  version,
 }: SystemCardProps) {
   const release = desktopReleases[system];
   const downloads = orderedDownloads(system, appleSilicon);
@@ -164,16 +165,16 @@ function SystemCard({
         {release.help}
       </p>
       <div className="mt-auto flex flex-col gap-2 pt-6">
-        {!published && (
+        {!version && (
           <p className="border-theme text-theme-muted flex min-h-11 items-center rounded-xl border border-dashed px-4 text-sm">
             Coming soon
           </p>
         )}
-        {published &&
+        {version &&
           downloads.map((download, index) => (
             <LinkButton
               key={download.file}
-              to={downloadUrl(download.file)}
+              to={downloadUrl(version, download.file)}
               variant={current && index === 0 ? 'primary' : 'tertiary'}
               contentAlignment="between"
               className="min-h-11 gap-3"

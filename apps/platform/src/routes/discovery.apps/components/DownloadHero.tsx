@@ -77,7 +77,7 @@ function DesktopAction({ system, appleSilicon, version }: DesktopActionProps) {
   return (
     <>
       <LinkButton
-        to={downloadUrl(primary?.file ?? '')}
+        to={downloadUrl(version, primary?.file ?? '')}
         variant="primary"
         contentAlignment="between"
         className="min-h-12 w-full gap-3"
@@ -96,7 +96,7 @@ function DesktopAction({ system, appleSilicon, version }: DesktopActionProps) {
           <>
             {' · '}
             <a
-              href={downloadUrl(alternative.file)}
+              href={downloadUrl(version, alternative.file)}
               className="hover:text-theme focus-visible:outline-secondary underline underline-offset-2 focus-visible:outline-2"
             >
               {alternative.name} Mac
