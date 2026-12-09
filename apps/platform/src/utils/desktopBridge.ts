@@ -35,7 +35,6 @@ export interface DesktopUpdateState {
     | 'checking'
     | 'available'
     | 'downloading'
-    | 'ready'
     | 'installing'
     | 'error'
     | 'disabled';
@@ -49,7 +48,6 @@ interface ZoffDesktopBridge {
   readonly platform: string;
   updateState: () => DesktopUpdateState;
   checkUpdate: () => Promise<void>;
-  downloadUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;
   readonly version: string;
   menu: (
