@@ -75,6 +75,14 @@ export function TizenRoom({
         <div className="relative min-h-0 flex-1 bg-black">
           <TizenProviderSurface
             isGenerating={isGenerating}
+            musicRoom={room.roomType === 'MUSIC'}
+            preloadSoundCloudItem={
+              room.settings.enabledSources.includes('soundcloud')
+                ? (playlistItems.find(
+                    (item) => item.sourceType === 'soundcloud',
+                  ) ?? null)
+                : null
+            }
             playback={playback}
           />
         </div>

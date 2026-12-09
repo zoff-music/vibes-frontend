@@ -13,6 +13,7 @@ import {
   type WebViewMessageEvent,
   type WebViewNavigation,
 } from 'react-native-webview';
+import { getSoundCloudTrackUrl } from '../../shared/soundCloudTrackUrl';
 import { escapePlayerAttribute } from './html';
 
 export interface NativeSoundCloudPlayerProps {
@@ -430,16 +431,6 @@ function shouldSuppressExpectedPosition(
   return true;
 }
 
-function getSoundCloudTrackUrl(sourceId: string, providerUrl?: string) {
-  if (providerUrl) return providerUrl;
-
-  if (sourceId.startsWith('http')) return sourceId;
-
-  const trackId = sourceId.replace(soundCloudTrackUrnPattern, '');
-
-  return `https://api.soundcloud.com/tracks/${trackId}`;
-}
-
 function isPlayerNavigation(url: string) {
   return allowedPlayerUrls.some((allowedUrl) => url.startsWith(allowedUrl));
 }
@@ -746,7 +737,6 @@ function getPlayerHtml(
 }
 
 const platformUrl = 'https://zoff.me';
-const soundCloudTrackUrnPattern = /^(?:soundcloud:tracks:)+/;
 const widgetHeightPixels = 166;
 const minimumArtworkHeight = 96;
 const seekChangeThreshold = 5_000;

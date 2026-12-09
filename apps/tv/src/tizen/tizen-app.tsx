@@ -17,8 +17,14 @@ import {
   type RoomHostUpdate,
   type RoomV2,
 } from '@vibes/models';
-import { synchronizeServerClock } from '@vibes/shared';
-import { useCallback, useEffect, useMemo, useState } from 'preact/compat';
+import { synchronizeServerClock, usePlaybackStore } from '@vibes/shared';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'preact/compat';
 import { tizenApiV3 } from '@/tizen/api';
 import type { TizenSessionLoaderData } from '@/tizen/routes/_index/clientLoader';
 import { TizenLanding } from '@/tizen/tizen-landing';
@@ -43,9 +49,17 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
   const [playlistItems, setPlaylistItems] = useState<PlaylistItem[]>(
     loaderData.snapshot?.playlistItems ?? [],
   );
-  const [playback, setPlayback] = useState<PlaybackStateV2>(
-    loaderData.snapshot?.playback ?? emptyPlaybackState,
-  );
+  const playback = usePlaybackStore((state) => state.authoritativePlayback);
+  useLayoutEffect(() => {
+    const snapshot = loaderData.snapshot;
+    if (snapshot) {
+      synchronizeServerClock(snapshot.playback.serverTimeMs);
+      usePlaybackStore
+        .getState()
+        .resetPlaybackState(snapshot.playback, snapshot.room.mode);
+    }
+    return () => usePlaybackStore.getState().stopAutoUpdate();
+  }, [loaderData.snapshot]);
   const [listenerCount, setListenerCount] = useState(
     loaderData.snapshot?.room.userCount ?? 0,
   );
@@ -59,7 +73,6 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
     const snapshot = loaderData.snapshot;
     setRoom(snapshot?.room ?? null);
     setPlaylistItems(snapshot?.playlistItems ?? []);
-    setPlayback(snapshot?.playback ?? emptyPlaybackState);
     setListenerCount(snapshot?.room.userCount ?? 0);
   }, [loaderData.snapshot]);
   const callbacks = useMemo(
@@ -85,7 +98,7 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
       },
       onPlaybackUpdate: (nextPlayback: PlaybackStateV2) => {
         synchronizeServerClock(nextPlayback.serverTimeMs);
-        setPlayback(nextPlayback);
+        usePlaybackStore.getState().setPlaybackState(nextPlayback, room?.mode);
       },
       onReconnect: revalidator,
       onRoomUpdate: setRoom,
@@ -122,7 +135,7 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
       onPlaylistItemsUpdate: setPlaylistItems,
       onUsersUpdate: setListenerCount,
     }),
-    [revalidator],
+    [revalidator, room?.mode],
   );
   useRoomEventsV3(loaderData.roomId || undefined, callbacks, tizenApiV3);
 
@@ -173,11 +186,3 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
     </main>
   );
 }
-
-const emptyPlaybackState: PlaybackStateV2 = {
-  currentPlaylistItem: null,
-  isPlaying: false,
-  positionMs: 0,
-  serverTimeMs: 0,
-  updatedAt: '',
-};
