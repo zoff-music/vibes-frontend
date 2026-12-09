@@ -124,10 +124,12 @@ Tauri config, Cargo.toml and Cargo.lock together, then commit the reviewed sourc
 Use increasing stable SemVer versions. The About panel and native bridge use the
 Tauri version; release preparation rejects mismatched versions.
 
-Signed releases check for updates after 15 seconds and hourly. The main window
-owns one poller independent of room navigation. A sidebar notice leads to
-Settings → About, with release notes, download progress, retry and an explicit
-Restart & Install action. Checks never download or restart automatically.
+Release builds check for updates 15 seconds after launch and then hourly. One
+poller runs in the main window, independent of room navigation. When a newer
+release exists, the sidebar shows **Update Available** and Settings → About
+shows **Update & Restart** with the release notes. One click downloads the
+signed update with progress, installs it and restarts Zoff. Nothing downloads
+or restarts until the user clicks. A failed download stays retryable.
 Unsigned local builds show that updates require a signed release build.
 
 Release builds set `ZOFF_DESKTOP_RELEASE=1`, which enables the updater UI. The
@@ -138,21 +140,50 @@ Only the main app’s exact localhost origin has updater and restart permissions
 
 ## Release pipeline
 
-Bumping the version on `main` is the release request:
+This repository owns everything needed to build a release. `vibes-infra` only
+runs it with credentials and hosts the result:
 
-1. `release.yaml` compiles unsigned macOS bundles (Apple Silicon and Intel) from
-   public source on GitHub's macOS runners. It has no signing credentials.
-2. It publishes `ghcr.io/zoff-music/vibes-frontend/desktop` containing the source
-   archive, the Platform build and those bundles.
-3. Flux pins the image in `vibes-infra`. Its `desktop-release` workflow runs on the
-   VM: it builds Linux and Windows, signs everything with credentials from
-   OpenBao, and publishes installers and the update feed to `assets.zoff.me/desktop`.
+1. Bumping the version on `main` (or changing `release/`) makes `release.yaml`
+   compile the macOS app on GitHub's macOS runners and ad-hoc sign it. It then
+   builds the drag-to-Applications disk image with `dmgbuild`, using
+   `release/dmg/settings.py` and the Zoff background (1x and 2x). Those runners
+   have no credentials.
+2. `release/Dockerfile` then publishes the self-contained builder image
+   `ghcr.io/zoff-music/vibes-frontend/desktop`. It holds pinned toolchains
+   (Rust, cargo-xwin, NSIS/LLVM, Node), `node_modules`, the Platform build, both
+   bundled Node runtimes, the fetched Cargo crates and the macOS apps and DMGs.
+3. Flux pins the image in `vibes-infra`, which runs it once as a Kubernetes Job
+   on the VM. It mounts the OpenBao credentials as files and attaches the
+   download volume.
+4. `release/release.sh` does the rest:
+   - Skips unless the version is newer than the live feed.
+   - Builds the Linux AppImage and the Windows installer (cross-compiled).
+   - Signs every update with the Tauri key.
+   - Publishes `vX.Y.Z/`, the stable download links and `latest.json` to
+     `https://assets.zoff.me/desktop/`.
 
-The first published version is 0.0.1. Never reuse a published version. Signing
-material, release scripts and hosting live in `vibes-infra`; see its
-`apps/desktop/README.md`.
+macOS builds are ad-hoc signed until a Developer ID Application certificate
+exists. Gatekeeper then asks first-time users to approve Zoff under
+**System Settings → Privacy & Security → Open Anyway**. A Developer ID
+signature has to be applied before the DMG is created, so enabling it means
+adding signing and notarization to the macOS job. That is an explicit decision
+about where the certificate may live.
 
-Supported release targets: macOS 13.5+ Apple Silicon and Intel (zip), Windows x64
+To regenerate the background, edit and render it at 660×400 and 1320×800 as
+`release/dmg/background.png` and `background@2x.png`. dmgbuild combines them
+into a Retina TIFF.
+
+Add new build dependencies to the Dockerfile, never to `vibes-infra`. Never
+reuse a published version. To test the builder locally:
+
+```sh
+docker build --platform linux/amd64 -f apps/desktop/release/Dockerfile .
+```
+
+Place `macos-aarch64.tar` and `macos-x86_64.tar` in `apps/desktop/release/macos/`
+first; that directory is git-ignored.
+
+Supported release targets: macOS 13.5+ Apple Silicon and Intel (DMG), Windows x64
 (NSIS), Linux x64 (AppImage, built on Ubuntu 24.04, so glibc 2.39+). Linux auto-updates require a writable AppImage;
 package-manager installations should be updated through their package manager.
 Linux needs the distro’s libatomic runtime (libatomic1 on Ubuntu) and AppImage/FUSE support.

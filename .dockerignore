@@ -52,3 +52,8 @@ test-results
 .idea
 .vscode
 .cache
+
+# Desktop native build output
+**/target
+apps/desktop/.cache
+apps/desktop/src-tauri/gen
