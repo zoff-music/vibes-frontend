@@ -8,6 +8,8 @@ import {
 } from '@vibes/ui/web';
 import { useEffect, useRef, useSyncExternalStore } from 'preact/compat';
 import { usePersistentPlayerVolume } from '../../hooks/usePersistentPlayerVolume';
+import { useDesktopUiStore } from '../../stores/desktopUiStore';
+import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import {
   type PreviewRoom,
   useRoomPreviewStore,
@@ -34,6 +36,9 @@ export function RoomPreviewPanel() {
   );
   const room = useRoomPreviewStore((state) => state.room);
   const close = useRoomPreviewStore((state) => state.close);
+  const activeRoomId = usePersistentPlayerStore((state) => state.activeRoomId);
+  const floatingRoom = useDesktopUiStore((state) => state.floatingRoom);
+  const hasMiniPlayer = Boolean(activeRoomId && !floatingRoom);
   const inRoom = snapshot.path === '/:id/*' && !snapshot.error;
 
   useEffect(() => {
@@ -42,14 +47,17 @@ export function RoomPreviewPanel() {
 
   if (!room || inRoom) return null;
 
-  return <PreviewContent key={room.id} room={room} />;
+  return (
+    <PreviewContent key={room.id} room={room} hasMiniPlayer={hasMiniPlayer} />
+  );
 }
 
 interface PreviewContentProps {
   room: PreviewRoom;
+  hasMiniPlayer: boolean;
 }
 
-function PreviewContent({ room }: PreviewContentProps) {
+function PreviewContent({ room, hasMiniPlayer }: PreviewContentProps) {
   const close = useRoomPreviewStore((state) => state.close);
   const fetcher = useFetcher<PlaybacksData>();
   const { volume } = usePersistentPlayerVolume();
@@ -81,7 +89,12 @@ function PreviewContent({ room }: PreviewContentProps) {
   return (
     <aside
       aria-label={`Preview of ${room.name}`}
-      className="desktop-preview-panel border-theme bg-theme-elevated fixed bottom-5 z-50 w-104 -translate-x-1/2 overflow-hidden rounded-xl border shadow-2xl"
+      className={classNames(
+        'border-theme bg-theme-elevated fixed bottom-5 z-50 overflow-hidden rounded-xl border shadow-2xl',
+        hasMiniPlayer
+          ? 'desktop-preview-panel-offset w-96 max-w-[calc(100vw-2rem)]'
+          : 'desktop-preview-panel w-104 max-w-[calc(100vw-2rem)] -translate-x-1/2',
+      )}
     >
       <header className="flex h-11 items-center gap-2.5 pr-1.5 pl-3">
         <span

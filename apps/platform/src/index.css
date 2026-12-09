@@ -254,13 +254,26 @@
   contain: layout style paint;
 }
 
-/* Room preview (Quick Look) floats centred over the content column, clear of
-   the bottom-right persistent player. */
+/* Room preview (Quick Look) floats centred over the content column when alone,
+   or docks to the bottom-left (and top-left on narrow windows with sidebar) so
+   it never overlaps or obscures the bottom-right persistent mini-player. */
 .desktop-preview-panel {
   left: 50%;
 }
 .desktop-sidebar-visible .desktop-preview-panel {
   left: calc(50% + 7.25rem);
+}
+.desktop-preview-panel-offset {
+  left: 1.5rem;
+}
+.desktop-sidebar-visible .desktop-preview-panel-offset {
+  left: calc(14.5rem + 1.5rem);
+}
+@media (max-width: 1080px) {
+  .desktop-sidebar-visible .desktop-preview-panel-offset {
+    top: 4.25rem;
+    bottom: auto;
+  }
 }
 
 /* Desktop room stage. Pages (Add, Room Settings, Share) share the stage's grid

@@ -30,6 +30,8 @@ interface DesktopQueueListProps {
   itemLabel: 'song' | 'video';
   isAdmin?: boolean;
   votingPlaylistItemId: string | null;
+  filtered?: boolean;
+  onClearFilter?: () => void;
   onVote?: (id: string) => void;
   onRemove: (id: string) => void;
   onAdd: () => void;
@@ -51,6 +53,8 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
   itemLabel,
   isAdmin = false,
   votingPlaylistItemId,
+  filtered = false,
+  onClearFilter,
   onVote,
   onRemove,
   onAdd,
@@ -103,6 +107,31 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
   const bottomSpacer = Math.max(0, (total - end) * ROW_HEIGHT);
 
   if (total === 0) {
+    if (filtered) {
+      return (
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+          <p className="text-theme text-ui font-medium">
+            No matching {itemLabel}s
+          </p>
+          <p className="text-theme-muted mt-1 text-xs">
+            Try a different title or artist in this queue.
+          </p>
+          {onClearFilter && (
+            <button
+              type="button"
+              onClick={onClearFilter}
+              className={classNames(
+                'mt-3 rounded text-xs font-medium text-pink-700 hover:underline dark:text-primary-light',
+                focusRing,
+              )}
+            >
+              Clear filter
+            </button>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
         <p className="text-theme text-ui font-medium">Nothing up next</p>

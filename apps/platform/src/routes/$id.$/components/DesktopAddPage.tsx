@@ -101,7 +101,6 @@ const EMPTY_BUCKET: ProviderSearchBucket = {
   searched: false,
 };
 
-const SEARCH_DELAY_MS = 320;
 const PAGE_SIZE = 25;
 
 const aiSuggestions = {
@@ -210,11 +209,6 @@ export function DesktopAddPage({
     provider: SourceType;
     query: string;
   } | null>(null);
-  const lastAutoSearchRef = useRef<Record<SourceType, string>>({
-    youtube: '',
-    soundcloud: '',
-  });
-  const lastLinkRef = useRef('');
   const lastSearchDataRef = useRef<RoomActionData | undefined>(undefined);
   const lastAddedDataRef = useRef<RoomActionData | undefined>(undefined);
   const lastGenerationDataRef = useRef<RoomActionData | undefined>(undefined);
@@ -559,8 +553,6 @@ export function DesktopAddPage({
       setAddError(null);
       setPreviewItem(null);
       setPreviewPlaylist(null);
-      lastLinkRef.current = '';
-      lastAutoSearchRef.current[provider] = raw;
       submittedSearchRef.current = { provider, query: raw };
       setVisibleCount((prev) => ({ ...prev, [provider]: PAGE_SIZE }));
       searchFetcher.submit(
@@ -571,66 +563,22 @@ export function DesktopAddPage({
     [actionUrl, searchFetcher],
   );
 
-  const actionsRef = useRef({ runLinkLookup, runSingleProviderSearch });
-  actionsRef.current = { runLinkLookup, runSingleProviderSearch };
-
-  // Debounced search for the single active provider (never both at once).
+  // Clear stale search/preview state when the input is emptied.
+  // Searches are triggered explicitly on Enter or clicking Search (never autosearch).
   useEffect(() => {
-    if (activeTab === 'ai' || isDisabledProviderTab) return;
-
-    if (!trimmed) {
-      submittedSearchRef.current = null;
-      lastAutoSearchRef.current = { youtube: '', soundcloud: '' };
-      lastLinkRef.current = '';
-      setBuckets({ youtube: EMPTY_BUCKET, soundcloud: EMPTY_BUCKET });
-      setPreviewItem(null);
-      setPreviewPlaylist(null);
-      setLinkError(null);
-      setLinkDisabledProvider(null);
-      setAddError(null);
-      return;
-    }
-
-    if (isLinkQuery) {
-      if (lastLinkRef.current === trimmed) return;
-      lastLinkRef.current = trimmed;
-      actionsRef.current.runLinkLookup(trimmed);
-      return;
-    }
-
-    if (activeTab === 'link') {
-      setPreviewItem(null);
-      setPreviewPlaylist(null);
-      return;
-    }
-
-    if (trimmed.length < MINIMUM_SEARCH_QUERY_LENGTH) {
-      submittedSearchRef.current = null;
-      lastAutoSearchRef.current = { youtube: '', soundcloud: '' };
-      setBuckets({ youtube: EMPTY_BUCKET, soundcloud: EMPTY_BUCKET });
-      setPreviewItem(null);
-      setPreviewPlaylist(null);
-      setLinkError(null);
-      return;
-    }
-
-    if (!activeProvider) return;
-
-    // Never re-run for the same provider + query (including on errors; use Retry/Search).
-    if (lastAutoSearchRef.current[activeProvider] === trimmed) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      actionsRef.current.runSingleProviderSearch(activeProvider, trimmed);
-    }, SEARCH_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [activeProvider, activeTab, isDisabledProviderTab, isLinkQuery, trimmed]);
+    if (trimmed) return;
+    submittedSearchRef.current = null;
+    setBuckets({ youtube: EMPTY_BUCKET, soundcloud: EMPTY_BUCKET });
+    setPreviewItem(null);
+    setPreviewPlaylist(null);
+    setLinkError(null);
+    setLinkDisabledProvider(null);
+    setAddError(null);
+  }, [trimmed]);
 
   const handleManualSearch = () => {
     if (!trimmed) return;
     if (isLinkQuery) {
-      lastLinkRef.current = trimmed;
       runLinkLookup(trimmed);
       return;
     }
@@ -1178,7 +1126,8 @@ export function DesktopAddPage({
 
                   {activeProvider &&
                     !isLinkQuery &&
-                    trimmed.length >= MINIMUM_SEARCH_QUERY_LENGTH && (
+                    (searchingProvider === activeProvider ||
+                      buckets[activeProvider].searched) && (
                       <ProviderResultsSection
                         provider={activeProvider}
                         query={trimmed}
@@ -1203,7 +1152,8 @@ export function DesktopAddPage({
 
                   {activeProvider &&
                     !isLinkQuery &&
-                    trimmed.length < MINIMUM_SEARCH_QUERY_LENGTH && (
+                    searchingProvider !== activeProvider &&
+                    !buckets[activeProvider].searched && (
                       <EmptySearchHint
                         playlistImport={room.settings.playlistImport}
                         roomName={room.name}
@@ -1302,15 +1252,15 @@ function ProviderResultsSection({
   onShowMore,
 }: ProviderResultsSectionProps) {
   const providerLabel = providerNames[provider];
-  const stale = bucket.query !== query;
-  const results = stale ? [] : bucket.results;
+  const results = bucket.searched ? bucket.results : [];
   const visibleResults = results.slice(0, limit);
   const remaining = results.length - visibleResults.length;
+  const displayQuery = bucket.query || query;
 
   return (
     <FormSection
       title={
-        !stale && bucket.searched && !bucket.error
+        !searching && bucket.searched && !bucket.error
           ? `${providerLabel} (${results.length})`
           : providerLabel
       }
@@ -1319,7 +1269,7 @@ function ProviderResultsSection({
           'Click + or double-click a row to add. Right-click for more options.',
       })}
     >
-      {(searching || stale) && (
+      {searching && (
         <div
           role="status"
           className="text-theme-muted text-ui flex items-center gap-2.5 px-4 py-6"
@@ -1329,7 +1279,7 @@ function ProviderResultsSection({
         </div>
       )}
 
-      {!searching && !stale && bucket.error && (
+      {!searching && bucket.error && (
         <div
           role="alert"
           className="text-error flex items-center justify-between gap-3 px-4 py-3.5 text-xs"
@@ -1343,16 +1293,15 @@ function ProviderResultsSection({
       )}
 
       {!searching &&
-        !stale &&
         !bucket.error &&
         bucket.searched &&
         results.length === 0 && (
           <p className="text-theme-muted text-ui px-4 py-6 text-center">
-            No {providerLabel} results for “{query}”.
+            No {providerLabel} results for “{displayQuery}”.
           </p>
         )}
 
-      {!searching && !stale && visibleResults.length > 0 && (
+      {!searching && visibleResults.length > 0 && (
         <>
           <ul className="divide-theme divide-y">
             {visibleResults.map((result) => (
@@ -1402,7 +1351,7 @@ function EmptySearchHint({
     <>
       <FormSection
         title={`Search ${providerNames[provider]}`}
-        description={`Type at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters above to search ${providerNames[provider]}, or paste a link directly.`}
+        description={`Type at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters and press Enter or click Search to search ${providerNames[provider]}, or paste a link directly.`}
       >
         <FormRow
           label={playlistImport ? 'Paste a link or playlist' : 'Paste a link'}

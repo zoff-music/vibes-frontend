@@ -306,7 +306,6 @@ function DesktopSearchField() {
   const location = useURLLocation();
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
-  const timer = useRef<number>(undefined);
   const search = readLibrarySearch(location.href);
   const urlQuery = search.q;
   const [value, setValue] = useState(urlQuery);
@@ -317,23 +316,36 @@ function DesktopSearchField() {
     if (document.activeElement !== input.current) setValue(urlQuery);
   }, [urlQuery]);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const update = (next: string) => {
-    setValue(next);
-    window.clearTimeout(timer.current);
-
+  const submitQuery = (next: string) => {
     const q = next.trim();
     if (q === urlQuery) return;
+    void navigate(libraryUrl({ ...search, q }), { replace: true });
+  };
 
-    timer.current = window.setTimeout(() => {
-      void navigate(libraryUrl({ ...search, q }), { replace: true });
-    }, 220);
+  const clear = () => {
+    setValue('');
+    if (urlQuery) {
+      void navigate(libraryUrl({ ...search, q: '' }), { replace: true });
+    }
+    input.current?.focus();
   };
 
   return (
-    <label className="border-theme bg-theme-surface text-theme-muted focus-within:ring-secondary flex h-7 w-44 items-center gap-1.5 rounded-md border px-2 focus-within:ring-2 lg:w-56">
-      <SearchIcon className="size-3.5 shrink-0" />
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submitQuery(value);
+      }}
+      className="border-theme bg-theme-surface text-theme-muted focus-within:ring-secondary flex h-7 w-44 items-center gap-1 rounded-md border pr-1.5 pl-1.5 focus-within:ring-2 lg:w-56"
+    >
+      <button
+        type="submit"
+        aria-label={placeholder}
+        title="Search (Enter)"
+        className="text-theme-muted hover:text-theme inline-flex size-4 shrink-0 items-center justify-center rounded transition-colors"
+      >
+        <SearchIcon className="size-3.5" />
+      </button>
       <input
         ref={input}
         id={desktopSearchId}
@@ -341,9 +353,15 @@ function DesktopSearchField() {
         aria-label={placeholder}
         placeholder={placeholder}
         value={value}
-        onInput={(event) => update(event.currentTarget.value)}
+        onInput={(event) => {
+          const next = event.currentTarget.value;
+          setValue(next);
+          if (!next.trim() && urlQuery) {
+            void navigate(libraryUrl({ ...search, q: '' }), { replace: true });
+          }
+        }}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') update('');
+          if (event.key === 'Escape') clear();
         }}
         className="text-theme placeholder:text-theme-subtle min-w-0 flex-1 bg-transparent text-xs outline-none"
       />
@@ -351,12 +369,12 @@ function DesktopSearchField() {
         <button
           type="button"
           aria-label="Clear search"
-          onClick={() => update('')}
+          onClick={clear}
           className="text-theme-subtle hover:text-theme inline-flex size-4 shrink-0 items-center justify-center rounded"
         >
           <CloseIcon className="size-3" />
         </button>
       )}
-    </label>
+    </form>
   );
 }

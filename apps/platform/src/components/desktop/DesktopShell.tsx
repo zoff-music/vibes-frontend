@@ -90,9 +90,30 @@ export function DesktopShell({ children }: DesktopShellProps) {
       if (detail === 'back') window.history.back();
       if (detail === 'forward') window.history.forward();
       if (detail === 'search') {
+        const addField = document.getElementById(desktopAddFieldId);
+        if (addField instanceof HTMLInputElement) {
+          addField.focus();
+          addField.select();
+          return;
+        }
+        if (isOnCurrentRoomPath(window.location.pathname) && currentRoom) {
+          useDesktopUiStore.getState().requestQueueSearch();
+          const basePath = `/${encodeURIComponent(currentRoom.id)}`;
+          if (
+            window.location.pathname.endsWith('/chat') ||
+            window.location.pathname.endsWith('/people')
+          ) {
+            void navigate(basePath, {
+              replace: true,
+              preventScrollReset: true,
+            });
+          }
+          return;
+        }
         const field = document.getElementById(desktopSearchId);
-        if (field) {
+        if (field instanceof HTMLInputElement) {
           field.focus();
+          field.select();
         } else {
           void navigate('/library?tab=discover');
         }
@@ -174,9 +195,27 @@ export function DesktopShell({ children }: DesktopShellProps) {
         void navigate(`/${encodeURIComponent(target)}`);
       }
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (
+        event.key.toLowerCase() === 'f' &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey
+      ) {
+        event.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent('zoff-command', { detail: 'search' }),
+        );
+      }
+    };
     window.addEventListener('zoff-command', command);
+    window.addEventListener('keydown', onKeyDown);
 
-    return () => window.removeEventListener('zoff-command', command);
+    return () => {
+      window.removeEventListener('zoff-command', command);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [navigate, toggleInspector, toggleSidebar]);
 
   return (
