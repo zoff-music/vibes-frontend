@@ -366,17 +366,15 @@
   padding-bottom: 2rem;
 }
 
-/* Desktop track lists: compact rows, hover and selection like Music. Rows off
-   screen skip layout and paint. */
+/* Keep row geometry in sync with the virtualized desktop queue. */
 .desktop-queue-row {
   display: flex;
-  height: 3.25rem;
+  height: var(--queue-row-height);
   align-items: center;
   gap: 0.625rem;
   padding: 0 0.5rem;
   border-radius: 0.375rem;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 3.25rem;
+  overflow-anchor: none;
 }
 .desktop-queue-row:hover {
   background-color: var(--theme-bg-hover);

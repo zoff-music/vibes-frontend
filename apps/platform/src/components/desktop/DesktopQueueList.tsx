@@ -24,8 +24,11 @@ import {
   separator,
 } from '../../utils/desktopBridge';
 import { focusRing } from './desktopStyles';
+import { QueueTrackTitle } from './QueueTrackTitle';
+import { QUEUE_ROW_HEIGHT, useQueueAdvance } from './useQueueAdvance';
 
 interface DesktopQueueListProps {
+  playingId: string | null;
   playlistItems: PlaylistItem[];
   scrollRef?: RefObject<HTMLDivElement | null>;
   itemLabel: 'song' | 'video';
@@ -38,7 +41,6 @@ interface DesktopQueueListProps {
   onAdd: () => void;
 }
 
-const ROW_HEIGHT = 52;
 const OVERSCAN = 6;
 const DEFAULT_VIEWPORT_HEIGHT = 640;
 const providerName = { youtube: 'YouTube', soundcloud: 'SoundCloud' } as const;
@@ -50,6 +52,7 @@ const providerName = { youtube: 'YouTube', soundcloud: 'SoundCloud' } as const;
  */
 export const DesktopQueueList = React.memo(function DesktopQueueList({
   playlistItems,
+  playingId,
   scrollRef,
   itemLabel,
   isAdmin = false,
@@ -63,6 +66,13 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
   const [range, setRange] = useState({ start: 0, end: 24 });
   const total = playlistItems.length;
 
+  const { outgoing, exitRow } = useQueueAdvance(
+    playlistItems[0],
+    playingId,
+    scrollRef,
+    range.start === 0 && !filtered,
+  );
+
   useEffect(() => {
     const scroller = scrollRef?.current;
     if (!scroller || total === 0) return;
@@ -72,8 +82,8 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
       frame = 0;
       const top = scroller.scrollTop;
       const height = scroller.clientHeight || DEFAULT_VIEWPORT_HEIGHT;
-      const start = Math.max(0, Math.floor(top / ROW_HEIGHT) - OVERSCAN);
-      const visibleCount = Math.ceil(height / ROW_HEIGHT) + OVERSCAN * 2;
+      const start = Math.max(0, Math.floor(top / QUEUE_ROW_HEIGHT) - OVERSCAN);
+      const visibleCount = Math.ceil(height / QUEUE_ROW_HEIGHT) + OVERSCAN * 2;
       const end = Math.min(total, start + visibleCount);
 
       setRange((prev) =>
@@ -104,10 +114,10 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
     () => playlistItems.slice(start, end),
     [playlistItems, start, end],
   );
-  const topSpacer = start * ROW_HEIGHT;
-  const bottomSpacer = Math.max(0, (total - end) * ROW_HEIGHT);
+  const topSpacer = start * QUEUE_ROW_HEIGHT;
+  const bottomSpacer = Math.max(0, (total - end) * QUEUE_ROW_HEIGHT);
 
-  if (total === 0) {
+  if (total === 0 && !outgoing) {
     if (filtered) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
@@ -155,12 +165,26 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 
   return (
     <ol
+      className="relative"
       aria-label={`Up next, ${total} ${itemLabel}s`}
       style={{
+        '--queue-row-height': `${QUEUE_ROW_HEIGHT}px`,
         paddingTop: `${topSpacer}px`,
         paddingBottom: `${bottomSpacer}px`,
       }}
     >
+      {outgoing && (
+        <DesktopQueueRow
+          key={outgoing.id}
+          exitRef={exitRow}
+          item={outgoing}
+          position={1}
+          total={total}
+          isAdmin={isAdmin}
+          isVoting={false}
+          onRemove={onRemove}
+        />
+      )}
       {visibleItems.map((item, offset) => {
         const index = start + offset;
         return (
@@ -181,6 +205,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 });
 
 interface DesktopQueueRowProps {
+  exitRef?: RefObject<HTMLLIElement | null>;
   item: PlaylistItem;
   position: number;
   total: number;
@@ -192,6 +217,7 @@ interface DesktopQueueRowProps {
 
 const DesktopQueueRow = React.memo(function DesktopQueueRow({
   item,
+  exitRef,
   position,
   total,
   isAdmin,
@@ -199,6 +225,12 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
   onVote,
   onRemove,
 }: DesktopQueueRowProps) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const readingTitle = hovered || focused;
+  const staticTitle =
+    readingTitle &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const voteCount = item.voteCount || 0;
   const providerUrl = getProviderItemUrl(
     item.sourceType,
@@ -243,28 +275,46 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
 
   return (
     <li
+      ref={exitRef}
+      {...(exitRef && { inert: true, 'aria-hidden': true })}
       data-queue-row={item.id}
       aria-posinset={position}
       aria-setsize={total}
       className={classNames(
-        'desktop-queue-row group relative',
+        'desktop-queue-row group',
+        exitRef
+          ? 'pointer-events-none absolute inset-x-0 bottom-full'
+          : 'relative',
         canVote && 'cursor-pointer',
       )}
+      onPointerEnter={(event) => setHovered(event.pointerType !== 'touch')}
+      onPointerLeave={() => setHovered(false)}
+      onFocusIn={() => setFocused(true)}
+      onFocusOut={(event) =>
+        setFocused(
+          event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget),
+        )
+      }
       onContextMenu={(event) => void openMenu(event)}
-      {...(item.addedBy && { title: `Added by ${item.addedBy}` })}
+      title={
+        staticTitle
+          ? item.title
+          : item.addedBy
+            ? `Added by ${item.addedBy}`
+            : ''
+      }
     >
       <PlaylistItemArtwork
         thumbnailUrl={item.thumbnailUrl}
-        width={36}
-        height={36}
+        width={42}
+        height={42}
         loading="lazy"
         fetchPriority="low"
-        className="border-theme size-9 shrink-0 rounded-md border object-cover"
+        className="border-theme size-10.5 shrink-0 rounded-md border object-cover"
       />
       <div className="min-w-0 flex-1">
-        <p className="text-theme text-ui truncate leading-tight">
-          {item.title}
-        </p>
+        <QueueTrackTitle title={item.title} active={readingTitle} />
         <div className="text-theme-muted text-caption mt-0.5 flex min-w-0 items-center gap-1 leading-tight">
           <span className="min-w-0 truncate">
             {item.publisher || 'Unknown Artist'}
@@ -291,19 +341,28 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
           />
         </div>
       </div>
-      <div className="flex shrink-0 flex-row-reverse items-center gap-1">
+      <div
+        className={
+          readingTitle || voteCount > 0
+            ? 'flex shrink-0 flex-row-reverse items-center gap-1'
+            : 'contents'
+        }
+      >
         <button
           type="button"
           disabled={!canVote}
           onClick={() => onVote?.(item.id)}
           aria-label={`Vote for ${item.title}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
-          title="Click row to vote up"
+          title={staticTitle ? item.title : ''}
           className={classNames(
             'inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-caption leading-none tabular-nums transition-colors after:absolute after:inset-0 disabled:cursor-default',
             focusRing,
             voteCount > 0 && 'text-teal-800 dark:text-secondary',
             voteCount === 0 &&
               'text-theme-subtle opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
+            voteCount === 0 &&
+              !readingTitle &&
+              'absolute inset-0 h-full w-full',
             onVote && 'hover:bg-secondary/15',
             isVoting && 'motion-safe:animate-pulse',
           )}

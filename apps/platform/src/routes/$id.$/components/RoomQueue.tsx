@@ -583,6 +583,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     )}
                   >
                     <DesktopQueueList
+                      playingId={currentPlaylistItemData?.id ?? null}
                       playlistItems={filteredUpcomingItems}
                       scrollRef={queueScrollRef}
                       itemLabel={roomType === 'WATCH' ? 'video' : 'song'}
