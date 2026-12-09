@@ -20,9 +20,19 @@ export default function Guide() {
     <ProductPageContent
       page={page}
       preview={<ProductScreenshots />}
-      actions={<DownloadHero system={system} appleSilicon={appleSilicon} />}
+      actions={
+        <DownloadHero
+          system={system}
+          appleSilicon={appleSilicon}
+          version={data.version}
+        />
+      }
       downloads={
-        <DesktopDownloads system={system} appleSilicon={appleSilicon} />
+        <DesktopDownloads
+          system={system}
+          appleSilicon={appleSilicon}
+          version={data.version}
+        />
       }
     >
       <RemotePreview showAppsLink={false} />

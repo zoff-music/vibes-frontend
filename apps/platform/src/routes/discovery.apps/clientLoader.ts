@@ -1,5 +1,9 @@
 import { detectSystem } from '@vibes/shared/system';
+import { publishedDesktopVersion } from './utils/publishedVersion';
 
-export function clientLoader() {
-  return { system: detectSystem(navigator.userAgent) };
+export async function clientLoader() {
+  return {
+    system: detectSystem(navigator.userAgent),
+    version: await publishedDesktopVersion(),
+  };
 }

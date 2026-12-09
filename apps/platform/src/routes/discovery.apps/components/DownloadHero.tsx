@@ -13,14 +13,24 @@ import { SystemIcon } from './SystemIcon';
 interface DownloadHeroProps {
   system: System;
   appleSilicon: boolean;
+  /** The published desktop version; null until its files are live. */
+  version: string | null;
 }
 
 /** The page's main action: the right download for the visitor's device. */
-export function DownloadHero({ system, appleSilicon }: DownloadHeroProps) {
+export function DownloadHero({
+  system,
+  appleSilicon,
+  version,
+}: DownloadHeroProps) {
   return (
     <div className="mt-7 max-w-sm">
       {isDesktopSystem(system) && (
-        <DesktopAction system={system} appleSilicon={appleSilicon} />
+        <DesktopAction
+          system={system}
+          appleSilicon={appleSilicon}
+          version={version}
+        />
       )}
       {system === 'ios' && (
         <StoreAction system="ios" label="Download on the App Store" />
@@ -56,11 +66,13 @@ export function DownloadHero({ system, appleSilicon }: DownloadHeroProps) {
 interface DesktopActionProps {
   system: DesktopSystem;
   appleSilicon: boolean;
+  version: string | null;
 }
 
-function DesktopAction({ system, appleSilicon }: DesktopActionProps) {
+function DesktopAction({ system, appleSilicon, version }: DesktopActionProps) {
   const release = desktopReleases[system];
   const [primary, alternative] = orderedDownloads(system, appleSilicon);
+  if (!version) return <DesktopComingSoon name={release.name} />;
 
   return (
     <>
@@ -77,6 +89,7 @@ function DesktopAction({ system, appleSilicon }: DesktopActionProps) {
         <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
       </LinkButton>
       <p className="text-theme-muted mt-3 text-xs leading-relaxed">
+        {`Version ${version} · `}
         {system === 'mac' && `${primary?.name} · `}
         {release.requirement}
         {alternative && (
@@ -97,6 +110,24 @@ function DesktopAction({ system, appleSilicon }: DesktopActionProps) {
         >
           Other platforms
         </a>
+      </p>
+    </>
+  );
+}
+
+interface DesktopComingSoonProps {
+  name: string;
+}
+
+/** Shown until a release is published, so no link ever points at a missing file. */
+function DesktopComingSoon({ name }: DesktopComingSoonProps) {
+  return (
+    <>
+      <p className="border-theme bg-theme-surface text-theme-muted flex min-h-12 w-full items-center rounded-xl border px-4 text-sm">
+        Zoff for {name} is on its way
+      </p>
+      <p className="text-theme-muted mt-3 text-xs leading-relaxed">
+        Use Zoff in your browser or on your phone until it is ready.
       </p>
     </>
   );

@@ -15,12 +15,15 @@ import { SystemIcon } from './SystemIcon';
 interface DesktopDownloadsProps {
   system: System;
   appleSilicon: boolean;
+  /** The published desktop version; null until its files are live. */
+  version: string | null;
 }
 
 /** Every build, with the visitor's own system marked. */
 export function DesktopDownloads({
   system,
   appleSilicon,
+  version,
 }: DesktopDownloadsProps) {
   const phone = system === 'ios' || system === 'android';
 
@@ -44,8 +47,7 @@ export function DesktopDownloads({
           </p>
         </div>
         <p className="text-theme-muted text-sm leading-relaxed lg:col-span-2">
-          Updates download in the background. Restart when it suits you; the
-          room keeps playing until you do.
+          {updateNote(version)}
         </p>
       </div>
 
@@ -56,6 +58,7 @@ export function DesktopDownloads({
             system={id}
             current={system === id}
             appleSilicon={appleSilicon}
+            published={version !== null}
           />
         ))}
       </ul>
@@ -109,13 +112,27 @@ export function DesktopDownloads({
   );
 }
 
+function updateNote(version: string | null) {
+  if (!version) {
+    return 'The desktop apps are on their way. Download links appear here as soon as they are ready.';
+  }
+
+  return `Version ${version}. The app tells you when an update is out; one click installs it and restarts.`;
+}
+
 interface SystemCardProps {
   system: DesktopSystem;
   current: boolean;
   appleSilicon: boolean;
+  published: boolean;
 }
 
-function SystemCard({ system, current, appleSilicon }: SystemCardProps) {
+function SystemCard({
+  system,
+  current,
+  appleSilicon,
+  published,
+}: SystemCardProps) {
   const release = desktopReleases[system];
   const downloads = orderedDownloads(system, appleSilicon);
 
@@ -147,22 +164,28 @@ function SystemCard({ system, current, appleSilicon }: SystemCardProps) {
         {release.help}
       </p>
       <div className="mt-auto flex flex-col gap-2 pt-6">
-        {downloads.map((download, index) => (
-          <LinkButton
-            key={download.file}
-            to={downloadUrl(download.file)}
-            variant={current && index === 0 ? 'primary' : 'tertiary'}
-            contentAlignment="between"
-            className="min-h-11 gap-3"
-            aria-label={`Download Zoff for ${release.name}, ${download.name}`}
-          >
-            <span>
-              {system === 'mac' ? download.name : 'Download'}
-              <span className="ml-2 opacity-70">{release.format}</span>
-            </span>
-            <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-          </LinkButton>
-        ))}
+        {!published && (
+          <p className="border-theme text-theme-muted flex min-h-11 items-center rounded-xl border border-dashed px-4 text-sm">
+            Coming soon
+          </p>
+        )}
+        {published &&
+          downloads.map((download, index) => (
+            <LinkButton
+              key={download.file}
+              to={downloadUrl(download.file)}
+              variant={current && index === 0 ? 'primary' : 'tertiary'}
+              contentAlignment="between"
+              className="min-h-11 gap-3"
+              aria-label={`Download Zoff for ${release.name}, ${download.name}`}
+            >
+              <span>
+                {system === 'mac' ? download.name : 'Download'}
+                <span className="ml-2 opacity-70">{release.format}</span>
+              </span>
+              <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
+            </LinkButton>
+          ))}
       </div>
     </li>
   );
