@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { detectSystem } from '../../utils/system';
+import { detectSystem } from '@vibes/shared/system';
 
 export function loader({ request }: LoaderFunctionArgs) {
   return {
