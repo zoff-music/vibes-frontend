@@ -1,5 +1,4 @@
 import type { PlaybackStateV2, PlaylistItem, RoomV2 } from '@vibes/models';
-import { getEstimatedServerTimeMs } from '@vibes/shared';
 import {
   formatPlaybackSeconds,
   getQueueRemainderLabel,
@@ -7,7 +6,6 @@ import {
 } from '@vibes/ui/shared';
 import {
   ExplicitBadge,
-  markPlaybackGestureUnlocked,
   ProviderAttributionMark,
   VoteIcon,
 } from '@vibes/ui/web';
@@ -29,7 +27,7 @@ interface TizenRoomProps {
 export function TizenRoom({
   listenerCount,
   onLeave,
-  playback: roomPlayback,
+  playback,
   room,
   roomId,
   playlistItems,
@@ -38,39 +36,7 @@ export function TizenRoom({
   const queueRef = useRef<HTMLDivElement>(null);
   const [visibleQueueLength, setVisibleQueueLength] = useState(0);
   const isGenerating = Boolean(room.isGenerating);
-  const [local, setLocal] = useState<{
-    roomUpdate: string;
-    playback: PlaybackStateV2;
-  } | null>(null);
-  const roomUpdate = JSON.stringify([
-    roomId,
-    roomPlayback.currentPlaylistItem?.id,
-    roomPlayback.updatedAt,
-  ]);
-  const listeningLocally =
-    local?.roomUpdate === roomUpdate && !roomPlayback.isPlaying;
-  const playback = listeningLocally ? local.playback : roomPlayback;
   const current = playback.currentPlaylistItem;
-  const playOnTv = (item: PlaylistItem, positionMs: number) => {
-    const now = getEstimatedServerTimeMs();
-    setLocal({
-      roomUpdate,
-      playback: {
-        currentPlaylistItem: item,
-        positionMs,
-        isPlaying: true,
-        serverTimeMs: now,
-        updatedAt: new Date(now).toISOString(),
-      },
-    });
-  };
-  const handleSoundCloudEnded = () => {
-    if (!listeningLocally || !current) return;
-    const index = playlistItems.findIndex((item) => item.id === current.id);
-    const next = index >= 0 ? playlistItems[index + 1] : null;
-    if (next?.sourceType === 'soundcloud') playOnTv(next, 0);
-    else setLocal(null);
-  };
   const queued = current
     ? playlistItems.filter((playlistItem) => playlistItem.id !== current.id)
     : playlistItems;
@@ -108,7 +74,6 @@ export function TizenRoom({
       <section className="border-primary/30 bg-tv-card flex h-full w-[68%] shrink-0 flex-col overflow-hidden rounded-[2rem] border">
         <div className="relative min-h-0 flex-1 bg-black">
           <TizenProviderSurface
-            onSoundCloudEnded={handleSoundCloudEnded}
             isGenerating={isGenerating}
             playback={playback}
           />
@@ -163,28 +128,9 @@ export function TizenRoom({
                 </span>
               </div>
             </div>
-            {!roomPlayback.isPlaying &&
-              current?.sourceType === 'soundcloud' && (
-                <button
-                  type="button"
-                  className="border-tv-border bg-tv-surface w-full rounded-xl border-2 px-4 py-2 text-sm"
-                  onClick={() => {
-                    if (listeningLocally) {
-                      setLocal(null);
-                      return;
-                    }
-                    markPlaybackGestureUnlocked();
-                    playOnTv(current, roomPlayback.positionMs);
-                  }}
-                >
-                  {listeningLocally
-                    ? 'Return to room playback'
-                    : 'Room paused · Play on this TV'}
-                </button>
-              )}
             <TizenRoomControls
               key={current?.id ?? 'empty'}
-              hasCurrentItem={Boolean(current) && !listeningLocally}
+              hasCurrentItem={Boolean(current)}
               room={room}
               roomId={roomId}
               onLeave={onLeave}

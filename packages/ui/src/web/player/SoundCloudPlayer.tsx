@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from 'preact/compat';
+import { getSoundCloudTrackUrl } from '../../shared/soundCloudTrackUrl';
 import { ClickToPlayOverlay } from './ClickToPlayOverlay';
 import {
   isPlaybackGestureUnlocked,
@@ -139,13 +140,10 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<SoundCloudWidget | null>(null);
-  const [initialSourceId, setInitialSourceId] = useState(
-    providerPlaylistItem?.sourceId ?? null,
-  );
-
-  if (!initialSourceId && providerPlaylistItem)
-    setInitialSourceId(providerPlaylistItem.sourceId);
-
+  const [initialItem, setInitialItem] = useState(providerPlaylistItem);
+  if (!initialItem && providerPlaylistItem)
+    setInitialItem(providerPlaylistItem);
+  const initialSourceId = initialItem?.sourceId ?? null;
   const loadedSourceIdRef = useRef(initialSourceId);
   const loadingSourceIdRef = useRef<string | null>(null);
   const isActiveRef = useRef(isActive);
@@ -569,21 +567,24 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
     setIsWidgetMuted(true);
     widget.setVolume(MIN_VOLUME);
     const loadError = replaceIframeNavigation(iframe, () => {
-      widget.load(getSoundCloudUrl(sourceId), {
-        ...SOUNDCLOUD_WIDGET_OPTIONS,
-        auto_play:
-          isActiveRef.current &&
-          usePlaybackStore.getState().isPlaying &&
-          isPlaybackGestureUnlocked(),
-        callback: () => {
-          if (loadingSourceIdRef.current !== sourceId) return;
+      widget.load(
+        getSoundCloudTrackUrl(sourceId, providerPlaylistItem.providerUrl),
+        {
+          ...SOUNDCLOUD_WIDGET_OPTIONS,
+          auto_play:
+            isActiveRef.current &&
+            usePlaybackStore.getState().isPlaying &&
+            isPlaybackGestureUnlocked(),
+          callback: () => {
+            if (loadingSourceIdRef.current !== sourceId) return;
 
-          loadingSourceIdRef.current = null;
-          loadedSourceIdRef.current = sourceId;
-          lastSynchronizedUpdateRef.current = null;
-          setIsReady(true);
+            loadingSourceIdRef.current = null;
+            loadedSourceIdRef.current = sourceId;
+            lastSynchronizedUpdateRef.current = null;
+            setIsReady(true);
+          },
         },
-      });
+      );
     });
 
     if (loadError) {
@@ -939,7 +940,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
 
   if (providerPlaylistItem?.sourceType !== 'soundcloud') return null;
 
-  if (!initialSourceId) return null;
+  if (!initialItem) return null;
 
   const containerClass = fill
     ? 'relative h-full w-full overflow-hidden'
@@ -996,7 +997,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
           ref={iframeRef}
           id="sc-widget"
           {...(canLoadWidget && {
-            src: getSoundCloudWidgetSrc(initialSourceId),
+            src: getSoundCloudWidgetSrc(initialItem),
           })}
           onLoad={initializeWidget}
           width="100%"
@@ -1064,13 +1065,7 @@ const SOUNDCLOUD_WIDGET_OPTIONS = {
   visual: false,
 };
 
-function getSoundCloudUrl(sourceId: string): string {
-  if (sourceId.startsWith('http')) return sourceId;
-
-  return `https://api.soundcloud.com/tracks/${sourceId}`;
-}
-
-function getSoundCloudWidgetSrc(sourceId: string): string {
+function getSoundCloudWidgetSrc(item: PlaylistItem): string {
   const query = new URLSearchParams({
     auto_play: 'false',
     ...Object.fromEntries(
@@ -1079,7 +1074,7 @@ function getSoundCloudWidgetSrc(sourceId: string): string {
         String(value),
       ]),
     ),
-    url: getSoundCloudUrl(sourceId),
+    url: getSoundCloudTrackUrl(item.sourceId, item.providerUrl),
   });
 
   return `https://w.soundcloud.com/player/?${query.toString()}`;
