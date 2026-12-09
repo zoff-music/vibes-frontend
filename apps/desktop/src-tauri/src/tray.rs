@@ -231,6 +231,21 @@ pub fn resize(app: &AppHandle, height: f64) {
     }
 }
 
+pub fn set_enabled(app: &AppHandle, enabled: bool) -> tauri::Result<()> {
+    if enabled {
+        if app.tray_by_id(ID).is_none() {
+            install(app)?;
+        }
+        push(app);
+        return Ok(());
+    }
+    hide(app);
+    if let Some(icon) = app.remove_tray_by_id(ID) {
+        let _ = icon.set_visible(false);
+    }
+    Ok(())
+}
+
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,

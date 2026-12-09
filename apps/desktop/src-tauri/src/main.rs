@@ -74,12 +74,32 @@ impl Drop for Server {
     }
 }
 
-#[derive(Default, Serialize, Deserialize, Clone)]
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct Settings {
+    #[serde(default)]
     default_player: bool,
+    #[serde(default)]
     open_at_login: bool,
+    #[serde(default)]
     media_keys_trusted: bool,
+    #[serde(default = "default_true")]
+    tray_icon: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            default_player: false,
+            open_at_login: false,
+            media_keys_trusted: false,
+            tray_icon: true,
+        }
+    }
 }
 
 struct Preferences(Mutex<Settings>);
@@ -303,6 +323,10 @@ fn update_settings(
     if let Some(value) = patch.get("defaultPlayer").and_then(|v| v.as_bool()) {
         next.media_keys_trusted = sync_media_shortcuts(&app, value)?;
         next.default_player = value;
+    }
+    if let Some(value) = patch.get("trayIcon").and_then(|v| v.as_bool()) {
+        tray::set_enabled(&app, value).map_err(|e| e.to_string())?;
+        next.tray_icon = value;
     }
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -678,8 +702,11 @@ fn main() {
             settings.media_keys_trusted =
                 sync_media_shortcuts(app.handle(), settings.default_player)
                     .unwrap_or_else(|_| media_keys_trusted());
+            let show_tray = settings.tray_icon;
             app.manage(Preferences(Mutex::new(settings)));
-            tray::install(app.handle())?;
+            if show_tray {
+                tray::set_enabled(app.handle(), true)?;
+            }
             let args: Vec<String> = std::env::args().collect();
             let background = args.iter().any(|arg| arg == "--background");
             // Open-at-login stays truly lightweight: skip creating the WebKit
@@ -719,9 +746,44 @@ fn main() {
             // tray (media keys, Dock); quitting is explicit.
             tauri::RunEvent::ExitRequested {
                 code: None, api, ..
-            } => api.prevent_exit(),
+            } => {
+                #[cfg(target_os = "macos")]
+                api.prevent_exit();
+                #[cfg(not(target_os = "macos"))]
+                {
+                    let keep_running = app
+                        .try_state::<Preferences>()
+                        .and_then(|prefs| {
+                            prefs
+                                .0
+                                .lock()
+                                .ok()
+                                .map(|s| s.tray_icon || s.default_player)
+                        })
+                        .unwrap_or(false);
+                    if keep_running {
+                        api.prevent_exit();
+                    }
+                }
+            }
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => show_main(app, None),
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn tray_icon_defaults_to_enabled() {
+        assert!(Settings::default().tray_icon);
+        let legacy: Settings =
+            serde_json::from_str(r#"{"defaultPlayer":true,"openAtLogin":false}"#).unwrap();
+        assert!(legacy.tray_icon);
+        assert!(legacy.default_player);
+        let disabled: Settings = serde_json::from_str(r#"{"trayIcon":false}"#).unwrap();
+        assert!(!disabled.tray_icon);
+    }
 }

@@ -32,6 +32,12 @@ describe('searchDesktopSettings', () => {
 
     const mediaKeyResults = searchDesktopSettings('media keys', false);
     expect(mediaKeyResults[0]?.id).toBe('setting-default-player');
+
+    const trayResults = searchDesktopSettings('tray icon', false);
+    expect(trayResults[0]?.id).toBe('setting-tray-icon');
+
+    const menuBarResults = searchDesktopSettings('menu bar', false);
+    expect(menuBarResults[0]?.id).toBe('setting-tray-icon');
   });
 
   it('excludes room settings when no room is active', () => {
