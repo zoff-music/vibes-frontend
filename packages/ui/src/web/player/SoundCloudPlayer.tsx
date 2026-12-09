@@ -144,6 +144,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   if (!initialItem && providerPlaylistItem)
     setInitialItem(providerPlaylistItem);
   const initialSourceId = initialItem?.sourceId ?? null;
+
   const loadedSourceIdRef = useRef(initialSourceId);
   const loadingSourceIdRef = useRef<string | null>(null);
   const isActiveRef = useRef(isActive);
