@@ -312,6 +312,7 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
         className="relative z-10 shrink-0"
         provider={item.sourceType}
         title={item.title}
+        variant="text"
         {...(providerUrl && { href: providerUrl })}
       />
     </li>

@@ -119,8 +119,9 @@ const QueueItem = memo(function QueueItem({
         provider={playlistItem.sourceType}
         scheme={resolvedScheme}
         title={playlistItem.title}
+        variant="text"
         {...(providerUrl && { href: providerUrl })}
-        className="mr-1"
+        className="mr-2"
       />
     </View>
   );

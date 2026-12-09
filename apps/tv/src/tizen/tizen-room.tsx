@@ -158,7 +158,7 @@ export function TizenRoom({
                     .slice(0, visibleQueueLength)
                     .map((playlistItem, index) => (
                       <div
-                        className="tv-space-x-4 border-tv-border bg-tv-surface flex h-24 items-center rounded-2xl border pr-1.5 pl-4"
+                        className="tv-space-x-4 border-tv-border bg-tv-surface flex h-24 items-center rounded-2xl border px-4"
                         key={playlistItem.id}
                       >
                         <span className="text-tv-muted w-7 shrink-0 text-center text-xs">
@@ -186,8 +186,10 @@ export function TizenRoom({
                         </span>
                         <ProviderAttributionMark
                           appearance="dark"
+                          className="text-tv-muted"
                           provider={playlistItem.sourceType}
                           title={playlistItem.title}
+                          variant="text"
                         />
                       </div>
                     ))}

@@ -181,7 +181,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                   .map((playlistItem, index) => (
                     <View
                       className={classNames(
-                        'flex-row items-center gap-3 rounded-3xl border border-tv-border bg-tv-surface pr-1 pl-3',
+                        'flex-row items-center gap-3 rounded-3xl border border-tv-border bg-tv-surface px-3',
                         compact && 'h-16',
                         !compact && 'h-24',
                       )}
@@ -228,6 +228,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                         provider={playlistItem.sourceType}
                         scheme="dark"
                         title={playlistItem.title}
+                        variant="text"
                       />
                     </View>
                   ))}

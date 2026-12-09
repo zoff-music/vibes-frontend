@@ -1,6 +1,6 @@
 import type { PlaylistItem } from '@vibes/models';
 import { resolvePlaylistItemThumbnail } from '@vibes/shared';
-import { formatPlaybackSeconds } from '../../../shared';
+import { formatPlaybackSeconds, getProviderDisplayName } from '../../../shared';
 import { VoteIcon } from '../../icons';
 import { Button } from '../Button';
 
@@ -34,6 +34,9 @@ export function EmbedQueuePlaylistItem({
           {playlistItem.publisher || 'Unknown artist'} ·{' '}
           {formatPlaybackSeconds(playlistItem.duration)}
         </span>
+      </span>
+      <span className="text-caption text-theme-subtle shrink-0 leading-none font-normal whitespace-nowrap">
+        {getProviderDisplayName(playlistItem.sourceType)}
       </span>
       <span className="border-secondary/20 bg-secondary/10 text-theme relative flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs">
         <VoteIcon aria-hidden="true" className="text-secondary h-3.5 w-3.5" />

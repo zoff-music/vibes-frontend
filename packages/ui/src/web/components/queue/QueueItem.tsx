@@ -62,8 +62,8 @@ const QueueItemComponent: React.FC<Props> = ({
           'group relative flex w-full min-w-0 items-center border border-theme-strong border-x-transparent border-t-transparent bg-transparent transition-colors hover:rounded-xl hover:border-theme-strong hover:bg-theme-surface focus-within:rounded-xl focus-within:border-theme-strong focus-within:bg-theme-surface',
           active &&
             (density === 'compact'
-              ? 'gap-2.5 py-2 pr-1 pl-2.5'
-              : 'gap-3 py-2 pr-1.5 pl-3 @md:pr-2 @md:pl-3.5'),
+              ? 'gap-2.5 py-2 pr-2 pl-2.5'
+              : 'gap-3 py-2 pr-2.5 pl-3 @md:pr-3 @md:pl-3.5'),
           !active && (density === 'compact' ? 'p-2' : 'p-3'),
         )}
       >
@@ -163,6 +163,7 @@ const QueueItemComponent: React.FC<Props> = ({
               className="pointer-events-auto"
               provider={playlistItem.sourceType}
               title={playlistItem.title}
+              variant="text"
               {...(providerLink && providerUrl && { href: providerUrl })}
             />
           </div>
