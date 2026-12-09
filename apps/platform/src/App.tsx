@@ -91,28 +91,32 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
       <ToastViewport />
       {!rootData?.desktop && <Background />}
 
-      <RemoteControlProvider initialRemote={rootData?.remoteStatus}>
-        {rootData?.floating && (
-          <>
-            <RoomSession />
-            <Outlet />
-          </>
-        )}
-        {rootData?.desktop && !rootData.floating && (
-          <DesktopShell>
-            <RoomSession />
-            <Outlet />
-          </DesktopShell>
-        )}
-        {!rootData?.desktop && !rootData?.floating && (
-          <>
-            <RoomSession />
-            <SiteLayout>
+      {/* The tray popover only mirrors the playing window; it never plays. */}
+      {rootData?.tray && <Outlet />}
+      {!rootData?.tray && (
+        <RemoteControlProvider initialRemote={rootData?.remoteStatus}>
+          {rootData?.floating && (
+            <>
+              <RoomSession />
               <Outlet />
-            </SiteLayout>
-          </>
-        )}
-      </RemoteControlProvider>
+            </>
+          )}
+          {rootData?.desktop && !rootData.floating && (
+            <DesktopShell>
+              <RoomSession />
+              <Outlet />
+            </DesktopShell>
+          )}
+          {!rootData?.desktop && !rootData?.floating && (
+            <>
+              <RoomSession />
+              <SiteLayout>
+                <Outlet />
+              </SiteLayout>
+            </>
+          )}
+        </RemoteControlProvider>
+      )}
     </MotionConfig>
   );
 });

@@ -28,7 +28,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        ca-certificates curl file xz-utils build-essential pkg-config patchelf xdg-utils \
        libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
-       nsis lld llvm clang \
+       nsis lld llvm clang unzip \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --create-home --shell /bin/bash builder
 
@@ -65,6 +65,18 @@ RUN pnpm install --frozen-lockfile --filter '@vibes/desktop...' --filter '@vibes
     && rm -rf /tmp/rt-* \
     && cargo fetch --locked --manifest-path src-tauri/Cargo.toml \
     && for file in macos-aarch64.tar macos-x86_64.tar Zoff-macOS-Apple-Silicon.dmg Zoff-macOS-Intel.dmg; do test -f "release/macos/$file"; done
+
+# The NSIS plugin Tauri's Windows installer uses, pinned to the URL and SHA-256
+# in tauri-bundler 2.13.0 and placed where its bundler looks, so a release never
+# downloads it. Update both when @tauri-apps/cli changes.
+RUN plugin="$HOME/.cache/tauri/NSIS-plugins/nsis_tauri_utils-0.6.1" \
+    && curl -fsSL -o /tmp/nsis_tauri_utils.zip \
+       https://github.com/tauri-apps/nsis-tauri-utils/releases/download/nsis_tauri_utils-v0.6.1/nsis_tauri_utils.zip \
+    && echo "83aede92017ac290a7f2bd606b01950cab2c0e88093d5f2dc9d2ae83bd94db96  /tmp/nsis_tauri_utils.zip" | sha256sum -c - \
+    && mkdir -p "$plugin" \
+    && unzip -q /tmp/nsis_tauri_utils.zip -d "$plugin" \
+    && echo "fc918620b9b0cf5166bf2d341e961c60a10b27161f668225e6bff41e5371a8b9  $plugin/Plugins/x86-unicode/nsis_tauri_utils.dll" | sha256sum -c - \
+    && rm /tmp/nsis_tauri_utils.zip
 
 ENV CARGO_NET_OFFLINE=true
 ENTRYPOINT ["bash", "/workspace/apps/desktop/release/release.sh"]

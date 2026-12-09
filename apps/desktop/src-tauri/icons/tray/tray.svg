@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Outlined Zoff mark for the menu bar and system tray: the ring, ゾフ and the grid horizon. Glyphs use Hiragino Sans; tray.png is the rendered build input. -->
+  <defs><clipPath id="inside"><circle cx="16" cy="16" r="13.2"/></clipPath></defs>
+  <circle cx="16" cy="16" r="14.4" stroke-width="1.9"/>
+  <text x="16" y="19.6" text-anchor="middle" font-family="Hiragino Sans" font-weight="700" font-size="12.5" letter-spacing="-0.6" fill="#000" stroke="none">ゾフ</text>
+  <g clip-path="url(#inside)" stroke-width="1.4">
+    <path d="M2 23.2H30"/>
+    <path d="M10.5 23.2L6 31M16 23.2V31M21.5 23.2L26 31"/>
+  </g>
+</svg>

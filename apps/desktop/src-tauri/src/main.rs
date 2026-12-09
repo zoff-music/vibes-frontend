@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod sharing;
+mod tray;
 use serde::{Deserialize, Serialize};
 use std::{
     io::{BufRead, BufReader},
@@ -88,6 +89,86 @@ struct Playback(Mutex<std::collections::HashMap<String, bool>>);
 
 #[derive(Default)]
 struct PendingCommands(Mutex<Vec<String>>);
+
+/// The latest now-playing state each window reported, for the tray popover.
+#[derive(Default)]
+struct NowPlayingStates(Mutex<std::collections::HashMap<String, serde_json::Value>>);
+
+/// The playing window's state, when it is in a room.
+fn player_state(app: &tauri::AppHandle) -> Option<serde_json::Value> {
+    let label = player(app)?.label().to_owned();
+    let states = app.state::<NowPlayingStates>();
+    let states = states.0.lock().ok()?;
+    states
+        .get(&label)
+        .filter(|state| state.get("roomId").is_some_and(|id| id.is_string()))
+        .cloned()
+}
+
+/// Brings the playing window (floating or main) forward, or opens Zoff.
+fn focus_player(app: &tauri::AppHandle) {
+    match player(app) {
+        Some(window) => {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+        None => show_main(app, None),
+    }
+}
+
+fn tray_window(window: &WebviewWindow) -> Result<(), String> {
+    trusted(window)?;
+    if window.label() == tray::LABEL {
+        Ok(())
+    } else {
+        Err("Tray controls are only available to the tray".into())
+    }
+}
+
+#[tauri::command]
+fn tray_state(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+) -> Result<Option<serde_json::Value>, String> {
+    tray_window(&window)?;
+    Ok(player_state(&app))
+}
+
+#[tauri::command]
+fn tray_command(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    command: String,
+) -> Result<(), String> {
+    tray_window(&window)?;
+    if command == "open" {
+        tray::hide(&app);
+        focus_player(&app);
+        return Ok(());
+    }
+    if let Some(level) = command.strip_prefix("volume:") {
+        let level: u8 = level.parse().map_err(|_| "Invalid volume")?;
+        if level > 100 {
+            return Err("Invalid volume".into());
+        }
+        if let Some(target) = player(&app) {
+            dispatch(&target, &format!("volume:{level}"));
+        }
+        return Ok(());
+    }
+    if !["play-pause", "next"].contains(&command.as_str()) {
+        return Err("Unknown tray command".into());
+    }
+    run_playback_command(&app, &command)
+}
+
+#[tauri::command]
+fn tray_resize(app: tauri::AppHandle, window: WebviewWindow, height: f64) -> Result<(), String> {
+    tray_window(&window)?;
+    tray::resize(&app, height);
+    Ok(())
+}
 
 fn trusted(window: &WebviewWindow) -> Result<(), String> {
     let url = window.url().map_err(|e| e.to_string())?;
@@ -280,6 +361,12 @@ fn now_playing(
     state: serde_json::Value,
 ) -> Result<(), String> {
     trusted(&window)?;
+    if window.label() == tray::LABEL {
+        return Err("The tray does not play".into());
+    }
+    if let Ok(mut states) = app.state::<NowPlayingStates>().0.lock() {
+        states.insert(window.label().to_owned(), state.clone());
+    }
     app.state::<Playback>()
         .0
         .lock()
@@ -293,6 +380,7 @@ fn now_playing(
             let _ = floating.close();
         }
     }
+    tray::push(&app);
     Ok(())
 }
 
@@ -303,7 +391,8 @@ const USER_AGENT: &str =
 #[cfg(target_os = "windows")]
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36 ZoffDesktop";
 #[cfg(target_os = "linux")]
-const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 Safari/605.1.15 ZoffDesktop";
+const USER_AGENT: &str =
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 Safari/605.1.15 ZoffDesktop";
 /// Floating player: 16:9 video over a 44pt control strip, at least YouTube's
 /// 200 x 200 minimum viewport.
 const FLOATING_SIZE: (f64, f64) = (480.0, 314.0);
@@ -395,7 +484,8 @@ fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Res
     }
     #[cfg(target_os = "macos")]
     if !floating {
-        builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay)
+        builder = builder
+            .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true)
             .traffic_light_position(tauri::LogicalPosition::new(16.0, 19.0));
     }
@@ -480,6 +570,8 @@ fn main() {
         }))
         .manage(Playback::default())
         .manage(PendingCommands::default())
+        .manage(NowPlayingStates::default())
+        .manage(tray::Tray::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -513,7 +605,10 @@ fn main() {
             accessibility,
             share,
             now_playing,
-            floating
+            floating,
+            tray_state,
+            tray_command,
+            tray_resize
         ])
         .setup(|app| {
             let resources = if cfg!(debug_assertions) {
@@ -522,7 +617,11 @@ fn main() {
                 app.path().resource_dir()?
             };
             let runtime = resources.join("runtime");
-            let node = runtime.join(if cfg!(target_os = "windows") { "node.exe" } else { "node" });
+            let node = runtime.join(if cfg!(target_os = "windows") {
+                "node.exe"
+            } else {
+                "node"
+            });
             let mut command = Command::new(node);
             #[cfg(target_os = "windows")]
             {
@@ -567,6 +666,7 @@ fn main() {
                 sync_media_shortcuts(app.handle(), settings.default_player)
                     .unwrap_or_else(|_| media_keys_trusted());
             app.manage(Preferences(Mutex::new(settings)));
+            tray::install(app.handle())?;
             let args: Vec<String> = std::env::args().collect();
             let background = args.iter().any(|arg| arg == "--background");
             // Open-at-login stays truly lightweight: skip creating the WebKit
@@ -578,10 +678,20 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == tray::LABEL {
+                if matches!(event, tauri::WindowEvent::Focused(false)) {
+                    tray::blurred(window);
+                }
+                return;
+            }
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 if let Ok(mut playback) = window.app_handle().state::<Playback>().0.lock() {
                     playback.remove(window.label());
                 }
+                if let Ok(mut states) = window.app_handle().state::<NowPlayingStates>().0.lock() {
+                    states.remove(window.label());
+                }
+                tray::push(window.app_handle());
                 if window.label() == "floating" {
                     if let Some(main) = window.app_handle().get_webview_window("main") {
                         dispatch(&main, "floating-closed");
@@ -592,9 +702,8 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Unable to start Zoff")
         .run(|app, event| match event {
-            // Like other Mac apps, closing the last window keeps Zoff running
-            // (media keys, Dock); quitting is explicit.
-            #[cfg(target_os = "macos")]
+            // Closing the last window keeps Zoff running in the menu bar or
+            // tray (media keys, Dock); quitting is explicit.
             tauri::RunEvent::ExitRequested {
                 code: None, api, ..
             } => api.prevent_exit(),

@@ -50,6 +50,8 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
       /ZoffDesktop/.test(request.headers.get('user-agent') ?? ''),
     // The desktop app's floating picture-in-picture player window.
     floating: /ZoffFloating/.test(request.headers.get('user-agent') ?? ''),
+    // The desktop app's menu bar / system tray popover.
+    tray: /ZoffTray/.test(request.headers.get('user-agent') ?? ''),
     criticalCss:
       process.env.NODE_ENV === 'production' &&
       process.env.CRITICAL_CSS !== 'false',

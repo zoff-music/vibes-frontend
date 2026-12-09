@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tray-resize"
+description = "Enables the tray_resize command without any pre-configured scope."
+commands.allow = ["tray_resize"]
+
+[[permission]]
+identifier = "deny-tray-resize"
+description = "Denies the tray_resize command without any pre-configured scope."
+commands.deny = ["tray_resize"]

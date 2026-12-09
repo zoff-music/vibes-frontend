@@ -424,3 +424,18 @@
     appearance: none;
   }
 }
+
+/* Tray popover: a transparent borderless window, so the rounded card is the
+   whole visible surface. It uses the system font like the desktop shell. */
+@layer base {
+  html:has(.tray-player),
+  html:has(.tray-player) body {
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .tray-player {
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+}
