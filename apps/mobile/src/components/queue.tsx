@@ -49,81 +49,86 @@ const QueueItem = memo(function QueueItem({
     playlistItem.providerUrl,
   );
   const row = (
-    <View
+    <Pressable
+      disabled={!onVote}
+      accessibilityLabel={`Vote for ${playlistItem.title}`}
       className={classNames(
-        'min-h-18 flex-row items-center border',
+        'min-h-18 flex-row items-center gap-3 border px-3 py-2.5 active:opacity-80',
         'rounded-3xl border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
       )}
+      onPress={() => {
+        onVote?.(playlistItem);
+      }}
     >
-      <Pressable
-        disabled={!onVote}
-        accessibilityLabel={`Vote for ${playlistItem.title}`}
-        className="min-w-0 flex-1 flex-row items-center gap-3 rounded-l-3xl py-2.5 pr-1 pl-3 active:opacity-80"
-        onPress={() => {
-          onVote?.(playlistItem);
-        }}
-      >
-        <View className="size-12 overflow-hidden rounded-lg bg-black">
-          <Image
-            cachePolicy="memory-disk"
-            contentFit="cover"
-            recyclingKey={playlistItem.id}
-            source={playlistItem.thumbnailUrl}
-            style={thumbnailImageStyle}
-          />
-        </View>
-        <View className="min-w-0 flex-1 gap-1">
-          <Text
-            numberOfLines={2}
-            className={classNames(
-              'font-bold font-heading text-sm',
-              'text-mobile-text dark:text-mobile-dark-text',
-            )}
-          >
-            {playlistItem.title}
-          </Text>
+      <View className="size-12 overflow-hidden rounded-lg bg-black">
+        <Image
+          cachePolicy="memory-disk"
+          contentFit="cover"
+          recyclingKey={playlistItem.id}
+          source={playlistItem.thumbnailUrl}
+          style={thumbnailImageStyle}
+        />
+      </View>
+      <View className="min-w-0 flex-1 gap-1">
+        <Text
+          numberOfLines={2}
+          className={classNames(
+            'font-bold font-heading text-sm',
+            'text-mobile-text dark:text-mobile-dark-text',
+          )}
+        >
+          {playlistItem.title}
+        </Text>
+        <View className="flex-row items-center gap-1">
           <Text
             numberOfLines={1}
             className={classNames(
-              'font-heading text-xs',
+              'min-w-0 shrink font-heading text-xs',
               'text-mobile-muted dark:text-mobile-dark-muted',
             )}
           >
             {playlistItem.publisher ??
-              getProviderDisplayName(playlistItem.sourceType)}{' '}
-            · {formatPlaybackSeconds(playlistItem.duration)}
+              getProviderDisplayName(playlistItem.sourceType)}
           </Text>
-        </View>
-        <View
-          className={classNames(
-            'flex-row items-center gap-1 px-2 py-1.5',
-            'rounded-full bg-accent/10',
-          )}
-        >
-          <ZoffIcon
-            color={resolvedScheme === 'dark' ? theme.accent : '#115e59'}
-            name="vote"
-            size={14}
-          />
           <Text
             className={classNames(
-              'font-heading text-xs',
-              resolvedScheme === 'dark' ? 'text-accent' : 'text-teal-800',
+              'shrink-0 font-heading text-xs',
+              'text-mobile-muted dark:text-mobile-dark-muted',
             )}
           >
-            {playlistItem.voteCount ?? 0}
+            · {formatPlaybackSeconds(playlistItem.duration)} ·
           </Text>
+          <NativeProviderAttributionMark
+            provider={playlistItem.sourceType}
+            scheme={resolvedScheme}
+            title={playlistItem.title}
+            variant="text"
+            {...(providerUrl && { href: providerUrl })}
+            className="px-0.5 py-0"
+          />
         </View>
-      </Pressable>
-      <NativeProviderAttributionMark
-        provider={playlistItem.sourceType}
-        scheme={resolvedScheme}
-        title={playlistItem.title}
-        variant="text"
-        {...(providerUrl && { href: providerUrl })}
-        className="mr-2"
-      />
-    </View>
+      </View>
+      <View
+        className={classNames(
+          'shrink-0 flex-row items-center gap-1 px-2 py-1.5',
+          'rounded-full bg-accent/10',
+        )}
+      >
+        <ZoffIcon
+          color={resolvedScheme === 'dark' ? theme.accent : '#115e59'}
+          name="vote"
+          size={14}
+        />
+        <Text
+          className={classNames(
+            'font-heading text-xs',
+            resolvedScheme === 'dark' ? 'text-accent' : 'text-teal-800',
+          )}
+        >
+          {playlistItem.voteCount ?? 0}
+        </Text>
+      </View>
+    </Pressable>
   );
 
   if (!playlistItem.addedBy && !onDelete) {

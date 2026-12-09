@@ -67,11 +67,12 @@ it('keeps removal reachable and orders delete before vote', async () => {
     .poll(() => getComputedStyle(removal).opacity)
     .toBe(touch ? '1' : '0');
   const voteBounds = vote.getBoundingClientRect();
+  const attributionBounds = attribution.getBoundingClientRect();
   expect(remove.getBoundingClientRect().right).toBeLessThanOrEqual(
     voteBounds.left,
   );
-  expect(voteBounds.right).toBeLessThanOrEqual(
-    attribution.getBoundingClientRect().left,
+  expect(attributionBounds.right).toBeLessThanOrEqual(
+    remove.getBoundingClientRect().left + 1,
   );
   expect(getComputedStyle(attribution).opacity).toBe('1');
   remove.focus();

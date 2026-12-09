@@ -34,13 +34,13 @@ export function ProviderAttributionMark({
   const providerName = getProviderDisplayName(provider);
 
   if (variant === 'text') {
-    const textSizeClass = size === 'lg' ? 'text-xs' : 'text-caption';
+    const textSizeClass = size === 'lg' ? 'text-caption' : 'text-2xs';
 
     if (!href) {
       return (
         <span
           className={classNames(
-            'text-theme-subtle font-body inline-flex shrink-0 items-center px-1.5 py-1 leading-none font-normal whitespace-nowrap',
+            'text-theme-subtle font-body inline-flex shrink-0 items-center px-1 py-0.5 leading-none font-normal whitespace-nowrap',
             textSizeClass,
             className,
           )}
@@ -62,7 +62,7 @@ export function ProviderAttributionMark({
           target="_blank"
           rel="noreferrer"
           className={classNames(
-            'text-theme-subtle hover:text-theme focus-visible:ring-secondary/40 font-body inline-flex shrink-0 cursor-pointer items-center rounded-md px-1.5 py-1 leading-none font-normal whitespace-nowrap transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-hidden',
+            'text-theme-subtle hover:text-theme focus-visible:ring-secondary/40 font-body inline-flex shrink-0 cursor-pointer items-center rounded px-1 py-0.5 leading-none font-normal whitespace-nowrap transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-hidden',
             textSizeClass,
           )}
           aria-label={`Open ${title} on ${providerName}`}

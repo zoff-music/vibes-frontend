@@ -30,13 +30,23 @@ export function EmbedQueuePlaylistItem({
         <span className="text-theme block truncate text-xs">
           {playlistItem.title}
         </span>
-        <span className="text-theme-muted mt-0.5 block truncate text-xs">
-          {playlistItem.publisher || 'Unknown artist'} ·{' '}
-          {formatPlaybackSeconds(playlistItem.duration)}
+        <span className="text-theme-muted mt-0.5 flex min-w-0 items-center gap-1 text-xs">
+          <span className="min-w-0 truncate">
+            {playlistItem.publisher || 'Unknown artist'}
+          </span>
+          <span aria-hidden="true" className="text-theme-subtle shrink-0">
+            ·
+          </span>
+          <span className="shrink-0 tabular-nums">
+            {formatPlaybackSeconds(playlistItem.duration)}
+          </span>
+          <span aria-hidden="true" className="text-theme-subtle shrink-0">
+            ·
+          </span>
+          <span className="text-2xs text-theme-subtle shrink-0 leading-none font-normal whitespace-nowrap">
+            {getProviderDisplayName(playlistItem.sourceType)}
+          </span>
         </span>
-      </span>
-      <span className="text-caption text-theme-subtle shrink-0 leading-none font-normal whitespace-nowrap">
-        {getProviderDisplayName(playlistItem.sourceType)}
       </span>
       <span className="border-secondary/20 bg-secondary/10 text-theme relative flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs">
         <VoteIcon aria-hidden="true" className="text-secondary h-3.5 w-3.5" />
