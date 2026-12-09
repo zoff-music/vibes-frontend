@@ -35,7 +35,44 @@ import { useDismiss } from './useDismiss';
 
 interface RoomLibraryProps {
   rooms: PublicRoomV3[];
+  publicTotal: number | null;
+  totalRooms: number | null;
   error: string | null;
+}
+
+const countFormat = new Intl.NumberFormat('en-US');
+
+function formatDiscoverCount(
+  shown: number,
+  publicTotal: number | null,
+  totalRooms: number | null,
+  searching: boolean,
+): string {
+  const publicCount = publicTotal ?? shown;
+  const shownText = countFormat.format(shown);
+  const publicText = countFormat.format(publicCount);
+
+  if (searching) {
+    if (publicCount > shown) {
+      return `Showing ${shownText} of ${publicText} matching public rooms`;
+    }
+    return `${publicText} matching public ${publicCount === 1 ? 'room' : 'rooms'}`;
+  }
+
+  const publicPart =
+    publicCount > shown
+      ? `Showing ${shownText} of ${publicText} public`
+      : `${publicText} public`;
+
+  if (totalRooms !== null && totalRooms > publicCount) {
+    return `${publicPart} · ${countFormat.format(totalRooms)} total`;
+  }
+
+  if (publicCount > shown) {
+    return `${publicPart} rooms`;
+  }
+
+  return `${publicText} public ${publicCount === 1 ? 'room' : 'rooms'}`;
 }
 
 const pages: Record<
@@ -92,7 +129,12 @@ type Row = Pick<LibraryRoom, 'id' | 'name' | 'roomType'> & {
   saved: boolean;
 };
 
-export function RoomLibrary({ rooms, error }: RoomLibraryProps) {
+export function RoomLibrary({
+  rooms,
+  publicTotal,
+  totalRooms,
+  error,
+}: RoomLibraryProps) {
   const location = useURLLocation();
   const search = readLibrarySearch(location.href);
   const stored = useRoomLibraryStore((state) => state.rooms);
@@ -212,8 +254,14 @@ export function RoomLibrary({ rooms, error }: RoomLibraryProps) {
         </div>
         {rows.length > 0 && (
           <span className="text-theme-subtle shrink-0 text-xs tabular-nums">
-            {rows.length} {rows.length === 1 ? 'room' : 'rooms'}
-            {!isDiscover && ' · Saved on this Mac'}
+            {isDiscover
+              ? formatDiscoverCount(
+                  rows.length,
+                  publicTotal,
+                  totalRooms,
+                  Boolean(search.q),
+                )
+              : `${rows.length} ${rows.length === 1 ? 'room' : 'rooms'} · Saved on this Mac`}
           </span>
         )}
       </div>

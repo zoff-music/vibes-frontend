@@ -21,6 +21,7 @@ import {
   PlaylistItemContextMenus,
   QueueList,
   ScrollButton,
+  SearchIcon,
 } from '@vibes/ui/web';
 import { LazyMotion, m as motion } from 'framer-motion';
 import React, {
@@ -40,6 +41,7 @@ import { useQueueScrollControls } from '../hooks/useQueueScrollControls';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 import { useRoomQueueScroll } from '../hooks/useRoomQueueScroll';
 import type { RoomActionData } from '../utils/actions/clientAction';
+import { filterQueueItems } from '../utils/queueFilter';
 import { PlaybackProgress } from './PlaybackProgress';
 import { RoomGenerationStatus } from './RoomGenerationStatus';
 import { RoomMembers } from './RoomMembers';
@@ -211,6 +213,45 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
         ),
       [displayPlaylistItems, currentPlaylistItemData?.id],
     );
+    const [queueSearchOpen, setQueueSearchOpen] = useState(false);
+    const [queueSearchQuery, setQueueSearchQuery] = useState('');
+    const queueSearchInputRef = useRef<HTMLInputElement>(null);
+    const queueSearchNonce = useDesktopUiStore(
+      (state) => state.queueSearchNonce,
+    );
+    const lastQueueSearchNonce = useRef(queueSearchNonce);
+
+    useEffect(() => {
+      if (!desktop || queueSearchNonce === lastQueueSearchNonce.current) return;
+      lastQueueSearchNonce.current = queueSearchNonce;
+      setQueueSearchOpen(true);
+      const frame = window.requestAnimationFrame(() => {
+        queueSearchInputRef.current?.focus();
+        queueSearchInputRef.current?.select();
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }, [desktop, queueSearchNonce]);
+
+    useEffect(() => {
+      if (!roomId) return;
+      setQueueSearchQuery('');
+      setQueueSearchOpen(false);
+    }, [roomId]);
+
+    const trimmedQueueQuery = queueSearchQuery.trim();
+    const filteredUpcomingItems = React.useMemo(
+      () =>
+        desktop && trimmedQueueQuery
+          ? filterQueueItems(upcomingPlaylistItems, trimmedQueueQuery)
+          : upcomingPlaylistItems,
+      [desktop, trimmedQueueQuery, upcomingPlaylistItems],
+    );
+
+    useEffect(() => {
+      if (desktop && trimmedQueueQuery && queueScrollRef.current) {
+        queueScrollRef.current.scrollTop = 0;
+      }
+    }, [desktop, trimmedQueueQuery]);
 
     /* 3. Handlers */
     const handleVote = React.useCallback(
@@ -328,28 +369,119 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
             {/* Up Next / Chat / People */}
             <div className="flex min-h-0 flex-1 flex-col">
               {desktop && (
-                <div className="flex h-11 shrink-0 items-center gap-2 pr-2 pl-4">
-                  <h2 className="text-theme text-ui min-w-0 flex-1 truncate font-semibold">
-                    {membersOpen && 'People'}
-                    {chatOpen && !membersOpen && 'Chat'}
-                    {!chatOpen && !membersOpen && 'Up Next'}
-                    <span className="text-theme-subtle ml-1.5 font-normal tabular-nums">
-                      {membersOpen && usersCount !== null && usersCount}
-                      {!chatOpen && !membersOpen && queuedPlaylistItemCount}
-                    </span>
-                  </h2>
-                  <button
-                    type="button"
-                    aria-label="Hide inspector"
-                    title="Hide Inspector (⌥⌘0)"
-                    onClick={() =>
-                      useDesktopUiStore.getState().setInspectorOpen(false)
-                    }
-                    className={classNames(toolButton, toolIdle, 'size-7')}
-                  >
-                    <CloseIcon className="size-3.5" />
-                  </button>
-                </div>
+                <>
+                  <div className="flex h-11 shrink-0 items-center gap-1 pr-2 pl-4">
+                    <h2 className="text-theme text-ui min-w-0 flex-1 truncate font-semibold">
+                      {membersOpen && 'People'}
+                      {chatOpen && !membersOpen && 'Chat'}
+                      {!chatOpen && !membersOpen && 'Up Next'}
+                      <span className="text-theme-subtle ml-1.5 font-normal tabular-nums">
+                        {membersOpen && usersCount !== null && usersCount}
+                        {!chatOpen &&
+                          !membersOpen &&
+                          (trimmedQueueQuery
+                            ? `${filteredUpcomingItems.length} / ${queuedPlaylistItemCount}`
+                            : queuedPlaylistItemCount)}
+                      </span>
+                    </h2>
+                    {!chatOpen && !membersOpen && (
+                      <button
+                        type="button"
+                        aria-label={
+                          queueSearchOpen
+                            ? 'Close queue search'
+                            : 'Find in queue'
+                        }
+                        aria-pressed={queueSearchOpen}
+                        title="Find in queue (⌘F / Ctrl+F)"
+                        onClick={() => {
+                          if (queueSearchOpen) {
+                            setQueueSearchQuery('');
+                            setQueueSearchOpen(false);
+                            return;
+                          }
+                          setQueueSearchOpen(true);
+                          window.requestAnimationFrame(() => {
+                            queueSearchInputRef.current?.focus();
+                          });
+                        }}
+                        className={classNames(
+                          toolButton,
+                          queueSearchOpen
+                            ? 'bg-theme-hover text-theme'
+                            : toolIdle,
+                          'size-7',
+                        )}
+                      >
+                        <SearchIcon className="size-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-label="Hide inspector"
+                      title="Hide Inspector (⌥⌘0)"
+                      onClick={() =>
+                        useDesktopUiStore.getState().setInspectorOpen(false)
+                      }
+                      className={classNames(toolButton, toolIdle, 'size-7')}
+                    >
+                      <CloseIcon className="size-3.5" />
+                    </button>
+                  </div>
+                  {!chatOpen && !membersOpen && queueSearchOpen && (
+                    <div className="border-theme shrink-0 border-b px-3 pb-2.5">
+                      <label className="border-theme bg-theme text-theme-muted focus-within:ring-secondary flex h-7 w-full items-center gap-1.5 rounded-md border px-2 focus-within:ring-2">
+                        <SearchIcon className="size-3.5 shrink-0" />
+                        <input
+                          ref={queueSearchInputRef}
+                          id="desktop-queue-search"
+                          type="search"
+                          aria-label={
+                            roomType === 'WATCH'
+                              ? 'Find video in queue'
+                              : 'Find song in queue'
+                          }
+                          placeholder={
+                            roomType === 'WATCH'
+                              ? 'Find video in queue…'
+                              : 'Find song in queue…'
+                          }
+                          value={queueSearchQuery}
+                          onInput={(event) =>
+                            setQueueSearchQuery(event.currentTarget.value)
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                              event.preventDefault();
+                              setQueueSearchQuery('');
+                              setQueueSearchOpen(false);
+                            }
+                          }}
+                          className="text-theme placeholder:text-theme-subtle min-w-0 flex-1 bg-transparent text-xs outline-none"
+                        />
+                        <button
+                          type="button"
+                          aria-label={
+                            queueSearchQuery
+                              ? 'Clear queue search'
+                              : 'Close queue search'
+                          }
+                          onClick={() => {
+                            if (queueSearchQuery) {
+                              setQueueSearchQuery('');
+                              queueSearchInputRef.current?.focus();
+                              return;
+                            }
+                            setQueueSearchOpen(false);
+                          }}
+                          className="text-theme-subtle hover:text-theme inline-flex size-4 shrink-0 items-center justify-center rounded"
+                        >
+                          <CloseIcon className="size-3" />
+                        </button>
+                      </label>
+                    </div>
+                  )}
+                </>
               )}
 
               {isGenerating && <RoomGenerationStatus roomType={roomType} />}
@@ -451,11 +583,13 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     )}
                   >
                     <DesktopQueueList
-                      playlistItems={upcomingPlaylistItems}
+                      playlistItems={filteredUpcomingItems}
                       scrollRef={queueScrollRef}
                       itemLabel={roomType === 'WATCH' ? 'video' : 'song'}
                       isAdmin={isAdmin}
                       votingPlaylistItemId={votingPlaylistItemId}
+                      filtered={Boolean(trimmedQueueQuery)}
+                      onClearFilter={() => setQueueSearchQuery('')}
                       onRemove={handleRemove}
                       onAdd={() =>
                         window.dispatchEvent(

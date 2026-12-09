@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { getServerApiV3 } from '../../http.server';
+import { getServerApi, getServerApiV3 } from '../../http.server';
 import {
   loadError,
   publicRoomSearch,
@@ -8,13 +8,28 @@ import {
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const search = readLibrarySearch(request.url);
-  if (search.tab !== 'discover') return { rooms: [], error: null };
+  if (search.tab !== 'discover') {
+    return { rooms: [], publicTotal: null, totalRooms: null, error: null };
+  }
 
-  const [error, result] = await getServerApiV3(request).get(
-    '/rooms/public',
-    { $search: publicRoomSearch(search) },
-    { retry: 0, signal: request.signal },
-  );
+  const options = { retry: 0, signal: request.signal };
+  const [[error, result], [statsError, stats]] = await Promise.all([
+    getServerApiV3(request).get(
+      '/rooms/public',
+      { $search: publicRoomSearch(search) },
+      options,
+    ),
+    getServerApi(request).v2.get(
+      '/stats',
+      { $search: search.roomType ? { roomType: search.roomType } : {} },
+      options,
+    ),
+  ]);
 
-  return { rooms: result?.rooms ?? [], error: error ? loadError : null };
+  return {
+    rooms: result?.rooms ?? [],
+    publicTotal: result?.total ?? null,
+    totalRooms: statsError ? null : (stats?.totalRooms ?? null),
+    error: error ? loadError : null,
+  };
 }

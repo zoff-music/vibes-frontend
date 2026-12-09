@@ -290,7 +290,7 @@ async function installMenu() {
           item('generate', 'Generate Room with AI…', 'Alt+CmdOrCtrl+N'),
           separator,
           item('library', 'Library', 'CmdOrCtrl+L'),
-          item('search', 'Find Rooms', 'CmdOrCtrl+F'),
+          item('search', 'Find…', 'CmdOrCtrl+F'),
           separator,
           { item: 'CloseWindow' },
         ],

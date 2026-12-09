@@ -379,21 +379,24 @@ export const DesktopTransportBar = React.memo(function DesktopTransportBar({
 
       {/* Center: Transport buttons + progress track */}
       <div className="mx-auto flex w-full max-w-md min-w-0 flex-col items-center gap-1">
-        <div className="flex items-center gap-2">
-          {showReset && (
-            <button
-              type="button"
-              onClick={onReset}
-              aria-label="Resync playback"
-              title="Resync playback with room"
-              className={classNames(
-                toolButton,
-                'text-cyan-700 dark:text-secondary',
-              )}
-            >
-              <ResetIcon className="size-4" />
-            </button>
-          )}
+        {/* Fixed symmetric 3-slot grid so Reset appearing/disappearing causes zero CLS. */}
+        <div className="grid grid-cols-[1.75rem_auto_1.75rem] items-center justify-items-center gap-2">
+          <div className="flex size-7 items-center justify-center">
+            {showReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                aria-label="Resync playback"
+                title="Resync playback with room"
+                className={classNames(
+                  toolButton,
+                  'text-cyan-700 dark:text-secondary',
+                )}
+              >
+                <ResetIcon className="size-4" />
+              </button>
+            )}
+          </div>
 
           <button
             type="button"

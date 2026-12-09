@@ -15,7 +15,7 @@ import { RoomQueue } from '../components/RoomQueue';
 import { useDesktopRoomMenus } from '../hooks/useDesktopRoomMenus';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
-import { DesktopRoomPage, type DesktopRoomPageName } from './DesktopRoomPage';
+import { DesktopRoomPage } from './DesktopRoomPage';
 import { UserCount } from './UserCount';
 
 const LazyPartyScreenJoinCard = lazy(async () => {
@@ -88,7 +88,7 @@ export function DesktopRoomView({
     onOpenPartyScreen: view.handleOpenPartyScreen,
   });
 
-  const page = activePage(!minimized && !isPartyScreen, showShare);
+  const shareModalOpen = !minimized && !isPartyScreen && showShare;
   const addModalOpen = !minimized && !isPartyScreen && isAddModalVisible;
   const settingsModalOpen = !minimized && !isPartyScreen && showSettings;
   const showInspector = !minimized && (isPartyScreen || inspectorOpen);
@@ -108,8 +108,6 @@ export function DesktopRoomView({
     <RoomPlayer
       desktop
       floating={floating}
-      pip={Boolean(page)}
-      onExpandPip={view.handleCloseSettings}
       {...(onPopOut && { onPopOut })}
       minimized={minimized}
       roomId={id}
@@ -169,18 +167,8 @@ export function DesktopRoomView({
                 (showInspector
                   ? 'desktop-room-grid-inspector grid-cols-[minmax(0,1fr)_22.5rem]'
                   : 'grid-cols-1'),
-              !minimized && page && 'desktop-room-grid-pip',
             )}
           >
-            {!minimized && page && (
-              <DesktopRoomPage
-                roomId={id}
-                displayRoom={displayRoom}
-                shareUrl={view.shareUrl}
-                onOpenPartyScreen={view.handleOpenPartyScreen}
-                onClose={view.handleCloseSettings}
-              />
-            )}
             {player}
             {!minimized && showInspector && (
               <aside
@@ -223,6 +211,15 @@ export function DesktopRoomView({
           </div>
         )}
       </section>
+      {shareModalOpen && (
+        <DesktopRoomPage
+          roomId={id}
+          displayRoom={displayRoom}
+          shareUrl={view.shareUrl}
+          onOpenPartyScreen={view.handleOpenPartyScreen}
+          onClose={view.handleCloseSettings}
+        />
+      )}
       {addModalOpen && (
         <Suspense fallback={null}>
           <LazyAddModal
@@ -283,13 +280,4 @@ export function DesktopRoomView({
       )}
     </PersistentPlayerFrame>
   );
-}
-
-function activePage(
-  enabled: boolean,
-  share: boolean,
-): DesktopRoomPageName | null {
-  if (!enabled) return null;
-  if (share) return 'share';
-  return null;
 }

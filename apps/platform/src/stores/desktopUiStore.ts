@@ -26,6 +26,9 @@ interface DesktopUiState {
   /** The room playing in the floating player window, while it is open. */
   floatingRoom: { id: string; name: string } | null;
   setFloatingRoom: (room: { id: string; name: string } | null) => void;
+  /** Incremented by Cmd/Ctrl+F inside a room to open and focus queue search. */
+  queueSearchNonce: number;
+  requestQueueSearch: () => void;
 }
 
 const STORAGE_KEY = 'zoff-desktop-ui';
@@ -75,6 +78,17 @@ export const useDesktopUiStore = create<DesktopUiState>((set, get) => ({
   setResumePlayback: (resumePlayback) => set({ resumePlayback }),
   floatingRoom: null,
   setFloatingRoom: (floatingRoom) => set({ floatingRoom }),
+  queueSearchNonce: 0,
+  requestQueueSearch: () => {
+    const nextInspectorOpen = true;
+    if (!get().inspectorOpen) {
+      writePersisted(get().sidebarOpen, nextInspectorOpen);
+    }
+    set((state) => ({
+      inspectorOpen: nextInspectorOpen,
+      queueSearchNonce: state.queueSearchNonce + 1,
+    }));
+  },
   hydrate: () => {
     if (get().hydrated) return;
     const saved = readPersisted();
