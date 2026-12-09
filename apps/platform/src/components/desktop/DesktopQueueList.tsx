@@ -15,7 +15,9 @@ import {
 import React, {
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'preact/compat';
 import {
@@ -27,6 +29,7 @@ import { focusRing } from './desktopStyles';
 import { QueueTrackTitle } from './QueueTrackTitle';
 
 interface DesktopQueueListProps {
+  playingId: string | null;
   playlistItems: PlaylistItem[];
   scrollRef?: RefObject<HTMLDivElement | null>;
   itemLabel: 'song' | 'video';
@@ -51,6 +54,7 @@ const providerName = { youtube: 'YouTube', soundcloud: 'SoundCloud' } as const;
  */
 export const DesktopQueueList = React.memo(function DesktopQueueList({
   playlistItems,
+  playingId,
   scrollRef,
   itemLabel,
   isAdmin = false,
@@ -63,6 +67,64 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 }: DesktopQueueListProps) {
   const [range, setRange] = useState({ start: 0, end: 24 });
   const total = playlistItems.length;
+
+  const head = playlistItems[0];
+  const previousHead = useRef(head);
+  const [departing, setDeparting] = useState<PlaylistItem | null>(null);
+  const exitRow = useRef<HTMLLIElement>(null);
+
+  useLayoutEffect(() => {
+    const previous = previousHead.current;
+    previousHead.current = head;
+    if (!previous || previous.id !== playingId || previous.id === head?.id)
+      return;
+    const scroller = scrollRef?.current;
+    if (
+      !scroller ||
+      scroller.scrollTop >= ROW_HEIGHT ||
+      filtered ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    setDeparting(previous);
+  }, [head, playingId, filtered, scrollRef]);
+
+  const showExit = Boolean(
+    departing && departing.id === playingId && range.start === 0 && !filtered,
+  );
+  useLayoutEffect(() => {
+    if (!departing) return;
+    const row = exitRow.current;
+    const list = row?.parentElement;
+    if (!showExit || !row || !list) {
+      setDeparting(null);
+      return;
+    }
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const fadeMs = 96;
+    const fade = row.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: fadeMs,
+      fill: 'forwards',
+    });
+    // Lay out the remaining tracks once at their final positions. Move their
+    // common layer after the fade rather than resizing the row on every frame.
+    const slide = list.animate(
+      [
+        { transform: `translate3d(0, ${ROW_HEIGHT}px, 0)` },
+        { transform: 'translate3d(0, 0, 0)' },
+      ],
+      { delay: fadeMs, duration: 204, easing: 'ease-out', fill: 'both' },
+    );
+    const finish = () => setDeparting(null);
+    slide.onfinish = finish;
+    motion.addEventListener('change', finish);
+    return () => {
+      slide.onfinish = null;
+      slide.cancel();
+      fade.cancel();
+      motion.removeEventListener('change', finish);
+    };
+  }, [departing, showExit]);
 
   useEffect(() => {
     const scroller = scrollRef?.current;
@@ -108,7 +170,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
   const topSpacer = start * ROW_HEIGHT;
   const bottomSpacer = Math.max(0, (total - end) * ROW_HEIGHT);
 
-  if (total === 0) {
+  if (total === 0 && !showExit) {
     if (filtered) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
@@ -156,6 +218,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 
   return (
     <ol
+      className="relative"
       aria-label={`Up next, ${total} ${itemLabel}s`}
       style={{
         '--queue-row-height': `${ROW_HEIGHT}px`,
@@ -163,6 +226,18 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
         paddingBottom: `${bottomSpacer}px`,
       }}
     >
+      {showExit && departing && (
+        <DesktopQueueRow
+          key={departing.id}
+          exitRef={exitRow}
+          item={departing}
+          position={1}
+          total={total}
+          isAdmin={isAdmin}
+          isVoting={false}
+          onRemove={onRemove}
+        />
+      )}
       {visibleItems.map((item, offset) => {
         const index = start + offset;
         return (
@@ -183,6 +258,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 });
 
 interface DesktopQueueRowProps {
+  exitRef?: RefObject<HTMLLIElement | null>;
   item: PlaylistItem;
   position: number;
   total: number;
@@ -194,6 +270,7 @@ interface DesktopQueueRowProps {
 
 const DesktopQueueRow = React.memo(function DesktopQueueRow({
   item,
+  exitRef,
   position,
   total,
   isAdmin,
@@ -251,11 +328,16 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
 
   return (
     <li
+      ref={exitRef}
+      {...(exitRef && { inert: true, 'aria-hidden': true })}
       data-queue-row={item.id}
       aria-posinset={position}
       aria-setsize={total}
       className={classNames(
-        'desktop-queue-row group relative',
+        'desktop-queue-row group',
+        exitRef
+          ? 'pointer-events-none absolute inset-x-0 bottom-full'
+          : 'relative',
         canVote && 'cursor-pointer',
       )}
       onPointerEnter={(event) => setHovered(event.pointerType !== 'touch')}
