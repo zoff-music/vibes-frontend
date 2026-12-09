@@ -56,7 +56,7 @@ export function NativeProviderAttributionMark({
         numberOfLines={1}
         className={classNames(
           'font-heading',
-          size === 'lg' ? 'text-xs' : 'text-caption',
+          size === 'lg' ? 'text-caption' : 'text-2xs',
           scheme === 'dark'
             ? 'text-native-dark-muted'
             : 'text-native-muted dark:text-native-dark-muted',
@@ -72,7 +72,7 @@ export function NativeProviderAttributionMark({
           accessibilityLabel={`Open ${title} on ${providerName}`}
           accessibilityRole="link"
           className={classNames(
-            'min-h-8 shrink-0 items-center justify-center rounded-lg px-2 py-1 active:opacity-70',
+            'shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 active:opacity-70',
             className,
           )}
           onPress={handlePress}
@@ -85,7 +85,7 @@ export function NativeProviderAttributionMark({
     return (
       <View
         className={classNames(
-          'shrink-0 items-center justify-center px-1.5 py-1',
+          'shrink-0 items-center justify-center px-1 py-0.5',
           className,
         )}
       >

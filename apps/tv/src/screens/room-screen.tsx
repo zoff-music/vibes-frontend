@@ -206,15 +206,26 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                         >
                           {playlistItem.title}
                         </Text>
-                        <Text
-                          className="font-heading text-tv-muted mt-1 text-xs"
-                          numberOfLines={1}
-                        >
-                          {playlistItem.publisher ?? 'Unknown Artist'} ·{' '}
-                          {formatPlaybackSeconds(playlistItem.duration)}
-                        </Text>
+                        <View className="mt-1 flex-row items-center gap-1">
+                          <Text
+                            className="font-heading text-tv-muted min-w-0 shrink text-xs"
+                            numberOfLines={1}
+                          >
+                            {playlistItem.publisher ?? 'Unknown Artist'}
+                          </Text>
+                          <Text className="font-heading text-tv-muted shrink-0 text-xs">
+                            · {formatPlaybackSeconds(playlistItem.duration)} ·
+                          </Text>
+                          <NativeProviderAttributionMark
+                            className="px-0 py-0"
+                            provider={playlistItem.sourceType}
+                            scheme="dark"
+                            title={playlistItem.title}
+                            variant="text"
+                          />
+                        </View>
                       </View>
-                      <View className="flex-row items-center gap-1">
+                      <View className="shrink-0 flex-row items-center gap-1">
                         <NativeIcon
                           color="#22c7e8"
                           definition={voteIcon}
@@ -224,12 +235,6 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                           {playlistItem.voteCount ?? 0}
                         </Text>
                       </View>
-                      <NativeProviderAttributionMark
-                        provider={playlistItem.sourceType}
-                        scheme="dark"
-                        title={playlistItem.title}
-                        variant="text"
-                      />
                     </View>
                   ))}
               </View>

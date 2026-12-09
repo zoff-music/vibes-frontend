@@ -18,7 +18,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "Room queues now show compact YouTube and SoundCloud text labels instead of large provider icons, leaving more space for song titles and artists.",
+        "releaseNotes": "Room queues now fold YouTube and SoundCloud labels inline with artist and duration metadata, keeping the right edge decluttered for voting and giving titles more space.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",

@@ -110,18 +110,28 @@ const QueueItemComponent: React.FC<Props> = ({
           >
             {playlistItem.title}
           </h3>
-          <div className="text-theme-muted mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4">
-            <span className="line-clamp-1 min-w-0">
+          <div className="text-theme-muted mt-1 flex min-w-0 items-center gap-x-1.5 text-xs leading-4">
+            <span className="min-w-0 truncate">
               {playlistItem.publisher || 'Unknown Artist'}
             </span>
             {active && (
               <>
-                <span aria-hidden="true" className="text-theme-subtle">
+                <span aria-hidden="true" className="text-theme-subtle shrink-0">
                   ·
                 </span>
                 <span className="text-theme-muted shrink-0 tabular-nums">
                   {formatPlaybackSeconds(playlistItem.duration)}
                 </span>
+                <span aria-hidden="true" className="text-theme-subtle shrink-0">
+                  ·
+                </span>
+                <ProviderAttributionMark
+                  className="pointer-events-auto relative z-20 shrink-0 px-0 py-0"
+                  provider={playlistItem.sourceType}
+                  title={playlistItem.title}
+                  variant="text"
+                  {...(providerLink && providerUrl && { href: providerUrl })}
+                />
               </>
             )}
           </div>
@@ -158,14 +168,6 @@ const QueueItemComponent: React.FC<Props> = ({
                 <span>{voteCount}</span>
               </span>
             )}
-
-            <ProviderAttributionMark
-              className="pointer-events-auto"
-              provider={playlistItem.sourceType}
-              title={playlistItem.title}
-              variant="text"
-              {...(providerLink && providerUrl && { href: providerUrl })}
-            />
           </div>
         )}
 

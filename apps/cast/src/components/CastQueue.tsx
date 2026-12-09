@@ -79,24 +79,38 @@ export function CastQueue({ playlistItems }: Props) {
                   <p className="text-text dark:text-dark-text truncate text-xs">
                     {playlistItem.title}
                   </p>
-                  <p className="text-text-muted dark:text-dark-text-muted mt-1 truncate text-xs">
-                    {playlistItem.publisher || 'Unknown Artist'} ·{' '}
-                    {formatPlaybackSeconds(playlistItem.duration)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <div className="text-secondary flex items-center gap-1">
-                    <VoteIcon className="h-4 w-4" />
-                    <span className="min-w-4 text-center text-xs tabular-nums">
-                      {playlistItem.voteCount ?? 0}
+                  <div className="text-text-muted dark:text-dark-text-muted mt-1 flex min-w-0 items-center gap-1.5 text-xs">
+                    <span className="min-w-0 truncate">
+                      {playlistItem.publisher || 'Unknown Artist'}
                     </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-text-subtle dark:text-dark-text-subtle shrink-0"
+                    >
+                      ·
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatPlaybackSeconds(playlistItem.duration)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-text-subtle dark:text-dark-text-subtle shrink-0"
+                    >
+                      ·
+                    </span>
+                    <ProviderAttributionMark
+                      className="text-text-subtle dark:text-dark-text-subtle px-0 py-0"
+                      provider={playlistItem.sourceType}
+                      title={playlistItem.title}
+                      variant="text"
+                    />
                   </div>
-                  <ProviderAttributionMark
-                    className="text-text-subtle dark:text-dark-text-subtle"
-                    provider={playlistItem.sourceType}
-                    title={playlistItem.title}
-                    variant="text"
-                  />
+                </div>
+                <div className="text-secondary flex shrink-0 items-center gap-1">
+                  <VoteIcon className="h-4 w-4" />
+                  <span className="min-w-4 text-right text-xs tabular-nums">
+                    {playlistItem.voteCount ?? 0}
+                  </span>
                 </div>
               </div>
             ))}

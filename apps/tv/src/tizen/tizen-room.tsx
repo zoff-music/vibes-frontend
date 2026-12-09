@@ -175,22 +175,32 @@ export function TizenRoom({
                           <p className="truncate text-xs">
                             {playlistItem.title}
                           </p>
-                          <p className="text-tv-muted mt-1 truncate text-xs">
-                            {playlistItem.publisher ?? 'Unknown Artist'} ·{' '}
-                            {formatPlaybackSeconds(playlistItem.duration)}
-                          </p>
+                          <div className="tv-space-x-1 text-tv-muted mt-1 flex min-w-0 items-center text-xs">
+                            <span className="min-w-0 truncate">
+                              {playlistItem.publisher ?? 'Unknown Artist'}
+                            </span>
+                            <span aria-hidden="true" className="shrink-0">
+                              ·
+                            </span>
+                            <span className="shrink-0">
+                              {formatPlaybackSeconds(playlistItem.duration)}
+                            </span>
+                            <span aria-hidden="true" className="shrink-0">
+                              ·
+                            </span>
+                            <ProviderAttributionMark
+                              appearance="dark"
+                              className="text-tv-muted px-0 py-0"
+                              provider={playlistItem.sourceType}
+                              title={playlistItem.title}
+                              variant="text"
+                            />
+                          </div>
                         </div>
                         <span className="tv-space-x-1 text-accent flex shrink-0 items-center text-xs">
                           <VoteIcon className="size-4" />
                           <span>{playlistItem.voteCount ?? 0}</span>
                         </span>
-                        <ProviderAttributionMark
-                          appearance="dark"
-                          className="text-tv-muted"
-                          provider={playlistItem.sourceType}
-                          title={playlistItem.title}
-                          variant="text"
-                        />
                       </div>
                     ))}
                 </div>

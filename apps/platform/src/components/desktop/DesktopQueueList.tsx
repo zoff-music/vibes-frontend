@@ -265,56 +265,67 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
         <p className="text-theme text-ui truncate leading-tight">
           {item.title}
         </p>
-        <p className="text-theme-muted text-caption mt-0.5 truncate">
-          {item.publisher || 'Unknown Artist'}
+        <div className="text-theme-muted text-caption mt-0.5 flex min-w-0 items-center gap-1 leading-tight">
+          <span className="min-w-0 truncate">
+            {item.publisher || 'Unknown Artist'}
+          </span>
           {item.duration > 0 && (
-            <span className="text-theme-subtle">
-              {' · '}
-              {formatPlaybackSeconds(item.duration)}
-            </span>
+            <>
+              <span aria-hidden="true" className="text-theme-subtle shrink-0">
+                ·
+              </span>
+              <span className="text-theme-subtle shrink-0 tabular-nums">
+                {formatPlaybackSeconds(item.duration)}
+              </span>
+            </>
           )}
-        </p>
+          <span aria-hidden="true" className="text-theme-subtle shrink-0">
+            ·
+          </span>
+          <ProviderAttributionMark
+            className="relative z-10 shrink-0 px-0 py-0"
+            provider={item.sourceType}
+            title={item.title}
+            variant="text"
+            {...(providerUrl && { href: providerUrl })}
+          />
+        </div>
       </div>
-      <button
-        type="button"
-        disabled={!canVote}
-        onClick={() => onVote?.(item.id)}
-        aria-label={`Vote for ${item.title}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
-        title="Click row to vote up"
-        className={classNames(
-          'inline-flex h-6 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-caption tabular-nums transition-colors after:absolute after:inset-0 disabled:cursor-default',
-          focusRing,
-          voteCount > 0 && 'text-teal-800 dark:text-secondary',
-          voteCount === 0 &&
-            'text-theme-subtle opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
-          onVote && 'hover:bg-secondary/15',
-          isVoting && 'motion-safe:animate-pulse',
-        )}
-      >
-        <VoteIcon className="size-3" />
-        {voteCount > 0 && voteCount}
-      </button>
-      {isAdmin && (
+      <div className="flex shrink-0 flex-row-reverse items-center gap-1">
         <button
           type="button"
-          onClick={() => onRemove(item.id)}
-          aria-label={`Remove ${item.title} from queue`}
-          title="Remove from queue"
+          disabled={!canVote}
+          onClick={() => onVote?.(item.id)}
+          aria-label={`Vote for ${item.title}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
+          title="Click row to vote up"
           className={classNames(
-            'text-theme-subtle hover:bg-error/12 hover:text-error relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-md opacity-0 transition-colors group-focus-within:opacity-100 group-hover:opacity-100',
+            'inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-caption leading-none tabular-nums transition-colors after:absolute after:inset-0 disabled:cursor-default',
             focusRing,
+            voteCount > 0 && 'text-teal-800 dark:text-secondary',
+            voteCount === 0 &&
+              'text-theme-subtle opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
+            onVote && 'hover:bg-secondary/15',
+            isVoting && 'motion-safe:animate-pulse',
           )}
         >
-          <TrashIcon className="size-3.5" />
+          <VoteIcon className="size-3" />
+          {voteCount > 0 && voteCount}
         </button>
-      )}
-      <ProviderAttributionMark
-        className="relative z-10 shrink-0"
-        provider={item.sourceType}
-        title={item.title}
-        variant="text"
-        {...(providerUrl && { href: providerUrl })}
-      />
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => onRemove(item.id)}
+            aria-label={`Remove ${item.title} from queue`}
+            title="Remove from queue"
+            className={classNames(
+              'text-theme-subtle hover:bg-error/12 hover:text-error relative z-10 hidden size-6 shrink-0 items-center justify-center rounded-md transition-colors group-focus-within:inline-flex group-hover:inline-flex',
+              focusRing,
+            )}
+          >
+            <TrashIcon className="size-3.5" />
+          </button>
+        )}
+      </div>
     </li>
   );
 });
