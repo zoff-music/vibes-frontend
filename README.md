@@ -24,6 +24,7 @@ the existing typed API handlers directly; Tizen keeps Smolter for DOM routing.
 | Remote | `pnpm --filter @vibes/remote dev` | http://127.0.0.1:3007/remotes/join |
 | Cast | `pnpm --filter @vibes/cast dev` | http://127.0.0.1:3003/casting/receiver/ |
 | Tizen | `pnpm --filter @vibes/tv tizen:dev --port 3008` | http://127.0.0.1:3008/tizen.html |
+| Desktop | `pnpm --filter @vibes/desktop start` | http://localhost:3018/ (Tauri desktop window) |
 | Mobile | `pnpm --filter @vibes/mobile start --port 8081` | Native development client |
 | Android TV | `pnpm --filter @vibes/tv start --port 8082` | Native development client |
 
@@ -61,6 +62,7 @@ together, vote on songs, chat, and listen on the web, phones, tablets, and TVs.
 | [Embed](apps/embed/README.md) | Preact + Smolter SSR room player for embedding on other sites |
 | [Remote](apps/remote/README.md) | Preact + Smolter SSR paired controller for another Zoff player |
 | [Cast](apps/cast/README.md) | Standalone Vite/Preact + Smolter receiver running in the Google Cast runtime, not an SSR app |
+| [Desktop](apps/desktop/README.md) | Tauri 2 desktop app bundling Platform, Node, native menus, a floating player, and signed updates for macOS, Windows and Linux |
 | [Mobile](apps/mobile/README.md) | Native-only Expo Router app for iOS and Android phones and tablets |
 | [TV](apps/tv/README.md) | One TV product with an Expo Android TV renderer and a DOM-based Samsung Tizen renderer |
 
@@ -111,6 +113,7 @@ pnpm dev                                  # Platform, port 3001
 pnpm --filter @vibes/embed dev             # Embed, port 3006
 pnpm --filter @vibes/remote dev             # Remote, port 3007
 pnpm --filter @vibes/cast dev               # Cast, port 3003
+pnpm --filter @vibes/desktop start          # Tauri desktop app (requires Platform build)
 pnpm --filter @vibes/mobile start          # Native mobile Metro server
 pnpm --filter @vibes/tv start              # Native Android TV Metro server
 pnpm --filter @vibes/tv tizen:dev           # Samsung TV browser preview

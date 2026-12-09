@@ -10,6 +10,8 @@ test('all repository tests use package-owned TypeScript Vitest suites', () => {
       '**/android/**',
       '**/ios/**',
       '**/.expo/**',
+      '**/src-tauri/target/**',
+      '**/src-tauri/gen/**',
       '**/test-results/**',
     ],
   });

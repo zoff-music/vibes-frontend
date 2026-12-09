@@ -5,10 +5,12 @@
   "type": "module",
   "main": "src/index.ts",
   "exports": {
+    "./api-tracing": "./src/apiTracing.ts",
     "./assets": "./src/assets.ts",
     "./critical-css/vite": "./src/criticalCssVite.ts",
     ".": "./src/index.ts",
     "./precompress": "./src/precompress.ts",
+    "./request-headers": "./src/requestHeaders.ts",
     "./theme": "./src/theme.ts",
     "./vite": "./src/vite.ts"
   },

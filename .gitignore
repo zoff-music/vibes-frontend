@@ -46,6 +46,10 @@ android/
 *.orig.*
 .metro-health-check*
 
+# Desktop (Tauri) generated output
+**/src-tauri/target/
+**/src-tauri/gen/
+
 # Test and coverage output
 **/.vitest/
 coverage/

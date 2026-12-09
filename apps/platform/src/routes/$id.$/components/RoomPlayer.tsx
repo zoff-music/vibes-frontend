@@ -30,16 +30,33 @@ import React, {
   useRef,
   useState,
 } from 'preact/compat';
+import { DesktopTransportBar } from '../../../components/desktop/DesktopTransportBar';
+import { FloatingPlayerBar } from '../../../components/desktop/FloatingPlayerBar';
 import { useCasting } from '../../../hooks/useCasting';
 import { usePersistentPlayerVolume } from '../../../hooks/usePersistentPlayerVolume';
 import { useCastStore } from '../../../stores/castStore';
+import { useRoomPreviewStore } from '../../../stores/roomPreviewStore';
+import { useDesktopPlaybackCommands } from '../hooks/useDesktopPlaybackCommands';
 import type { RoomActionData } from '../utils/actions/clientAction';
+import {
+  playerLayout,
+  playerStageClass,
+  playerSurfaceClass,
+  playerViewportClass,
+} from '../utils/playerLayout';
+import { DesktopInspectorToggles } from './DesktopInspectorToggles';
 
 const importSoundCloudPlayer = () =>
   import('@vibes/ui/web/player/SoundCloudPlayer');
 const importVideoPlayer = () => import('@vibes/ui/web/player/VideoPlayer');
 
 interface RoomPlayerProps {
+  desktop?: boolean;
+  /** Desktop: a page covers the stage, so the player floats in the corner. */
+  pip?: boolean;
+  onExpandPip?: () => void;
+  /** Desktop floating player window: the video fills it above a slim bar. */
+  floating?: boolean;
   minimized?: boolean;
   roomId: string;
   displayRoom: RoomV2 | null;
@@ -52,6 +69,7 @@ interface RoomPlayerProps {
 
 interface PlayerProps {
   allowUnmutedAutoplay?: boolean;
+  autoplayOnly?: boolean;
   isVisible?: boolean;
   onEnded?: () => void;
   fill?: boolean;
@@ -123,6 +141,10 @@ const AutoSkipHandler = ({
 
 export const RoomPlayer = React.memo(
   ({
+    desktop = false,
+    pip = false,
+    onExpandPip,
+    floating = false,
     minimized = false,
     roomId,
     displayRoom,
@@ -141,6 +163,9 @@ export const RoomPlayer = React.memo(
     const { isConnected, castDeviceName } = useCasting(roomId);
     const showCast = useCastStore((state) => state.isInitialized);
     const { volume, setVolume, toggleMuted } = usePersistentPlayerVolume();
+    // A desktop room preview is heard on its own; this room keeps playing silently.
+    const previewing = useRoomPreviewStore((state) => state.room !== null);
+    const playerVolume = previewing ? 0 : volume;
 
     // Granular store subscriptions
     const isPlaying = usePlaybackStore((state) => state.isPlaying);
@@ -197,13 +222,6 @@ export const RoomPlayer = React.memo(
     const needsSoundCloudPlayer = currentSourceType === 'soundcloud';
     const needsVideoPlayer = currentSourceType === 'youtube';
     const enabledSources = displayRoom?.settings.enabledSources ?? [];
-    const shouldPrepareSoundCloudPlayer =
-      needsSoundCloudPlayer ||
-      (providers.includes('soundcloud') &&
-        enabledSources.includes('soundcloud'));
-    const shouldPrepareVideoPlayer =
-      needsVideoPlayer ||
-      (providers.includes('youtube') && enabledSources.includes('youtube'));
     const preloadSoundCloudPlaylistItem =
       playlistItems.find(
         (playlistItem) => playlistItem.sourceType === 'soundcloud',
@@ -220,6 +238,16 @@ export const RoomPlayer = React.memo(
         (playlistItem) => playlistItem.sourceType === 'youtube',
       ) ??
       null;
+    const shouldPrepareSoundCloudPlayer =
+      needsSoundCloudPlayer ||
+      (Boolean(preloadSoundCloudPlaylistItem) &&
+        providers.includes('soundcloud') &&
+        enabledSources.includes('soundcloud'));
+    const shouldPrepareVideoPlayer =
+      needsVideoPlayer ||
+      (Boolean(preloadVideoPlaylistItem) &&
+        providers.includes('youtube') &&
+        enabledSources.includes('youtube'));
 
     const [SoundCloudPlayerComponent, setSoundCloudPlayerComponent] =
       useState<PlayerComponent | null>(null);
@@ -480,6 +508,24 @@ export const RoomPlayer = React.memo(
         showToast('No rewinds here. The next banger awaits.', 'info'),
     });
 
+    useDesktopPlaybackCommands({
+      enabled: desktop,
+      roomId,
+      roomName: displayRoom?.name ?? null,
+      currentPlaylistItem,
+      isPlaying: isPlaying && !isPlaybackBlocked,
+      canPlay:
+        canControlRoomPlayback &&
+        Boolean(currentPlaylistItem || playlistItems.length > 0),
+      canSkip: canSkipPlaylistItem && Boolean(currentPlaylistItem),
+      play,
+      pause,
+      skip,
+      volume,
+      setVolume,
+      toggleMuted,
+    });
+
     /* 4. Effects */
     useEffect(() => {
       setPlayerLoadErrors((prev) => ({
@@ -652,186 +698,248 @@ export const RoomPlayer = React.memo(
         ? playerLoadErrors.video
         : null;
 
+    const layout = playerLayout({ desktop, minimized, pip, floating });
+
     return (
-      <div
-        data-room-player-surface
-        className={classNames(
-          'flex min-w-0 shrink-0 origin-top-left flex-col gap-6 lg:col-span-3 lg:h-full lg:min-h-0',
-          minimized && '!block',
+      <div data-room-player-surface className={playerSurfaceClass[layout]}>
+        {hasHostPlaybackAuthority && (
+          <AutoSkipHandler
+            currentPlaylistItem={currentPlaylistItem}
+            isPlaying={isPlaying}
+            skip={skip}
+            mode="host"
+          />
         )}
-      >
-        <AutoSkipHandler
-          currentPlaylistItem={currentPlaylistItem}
-          isPlaying={isPlaying}
-          skip={skip}
-          {...(hasHostPlaybackAuthority && {
-            mode: 'host',
-          })}
-        />
 
         {/* Player - Reserve height to prevent CLS */}
-        <div
-          data-player-viewport
-          className={classNames(
-            'border-theme relative isolate flex min-h-player-min w-full origin-top-left overflow-hidden rounded-player border bg-black sm:min-h-player-sm-min lg:aspect-auto lg:min-h-[202px] lg:flex-1',
-            minimized && '!aspect-video !min-h-[202px] !rounded-2xl',
-          )}
-        >
-          {minimized && (
-            <Link
-              aria-label={`Return to ${displayRoom?.name ?? 'room'}`}
-              className="focus-visible:ring-secondary absolute inset-0 z-40 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-              to={`/${encodeURIComponent(roomId)}`}
-              prefetch="intent"
+        <div className={playerStageClass[layout]}>
+          {layout === 'desktop-pip' && (
+            <button
+              type="button"
+              onClick={onExpandPip}
+              title="Back to the player (Esc)"
+              className="desktop-pip-bar"
             >
-              <span className="sr-only">Return to room</span>
-            </Link>
+              <span className="min-w-0 flex-1 truncate text-left">
+                {currentPlaylistItem?.title ?? 'Now Playing'}
+              </span>
+              <span aria-hidden="true" className="text-theme-subtle">
+                ⤢
+              </span>
+            </button>
           )}
-          {VideoPlayerComponent && !isConnected && (
-            <div
-              className={classNames(
-                'absolute inset-0 flex items-center justify-center bg-black',
-                !isVideoTrack && 'pointer-events-none opacity-0',
-              )}
-            >
-              <VideoPlayerComponent
-                allowUnmutedAutoplay
-                fill
-                onLocalAlignmentChange={setLocalPlaybackAligned}
-                {...((hasHostPlaybackAuthority ||
-                  displayRoom?.mode === 'server') && {
-                  onLocalPause: handleLocalPause,
-                  onLocalPlay: handleLocalPlay,
-                })}
-                {...((hasHostPlaybackAuthority ||
-                  displayRoom?.mode === 'server') && {
-                  onLocalSeek: handleLocalSeek,
-                })}
-                {...(hasHostPlaybackAuthority && {
-                  onEnded: handleEnded,
-                })}
-                isVisible={!isConnected && isVideoTrack}
-                onProviderError={handleProviderError}
-                onNeedsUserGestureChange={setIsPlaybackBlocked}
-                onVideoVisibleChange={setIsVideoVisible}
-                appContext="platform"
-                preloadPlaylistItem={preloadVideoPlaylistItem}
-                volume={volume}
-              />
-            </div>
-          )}
-          {isConnected && castDeviceName && (
-            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
-              <div className="panel-surface text-theme shadow-playback-badge flex items-center gap-3 rounded-full px-5 py-2 text-sm">
-                <span className="bg-primary h-2.5 w-2.5 animate-pulse rounded-full" />
-                <span className="font-medium">Casting to {castDeviceName}</span>
+          <div
+            data-player-viewport
+            className={classNames(
+              'border-theme relative isolate flex w-full origin-top-left overflow-hidden border bg-black',
+              playerViewportClass[layout],
+            )}
+          >
+            {minimized && (
+              <Link
+                aria-label={`Return to ${displayRoom?.name ?? 'room'}`}
+                className="focus-visible:ring-secondary absolute inset-0 z-40 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                to={`/${encodeURIComponent(roomId)}`}
+                prefetch="intent"
+              >
+                <span className="sr-only">Return to room</span>
+              </Link>
+            )}
+            {VideoPlayerComponent && !isConnected && (
+              <div
+                className={classNames(
+                  'absolute inset-0 flex items-center justify-center bg-black',
+                  !isVideoTrack && 'pointer-events-none opacity-0',
+                )}
+              >
+                <VideoPlayerComponent
+                  allowUnmutedAutoplay
+                  autoplayOnly={desktop}
+                  fill
+                  onLocalAlignmentChange={setLocalPlaybackAligned}
+                  {...((hasHostPlaybackAuthority ||
+                    displayRoom?.mode === 'server') && {
+                    onLocalPause: handleLocalPause,
+                    onLocalPlay: handleLocalPlay,
+                  })}
+                  {...((hasHostPlaybackAuthority ||
+                    displayRoom?.mode === 'server') && {
+                    onLocalSeek: handleLocalSeek,
+                  })}
+                  {...(hasHostPlaybackAuthority && {
+                    onEnded: handleEnded,
+                  })}
+                  isVisible={!isConnected && isVideoTrack}
+                  onProviderError={handleProviderError}
+                  onNeedsUserGestureChange={setIsPlaybackBlocked}
+                  onVideoVisibleChange={setIsVideoVisible}
+                  appContext="platform"
+                  preloadPlaylistItem={preloadVideoPlaylistItem}
+                  volume={playerVolume}
+                />
               </div>
-            </div>
-          )}
-          {currentPlaylistItem && showNowPlayingPanel && (
-            <div className="min-h-player-min">
-              <PlayerLoading
-                playlistItem={currentPlaylistItem}
-                {...(currentPlayerError && { status: currentPlayerError })}
-              />
-            </div>
-          )}
-          {SoundCloudPlayerComponent && !isConnected && (
-            <div
-              className={classNames(
-                'absolute inset-0',
-                (!isSoundCloudTrack || isConnected) &&
-                  'pointer-events-none opacity-0',
-              )}
-            >
-              <SoundCloudPlayerComponent
-                allowUnmutedAutoplay
-                fill
-                onLocalAlignmentChange={setLocalPlaybackAligned}
-                {...((hasHostPlaybackAuthority ||
-                  displayRoom?.mode === 'server') && {
-                  onLocalPlay: handleLocalPlay,
-                })}
-                onProviderError={handleProviderError}
-                onNeedsUserGestureChange={setIsPlaybackBlocked}
-                {...(hasHostPlaybackAuthority && {
-                  onEnded: handleEnded,
-                })}
-                isVisible={!isConnected && isSoundCloudTrack}
-                preloadPlaylistItem={preloadSoundCloudPlaylistItem}
-                showInitialPlaybackOverlay
-                volume={volume}
-              />
-            </div>
-          )}
-          {!currentPlaylistItem && playlistItems.length > 0 && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black">
-              {/* SIGNAL CRT */}
-              <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden">
-                <div className="vhs-scanlines h-full w-full animate-none! opacity-20 mix-blend-overlay" />
-                <div className="crt-overlay pointer-events-none !absolute inset-0 !z-2 opacity-10" />
-              </div>
-              <div className="relative z-10 text-center">
-                <div className="border-theme bg-theme-surface mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full border">
-                  <div className="border-theme border-t-primary h-6 w-6 animate-spin rounded-full border-2" />
+            )}
+            {isConnected && castDeviceName && (
+              <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+                <div className="panel-surface text-theme shadow-playback-badge flex items-center gap-3 rounded-full px-5 py-2 text-sm">
+                  <span className="bg-primary h-2.5 w-2.5 animate-pulse rounded-full" />
+                  <span className="font-medium">
+                    Casting to {castDeviceName}
+                  </span>
                 </div>
-                <p className="text-theme-muted text-sm">Loading song...</p>
               </div>
-            </div>
-          )}
-          {!currentPlaylistItem && playlistItems.length === 0 && (
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black">
-              {/* SIGNAL CRT */}
-              <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden">
-                <div className="vhs-scanlines h-full w-full animate-none! opacity-20 mix-blend-overlay" />
-                <div className="crt-overlay pointer-events-none !absolute inset-0 !z-2 opacity-10" />
+            )}
+            {currentPlaylistItem && showNowPlayingPanel && (
+              <div className="min-h-player-min">
+                <PlayerLoading
+                  playlistItem={currentPlaylistItem}
+                  {...(currentPlayerError && { status: currentPlayerError })}
+                />
               </div>
-              <div className="relative z-10 text-center">
-                <div className="border-theme text-2xs text-theme-muted tracking-label mb-6 inline-flex items-center rounded-full border px-4 py-2">
-                  NO SIGNAL
+            )}
+            {SoundCloudPlayerComponent && !isConnected && (
+              <div
+                className={classNames(
+                  'absolute inset-0',
+                  (!isSoundCloudTrack || isConnected) &&
+                    'pointer-events-none opacity-0',
+                )}
+              >
+                <SoundCloudPlayerComponent
+                  allowUnmutedAutoplay
+                  autoplayOnly={desktop}
+                  fill
+                  onLocalAlignmentChange={setLocalPlaybackAligned}
+                  {...((hasHostPlaybackAuthority ||
+                    displayRoom?.mode === 'server') && {
+                    onLocalPlay: handleLocalPlay,
+                  })}
+                  onProviderError={handleProviderError}
+                  onNeedsUserGestureChange={setIsPlaybackBlocked}
+                  {...(hasHostPlaybackAuthority && {
+                    onEnded: handleEnded,
+                  })}
+                  isVisible={!isConnected && isSoundCloudTrack}
+                  preloadPlaylistItem={preloadSoundCloudPlaylistItem}
+                  showInitialPlaybackOverlay={!desktop}
+                  volume={playerVolume}
+                />
+              </div>
+            )}
+            {!currentPlaylistItem && playlistItems.length > 0 && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black">
+                {/* SIGNAL CRT */}
+                <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden">
+                  <div className="vhs-scanlines h-full w-full animate-none! opacity-20 mix-blend-overlay" />
+                  <div className="crt-overlay pointer-events-none !absolute inset-0 !z-2 opacity-10" />
                 </div>
-                <h3 className="font-display text-theme mb-2 text-base">
-                  Add a {displayRoom?.roomType === 'WATCH' ? 'video' : 'song'}{' '}
-                  to light up the room
-                </h3>
-                <p className="text-theme-muted text-xs">
-                  {displayRoom?.roomType === 'WATCH'
-                    ? 'Pick a video and watch together.'
-                    : 'Pick a song and listen together.'}
-                </p>
+                <div className="relative z-10 text-center">
+                  <div className="border-theme bg-theme-surface mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full border">
+                    <div className="border-theme border-t-primary h-6 w-6 animate-spin rounded-full border-2" />
+                  </div>
+                  <p className="text-theme-muted text-sm">Loading song...</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+            {!currentPlaylistItem && playlistItems.length === 0 && (
+              <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black">
+                {/* SIGNAL CRT */}
+                <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden">
+                  <div className="vhs-scanlines h-full w-full animate-none! opacity-20 mix-blend-overlay" />
+                  <div className="crt-overlay pointer-events-none !absolute inset-0 !z-2 opacity-10" />
+                </div>
+                <div className="relative z-10 text-center">
+                  <div className="border-theme text-2xs text-theme-muted tracking-label mb-6 inline-flex items-center rounded-full border px-4 py-2">
+                    NO SIGNAL
+                  </div>
+                  <h3 className="font-display text-theme mb-2 text-base">
+                    Add a {displayRoom?.roomType === 'WATCH' ? 'video' : 'song'}{' '}
+                    to light up the room
+                  </h3>
+                  <p className="text-theme-muted text-xs">
+                    {displayRoom?.roomType === 'WATCH'
+                      ? 'Pick a video and watch together.'
+                      : 'Pick a song and listen together.'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Controls (always below video) */}
-
-        <PlayerControls
-          compact={minimized}
-          roomType={displayRoom?.roomType ?? 'MUSIC'}
-          isPlaying={isPlaying && !isPlaybackBlocked}
-          canPlay={
-            canControlRoomPlayback &&
-            Boolean(currentPlaylistItem || playlistItems.length > 0)
-          }
-          canSkip={canSkipPlaylistItem && Boolean(currentPlaylistItem)}
-          isSkipping={isSkipPending}
-          showReset={
-            Boolean(currentPlaylistItem) && hasLocalPlaybackChanges && !isHost
-          }
-          onPlay={play}
-          onPause={pause}
-          onSkip={skip}
-          onReset={reset}
-          addPlaylistItemHref={addPlaylistItemHref}
-          castHref={castHref}
-          showCast={showCast}
-          isCasting={isConnected}
-          castDeviceName={castDeviceName}
-          volume={volume}
-          onVolumeChange={setVolume}
-          onToggleMuted={toggleMuted}
-        />
+        {floating && (
+          <FloatingPlayerBar
+            roomName={displayRoom?.name ?? roomId}
+            currentPlaylistItem={currentPlaylistItem}
+            isPlaying={isPlaying && !isPlaybackBlocked}
+            canPlay={
+              canControlRoomPlayback &&
+              Boolean(currentPlaylistItem || playlistItems.length > 0)
+            }
+            canSkip={canSkipPlaylistItem && Boolean(currentPlaylistItem)}
+            isSkipping={isSkipPending}
+            onPlay={play}
+            onPause={pause}
+            onSkip={skip}
+          />
+        )}
+        {desktop && !floating && (
+          <DesktopTransportBar
+            compact={minimized}
+            roomType={displayRoom?.roomType ?? 'MUSIC'}
+            currentPlaylistItem={currentPlaylistItem}
+            isPlaying={isPlaying && !isPlaybackBlocked}
+            canPlay={
+              canControlRoomPlayback &&
+              Boolean(currentPlaylistItem || playlistItems.length > 0)
+            }
+            canSkip={canSkipPlaylistItem && Boolean(currentPlaylistItem)}
+            isSkipping={isSkipPending}
+            showReset={
+              Boolean(currentPlaylistItem) && hasLocalPlaybackChanges && !isHost
+            }
+            isHost={isHost}
+            onPlay={play}
+            onPause={pause}
+            onSkip={skip}
+            onReset={reset}
+            volume={volume}
+            onVolumeChange={setVolume}
+            onToggleMuted={toggleMuted}
+            {...(!minimized && {
+              aside: <DesktopInspectorToggles roomId={roomId} />,
+            })}
+          />
+        )}
+        {!desktop && (
+          <PlayerControls
+            compact={minimized}
+            roomType={displayRoom?.roomType ?? 'MUSIC'}
+            isPlaying={isPlaying && !isPlaybackBlocked}
+            canPlay={
+              canControlRoomPlayback &&
+              Boolean(currentPlaylistItem || playlistItems.length > 0)
+            }
+            canSkip={canSkipPlaylistItem && Boolean(currentPlaylistItem)}
+            isSkipping={isSkipPending}
+            showReset={
+              Boolean(currentPlaylistItem) && hasLocalPlaybackChanges && !isHost
+            }
+            onPlay={play}
+            onPause={pause}
+            onSkip={skip}
+            onReset={reset}
+            addPlaylistItemHref={addPlaylistItemHref}
+            castHref={castHref}
+            showCast={showCast}
+            isCasting={isConnected}
+            castDeviceName={castDeviceName}
+            volume={volume}
+            onVolumeChange={setVolume}
+            onToggleMuted={toggleMuted}
+          />
+        )}
       </div>
     );
   },

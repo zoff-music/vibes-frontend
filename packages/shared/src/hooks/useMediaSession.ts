@@ -91,10 +91,13 @@ export function useMediaSession({
     if (!session.setPositionState) return;
     const updatePosition = () => {
       const state = usePlaybackStore.getState();
-      const positionMs =
-        state.currentPlaylistItem?.id === playlistItemId
-          ? state.actualPositionMs
-          : 0;
+      let positionMs = 0;
+      if (state.currentPlaylistItem?.id === playlistItemId) {
+        positionMs = state.isPlaying
+          ? state.positionMs +
+            Math.max(0, Date.now() - state.clientReferenceTime)
+          : state.positionMs;
+      }
       const position = mediaSessionPosition(duration, positionMs);
       safeWrap(() => {
         if (position) {
@@ -106,10 +109,16 @@ export function useMediaSession({
       });
     };
     updatePosition();
+    // Media Session extrapolates elapsed time natively from playbackState +
+    // playbackRate; only republish when the underlying timeline changes (seek,
+    // resync, play/pause, or server update) instead of on every 1Hz clock tick.
     return usePlaybackStore.subscribe((state, previous) => {
+      if (state.currentPlaylistItem?.id !== playlistItemId) return;
       if (
-        state.currentPlaylistItem?.id === playlistItemId &&
-        state.actualPositionMs !== previous.actualPositionMs
+        state.positionMs !== previous.positionMs ||
+        state.clientReferenceTime !== previous.clientReferenceTime ||
+        state.resetVersion !== previous.resetVersion ||
+        state.isPlaying !== previous.isPlaying
       ) {
         updatePosition();
       }

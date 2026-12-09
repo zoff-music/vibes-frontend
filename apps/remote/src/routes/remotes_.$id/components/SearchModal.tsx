@@ -1,6 +1,6 @@
 import type { FetcherWithComponents } from '@kasperrt/smolter/preact';
 import type { RoomType, SourceType } from '@vibes/models';
-import { classNames, getProviderItemUrl } from '@vibes/shared';
+import { classNames } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
   Button,
@@ -8,7 +8,6 @@ import {
   Input,
   Modal,
   PlusIcon,
-  ProviderAttributionMark,
   ProviderMark,
 } from '@vibes/ui/web';
 import { useState } from 'preact/compat';
@@ -119,73 +118,58 @@ export function PlaylistItemSearchModal({
       )}
 
       <div className="mt-4 max-h-[50vh] space-y-2 overflow-y-auto">
-        {results.map((result) => {
-          const providerUrl = getProviderItemUrl(
-            result.source,
-            result.id,
-            result.providerUrl,
-          );
-
-          return (
-            <fetcher.Form
-              key={`${result.source}-${result.id}`}
-              method="post"
-              className="border-theme bg-theme-surface flex items-center gap-3 rounded-2xl border py-2 pr-2 pl-3"
+        {results.map((result) => (
+          <fetcher.Form
+            key={`${result.source}-${result.id}`}
+            method="post"
+            className="border-theme bg-theme-surface flex items-center gap-3 rounded-2xl border py-2 pr-2 pl-3"
+          >
+            <input type="hidden" name="intent" value="addPlaylistItem" />
+            <input type="hidden" name="roomId" value={roomId} />
+            <input type="hidden" name="sourceType" value={result.source} />
+            <input type="hidden" name="sourceId" value={result.id} />
+            <input
+              type="hidden"
+              name="providerUrl"
+              value={result.providerUrl ?? ''}
+            />
+            <input type="hidden" name="title" value={result.title} />
+            <input
+              type="hidden"
+              name="publisher"
+              value={result.publisher ?? ''}
+            />
+            <input
+              type="hidden"
+              name="thumbnailUrl"
+              value={result.thumbnailUrl ?? ''}
+            />
+            <input
+              type="hidden"
+              name="duration"
+              value={result.duration ?? ''}
+            />
+            <img
+              src={result.thumbnailUrl}
+              alt=""
+              className="h-12 w-12 shrink-0 rounded-lg object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-theme line-clamp-2 text-xs">{result.title}</p>
+              <p className="text-theme-muted mt-1 truncate text-xs">
+                {result.publisher}
+              </p>
+            </div>
+            <Button
+              type="submit"
+              variant="secondary"
+              size="icon"
+              aria-label={`Add ${result.title}`}
             >
-              <input type="hidden" name="intent" value="addPlaylistItem" />
-              <input type="hidden" name="roomId" value={roomId} />
-              <input type="hidden" name="sourceType" value={result.source} />
-              <input type="hidden" name="sourceId" value={result.id} />
-              <input
-                type="hidden"
-                name="providerUrl"
-                value={result.providerUrl ?? ''}
-              />
-              <input type="hidden" name="title" value={result.title} />
-              <input
-                type="hidden"
-                name="publisher"
-                value={result.publisher ?? ''}
-              />
-              <input
-                type="hidden"
-                name="thumbnailUrl"
-                value={result.thumbnailUrl ?? ''}
-              />
-              <input
-                type="hidden"
-                name="duration"
-                value={result.duration ?? ''}
-              />
-              <img
-                src={result.thumbnailUrl}
-                alt=""
-                className="h-12 w-12 shrink-0 rounded-lg object-cover"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-theme line-clamp-2 text-xs">
-                  {result.title}
-                </p>
-                <p className="text-theme-muted mt-1 truncate text-xs">
-                  {result.publisher}
-                </p>
-              </div>
-              <ProviderAttributionMark
-                provider={result.source}
-                title={result.title}
-                {...(providerUrl && { href: providerUrl })}
-              />
-              <Button
-                type="submit"
-                variant="secondary"
-                size="icon"
-                aria-label={`Add ${result.title}`}
-              >
-                <PlusIcon className="h-4 w-4" />
-              </Button>
-            </fetcher.Form>
-          );
-        })}
+              <PlusIcon className="h-4 w-4" />
+            </Button>
+          </fetcher.Form>
+        ))}
       </div>
     </Modal>
   );

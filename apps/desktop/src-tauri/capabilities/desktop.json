@@ -1,0 +1,28 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop",
+  "description": "Only Zoff's loopback application can access desktop controls. Provider frames are excluded.",
+  "windows": [
+    "main",
+    "floating"
+  ],
+  "remote": {
+    "urls": [
+      "http://localhost:3018/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "core:menu:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-set-theme",
+    "allow-settings",
+    "allow-native-command",
+    "allow-update-settings",
+    "allow-accessibility",
+    "allow-share",
+    "allow-now-playing",
+    "allow-floating"
+  ]
+}

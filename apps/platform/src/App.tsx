@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
   useState,
 } from 'preact/compat';
+import { DesktopShell } from './components/desktop/DesktopShell';
 import { Background } from './components/layout/Background';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { RoomSession } from './components/player/RoomSession';
@@ -88,13 +89,29 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
     <MotionConfig reducedMotion="user">
       <DebugConsoleLoader />
       <ToastViewport />
-      <Background />
+      {!rootData?.desktop && <Background />}
 
       <RemoteControlProvider initialRemote={rootData?.remoteStatus}>
-        <RoomSession />
-        <SiteLayout>
-          <Outlet />
-        </SiteLayout>
+        {rootData?.floating && (
+          <>
+            <RoomSession />
+            <Outlet />
+          </>
+        )}
+        {rootData?.desktop && !rootData.floating && (
+          <DesktopShell>
+            <RoomSession />
+            <Outlet />
+          </DesktopShell>
+        )}
+        {!rootData?.desktop && !rootData?.floating && (
+          <>
+            <RoomSession />
+            <SiteLayout>
+              <Outlet />
+            </SiteLayout>
+          </>
+        )}
       </RemoteControlProvider>
     </MotionConfig>
   );

@@ -14,6 +14,7 @@ import {
 import { useChatPreferenceStore } from '@vibes/shared/chatPreferenceStore';
 import {
   Button,
+  CloseIcon,
   loadMotionLayoutFeatures,
   Modal,
   NowPlayingPlaylistItem,
@@ -29,6 +30,12 @@ import React, {
   useRef,
   useState,
 } from 'preact/compat';
+import { DesktopQueueList } from '../../../components/desktop/DesktopQueueList';
+import {
+  toolButton,
+  toolIdle,
+} from '../../../components/desktop/desktopStyles';
+import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { useQueueScrollControls } from '../hooks/useQueueScrollControls';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 import { useRoomQueueScroll } from '../hooks/useRoomQueueScroll';
@@ -49,6 +56,7 @@ const LazyChatConversation = lazy(async () => {
 });
 
 interface RoomQueueProps {
+  desktop?: boolean;
   listenerCount?: React.ReactNode;
   minimized?: boolean;
   roomId: string;
@@ -65,6 +73,7 @@ interface RoomQueueProps {
 
 export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
   ({
+    desktop = false,
     listenerCount,
     minimized = false,
     roomId,
@@ -195,6 +204,13 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     );
     const queuedPlaylistItemCount =
       initialQueuedPlaylistItemCount ?? visibleQueuedPlaylistItemCount;
+    const upcomingPlaylistItems = React.useMemo(
+      () =>
+        displayPlaylistItems.filter(
+          (item) => item.id !== currentPlaylistItemData?.id,
+        ),
+      [displayPlaylistItems, currentPlaylistItemData?.id],
+    );
 
     /* 3. Handlers */
     const handleVote = React.useCallback(
@@ -256,12 +272,22 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
       setVotingPlaylistItemId(null);
     }, [voteFetcher.data, voteFetcher.state, votingPlaylistItemId]);
 
-    return (
-      <LazyMotion features={loadMotionLayoutFeatures}>
-        <div className="mt-6 flex min-h-0 min-w-0 flex-1 flex-col lg:col-span-2 lg:mt-0 lg:h-full">
+    const usersCount = useRoomStore((state) =>
+      state.room?.id === roomId ? state.usersCount : null,
+    );
+
+    const content = (
+      <>
+        <div
+          className={classNames(
+            'flex min-h-0 min-w-0 flex-1 flex-col',
+            desktop && 'h-full',
+            !desktop && 'mt-6 lg:col-span-2 lg:mt-0 lg:h-full',
+          )}
+        >
           <div className="@container relative flex min-h-0 flex-1 flex-col">
-            {/* Now Playing (Integrated into list style) */}
-            {currentPlaylistItemData && (
+            {/* Web Now Playing card + progress (on desktop these live in the bottom transport dock) */}
+            {!desktop && currentPlaylistItemData && (
               <div className="mb-2 shrink-0">
                 <NowPlayingPlaylistItem
                   statusClassName="pr-6 pl-4 @md:pr-7 @md:pl-5"
@@ -299,58 +325,92 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
               </div>
             )}
 
-            {/* Up Next List */}
+            {/* Up Next / Chat / People */}
             <div className="flex min-h-0 flex-1 flex-col">
+              {desktop && (
+                <div className="flex h-11 shrink-0 items-center gap-2 pr-2 pl-4">
+                  <h2 className="text-theme text-ui min-w-0 flex-1 truncate font-semibold">
+                    {membersOpen && 'People'}
+                    {chatOpen && !membersOpen && 'Chat'}
+                    {!chatOpen && !membersOpen && 'Up Next'}
+                    <span className="text-theme-subtle ml-1.5 font-normal tabular-nums">
+                      {membersOpen && usersCount !== null && usersCount}
+                      {!chatOpen && !membersOpen && queuedPlaylistItemCount}
+                    </span>
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label="Hide inspector"
+                    title="Hide Inspector (⌥⌘0)"
+                    onClick={() =>
+                      useDesktopUiStore.getState().setInspectorOpen(false)
+                    }
+                    className={classNames(toolButton, toolIdle, 'size-7')}
+                  >
+                    <CloseIcon className="size-3.5" />
+                  </button>
+                </div>
+              )}
+
               {isGenerating && <RoomGenerationStatus roomType={roomType} />}
-              <div
-                className={classNames(
-                  'border-theme mb-3 flex shrink-0 items-center justify-between border-b',
-                  queueContentMargins,
-                )}
-              >
-                <h2 className="sr-only">Queue, chat and people</h2>
-                <Link
-                  {...(!chatOpen && !membersOpen && { 'aria-current': 'page' })}
-                  to={href('', false)}
-                  replace
-                  preventScrollReset
-                  prefetch="intent"
-                  prefetchData
+
+              {!desktop && (
+                <div
                   className={classNames(
-                    'inline-flex min-h-12 cursor-pointer items-center border-b-2 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
-                    !chatOpen && !membersOpen
-                      ? 'border-secondary text-theme'
-                      : 'border-transparent text-theme-muted',
+                    'border-theme mb-3 flex shrink-0 items-center justify-between border-b',
+                    queueContentMargins,
                   )}
                 >
-                  Up next ({queuedPlaylistItemCount})
-                </Link>
-                {chatEnabled && (
+                  <h2 className="sr-only">Queue, chat and people</h2>
                   <Link
-                    {...(chatOpen &&
+                    {...(!chatOpen &&
                       !membersOpen && { 'aria-current': 'page' })}
-                    to={href('chat')}
+                    to={href('', false)}
                     replace
                     preventScrollReset
                     prefetch="intent"
                     prefetchData
                     className={classNames(
                       'inline-flex min-h-12 cursor-pointer items-center border-b-2 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
-                      chatOpen && !membersOpen
+                      !chatOpen && !membersOpen
                         ? 'border-secondary text-theme'
                         : 'border-transparent text-theme-muted',
                     )}
                   >
-                    {chat.unread > 0 ? `Chat (${chat.unread})` : 'Chat'}
+                    Up next ({queuedPlaylistItemCount})
                   </Link>
-                )}
-              </div>
+                  {chatEnabled && (
+                    <Link
+                      {...(chatOpen &&
+                        !membersOpen && { 'aria-current': 'page' })}
+                      to={href('chat')}
+                      replace
+                      preventScrollReset
+                      prefetch="intent"
+                      prefetchData
+                      className={classNames(
+                        'inline-flex min-h-12 cursor-pointer items-center border-b-2 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
+                        chatOpen && !membersOpen
+                          ? 'border-secondary text-theme'
+                          : 'border-transparent text-theme-muted',
+                      )}
+                    >
+                      {chat.unread > 0 ? `Chat (${chat.unread})` : 'Chat'}
+                    </Link>
+                  )}
+                </div>
+              )}
               <div
                 className={classNames(
-                  'relative min-h-0 lg:flex lg:flex-1 lg:flex-col',
-                  membersOpen && queueContentMargins,
-                  (chatOpen || membersOpen || queuedPlaylistItemCount === 0) &&
-                    'flex min-h-64 flex-1 flex-col lg:min-h-0',
+                  'relative min-h-0 flex-1 flex flex-col',
+                  !desktop && membersOpen && queueContentMargins,
+                  desktop && membersOpen && 'overflow-y-auto px-3 py-2',
+                  desktop && chatOpen && !membersOpen && 'p-2',
+                  !desktop &&
+                    (chatOpen ||
+                      membersOpen ||
+                      queuedPlaylistItemCount === 0) &&
+                    'min-h-64 lg:min-h-0',
                 )}
               >
                 {membersOpen && (
@@ -369,6 +429,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       }
                     >
                       <LazyChatConversation
+                        compact={desktop}
                         restriction={label}
                         onName={selectName}
                         loading={!chatConnected && !chatError}
@@ -381,12 +442,46 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     </Suspense>
                   </div>
                 )}
-                {!chatOpen && !membersOpen && (
+                {!chatOpen && !membersOpen && desktop && (
+                  <div
+                    ref={queueScrollRef}
+                    className={classNames(
+                      'min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1.5 [scrollbar-gutter:stable]',
+                      queuedPlaylistItemCount === 0 && 'flex flex-1 flex-col',
+                    )}
+                  >
+                    <DesktopQueueList
+                      playlistItems={upcomingPlaylistItems}
+                      scrollRef={queueScrollRef}
+                      itemLabel={roomType === 'WATCH' ? 'video' : 'song'}
+                      isAdmin={isAdmin}
+                      votingPlaylistItemId={votingPlaylistItemId}
+                      onRemove={handleRemove}
+                      onAdd={() =>
+                        window.dispatchEvent(
+                          new CustomEvent('zoff-command', { detail: 'add' }),
+                        )
+                      }
+                      {...(!label && { onVote: handleVote })}
+                    />
+
+                    {queuedPlaylistItemCount >
+                      visibleQueuedPlaylistItemCount && (
+                      <p
+                        className="text-theme-muted py-4 text-center text-sm"
+                        role="status"
+                      >
+                        Connecting to load the rest of the queue…
+                      </p>
+                    )}
+                  </div>
+                )}
+                {!chatOpen && !membersOpen && !desktop && (
                   <motion.div
                     layoutScroll
                     ref={queueScrollRef}
                     className={classNames(
-                      'scroll-mt-24 scroll-mb-24 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable]',
+                      'min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-mt-24 scroll-mb-24 [scrollbar-gutter:stable]',
                       queuedPlaylistItemCount === 0 && 'flex flex-1 flex-col',
                     )}
                   >
@@ -400,9 +495,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       }
                     >
                       <QueueList
-                        playlistItems={displayPlaylistItems.filter(
-                          (s) => s.id !== currentPlaylistItemData?.id,
-                        )}
+                        playlistItems={upcomingPlaylistItems}
                         roomId={roomId}
                         {...(!label && { onVote: handleVote })}
                         onRemove={handleRemove}
@@ -480,7 +573,13 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
             <Button onClick={() => setDismissed(noticeKey)}>Got it</Button>
           </Modal>
         )}
-      </LazyMotion>
+      </>
+    );
+
+    if (desktop) return content;
+
+    return (
+      <LazyMotion features={loadMotionLayoutFeatures}>{content}</LazyMotion>
     );
   },
 );

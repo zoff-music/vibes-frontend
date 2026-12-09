@@ -1,5 +1,6 @@
 import type { RoomMessage } from '@vibes/models';
 import { chatMessageMaxLength } from '@vibes/models/limits';
+import { classNames } from '@vibes/shared';
 import { type FormEvent, useEffect, useRef, useState } from 'preact/compat';
 import { ArrowRightIcon } from '../icons';
 import { Button } from './Button';
@@ -15,6 +16,8 @@ interface ChatConversationProps {
   sending?: boolean;
   active: boolean;
   loading?: boolean;
+  /** Dense desktop composer: control-sized input and send button. */
+  compact?: boolean;
 }
 
 export function ChatConversation({
@@ -26,6 +29,7 @@ export function ChatConversation({
   error,
   sending = false,
   loading = false,
+  compact = false,
 }: ChatConversationProps) {
   const [draft, setDraft] = useState('');
   const nearBottom = useRef(true);
@@ -89,7 +93,12 @@ export function ChatConversation({
             </div>
           )}
           {messages.length === 0 && !loading && !error && (
-            <p className="text-theme-muted py-3 text-sm">
+            <p
+              className={classNames(
+                'text-theme-muted py-3',
+                compact ? 'text-ui text-center' : 'text-sm',
+              )}
+            >
               No recent messages. Say hi to the room!
             </p>
           )}
@@ -125,7 +134,10 @@ export function ChatConversation({
       )}
       <form
         onSubmit={sendMessage}
-        className="border-theme bg-theme/90 flex shrink-0 items-end gap-2 border-t pt-3 pb-1"
+        className={classNames(
+          'border-theme flex shrink-0 items-end gap-2 border-t',
+          compact ? 'pt-2' : 'bg-theme/90 pt-3 pb-1',
+        )}
       >
         <label className="min-w-0 flex-1">
           <span className="sr-only">Room message</span>
@@ -136,7 +148,12 @@ export function ChatConversation({
             onChange={(event) => setDraft(event.currentTarget.value)}
             placeholder="Send a message…"
             maxLength={chatMessageMaxLength}
-            className="border-theme bg-theme-surface text-theme placeholder:text-theme-muted focus:border-secondary focus:ring-secondary h-12 w-full rounded-full border px-4 text-base focus:ring-1 focus:outline-none"
+            className={classNames(
+              'border-theme bg-theme-surface text-theme placeholder:text-theme-muted focus:border-secondary focus:ring-secondary w-full border focus:ring-1 focus:outline-none',
+              compact
+                ? 'text-ui h-8 rounded-md px-2.5'
+                : 'h-12 rounded-full px-4 text-base',
+            )}
           />
         </label>
         <Button
@@ -144,9 +161,9 @@ export function ChatConversation({
           disabled={Boolean(restriction) || sending || !draft.trim()}
           size="icon"
           aria-label="Send message"
-          className="h-12! w-12!"
+          className={compact ? 'size-8! rounded-md!' : 'h-12! w-12!'}
         >
-          <ArrowRightIcon className="h-5 w-5" />
+          <ArrowRightIcon className={compact ? 'size-4' : 'h-5 w-5'} />
         </Button>
       </form>
     </div>

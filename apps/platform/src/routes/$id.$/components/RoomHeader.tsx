@@ -125,8 +125,8 @@ export const RoomHeader = React.memo(
     providers,
   }: RoomHeaderProps) => {
     const { href } = useRoomPanel();
-    const castCapable =
-      (useRootData() as RootLoaderData | undefined)?.castCapable === true;
+    const rootData = useRootData() as RootLoaderData | undefined;
+    const castCapable = rootData?.castCapable === true;
     const settingsFetcher = useFetcher<RoomActionData>();
     const isAdmin = Boolean(displayRoom?.hasPassword && displayRoom.isAdmin);
     const setRoom = useRoomStore((state) => state.setRoom);

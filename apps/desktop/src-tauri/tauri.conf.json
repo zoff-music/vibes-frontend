@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Zoff",
+  "version": "0.0.1",
+  "identifier": "me.zoff.desktop",
+  "build": {
+    "beforeBuildCommand": "pnpm build:shell",
+    "beforeDevCommand": "pnpm build:shell",
+    "frontendDist": "../dist/frontend"
+  },
+  "app": {
+    "windows": [],
+    "macOSPrivateApi": true,
+    "security": {
+      "capabilities": [
+        "desktop",
+        "updates"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../dist/server.mjs": "server.mjs",
+      "../dist/runtime/": "runtime/"
+    },
+    "publisher": "Kasper Rynning-Tønnesen",
+    "copyright": "© Kasper Rynning-Tønnesen",
+    "category": "Music",
+    "shortDescription": "Shared YouTube and SoundCloud rooms",
+    "macOS": {
+      "minimumSystemVersion": "13.5"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNEREZBRkM1ODUyOURDNzYKUldSMjNDbUZ4YS9mUFRKWUJZM0thSW9udzRaTURZcDVMWjc3SGJtSUhqb2ovS2tsWHZHTDN1eHoK",
+      "endpoints": [
+        "https://assets.zoff.me/desktop/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

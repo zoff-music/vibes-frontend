@@ -42,6 +42,11 @@ interface Props {
   fill?: boolean;
   onProviderError?: (playlistItemId: string, errorCode: string | null) => void;
   onNeedsUserGestureChange?: (needsGesture: boolean) => void;
+  /**
+   * The host allows unmuted autoplay (desktop app): never show click-to-play,
+   * keep retrying until playback starts.
+   */
+  autoplayOnly?: boolean;
   /** Whether the video itself (or its error) is on screen, as opposed to a loading state. */
   onVideoVisibleChange?: (visible: boolean) => void;
   appContext?: 'platform' | 'cast';
@@ -79,6 +84,7 @@ const VideoPlayerSession = ({
   fill = false,
   onProviderError,
   onNeedsUserGestureChange,
+  autoplayOnly = false,
   onVideoVisibleChange,
   appContext = 'platform',
   preloadPlaylistItem = null,
@@ -137,7 +143,12 @@ const VideoPlayerSession = ({
     };
   }, [isYouTubeActive]);
   const shouldPlay =
-    isYouTubeActive && isPlaying && !(allowUnmutedAutoplay && needsUserGesture);
+    isYouTubeActive &&
+    isPlaying &&
+    (autoplayOnly || !(allowUnmutedAutoplay && needsUserGesture));
+  const maxAutoplayRetries = autoplayOnly
+    ? Number.POSITIVE_INFINITY
+    : MAX_AUTOPLAY_RETRIES;
   const candidateVideoId =
     currentPlaylistItem?.sourceType === 'youtube'
       ? currentPlaylistItem.sourceId
@@ -433,10 +444,16 @@ const VideoPlayerSession = ({
       const [err] = safeWrap(() => {
         const now = Date.now();
         const positionSeconds = player.getCurrentTime();
-        containerRef.current?.setAttribute(
-          'data-provider-position-ms',
-          String(Math.round(positionSeconds * 1000)),
-        );
+        const nextPosAttr = String(Math.round(positionSeconds * 1000));
+        if (
+          containerRef.current?.getAttribute('data-provider-position-ms') !==
+          nextPosAttr
+        ) {
+          containerRef.current?.setAttribute(
+            'data-provider-position-ms',
+            nextPosAttr,
+          );
+        }
         const state = player.getPlayerState();
         const loadedVideoID = player.getVideoData().video_id;
         const playbackStore = usePlaybackStore.getState();
@@ -611,7 +628,7 @@ const VideoPlayerSession = ({
         return;
       }
 
-      if (autoPlayKickCountRef.current >= MAX_AUTOPLAY_RETRIES) {
+      if (autoPlayKickCountRef.current >= maxAutoplayRetries) {
         return;
       }
 
@@ -654,7 +671,14 @@ const VideoPlayerSession = ({
         debugLog('kick-error', { reason, error: err.message });
       }
     },
-    [allowUnmutedAutoplay, isCastReceiver, videoId, shouldPlay, debugLog],
+    [
+      allowUnmutedAutoplay,
+      isCastReceiver,
+      videoId,
+      shouldPlay,
+      debugLog,
+      maxAutoplayRetries,
+    ],
   );
 
   useEffect(() => {
@@ -679,7 +703,16 @@ const VideoPlayerSession = ({
       const [err] = safeWrap(() => {
         const state = player.getPlayerState();
 
-        if (state === 1 || state === 3) {
+        if (state === 1) {
+          if (autoPlayRetryRef.current) {
+            clearInterval(autoPlayRetryRef.current);
+            autoPlayRetryRef.current = null;
+          }
+
+          return;
+        }
+
+        if (state === 3) {
           return;
         }
 
@@ -703,7 +736,7 @@ const VideoPlayerSession = ({
       attempts += 1;
       attemptPlay();
 
-      if (attempts >= MAX_AUTOPLAY_RETRIES) {
+      if (attempts >= maxAutoplayRetries) {
         if (autoPlayRetryRef.current) {
           clearInterval(autoPlayRetryRef.current);
           autoPlayRetryRef.current = null;
@@ -717,7 +750,7 @@ const VideoPlayerSession = ({
         autoPlayRetryRef.current = null;
       }
     };
-  }, [videoId, shouldPlay, kickAutoplay, debugLog]);
+  }, [videoId, shouldPlay, kickAutoplay, debugLog, maxAutoplayRetries]);
 
   useEffect(() => {
     if (isCastReceiver) return;
@@ -747,13 +780,20 @@ const VideoPlayerSession = ({
         debugLog('autoplay-hidden-error', { error: err.message });
       }
 
-      if (attempts >= MAX_AUTOPLAY_RETRIES) {
+      if (attempts >= maxAutoplayRetries) {
         clearInterval(kickInterval);
       }
     }, AUTOPLAY_RETRY_MS);
 
     return () => clearInterval(kickInterval);
-  }, [videoId, shouldPlay, kickAutoplay, isCastReceiver, debugLog]);
+  }, [
+    videoId,
+    shouldPlay,
+    kickAutoplay,
+    isCastReceiver,
+    debugLog,
+    maxAutoplayRetries,
+  ]);
 
   const forceAutoplay = useCallback(
     (label: string) => {
@@ -1319,6 +1359,7 @@ const VideoPlayerSession = ({
   );
 
   const showClickToPlay =
+    !autoplayOnly &&
     isYouTubeActive &&
     !isCastReceiver &&
     (!canPlayAudio ||
@@ -1443,7 +1484,7 @@ const VideoPlayerSession = ({
         />
       )}
 
-      {youtubeHidden && !error && !showClickToPlay && (
+      {youtubeHidden && !error && !showClickToPlay && !onVideoVisibleChange && (
         <div
           className="pointer-events-none absolute inset-0 flex items-center justify-center gap-3 px-4 py-3"
           role="status"
