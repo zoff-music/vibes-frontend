@@ -44,7 +44,7 @@ export const desktopReleases: Record<DesktopSystem, DesktopRelease> = {
   },
   linux: {
     name: 'Linux',
-    requirement: 'Ubuntu 22.04 or compatible, 64-bit',
+    requirement: 'Ubuntu 24.04 or compatible, 64-bit',
     format: '.AppImage',
     downloads: [{ name: 'x64', file: 'Zoff-Linux-x64.AppImage' }],
     help: 'Mark the AppImage as executable, then open it.',
