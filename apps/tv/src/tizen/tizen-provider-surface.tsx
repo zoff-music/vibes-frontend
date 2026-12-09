@@ -1,13 +1,18 @@
 import type { PlaybackStateV2 } from '@vibes/models';
+import { usePlaybackStore } from '@vibes/shared';
+import { SoundCloudPlayer } from '@vibes/ui/web';
+import { useLayoutEffect } from 'preact/compat';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { YouTubeIframePlayer } from '@/tizen/youtube-iframe-player';
 
 interface TizenProviderSurfaceProps {
+  onSoundCloudEnded: () => void;
   isGenerating: boolean;
   playback: PlaybackStateV2;
 }
 
 export function TizenProviderSurface({
+  onSoundCloudEnded,
   isGenerating,
   playback,
 }: TizenProviderSurfaceProps) {
@@ -46,17 +51,8 @@ export function TizenProviderSurface({
     );
   }
 
-  if (playlistItem.sourceType === 'soundcloud' && playlistItem.providerUrl) {
-    const src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(playlistItem.providerUrl)}&auto_play=${String(playback.isPlaying)}&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=true`;
-
-    return (
-      <iframe
-        allow="autoplay"
-        className="h-full w-full border-0"
-        src={src}
-        title={playlistItem.title}
-      />
-    );
+  if (playlistItem.sourceType === 'soundcloud') {
+    return <TizenSoundCloud playback={playback} onEnded={onSoundCloudEnded} />;
   }
 
   return (
@@ -73,4 +69,19 @@ export function TizenProviderSurface({
       />
     </div>
   );
+}
+
+function TizenSoundCloud({
+  playback,
+  onEnded,
+}: {
+  playback: PlaybackStateV2;
+  onEnded: () => void;
+}) {
+  useLayoutEffect(() => {
+    usePlaybackStore.getState().setPlaybackState(playback);
+    return () => usePlaybackStore.getState().stopAutoUpdate();
+  }, [playback]);
+
+  return <SoundCloudPlayer fill allowUnmutedAutoplay onEnded={onEnded} />;
 }
