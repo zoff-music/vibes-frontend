@@ -1,6 +1,14 @@
 @import "@vibes/tailwind/styles.css";
 @source "./";
 
+/* Keep the platform accents as runtime tokens for the desktop artwork theme. */
+@theme {
+  --color-primary: #ff2e97;
+  --color-primary-muted: #ff1493;
+  --color-primary-light: #ffb3e6;
+  --color-secondary: #00d9ff;
+}
+
 @keyframes dice-roll {
   0% {
     transform: rotate(0deg) scale(1);
@@ -438,4 +446,48 @@
     font-family:
       -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   }
+}
+
+/* The desktop shell samples the playing cover once per image. Light and dark
+   tones keep text readable independently of the brightness of the photograph. */
+:root[data-artwork-palette] {
+  color-scheme: light dark;
+  --theme-bg: hsl(var(--cover-hue) 38% 95%);
+  --theme-bg-paper: hsl(var(--cover-hue) 35% 98%);
+  --theme-bg-surface: hsl(var(--cover-hue) 38% 90%);
+  --theme-bg-elevated: hsl(var(--cover-hue) 42% 98%);
+  --theme-bg-hover: hsl(var(--cover-hue) 42% 85%);
+  --theme-text: hsl(var(--cover-hue) 28% 12%);
+  --theme-text-muted: hsl(var(--cover-hue) 18% 28%);
+  --theme-text-subtle: hsl(var(--cover-hue) 13% 34%);
+  --theme-border: hsl(var(--cover-hue) 18% 50% / 0.3);
+  --theme-border-strong: hsl(var(--cover-hue) 18% 50% / 0.55);
+  --theme-primary: hsl(var(--cover-hue) 75% 70%);
+  --theme-primary-muted: hsl(var(--cover-hue) 65% 60%);
+  --theme-primary-light: hsl(var(--cover-hue) 75% 82%);
+  --color-primary: var(--theme-primary);
+  --color-primary-muted: var(--theme-primary-muted);
+  --color-pink-700: hsl(var(--cover-hue) 60% 28%);
+  --color-cyan-800: hsl(var(--cover-hue) 55% 25%);
+  --color-primary-light: var(--theme-primary-light);
+  --color-secondary: var(--theme-primary-light);
+  --theme-panel-bg: var(--theme-bg-surface);
+  --theme-panel-strong-bg: var(--theme-bg-elevated);
+}
+:root[data-artwork-palette].theme-light {
+  color-scheme: light;
+}
+:root[data-artwork-palette].dark {
+  color-scheme: dark;
+  --theme-bg: hsl(var(--cover-hue) 22% 9%);
+  --theme-bg-paper: hsl(var(--cover-hue) 22% 11%);
+  --theme-bg-surface: hsl(var(--cover-hue) 27% 14%);
+  --theme-bg-elevated: hsl(var(--cover-hue) 25% 18%);
+  --theme-bg-hover: hsl(var(--cover-hue) 23% 23%);
+  --theme-text: hsl(var(--cover-hue) 25% 94%);
+  --theme-text-muted: hsl(var(--cover-hue) 20% 80%);
+  --theme-text-subtle: hsl(var(--cover-hue) 15% 72%);
+}
+:root[data-artwork-palette] .desktop-shell {
+  color-scheme: inherit;
 }
