@@ -40,6 +40,7 @@ interface DesktopTransportBarProps {
   volume: number;
   onVolumeChange: (volume: number) => void;
   onToggleMuted: () => void;
+  onPopOut?: () => void;
   /** Right-hand controls before the volume, e.g. inspector toggles. */
   aside?: React.ReactNode;
 }
@@ -212,6 +213,24 @@ function DesktopVolumeSlider({
   );
 }
 
+function PictureInPictureIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      className="size-4"
+    >
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.75" />
+      <rect x="7.5" y="7.25" width="4.75" height="3.75" rx="0.75" />
+    </svg>
+  );
+}
+
 export const DesktopTransportBar = React.memo(function DesktopTransportBar({
   compact = false,
   roomType,
@@ -229,6 +248,7 @@ export const DesktopTransportBar = React.memo(function DesktopTransportBar({
   volume,
   onVolumeChange,
   onToggleMuted,
+  onPopOut,
   aside,
 }: DesktopTransportBarProps) {
   const playbackLabel = isPlaying ? 'Pause' : 'Play';
@@ -272,6 +292,18 @@ export const DesktopTransportBar = React.memo(function DesktopTransportBar({
         <span className="text-theme-muted min-w-0 flex-1 truncate px-1 text-xs">
           {currentPlaylistItem?.title ?? 'Nothing playing'}
         </span>
+
+        {onPopOut && (
+          <button
+            type="button"
+            onClick={onPopOut}
+            aria-label="Open floating player"
+            title="Open floating player"
+            className={classNames(toolButton, toolIdle)}
+          >
+            <PictureInPictureIcon />
+          </button>
+        )}
 
         <DesktopVolumeSlider
           compact
@@ -416,6 +448,17 @@ export const DesktopTransportBar = React.memo(function DesktopTransportBar({
           </span>
         )}
         {aside}
+        {onPopOut && (
+          <button
+            type="button"
+            onClick={onPopOut}
+            aria-label="Open floating player"
+            title="Open floating player"
+            className={classNames(toolButton, toolIdle)}
+          >
+            <PictureInPictureIcon />
+          </button>
+        )}
         <DesktopVolumeSlider
           volume={volume}
           onVolumeChange={onVolumeChange}

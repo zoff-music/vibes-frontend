@@ -375,11 +375,6 @@ fn now_playing(
             window.label().to_owned(),
             state.get("roomId").and_then(|v| v.as_str()).is_some(),
         );
-    if window.label() == "main" && state.get("isPlaying").and_then(|v| v.as_bool()) == Some(true) {
-        if let Some(floating) = app.get_webview_window("floating") {
-            let _ = floating.close();
-        }
-    }
     tray::push(&app);
     Ok(())
 }
@@ -520,7 +515,7 @@ fn show_main(app: &tauri::AppHandle, route: Option<String>) {
 }
 
 #[tauri::command]
-fn floating(
+async fn floating(
     app: tauri::AppHandle,
     window: WebviewWindow,
     action: String,
@@ -534,10 +529,14 @@ fn floating(
             url.path_segments_mut()
                 .map_err(|_| "Invalid path")?
                 .push(&id);
-            if let Some(old) = app.get_webview_window("floating") {
-                old.close().map_err(|e| e.to_string())?;
+            if let Some(existing) = app.get_webview_window("floating") {
+                existing.navigate(url).map_err(|e| e.to_string())?;
+                let _ = existing.unminimize();
+                let _ = existing.show();
+            } else {
+                let win = create_window(&app, "floating", url.path()).map_err(|e| e.to_string())?;
+                let _ = win.show();
             }
-            create_window(&app, "floating", url.path()).map_err(|e| e.to_string())?;
         }
         "close" => {
             if let Some(win) = app.get_webview_window("floating") {
@@ -547,6 +546,7 @@ fn floating(
         "return" => {
             let url = window.url().map_err(|e| e.to_string())?;
             if let Some(main) = app.get_webview_window("main") {
+                let _ = main.unminimize();
                 main.show().map_err(|e| e.to_string())?;
                 main.set_focus().map_err(|e| e.to_string())?;
                 dispatch(
@@ -555,6 +555,11 @@ fn floating(
                 );
             } else {
                 create_window(&app, "main", url.path()).map_err(|e| e.to_string())?;
+            }
+            if window.label() == "floating" {
+                let _ = window.close();
+            } else if let Some(floating_win) = app.get_webview_window("floating") {
+                let _ = floating_win.close();
             }
         }
         _ => return Err("Unknown floating action".into()),
@@ -575,7 +580,15 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_denylist(&[tray::LABEL])
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        .difference(tauri_plugin_window_state::StateFlags::VISIBLE),
+                )
+                .build(),
+        )
         .plugin(
             tauri_plugin_autostart::Builder::new()
                 .args(["--background"])

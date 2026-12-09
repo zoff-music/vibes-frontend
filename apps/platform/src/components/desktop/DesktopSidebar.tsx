@@ -1,7 +1,7 @@
 import { Link, useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, usePlaybackStore, useRoomStore } from '@vibes/shared';
 import { useThemeStore } from '@vibes/shared/themeStore';
-import { PlusIcon, SettingsIcon, SiteBrand, SparklesIcon } from '@vibes/ui/web';
+import { PlusIcon, SettingsIcon, SiteBrand } from '@vibes/ui/web';
 import { useMemo } from 'preact/compat';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
@@ -54,7 +54,6 @@ export function DesktopSidebar({ hydrated, onHide }: DesktopSidebarProps) {
   const floatingRoom = useDesktopUiStore((state) => state.floatingRoom);
   const settingsModal = useDesktopUiStore((state) => state.settingsModal);
   const { tab } = readLibrarySearch(location.href);
-  const generating = onCreate && location.search.includes('ai=1');
 
   const counts = useMemo(() => {
     if (!hydrated) return { recent: 0, favourites: 0, mine: 0 };
@@ -165,31 +164,15 @@ export function DesktopSidebar({ hydrated, onHide }: DesktopSidebarProps) {
             <li>
               <Link
                 to="/rooms/create"
-                aria-current={onCreate && !generating ? 'page' : false}
+                aria-current={onCreate ? 'page' : false}
                 className={classNames(
                   sidebarRow,
-                  onCreate && !generating && sidebarRowSelected,
-                  !(onCreate && !generating) && 'text-theme',
+                  onCreate && sidebarRowSelected,
+                  !onCreate && 'text-theme',
                 )}
               >
                 <PlusIcon className="text-theme-muted size-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">New Room</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/rooms/create?ai=1"
-                aria-current={generating ? 'page' : false}
-                className={classNames(
-                  sidebarRow,
-                  generating && sidebarRowSelected,
-                  !generating && 'text-theme',
-                )}
-              >
-                <SparklesIcon className="dark:text-primary-light size-4 shrink-0 text-pink-700" />
-                <span className="min-w-0 flex-1 truncate">
-                  Generate with AI
-                </span>
               </Link>
             </li>
           </ul>

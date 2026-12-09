@@ -55,6 +55,8 @@ interface RoomPlayerProps {
   /** Desktop: a page covers the stage, so the player floats in the corner. */
   pip?: boolean;
   onExpandPip?: () => void;
+  /** Desktop: pop playback out into the floating picture-in-picture window. */
+  onPopOut?: () => void;
   /** Desktop floating player window: the video fills it above a slim bar. */
   floating?: boolean;
   minimized?: boolean;
@@ -144,6 +146,7 @@ export const RoomPlayer = React.memo(
     desktop = false,
     pip = false,
     onExpandPip,
+    onPopOut,
     floating = false,
     minimized = false,
     roomId,
@@ -907,6 +910,7 @@ export const RoomPlayer = React.memo(
             volume={volume}
             onVolumeChange={setVolume}
             onToggleMuted={toggleMuted}
+            {...(onPopOut && { onPopOut })}
             {...(!minimized && {
               aside: <DesktopInspectorToggles roomId={roomId} />,
             })}

@@ -72,12 +72,14 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
   const [searchParams, setSearchParams] = useSearchParams();
   const revalidateRoute = useRevalidator();
   const sessionFetcher = useFetcher<RoomLoaderData>();
+  const minimizedRef = useRef(minimized);
+  minimizedRef.current = minimized;
   const revalidate = useCallback(() => {
-    if (!minimized) return revalidateRoute();
+    if (!minimizedRef.current) return revalidateRoute();
     return sessionFetcher.load(
       `/resources/players?room=${encodeURIComponent(id)}`,
     );
-  }, [id, minimized, revalidateRoute, sessionFetcher]);
+  }, [id, revalidateRoute, sessionFetcher]);
   useEffect(() => {
     const fresh = sessionFetcher.data;
     if (!fresh || fresh.room.id !== id) return;
