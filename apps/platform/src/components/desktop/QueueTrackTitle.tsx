@@ -4,6 +4,23 @@ const hoverDelayMs = 700;
 const startPauseMs = 2000;
 const pixelsPerSecond = 30;
 
+function scrollTitle(text: HTMLElement, repeat: Element) {
+  const distance =
+    repeat.getBoundingClientRect().left - text.getBoundingClientRect().left;
+  const travelMs = (distance / pixelsPerSecond) * 1000;
+  const cycleMs = travelMs + startPauseMs;
+  const start = 'translateX(0)';
+  const end = `translateX(-${distance}px)`;
+  return text.animate(
+    [
+      { transform: start, offset: 0 },
+      { transform: end, offset: travelMs / cycleMs },
+      { transform: end, offset: 1 },
+    ],
+    { duration: cycleMs, easing: 'linear', iterations: Infinity },
+  );
+}
+
 interface QueueTrackTitleProps {
   title: string;
   active: boolean;
@@ -11,11 +28,13 @@ interface QueueTrackTitleProps {
 
 export function QueueTrackTitle({ title, active }: QueueTrackTitleProps) {
   const textRef = useRef<HTMLSpanElement>(null);
+  const repeatRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const text = textRef.current;
     const viewport = text?.parentElement;
-    if (!active || !text || !viewport) return;
+    const repeat = repeatRef.current;
+    if (!title || !active || !text || !viewport || !repeat) return;
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let timer: number;
@@ -29,24 +48,8 @@ export function QueueTrackTitle({ title, active }: QueueTrackTitleProps) {
       reset();
       if (motion.matches || text.scrollWidth <= viewport.clientWidth) return;
       timer = window.setTimeout(() => {
-        const repeat = text.lastElementChild;
-        if (!repeat) return;
         text.dataset.scrolling = '';
-        const distance =
-          repeat.getBoundingClientRect().left -
-          text.getBoundingClientRect().left;
-        const travelMs = (distance / pixelsPerSecond) * 1000;
-        const cycleMs = travelMs + startPauseMs;
-        const start = 'translateX(0)';
-        const end = `translateX(-${distance}px)`;
-        animation = text.animate(
-          [
-            { transform: start, offset: 0 },
-            { transform: end, offset: travelMs / cycleMs },
-            { transform: end, offset: 1 },
-          ],
-          { duration: cycleMs, easing: 'linear', iterations: Infinity },
-        );
+        animation = scrollTitle(text, repeat);
       }, hoverDelayMs);
     };
     const observer = new ResizeObserver(measure);
@@ -59,7 +62,7 @@ export function QueueTrackTitle({ title, active }: QueueTrackTitleProps) {
       document.fonts.removeEventListener('loadingdone', measure);
       reset();
     };
-  }, [active]);
+  }, [active, title]);
 
   return (
     <p className="text-theme text-ui overflow-hidden leading-tight">
@@ -70,6 +73,7 @@ export function QueueTrackTitle({ title, active }: QueueTrackTitleProps) {
         {title}
         {active && (
           <span
+            ref={repeatRef}
             aria-hidden="true"
             className="absolute top-0 left-full ml-4 hidden group-data-scrolling/marquee:block"
           >
