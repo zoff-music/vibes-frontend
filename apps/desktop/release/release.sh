@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds, signs and publishes one Zoff Desktop version. Runs inside the release
-# builder image (apps/desktop/release/Dockerfile); every dependency is already
-# in the image. The runner supplies only:
+# Builds, signs and publishes one Zoff Desktop version for Linux, Windows and
+# macOS (Apple Silicon and Intel). Runs inside the Linux release builder image
+# (apps/desktop/release/Dockerfile); every toolchain and crate is already in the
+# image. The runner supplies only:
 #   ZOFF_RELEASE_OUTPUT  mounted download volume (served at ZOFF_PUBLIC_URL)
 #   ZOFF_PUBLIC_URL      public URL of that volume
 #   ZOFF_RELEASE_SECRETS directory of credential files (default /run/secrets/zoff):
 #     TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (required)
-# The macOS disk images and app bundles were built on macOS (release.yaml) and are
-# shipped as-is; this script signs their updates.
+#   ZOFF_BUILD_CACHE     optional persistent volume for Cargo target + cargo-xwin SDK
 # Published version directories are immutable; latest.json is replaced last.
 set -euo pipefail
 
@@ -69,11 +69,24 @@ trap 'rm -rf "$work"' EXIT
 out="$work/$release"
 mkdir -p "$out"
 
+if [ -n "${ZOFF_BUILD_CACHE:-}" ]; then
+  mkdir -p "$ZOFF_BUILD_CACHE/target" "$ZOFF_BUILD_CACHE/xwin"
+  export CARGO_TARGET_DIR="$ZOFF_BUILD_CACHE/target"
+  export XWIN_CACHE_DIR="$ZOFF_BUILD_CACHE/xwin"
+fi
+target_dir="${CARGO_TARGET_DIR:-$desktop/src-tauri/target}"
+
 export CI=true ZOFF_DESKTOP_RELEASE=1 APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true
 # Bounded for the shared VM: parallel codegen without a whole-program LTO link.
 export CARGO_BUILD_JOBS=${ZOFF_BUILD_JOBS:-2} CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 overlay='{"bundle":{"createUpdaterArtifacts":true}}'
 cd "$desktop"
+
+# Prune previous bundle outputs so single() never matches an older version in a
+# shared CARGO_TARGET_DIR, and touch tauri.conf.json so zoff-desktop always
+# re-embeds this image's version, config and bridge while reusing cached crates.
+rm -rf "$target_dir/release/bundle" "$target_dir/x86_64-pc-windows-msvc/release/bundle"
+touch "$desktop/src-tauri/tauri.conf.json"
 
 single() {
   local matches=($1)
@@ -82,25 +95,48 @@ single() {
 }
 
 log "Linux x64 AppImage"
-pnpm exec tauri build --ci --bundles appimage --config "$overlay"
-appimage=$(single "src-tauri/target/release/bundle/appimage/*.AppImage")
+ZOFF_NODE_PLATFORM=linux ZOFF_NODE_ARCH=x64 \
+  pnpm exec tauri build --ci --bundles appimage --config "$overlay"
+appimage=$(single "$target_dir/release/bundle/appimage/*.AppImage")
 cp "$appimage" "$out/Zoff-Linux-x64.AppImage"
 cp "$appimage.sig" "$out/Zoff-Linux-x64.AppImage.sig"
 
 log "Windows x64 installer"
 ZOFF_NODE_PLATFORM=win32 ZOFF_NODE_ARCH=x64 CARGO_NET_OFFLINE=false \
   pnpm exec tauri build --ci --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis --config "$overlay"
-installer=$(single "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe")
+installer=$(single "$target_dir/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe")
 cp "$installer" "$out/Zoff-Windows-x64.exe"
 cp "$installer.sig" "$out/Zoff-Windows-x64.exe.sig"
 
-for pair in aarch64:Apple-Silicon x86_64:Intel; do
-  arch=${pair%%:*} name="Zoff-macOS-${pair##*:}"
-  log "macOS $arch"
+for spec in aarch64:arm64:Apple-Silicon x86_64:x64:Intel; do
+  IFS=: read -r arch node_arch label <<<"$spec"
+  target="$arch-apple-darwin"
+  name="Zoff-macOS-$label"
+  log "macOS $arch ($label)"
+  (
+    export PATH="/osxcross/bin:$PATH"
+    export MACOSX_DEPLOYMENT_TARGET=13.5
+    export ZOFF_NODE_PLATFORM=darwin ZOFF_NODE_ARCH="$node_arch"
+    if [ "$arch" = aarch64 ]; then
+      export CC_aarch64_apple_darwin=aarch64-apple-darwin25.1-clang
+      export CXX_aarch64_apple_darwin=aarch64-apple-darwin25.1-clang++
+      export AR_aarch64_apple_darwin=aarch64-apple-darwin25.1-ar
+      export CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=aarch64-apple-darwin25.1-clang
+    else
+      export CC_x86_64_apple_darwin=x86_64-apple-darwin25.1-clang
+      export CXX_x86_64_apple_darwin=x86_64-apple-darwin25.1-clang++
+      export AR_x86_64_apple_darwin=x86_64-apple-darwin25.1-ar
+      export CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER=x86_64-apple-darwin25.1-clang
+    fi
+    pnpm exec tauri build --ci --no-bundle --target "$target"
+  )
   dir="$work/macos-$arch"
-  mkdir "$dir"
-  tar -xf "release/macos/macos-$arch.tar" -C "$dir"
-  cp "release/macos/$name.dmg" "$out/$name.dmg"
+  mkdir -p "$dir"
+  /opt/dmgvenv/bin/python "$desktop/release/package-macos.py" \
+    --desktop-dir "$desktop" \
+    --binary "$target_dir/$target/release/zoff-desktop" \
+    --app-out "$dir/Zoff.app" \
+    --dmg-out "$out/$name.dmg"
   tar -czf "$out/$name.app.tar.gz" -C "$dir" Zoff.app
   pnpm exec tauri signer sign "$out/$name.app.tar.gz" >/dev/null
 done
