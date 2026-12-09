@@ -153,7 +153,7 @@ material, release scripts and hosting live in `vibes-infra`; see its
 `apps/desktop/README.md`.
 
 Supported release targets: macOS 13.5+ Apple Silicon and Intel (zip), Windows x64
-(NSIS), Linux x64 (AppImage). Linux auto-updates require a writable AppImage;
+(NSIS), Linux x64 (AppImage, built on Ubuntu 24.04, so glibc 2.39+). Linux auto-updates require a writable AppImage;
 package-manager installations should be updated through their package manager.
 Linux needs the distro’s libatomic runtime (libatomic1 on Ubuntu) and AppImage/FUSE support.
 The isolated runtime test executes the bundled Node and server in a temporary
