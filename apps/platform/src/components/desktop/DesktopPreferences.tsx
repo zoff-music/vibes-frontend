@@ -167,7 +167,46 @@ export function useDesktopDefaultsRestore() {
   return { hasChanges, restore };
 }
 
-/** Settings › General: your profile name saved on this device. */
+/** Loads and updates native Tauri desktop settings via window.zoffDesktop. */
+function useDesktopSystemSettings() {
+  const [mounted, setMounted] = useState(false);
+  const [settings, setSettings] = useState<DesktopSettings | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    let active = true;
+    const refresh = async () => {
+      const [, next] = await safeWrapAsync(bridge.settings());
+      if (active && next) setSettings(next);
+    };
+    void refresh();
+    // Accessibility is granted in System Settings; recheck on return.
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
+  const update = async (
+    patch: Partial<Omit<DesktopSettings, 'mediaKeysTrusted'>>,
+  ) => {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    const [error, next] = await safeWrapAsync(bridge.updateSettings(patch));
+    if (error || !next) {
+      showToast('Could not update desktop settings', 'error');
+      return;
+    }
+    setSettings(next);
+  };
+
+  return [mounted ? settings : null, update] as const;
+}
+
+/** Settings › General: your profile name, desktop integration, and library summary. */
 export function GeneralSettings() {
   const rootData = useRouteLoaderData<RootLoaderData>('root');
   const initialProfile = rootData?.sessionProfile ?? null;
@@ -268,6 +307,8 @@ export function GeneralSettings() {
           )}
         </div>
       </FormSection>
+
+      <DesktopSystemSettings />
 
       <FormSection
         title="Local Library"
@@ -551,26 +592,9 @@ export function PlaybackSettings() {
   );
 }
 
-function MacSettings() {
-  const bridge = desktopBridge();
-  const [settings, setSettings] = useState<DesktopSettings | null>(null);
-
-  useEffect(() => {
-    if (!bridge) return;
-    let active = true;
-    const refresh = async () => {
-      const [, next] = await safeWrapAsync(bridge.settings());
-      if (active && next) setSettings(next);
-    };
-    void refresh();
-    // Accessibility is granted in System Settings; recheck on return.
-    window.addEventListener('focus', refresh);
-    return () => {
-      active = false;
-      window.removeEventListener('focus', refresh);
-    };
-  }, [bridge]);
-
+function DesktopSystemSettings() {
+  const [settings, update] = useDesktopSystemSettings();
+  const bridge = settings ? desktopBridge() : null;
   if (!bridge || !settings) return null;
 
   const isMac = bridge.platform.includes('Mac');
@@ -579,21 +603,10 @@ function MacSettings() {
     ? 'Keep a Zoff icon in the menu bar with a Now Playing popover.'
     : 'Keep a Zoff icon in the system tray with a Now Playing popover.';
 
-  const update = async (
-    patch: Partial<Omit<DesktopSettings, 'mediaKeysTrusted'>>,
-  ) => {
-    const [error, next] = await safeWrapAsync(bridge.updateSettings(patch));
-    if (error || !next) {
-      showToast('Could not update desktop settings', 'error');
-      return;
-    }
-    setSettings(next);
-  };
-
   return (
     <FormSection
-      title="System"
-      footer="Media keys and Control Center always work while a room is playing. As the default player, Zoff also answers them when another app played last."
+      title="Desktop"
+      description="Control how Zoff appears in your menu bar or system tray and at startup."
     >
       <FormRow
         id="setting-tray-icon"
@@ -602,10 +615,35 @@ function MacSettings() {
       >
         <Switch
           label={trayLabel}
-          checked={settings.trayIcon}
+          checked={settings.trayIcon ?? true}
           onChange={(trayIcon) => void update({ trayIcon })}
         />
       </FormRow>
+      <FormRow
+        id="setting-open-at-login"
+        label="Open at login"
+        description="Zoff starts in the background, ready for the play key."
+      >
+        <Switch
+          label="Open at login"
+          checked={settings.openAtLogin}
+          onChange={(openAtLogin) => void update({ openAtLogin })}
+        />
+      </FormRow>
+    </FormSection>
+  );
+}
+
+function MacSettings() {
+  const [settings, update] = useDesktopSystemSettings();
+  const bridge = settings ? desktopBridge() : null;
+  if (!bridge || !settings) return null;
+
+  return (
+    <FormSection
+      title="Media Keys"
+      footer="Media keys and Control Center always work while a room is playing. As the default player, Zoff also answers them when another app played last."
+    >
       <FormRow
         id="setting-default-player"
         label="Use Zoff as the default music player"
@@ -637,17 +675,6 @@ function MacSettings() {
           </span>
         </FormRow>
       )}
-      <FormRow
-        id="setting-open-at-login"
-        label="Open at login"
-        description="Zoff starts in the background, ready for the play key."
-      >
-        <Switch
-          label="Open at login"
-          checked={settings.openAtLogin}
-          onChange={(openAtLogin) => void update({ openAtLogin })}
-        />
-      </FormRow>
     </FormSection>
   );
 }

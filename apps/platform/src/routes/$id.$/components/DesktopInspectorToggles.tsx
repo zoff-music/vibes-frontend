@@ -1,5 +1,5 @@
 import { useNavigate } from '@kasperrt/smolter/preact';
-import { classNames } from '@vibes/shared';
+import { classNames, useRoomStore } from '@vibes/shared';
 import { useCallback } from 'preact/hooks';
 import {
   toolButton,
@@ -69,26 +69,46 @@ export function DesktopInspectorToggles({
   roomId,
 }: DesktopInspectorTogglesProps) {
   const { active, inspectorOpen, select } = useInspectorTab(roomId);
+  const usersCount = useRoomStore((state) => {
+    if (state.room?.id !== roomId) return null;
+    if (state.hasLiveUsersCount || state.usersCount > 0) {
+      return state.usersCount;
+    }
+    return typeof state.room.userCount === 'number'
+      ? state.room.userCount
+      : null;
+  });
 
   return (
     <div className="flex items-center gap-0.5">
       {tabs.map(([tab, icon, label, shortcut]) => {
         const pressed = inspectorOpen && active === tab;
+        const showCount = tab === 'people' && usersCount !== null;
         return (
           <button
             key={tab}
             type="button"
-            aria-label={label}
+            aria-label={showCount ? `${label} (${usersCount})` : label}
             aria-pressed={pressed}
-            title={`${label} (${shortcut})`}
+            title={
+              showCount
+                ? `${label}: ${usersCount} (${shortcut})`
+                : `${label} (${shortcut})`
+            }
             onClick={() => select(tab)}
             className={classNames(
               toolButton,
+              showCount && 'w-auto gap-1 px-1.5',
               pressed ? toolButtonActive : toolIdle,
               pressed && 'text-pink-700 dark:text-primary-light',
             )}
           >
             <LibraryIcon name={icon} />
+            {showCount && (
+              <span className="text-caption leading-none tabular-nums">
+                {usersCount}
+              </span>
+            )}
           </button>
         );
       })}
