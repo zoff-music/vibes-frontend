@@ -37,6 +37,8 @@ ios/
 android/
 **/ios/
 **/android/
+!**/fastlane/metadata/android/
+!**/fastlane/metadata/android/**
 *.jks
 *.pem
 *.p8
