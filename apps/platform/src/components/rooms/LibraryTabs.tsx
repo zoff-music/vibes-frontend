@@ -39,7 +39,8 @@ export function LibraryTabs<T extends string>({
             aria-selected={active}
             onClick={() => onSelect(tab.id)}
             className={classNames(
-              'focus-visible:ring-secondary flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+              // Share a full-width row evenly; size to the label when inline.
+              'focus-visible:ring-secondary flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset md:flex-none',
               active && 'bg-theme-elevated text-theme shadow-xs',
               !active && 'text-theme-muted hover:text-theme',
             )}
