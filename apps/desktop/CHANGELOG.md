@@ -4,6 +4,14 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.0.16 - 2026-12-10
+
+### Features
+
+- Cast a room to a Chromecast or Google TV on your network from the Cast
+  button in the player. Zoff opens on the TV the same way it does when casting
+  from Chrome or the phone app, and stays in sync with the room.
+
 ## 0.0.15 - 2026-12-10
 
 ### Features

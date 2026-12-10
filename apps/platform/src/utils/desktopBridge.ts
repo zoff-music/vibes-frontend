@@ -60,6 +60,39 @@ export interface DesktopUpdateState {
   notes: string | null;
 }
 
+/** A Google Cast device found on the local network. */
+export interface DesktopCastDevice {
+  id: string;
+  name: string;
+  model: string;
+}
+
+export interface DesktopCastSession {
+  sessionId: string;
+  deviceId: string;
+  deviceName: string;
+}
+
+/** Streamed for one Cast session: receiver messages, then a final close. */
+export type DesktopCastEvent =
+  | { type: 'message'; data: string }
+  | { type: 'closed'; reason: string };
+
+/**
+ * Native Google Cast sender. It launches the same Zoff custom receiver that
+ * Chrome and the mobile apps use.
+ */
+export interface DesktopCast {
+  devices: () => Promise<DesktopCastDevice[]>;
+  connect: (
+    deviceId: string,
+    onEvent: (event: DesktopCastEvent) => void,
+  ) => Promise<DesktopCastSession>;
+  /** A JSON message for the receiver's `urn:x-cast:com.vibez.cast` channel. */
+  send: (message: string) => Promise<void>;
+  disconnect: () => Promise<void>;
+}
+
 interface ZoffDesktopBridge {
   readonly platform: string;
   updateState: () => DesktopUpdateState;
@@ -93,6 +126,7 @@ interface ZoffDesktopBridge {
     action: 'open' | 'close' | 'return',
     roomId?: string,
   ) => Promise<void>;
+  readonly cast?: DesktopCast;
 }
 
 declare global {

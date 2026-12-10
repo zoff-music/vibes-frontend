@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod cast;
 mod memory;
 mod server;
 mod sharing;
@@ -426,6 +427,46 @@ const USER_AGENT: &str = concat!(
 const FLOATING_SIZE: (f64, f64) = (480.0, 314.0);
 const FLOATING_MIN: (f64, f64) = (356.0, 244.0);
 
+#[tauri::command]
+fn cast_devices(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+) -> Result<Vec<cast::CastDevice>, String> {
+    trusted(&window)?;
+    cast.devices()
+}
+
+#[tauri::command]
+async fn cast_connect(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+    device_id: String,
+    on_event: tauri::ipc::Channel<cast::CastEvent>,
+) -> Result<cast::CastSession, String> {
+    trusted(&window)?;
+    cast.connect(&device_id, on_event).await
+}
+
+#[tauri::command]
+fn cast_send(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+    message: String,
+) -> Result<(), String> {
+    trusted(&window)?;
+    cast.send(message)
+}
+
+#[tauri::command]
+fn cast_disconnect(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+) -> Result<(), String> {
+    trusted(&window)?;
+    cast.disconnect();
+    Ok(())
+}
+
 fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Result<WebviewWindow> {
     let floating = label == "floating";
     let url = format!("{ORIGIN}{route}").parse().expect("valid local URL");
@@ -634,6 +675,7 @@ fn main() {
         .manage(PendingCommands::default())
         .manage(NowPlayingStates::default())
         .manage(tray::Tray::default())
+        .manage(cast::Cast::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -678,7 +720,11 @@ fn main() {
             floating,
             tray_state,
             tray_command,
-            tray_resize
+            tray_resize,
+            cast_devices,
+            cast_connect,
+            cast_send,
+            cast_disconnect
         ])
         .setup(|app| {
             // The UI is embedded in this binary and served from loopback; a

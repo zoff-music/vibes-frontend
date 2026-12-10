@@ -106,6 +106,19 @@ YouTube's player remains at least 200 × 200 CSS pixels. WebKit's media configur
 allows autoplay and desktop runs players in `autoplayOnly` mode without
 click-to-play overlays.
 
+## Casting
+
+WebKit has no Google Cast SDK, so `src-tauri/src/cast.rs` is a native Cast v2
+sender. Opening the Cast panel starts Bonjour discovery of `_googlecast._tcp`
+devices; entering a room alone never triggers the macOS Local Network prompt.
+Choosing a device opens a TLS connection to it, launches Zoff's custom
+receiver (`1FAF5D9F`, the same receiver Chrome and the mobile apps use) and
+relays JSON on `urn:x-cast:com.vibez.cast`. `DesktopCastManager` in Platform
+sends the same `joinRoom` handshake and playback messages as the Chrome sender,
+through `window.zoffDesktop.cast`. The Local Network usage string and Bonjour
+service live in `src-tauri/Info.plist`, which both `tauri build` and the
+release packager merge into the app's Info.plist.
+
 ## Validation
 
 ```sh

@@ -26,6 +26,12 @@ const LazyPartyScreenJoinCard = lazy(async () => {
   };
 });
 
+const LazyDeviceSelector = lazy(async () => {
+  const module = await import('../../../components/cast/DeviceSelector');
+
+  return { default: module.DeviceSelector };
+});
+
 const LazyAddModal = lazy(async () => {
   const [module] = await Promise.all([
     import('./DesktopAddPage'),
@@ -91,6 +97,7 @@ export function DesktopRoomView({
   const shareModalOpen = !minimized && !isPartyScreen && showShare;
   const addModalOpen = !minimized && !isPartyScreen && isAddModalVisible;
   const settingsModalOpen = !minimized && !isPartyScreen && showSettings;
+  const castModalOpen = !minimized && !isPartyScreen && view.showDeviceSelector;
   const showInspector = !minimized && (isPartyScreen || inspectorOpen);
   const sourceTypes = new Set(
     [
@@ -239,6 +246,11 @@ export function DesktopRoomView({
             isGenerating={view.isGenerating}
             onGenerationStarted={view.handleGenerationStarted}
           />
+        </Suspense>
+      )}
+      {castModalOpen && (
+        <Suspense fallback={null}>
+          <LazyDeviceSelector isOpen onClose={view.handleCloseCast} />
         </Suspense>
       )}
       {settingsModalOpen && (

@@ -27,6 +27,10 @@
     "allow-accessibility",
     "allow-share",
     "allow-now-playing",
-    "allow-floating"
+    "allow-floating",
+    "allow-cast-devices",
+    "allow-cast-connect",
+    "allow-cast-send",
+    "allow-cast-disconnect"
   ]
 }
