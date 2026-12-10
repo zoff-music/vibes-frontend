@@ -208,7 +208,6 @@ export function PairRemote() {
                   onChange={handleRemoteIdChange}
                   required
                   value={remoteId}
-                  containerClassName="mb-0"
                 />
                 <Input
                   label="Pairing code"
@@ -219,7 +218,6 @@ export function PairRemote() {
                   onChange={handlePairingCodeChange}
                   required
                   value={pairingCode}
-                  containerClassName="mb-0"
                 />
                 <Button
                   type="submit"

@@ -57,7 +57,6 @@ const LazyChatConversation = lazy(async () => {
 
 interface RoomQueueProps {
   desktop?: boolean;
-  listenerCount?: React.ReactNode;
   minimized?: boolean;
   roomId: string;
   chatOpen: boolean;
@@ -74,7 +73,6 @@ interface RoomQueueProps {
 export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
   ({
     desktop = false,
-    listenerCount,
     minimized = false,
     roomId,
     chatOpen,
@@ -215,6 +213,14 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     const [queueSearchOpen, setQueueSearchOpen] = useState(false);
     const [queueSearchQuery, setQueueSearchQuery] = useState('');
     const queueSearchInputRef = useRef<HTMLInputElement>(null);
+    // Search opened from Chat or People focuses once Up Next is showing.
+    const focusSearchWhenVisible = useRef(false);
+    useEffect(() => {
+      if (!focusSearchWhenVisible.current) return;
+      if (!queueVisible || !queueSearchOpen) return;
+      focusSearchWhenVisible.current = false;
+      queueSearchInputRef.current?.focus();
+    }, [queueVisible, queueSearchOpen]);
     const queueSearchNonce = useDesktopUiStore(
       (state) => state.queueSearchNonce,
     );
@@ -333,13 +339,6 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                 <NowPlayingPlaylistItem
                   statusClassName="px-1"
                   priority
-                  {...(listenerCount != null && {
-                    statusAside: (
-                      <div className="text-theme-muted flex min-h-8 items-center px-2 text-xs">
-                        {listenerCount}
-                      </div>
-                    ),
-                  })}
                   isHost={isHost}
                   playlistItem={currentPlaylistItemData}
                   isPlaying={isPlaying}
@@ -387,10 +386,8 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                               replace: true,
                               preventScrollReset: true,
                             });
+                            focusSearchWhenVisible.current = true;
                             setQueueSearchOpen(true);
-                            window.requestAnimationFrame(() => {
-                              queueSearchInputRef.current?.focus();
-                            });
                             return;
                           }
                           if (queueSearchOpen) {
@@ -560,26 +557,27 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                         )}
                       </Link>
                     </nav>
-                    <div
-                      className={classNames(
-                        'shrink-0',
-                        (chatOpen || membersOpen) && 'invisible',
-                      )}
-                      {...((chatOpen || membersOpen) && {
-                        inert: true,
-                        'aria-hidden': true,
-                      })}
-                    >
+                    <div className="shrink-0">
                       <button
                         type="button"
                         aria-label={
-                          queueSearchOpen
+                          queueSearchOpen && queueVisible
                             ? 'Close queue search'
                             : 'Find in queue'
                         }
-                        aria-pressed={queueSearchOpen}
+                        aria-pressed={queueSearchOpen && queueVisible}
                         title="Find in queue (⌘F / Ctrl+F)"
                         onClick={() => {
+                          // From Chat or People, return to Up Next and search.
+                          if (chatOpen || membersOpen) {
+                            void navigate(href('', false), {
+                              replace: true,
+                              preventScrollReset: true,
+                            });
+                            focusSearchWhenVisible.current = true;
+                            setQueueSearchOpen(true);
+                            return;
+                          }
                           if (queueSearchOpen) {
                             setQueueSearchQuery('');
                             setQueueSearchOpen(false);

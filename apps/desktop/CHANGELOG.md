@@ -11,6 +11,9 @@ What’s New, so bullets are written for people using the app.
 - Cast a room to a Chromecast or Google TV on your network from the Cast
   button in the player. Zoff opens on the TV the same way it does when casting
   from Chrome or the phone app, and stays in sync with the room.
+- Control Zoff from your phone: turn on Settings › Remote Control and scan
+  the code. A Remote badge in the toolbar shows while a remote is connected
+  and pulses when it sends a command.
 - Votes bounce, show a quick +1, and songs glide to their new place in the
   queue.
 - With Rejoin on, reopening Zoff takes you straight back to the room you
@@ -27,7 +30,7 @@ What’s New, so bullets are written for people using the app.
 - Saving room settings shows a small floating "Saving…" instead of pushing
   the page around.
 - Notifications are smaller and match the rest of the app.
-- The listener count appears once, at the bottom of the room.
+- The listener count shows once, on the People button.
 
 ## 0.0.15 - 2026-12-10
 

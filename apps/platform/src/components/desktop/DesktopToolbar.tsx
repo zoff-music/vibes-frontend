@@ -26,6 +26,7 @@ import {
   toolIdle,
 } from './desktopStyles';
 import { LibraryIcon } from './LibraryIcon';
+import { RemoteIndicator } from './RemoteIndicator';
 import { roomTone } from './roomTone';
 
 export const desktopSearchId = 'desktop-search';
@@ -198,6 +199,7 @@ export function DesktopToolbar({
       )}
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        <RemoteIndicator />
         {onLibrary && (
           <>
             <ToolbarTypeFilter search={search} />

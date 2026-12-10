@@ -16,7 +16,6 @@ import { useDesktopRoomMenus } from '../hooks/useDesktopRoomMenus';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
 import { DesktopRoomPage } from './DesktopRoomPage';
-import { UserCount } from './UserCount';
 
 const LazyPartyScreenJoinCard = lazy(async () => {
   const module = await import('../components/PartyScreenJoinCard');
@@ -185,13 +184,6 @@ export function DesktopRoomView({
                 <RoomQueue
                   key={id}
                   desktop
-                  listenerCount={
-                    <UserCount
-                      initialCount={displayRoom.userCount ?? 0}
-                      roomId={id}
-                      roomType={displayRoom.roomType}
-                    />
-                  }
                   chatOpen={view.chatOpen}
                   roomId={id}
                   isSSR={view.isSSR}

@@ -349,6 +349,34 @@
 .desktop-queue-row:hover {
   background-color: var(--theme-bg-hover);
 }
+/* Remote control: the badge dot pings on each remote command. */
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-remote-ping {
+    animation: desktop-remote-ping 900ms ease-out;
+  }
+  .desktop-remote-dot {
+    animation: desktop-remote-breathe 2.4s ease-in-out infinite;
+  }
+}
+@keyframes desktop-remote-ping {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+    transform: scale(1.6);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+    transform: scale(1);
+  }
+}
+@keyframes desktop-remote-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
 /* Votes: the count pops, the arrow hops and a "+1" floats away. */
 .desktop-vote-float {
   position: absolute;

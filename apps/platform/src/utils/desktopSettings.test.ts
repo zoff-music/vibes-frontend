@@ -12,6 +12,7 @@ describe('readSettingsTab', () => {
     expect(readSettingsTab('?tab=room', 'general')).toBe('room');
     expect(readSettingsTab('?tab=shortcuts', 'general')).toBe('shortcuts');
     expect(readSettingsTab('?tab=about', 'general')).toBe('about');
+    expect(readSettingsTab('?tab=remote', 'general')).toBe('remote');
   });
 
   it('falls back when tab is missing or unknown', () => {

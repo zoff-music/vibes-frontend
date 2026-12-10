@@ -25,7 +25,6 @@ import type { RoomLoaderData } from '../loader';
 import { loadAddToQueueModal } from '../utils/preloadQueueModal';
 import { DesktopRoomView } from './DesktopRoomView';
 import { RoomOverlayPanels } from './RoomOverlayPanels';
-import { UserCount } from './UserCount';
 
 const LazyPartyScreenJoinCard = lazy(async () => {
   const module = await import('../components/PartyScreenJoinCard');
@@ -309,13 +308,6 @@ function WebRoomView({
                     >
                       <RoomQueue
                         key={id}
-                        listenerCount={
-                          <UserCount
-                            initialCount={displayRoom.userCount ?? 0}
-                            roomId={id}
-                            roomType={displayRoom.roomType}
-                          />
-                        }
                         chatOpen={chatOpen}
                         roomId={id}
                         isSSR={isSSR}
@@ -334,13 +326,6 @@ function WebRoomView({
                       <div className="min-h-0 lg:flex-1 lg:overflow-hidden">
                         <RoomQueue
                           key={id}
-                          listenerCount={
-                            <UserCount
-                              initialCount={displayRoom.userCount ?? 0}
-                              roomId={id}
-                              roomType={displayRoom.roomType}
-                            />
-                          }
                           chatOpen={chatOpen}
                           roomId={id}
                           isSSR={isSSR}

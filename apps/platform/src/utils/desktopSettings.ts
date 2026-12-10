@@ -6,6 +6,7 @@ export type SettingsTab =
   | 'general'
   | 'appearance'
   | 'playback'
+  | 'remote'
   | 'room'
   | 'shortcuts'
   | 'about';
@@ -23,6 +24,7 @@ export const SETTINGS_TAB_LABELS: Readonly<Record<SettingsTab, string>> = {
   general: 'General',
   appearance: 'Appearance',
   playback: 'Playback',
+  remote: 'Remote Control',
   room: 'Room',
   shortcuts: 'Shortcuts',
   about: 'About',
@@ -32,6 +34,7 @@ const VALID_SETTINGS_TABS: ReadonlySet<string> = new Set<SettingsTab>([
   'general',
   'appearance',
   'playback',
+  'remote',
   'room',
   'shortcuts',
   'about',
@@ -146,6 +149,13 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
       'accessibility',
       'control center',
     ],
+  },
+  {
+    id: 'setting-remote-control',
+    tab: 'remote',
+    title: 'Remote control',
+    description: 'Control this Mac’s playback from your phone',
+    keywords: ['remote', 'phone', 'pair', 'qr', 'pairing code', 'control'],
   },
   {
     id: 'setting-room-mode',
