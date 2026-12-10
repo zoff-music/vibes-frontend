@@ -1,8 +1,11 @@
-import { useFetcher } from '@kasperrt/smolter/preact';
+import { Link, useFetcher } from '@kasperrt/smolter/preact';
 import type { PublicRoomV3 } from '@vibes/models';
-import { classNames } from '@vibes/shared';
 import { ArrowRightIcon, LinkButton, PublicRoomTile } from '@vibes/ui/web';
 import { useEffect, useMemo, useState } from 'preact/compat';
+import {
+  type LibraryTab,
+  LibraryTabs,
+} from '../../../components/rooms/LibraryTabs';
 import { useExperience } from '../../../hooks/useExperience';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import {
@@ -20,7 +23,6 @@ interface RoomDiscoveryProps {
 
 export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   const roomType = useExperience();
-  const [typeFilter, setTypeFilter] = useState('all');
   const [selected, setSelected] = useState<LibraryView>(initial.tab);
   const [mounted, setMounted] = useState(false);
   const fetcher = useFetcher<typeof clientLoader>();
@@ -132,12 +134,8 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
           ? favouriteRooms
           : myRooms;
 
-  const filteredRooms = visibleRooms.filter(
-    (room) => typeFilter === 'all' || room.roomType === typeFilter,
-  );
-
-  const tabs: { id: LibraryView; label: string; count?: number }[] = [
-    { id: 'public', label: 'Public' },
+  const tabs: LibraryTab<LibraryView>[] = [
+    { id: 'public', label: 'Discover' },
     {
       id: 'recent',
       label: 'Recent',
@@ -170,79 +168,38 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
           ? 'Join a room to see it here.'
           : 'No public rooms are available right now. Start your own room above.';
 
-  return (
-    <section aria-label="Rooms" className="border-theme mt-4 border-t pt-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Room library views"
-          className="border-theme bg-theme-surface inline-flex flex-wrap items-center gap-1 rounded-xl border p-1"
-        >
-          {tabs.map((tab) => {
-            const active = selected === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  if (tab.id === selected) return;
-                  setSelected(tab.id);
-                  if (tab.id === 'public' || tab.id === 'recent') {
-                    saveRoomDiscoveryTab(tab.id, roomType);
-                    void fetcher.load(
-                      `/resources/rooms?tab=${tab.id}&type=${roomType}`,
-                    );
-                  }
-                }}
-                className={classNames(
-                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
-                  active
-                    ? 'border-theme-strong bg-theme-elevated text-theme shadow-xs'
-                    : 'border-transparent text-theme-muted hover:text-theme',
-                )}
-              >
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span className="text-theme-subtle tabular-nums">
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+  const selectView = (view: LibraryView) => {
+    if (view === selected) return;
+    setSelected(view);
+    if (view === 'public' || view === 'recent') {
+      saveRoomDiscoveryTab(view, roomType);
+      void fetcher.load(`/resources/rooms?tab=${view}&type=${roomType}`);
+    }
+  };
 
-        <div className="flex items-center gap-2">
-          <select
-            aria-label="Room type"
-            value={typeFilter}
-            onChange={(event) => setTypeFilter(event.currentTarget.value)}
-            className="border-theme bg-theme text-theme focus-visible:ring-secondary h-9 rounded-lg border px-2 text-xs focus-visible:ring-2 focus-visible:outline-none"
-          >
-            <option value="all">All rooms</option>
-            <option value="MUSIC">Music</option>
-            <option value="WATCH">Watch</option>
-          </select>
-          <LinkButton
-            prefetch="intent"
-            to={
-              typeFilter === 'all'
-                ? '/rooms/explore?live=false'
-                : `/rooms/explore?live=false&type=${typeFilter.toLowerCase()}`
-            }
-            variant="ghost"
-            size="small"
-            className="group gap-1.5"
-          >
-            Browse all rooms
-            <ArrowRightIcon
-              aria-hidden="true"
-              className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
-            />
-          </LinkButton>
-        </div>
+  return (
+    <section aria-labelledby="home-rooms-heading" className="mt-2 sm:mt-6">
+      <h2 id="home-rooms-heading" className="sr-only">
+        Rooms
+      </h2>
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <LibraryTabs
+          label="Room library views"
+          tabs={tabs}
+          selected={selected}
+          onSelect={selectView}
+        />
+        <Link
+          to="/rooms/explore"
+          prefetch="intent"
+          className="group text-theme-muted hover:text-theme focus-visible:ring-secondary inline-flex shrink-0 items-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          See all
+          <ArrowRightIcon
+            aria-hidden="true"
+            className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+          />
+        </Link>
       </div>
 
       <section
@@ -250,12 +207,12 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         aria-busy={fetcher.state !== 'idle'}
         className="min-h-20"
       >
-        {filteredRooms.length > 0 && (
+        {visibleRooms.length > 0 && (
           <div
             key={selected}
-            className="stagger-in grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="stagger-in grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {filteredRooms.map((room) => (
+            {visibleRooms.map((room) => (
               <div key={room.id} className="min-w-0">
                 <PublicRoomTile
                   room={room}
@@ -269,14 +226,14 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
                       roomType: room.roomType,
                     })
                   }
-                  detailsPlaceholder="Saved on this browser"
+                  variant="row"
                 />
               </div>
             ))}
           </div>
         )}
-        {filteredRooms.length === 0 && !unavailable && (
-          <div className="border-theme bg-theme-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-6 text-sm">
+        {visibleRooms.length === 0 && !unavailable && (
+          <div className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm">
             <p className="text-theme-muted">{emptyMessage}</p>
             {selected === 'mine' && (
               <LinkButton
@@ -293,8 +250,8 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
             )}
           </div>
         )}
-        {filteredRooms.length === 0 && unavailable && (
-          <div className="border-theme bg-theme-surface rounded-2xl border px-5 py-6 text-sm">
+        {visibleRooms.length === 0 && unavailable && (
+          <div className="py-5 text-sm">
             <p className="text-theme-muted">
               Public rooms are temporarily unavailable.
             </p>

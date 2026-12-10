@@ -6,7 +6,7 @@ import { HowItWorks } from './HowItWorks';
 
 export function WatchIntroduction() {
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full">
       <CommunityStats />
       <HowItWorks watch />
       {/* Below the fold everywhere; first paint does not need its styles. */}

@@ -7,19 +7,12 @@ import {
   siteUrl,
 } from '../../seo/metadata';
 
-export const meta: MetaFunction = ({ params }) => {
-  const watch = params.experience === 'watch';
-  const metadata = watch
-    ? pageMetadata(
-        '/features/watch',
-        'Watch Videos Together with Friends | Free Watch Party | Zoff',
-        'Watch Videos together in sync with friends. Start a free watch party, share your room link, add videos and chat. No account or browser extension needed.',
-      )
-    : pageMetadata(
-        '/',
-        'Zoff | Shared Music Queue | Listen to Music Together',
-        'Create a free shared music queue with friends. Add YouTube and SoundCloud songs, vote on what plays next and listen together. No account needed.',
-      );
+export const meta: MetaFunction = () => {
+  const metadata = pageMetadata(
+    '/',
+    'Zoff | Listen to Music and Watch Videos Together',
+    'Create a free shared room with friends. Queue YouTube and SoundCloud songs or YouTube videos, vote on what plays next and enjoy it together in sync. No account needed.',
+  );
 
   return [
     ...metadata,
@@ -40,7 +33,7 @@ export const meta: MetaFunction = ({ params }) => {
           'Listen to music together with YouTube and SoundCloud, or watch YouTube videos together. Create free shared rooms, generate playlists with AI, vote and chat.',
         url: siteUrl,
         mainEntityOfPage: {
-          '@id': `${siteUrl}${watch ? '/features/watch' : '/'}#webpage`,
+          '@id': `${siteUrl}/#webpage`,
         },
         isAccessibleForFree: true,
         image: new URL(publicAssetUrl('logo.png'), siteUrl).href,

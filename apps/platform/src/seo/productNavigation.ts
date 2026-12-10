@@ -24,7 +24,7 @@ export const productNavigation = [
 export const watchNavigation = [
   {
     slug: 'watching',
-    label: 'Watch Videos together',
+    label: 'Watch videos together',
     caption: 'Create a room, invite friends and watch in sync.',
   },
   {
@@ -37,4 +37,15 @@ export const watchNavigation = [
     label: 'Shared YouTube queue',
     caption: 'Add videos together and vote on what plays next.',
   },
+];
+
+/** Every guide, music and watch together, for site-wide guide lists. */
+export const guideNavigation = [
+  productNavigation[0],
+  watchNavigation[0],
+  productNavigation[1],
+  watchNavigation[2],
+  watchNavigation[1],
+  productNavigation[2],
+  productNavigation[3],
 ];

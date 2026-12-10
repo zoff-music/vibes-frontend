@@ -13,6 +13,17 @@ describe('room browser filters', () => {
       new Request(`https://zoff.me/rooms/explore${query}`),
     );
     expect(search.roomType).toBe(roomType);
+    expect(search.live).toBe(false);
+  });
+
+  it('keeps old live-only links working', () => {
+    const search = readRoomBrowserSearch(
+      new Request('https://zoff.me/rooms/explore?live=true'),
+    );
+    expect(search.live).toBe(true);
+    expect(roomBrowserUrl({ ...search, from: 0 })).toBe(
+      '/rooms/explore?live=true',
+    );
   });
 
   it.each(['MUSIC', 'WATCH', undefined] as const)(

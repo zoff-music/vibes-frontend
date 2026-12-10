@@ -19,13 +19,7 @@ test('page changes animate but URL-only changes remain still', () => {
     ),
     false,
   );
-  assert.equal(
-    shouldTransitionPage(
-      page('/features/music'),
-      page('/features/music#explore-zoff'),
-    ),
-    false,
-  );
+  assert.equal(shouldTransitionPage(page('/'), page('/#explore-zoff')), false);
   assert.equal(
     shouldTransitionPage(page('/discovery/apps'), page('/discovery/apps')),
     false,
@@ -33,9 +27,8 @@ test('page changes animate but URL-only changes remain still', () => {
 });
 
 test('home scenes and device settings retain their own animations', () => {
-  assert.equal(shouldTransitionPage(page('/'), page('/features/watch')), false);
   assert.equal(
-    shouldTransitionPage(page('/features/watch'), page('/features/music')),
+    shouldTransitionPage(page('/'), page('/?type=watch&mode=ai')),
     false,
   );
   assert.equal(
@@ -43,10 +36,7 @@ test('home scenes and device settings retain their own animations', () => {
     false,
   );
   assert.equal(
-    shouldTransitionPage(
-      page('/features/watch/settings/device'),
-      page('/features/watch'),
-    ),
+    shouldTransitionPage(page('/settings/device'), page('/')),
     false,
   );
   assert.equal(
@@ -64,11 +54,11 @@ test('room entry and exit animate while same-room panels stay live', () => {
     false,
   );
   assert.equal(
-    shouldTransitionPage(page('/electro', '/:id/*'), page('/features/music')),
+    shouldTransitionPage(page('/electro', '/:id/*'), page('/')),
     true,
   );
   assert.equal(
-    shouldTransitionPage(page('/features/music'), page('/electro', '/:id/*')),
+    shouldTransitionPage(page('/'), page('/electro', '/:id/*')),
     true,
   );
 });

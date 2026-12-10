@@ -2,6 +2,7 @@ import { isRouteErrorResponse, useRouter } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
 import { useSyncExternalStore } from 'preact/compat';
 import { useExperience } from '../../hooks/useExperience';
+import { useHeroShowcaseStore } from '../../stores/heroShowcaseStore';
 
 export function Background() {
   const router = useRouter();
@@ -10,7 +11,9 @@ export function Background() {
     router.getSnapshot,
     router.getSnapshot,
   );
-  const watch = useExperience() === 'WATCH';
+  const experience = useExperience();
+  const showcase = useHeroShowcaseStore((state) => state.roomType);
+  const watch = (showcase ?? experience) === 'WATCH';
   const isRoom =
     (path === '/:id/*' || path === '/rooms/:id') &&
     !(isRouteErrorResponse(error) && error.status === 404);

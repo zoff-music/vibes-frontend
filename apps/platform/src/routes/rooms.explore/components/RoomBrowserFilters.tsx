@@ -1,102 +1,88 @@
-import { Form, useSubmit } from '@kasperrt/smolter/preact';
-import { Button, Input } from '@vibes/ui/web';
-import { useEffect, useState } from 'preact/compat';
-import type { RoomBrowserSearch } from '../utils/search';
+import { Form, useNavigate } from '@kasperrt/smolter/preact';
+import { CloseIcon, SearchIcon } from '@vibes/ui/web';
+import { useRef } from 'preact/compat';
+import { RoomTypeLinks } from '../../../components/rooms/RoomTypeLinks';
+import { type RoomBrowserSearch, roomBrowserUrl } from '../utils/search';
 
 interface RoomBrowserFiltersProps {
   search: RoomBrowserSearch;
-  pending: boolean;
+  query: string;
+  /** Saved rooms live in this browser, so their search filters in place. */
+  local: boolean;
+  onQueryChange: (query: string) => void;
 }
 
 export function RoomBrowserFilters({
   search,
-  pending,
+  query,
+  local,
+  onQueryChange,
 }: RoomBrowserFiltersProps) {
-  const [query, setQuery] = useState(search.q);
-  const [live, setLive] = useState(String(search.live));
-  const submit = useSubmit();
+  const navigate = useNavigate();
+  const input = useRef<HTMLInputElement>(null);
+  const placeholder = local ? 'Filter rooms' : 'Search public rooms';
 
-  useEffect(() => {
-    setQuery(search.q);
-    setLive(String(search.live));
-  }, [search.q, search.live]);
-
-  const changeFilter = (value: string) => {
-    setLive(value);
-    submit(
-      {
-        q: query.trim(),
-        live: value,
-        type: search.roomType?.toLowerCase() ?? 'all',
-      },
-      { method: 'get', action: '/rooms/explore', preventScrollReset: true },
-    );
+  const clear = () => {
+    onQueryChange('');
+    input.current?.focus();
+    if (local || !search.q) return;
+    void navigate(roomBrowserUrl({ ...search, q: '', from: 0 }), {
+      replace: true,
+      preventScrollReset: true,
+    });
   };
 
   return (
-    <Form
-      action="/rooms/explore"
-      method="get"
-      preventScrollReset
-      role="search"
-      aria-label="Find public rooms"
-      className="grid items-end gap-3 sm:grid-cols-[auto_auto_minmax(0,1fr)]"
-    >
-      <label className="text-theme-muted grid gap-2 text-xs font-medium">
-        Room type
-        <select
-          name="type"
-          value={search.roomType?.toLowerCase() ?? 'all'}
-          onChange={(event) =>
-            submit(
-              { q: query.trim(), live, type: event.currentTarget.value },
-              {
-                method: 'get',
-                action: '/rooms/explore',
-                preventScrollReset: true,
-              },
-            )
-          }
-          className="border-theme bg-theme-surface text-theme focus-visible:ring-secondary h-11 rounded-xl border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <option value="all">All rooms</option>
-          <option value="music">Music</option>
-          <option value="watch">Watch</option>
-        </select>
-      </label>
-      <label className="text-theme-muted grid gap-2 text-xs font-medium">
-        Activity
-        <select
-          name="live"
-          value={live}
-          onChange={(event) => changeFilter(event.currentTarget.value)}
-          className="border-theme bg-theme-surface text-theme focus-visible:ring-secondary h-11 rounded-xl border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <option value="true">Live rooms</option>
-          <option value="false">All public rooms</option>
-        </select>
-      </label>
-      <div className="flex min-w-0 items-end gap-2">
-        <Input
-          label="Search by name"
+    <div className="flex w-full items-center justify-between gap-2">
+      <Form
+        action="/rooms/explore"
+        method="get"
+        preventScrollReset
+        role="search"
+        aria-label={placeholder}
+        onSubmit={(event) => {
+          if (local) event.preventDefault();
+        }}
+        className="border-theme bg-theme-surface text-theme-muted focus-within:ring-secondary flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 focus-within:ring-2 md:max-w-md"
+      >
+        <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
+        <input
+          ref={input}
           name="q"
           type="search"
-          placeholder="Find a room…"
+          aria-label={placeholder}
+          placeholder={placeholder}
           maxLength={100}
           value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-          containerClassName="mb-0! min-w-0 flex-1"
+          onInput={(event) => onQueryChange(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && query) clear();
+          }}
+          className="text-theme placeholder:text-theme-subtle min-w-0 flex-1 bg-transparent text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
         />
-        <Button
-          type="submit"
-          disabled={pending}
-          variant="tertiary"
-          size="field"
-          className="shrink-0"
-        >
-          Search
-        </Button>
-      </div>
-    </Form>
+        {search.roomType && (
+          <input
+            type="hidden"
+            name="type"
+            value={search.roomType.toLowerCase()}
+          />
+        )}
+        {search.live && <input type="hidden" name="live" value="true" />}
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={clear}
+            className="text-theme-subtle hover:text-theme focus-visible:ring-secondary inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <CloseIcon className="size-3.5" />
+          </button>
+        )}
+      </Form>
+      <RoomTypeLinks
+        selected={search.roomType}
+        href={(roomType) => roomBrowserUrl({ ...search, roomType, from: 0 })}
+      />
+    </div>
   );
 }

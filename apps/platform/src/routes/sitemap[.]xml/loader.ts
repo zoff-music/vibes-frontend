@@ -1,24 +1,8 @@
 import { siteUrl } from '../../seo/metadata';
-
-import { productPages } from '../../seo/productPages';
-
-import { watchPages } from '../../seo/watchPages';
+import { sitemapPaths } from './utils/paths';
 
 export function loader() {
-  // Only stable public product pages belong here, never room/session data.
-  const paths = [
-    '/',
-    '/features/watch',
-    '/rooms/create',
-    '/rooms/explore',
-    '/faq',
-    '/privacy-policy',
-    '/terms-of-service',
-    '/security',
-    ...productPages.map((page) => `/discovery/${page.slug}`),
-    ...watchPages.map((page) => `/discovery/${page.slug}`),
-  ];
-  const urls = paths
+  const urls = sitemapPaths
     .map((path) => `<url><loc>${siteUrl}${path}</loc></url>`)
     .join('\n');
 

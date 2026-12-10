@@ -5,7 +5,7 @@ import {
   useRevalidator,
 } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
-import { Button, LinkButton } from '@vibes/ui/web';
+import { Button } from '@vibes/ui/web';
 import {
   useCallback,
   useEffect,
@@ -14,13 +14,43 @@ import {
   useState,
 } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
+import {
+  type LibraryTab,
+  LibraryTabs,
+} from '../../../components/rooms/LibraryTabs';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import { type RoomBrowserLoaderData, roomBrowserUrl } from '../utils/search';
 import { RoomBrowserFilters } from './RoomBrowserFilters';
 import { RoomBrowserPagination } from './RoomBrowserPagination';
 import { RoomBrowserResults } from './RoomBrowserResults';
 
-type ExploreTab = 'discover' | 'favourites' | 'mine';
+type ExploreTab = 'discover' | 'recent' | 'favourites' | 'mine';
+
+// The desktop library's sections, worded for a browser instead of a Mac.
+const emptyMessages: Record<Exclude<ExploreTab, 'discover'>, string> = {
+  recent: 'Rooms you join will appear here.',
+  favourites: 'Use the heart on any room to keep it here.',
+  mine: 'Create a room, or sign in as admin from Room Settings.',
+};
+
+const pages: Record<ExploreTab, { title: string; description: string }> = {
+  discover: {
+    title: 'Discover',
+    description: 'Public rooms listening and watching together right now.',
+  },
+  recent: {
+    title: 'Recent Rooms',
+    description: 'Rooms you have joined in this browser, newest first.',
+  },
+  favourites: {
+    title: 'Favourite Rooms',
+    description: 'Rooms you keep close, saved in this browser.',
+  },
+  mine: {
+    title: 'My Rooms',
+    description: 'Rooms where you are signed in as an administrator.',
+  },
+};
 
 export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
   const navigate = useNavigate();
@@ -29,6 +59,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
   const resultsRef = useRef<HTMLElement>(null);
   const previousPage = useRef(search.from);
   const [exploreTab, setExploreTab] = useState<ExploreTab>('discover');
+  const [query, setQuery] = useState(search.q);
   const [mounted, setMounted] = useState(false);
   const libraryRooms = useRoomLibraryStore((state) => state.rooms);
   const pending =
@@ -38,6 +69,10 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setQuery(search.q);
+  }, [search.q]);
 
   const joinRoom = useCallback(
     (roomId: string) => {
@@ -84,6 +119,15 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
     [publicRoomMap, scopedLibrary],
   );
 
+  const recentRooms = useMemo(
+    () =>
+      scopedLibrary
+        .filter((entry) => entry.visitedAt > 0)
+        .sort((a, b) => b.visitedAt - a.visitedAt)
+        .map((entry) => publicRoomMap.get(entry.id) ?? entry),
+    [publicRoomMap, scopedLibrary],
+  );
+
   const myRooms = useMemo(
     () =>
       scopedLibrary
@@ -92,20 +136,13 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
     [publicRoomMap, scopedLibrary],
   );
 
-  let summary = 'Rooms are temporarily unavailable.';
-
-  if (result) {
-    summary = `${result.total} ${result.total === 1 ? 'room' : 'rooms'}`;
-
-    if (result.count > 0 && result.total > result.count) {
-      summary = `${result.from + 1}–${result.to + 1} of ${summary}`;
-    }
-  }
-
-  if (pending) summary = 'Loading rooms…';
-
-  const tabs: { id: ExploreTab; label: string; count?: number }[] = [
+  const tabs: LibraryTab<ExploreTab>[] = [
     { id: 'discover', label: 'Discover' },
+    {
+      id: 'recent',
+      label: 'Recent',
+      ...(mounted && recentRooms.length > 0 && { count: recentRooms.length }),
+    },
     {
       id: 'favourites',
       label: 'Favourites',
@@ -121,185 +158,164 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
     },
   ];
 
-  const savedList = exploreTab === 'favourites' ? favouriteRooms : myRooms;
+  const isDiscover = exploreTab === 'discover';
+  const savedQuery = query.trim().toLowerCase();
+  const savedRooms = {
+    recent: recentRooms,
+    favourites: favouriteRooms,
+    mine: myRooms,
+  };
+  const savedList = (
+    exploreTab === 'discover' ? [] : savedRooms[exploreTab]
+  ).filter((room) => room.name.toLowerCase().includes(savedQuery));
+
+  let summary = '';
+
+  if (isDiscover && result) {
+    summary = `${result.total} ${result.total === 1 ? 'room' : 'rooms'}`;
+
+    if (result.count > 0 && result.total > result.count) {
+      summary = `${result.from + 1}–${result.to + 1} of ${summary}`;
+    }
+  }
+
+  if (!isDiscover && savedList.length > 0) {
+    summary = `${savedList.length} ${savedList.length === 1 ? 'room' : 'rooms'} · Saved in this browser`;
+  }
 
   return (
     <SitePage>
       <div className="pt-8 pb-12 sm:pt-10 sm:pb-16">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
-          <div>
-            <p className="text-theme-muted mb-2 text-xs font-medium tracking-wide uppercase">
-              Room library
-            </p>
-            <h1 className="font-pixel text-theme text-3xl leading-tight tracking-normal normal-case sm:text-4xl">
-              {exploreTab === 'discover' && 'Find a room.'}
-              {exploreTab === 'favourites' && 'Favourite rooms.'}
-              {exploreTab === 'mine' && 'My rooms.'}
-            </h1>
-            <p className="text-theme-muted mt-2 max-w-2xl text-sm leading-relaxed">
-              {exploreTab === 'discover' &&
-                'Listen or watch together. Find a room, then make it yours.'}
-              {exploreTab === 'favourites' &&
-                'Rooms you have pinned on this browser for quick access.'}
-              {exploreTab === 'mine' &&
-                'Rooms where this browser has remembered administrator access.'}
-            </p>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Room library section"
-            className="border-theme bg-theme-surface inline-flex items-center gap-1 rounded-xl border p-1"
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="font-pixel text-theme text-2xl leading-tight text-balance normal-case sm:text-3xl">
+            {pages[exploreTab].title}
+          </h1>
+          <p
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="text-theme-subtle min-h-4 text-xs tabular-nums"
           >
-            {tabs.map((tab) => {
-              const active = exploreTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setExploreTab(tab.id)}
-                  className={classNames(
-                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
-                    active
-                      ? 'border-theme-strong bg-theme-elevated text-theme shadow-xs'
-                      : 'border-transparent text-theme-muted hover:text-theme',
-                  )}
-                >
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span className="text-theme-subtle tabular-nums">
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+            {summary}
+          </p>
+        </div>
+        <p className="text-theme-muted mt-1.5 max-w-2xl text-sm leading-relaxed text-pretty">
+          {pages[exploreTab].description}
+        </p>
+
+        <div className="mt-5 flex flex-col gap-2 md:items-start">
+          <LibraryTabs
+            label="Room library section"
+            tabs={tabs}
+            selected={exploreTab}
+            onSelect={setExploreTab}
+          />
+          <RoomBrowserFilters
+            search={search}
+            query={query}
+            local={!isDiscover}
+            onQueryChange={setQuery}
+          />
         </div>
 
-        {exploreTab === 'discover' && (
-          <>
-            <RoomBrowserFilters search={search} pending={pending} />
+        {isDiscover && (
+          <section
+            ref={resultsRef}
+            tabIndex={-1}
+            aria-label="Public room results"
+            aria-busy={pending}
+            className={classNames(
+              'scroll-mt-6 pt-3 transition-opacity duration-150 focus:outline-none',
+              pending && 'opacity-60',
+            )}
+          >
+            {result && result.count > 0 && (
+              <RoomBrowserResults rooms={result.rooms} onJoin={joinRoom} />
+            )}
 
-            <section
-              ref={resultsRef}
-              tabIndex={-1}
-              aria-label="Public room results"
-              className="scroll-mt-6 pt-6 focus:outline-none"
-            >
-              <div className="text-theme-muted mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <p role="status" aria-live="polite" aria-atomic="true">
-                  {summary}
+            {result && result.count === 0 && (
+              <div className="px-5 py-14 text-center sm:py-20">
+                <h2 className="font-pixel text-theme text-lg text-balance normal-case">
+                  {search.q && `No rooms matching “${search.q}”.`}
+                  {!search.q && search.live && 'No live rooms right now.'}
+                  {!search.q && !search.live && 'No public rooms yet.'}
+                </h2>
+                <p className="text-theme-muted mt-2 text-sm text-pretty">
+                  {search.q || search.live
+                    ? 'Try another name, or browse every public room.'
+                    : 'Start a room and share the link with your friends.'}
                 </p>
-                <p>Most people first</p>
+                <Link
+                  to={
+                    !search.q && !search.live
+                      ? `/rooms/create${search.roomType === 'WATCH' ? '?type=watch' : ''}`
+                      : roomBrowserUrl({
+                          ...search,
+                          q: '',
+                          live: false,
+                          from: 0,
+                        })
+                  }
+                  className="font-pixel focus-visible:ring-secondary dark:text-secondary mt-4 inline-flex items-center gap-1 rounded text-xs text-cyan-800 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  {!search.q && !search.live
+                    ? 'Start a room'
+                    : 'Browse all public rooms'}{' '}
+                  <span aria-hidden="true">→</span>
+                </Link>
               </div>
-              <div aria-busy={pending}>
-                {result && result.count > 0 && (
-                  <RoomBrowserResults rooms={result.rooms} onJoin={joinRoom} />
-                )}
+            )}
 
-                {result && result.count === 0 && (
-                  <div className="border-theme bg-theme-surface rounded-2xl border px-5 py-12 text-center sm:py-16">
-                    <h2 className="font-pixel text-theme text-xl normal-case">
-                      {search.q && `No rooms matching “${search.q}”.`}
-                      {!search.q && search.live && 'No live rooms right now.'}
-                      {!search.q && !search.live && 'No public rooms yet.'}
-                    </h2>
-                    <p className="text-theme-muted mt-3 text-sm">
-                      {search.live &&
-                        'Browse all public rooms, including those without listeners.'}
-                      {!search.live &&
-                        'Try another name, or start a room with your friends.'}
-                    </p>
-                    <Link
-                      to={
-                        !search.q && !search.live
-                          ? `/rooms/create${search.roomType === 'WATCH' ? '?type=watch' : ''}`
-                          : roomBrowserUrl({
-                              ...search,
-                              q: '',
-                              live: false,
-                              from: 0,
-                            })
-                      }
-                      className="border-theme bg-theme-elevated text-theme hover:border-theme-strong focus-visible:ring-secondary mt-5 inline-flex h-10 items-center rounded-xl border px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                    >
-                      {!search.q && !search.live
-                        ? 'Start a room'
-                        : 'Browse all public rooms'}
-                    </Link>
-                  </div>
-                )}
-
-                {!result && (
-                  <div className="border-theme bg-theme-surface rounded-2xl border p-6 text-center">
-                    <p className="text-theme-muted">
-                      We couldn’t load the rooms. Give it another try.
-                    </p>
-                    <Button
-                      onClick={() => revalidator()}
-                      disabled={pending}
-                      variant="tertiary"
-                      className="mt-4"
-                    >
-                      Try again
-                    </Button>
-                  </div>
-                )}
-
-                {result && (
-                  <RoomBrowserPagination
-                    result={result}
-                    search={search}
-                    pending={pending}
-                  />
-                )}
+            {!result && (
+              <div className="px-5 py-14 text-center">
+                <p className="text-theme-muted text-sm">
+                  We couldn’t load the rooms. Give it another try.
+                </p>
+                <Button
+                  onClick={() => revalidator()}
+                  disabled={pending}
+                  variant="tertiary"
+                  className="mt-4"
+                >
+                  Try again
+                </Button>
               </div>
-            </section>
-          </>
+            )}
+
+            {result && (
+              <RoomBrowserPagination
+                result={result}
+                search={search}
+                pending={pending}
+              />
+            )}
+          </section>
         )}
 
-        {exploreTab !== 'discover' && (
-          <section
-            aria-label={
-              exploreTab === 'favourites' ? 'Favourite rooms' : 'My rooms'
-            }
-          >
+        {!isDiscover && (
+          <section aria-label={pages[exploreTab].title} className="pt-3">
             {savedList.length > 0 && (
               <RoomBrowserResults rooms={savedList} onJoin={joinRoom} />
             )}
             {savedList.length === 0 && (
-              <div className="border-theme bg-theme-surface rounded-2xl border px-6 py-12 text-center">
-                <h2 className="font-pixel text-theme text-xl normal-case">
-                  {exploreTab === 'favourites'
-                    ? 'No favourite rooms yet.'
-                    : 'No admin rooms yet.'}
+              <div className="px-5 py-14 text-center sm:py-20">
+                <h2 className="font-pixel text-theme text-sm normal-case">
+                  {savedQuery || search.roomType
+                    ? 'No matching rooms'
+                    : 'Nothing here yet'}
                 </h2>
-                <p className="text-theme-muted mx-auto mt-2.5 max-w-md text-sm">
-                  {exploreTab === 'favourites'
-                    ? 'Click the heart icon on any room card or inside a room header to pin it here.'
-                    : 'Create a new room or sign in as administrator from Room Settings to manage it here.'}
+                <p className="text-theme-muted mx-auto mt-1 max-w-sm text-sm leading-5 text-pretty">
+                  {savedQuery || search.roomType
+                    ? 'Try another name or room type.'
+                    : emptyMessages[exploreTab]}
                 </p>
-                <div className="mt-5 flex justify-center gap-2">
-                  {exploreTab === 'favourites' && (
-                    <Button
-                      variant="tertiary"
-                      onClick={() => setExploreTab('discover')}
-                    >
-                      Browse public rooms
-                    </Button>
-                  )}
-                  {exploreTab === 'mine' && (
-                    <LinkButton
-                      to={`/rooms/create${search.roomType === 'WATCH' ? '?type=watch' : ''}`}
-                      variant="primary"
-                    >
-                      Create a room
-                    </LinkButton>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setExploreTab('discover')}
+                  className="font-pixel focus-visible:ring-secondary dark:text-secondary mt-4 inline-flex cursor-pointer items-center gap-1 rounded text-xs text-cyan-800 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  Discover rooms <span aria-hidden="true">→</span>
+                </button>
               </div>
             )}
           </section>

@@ -35,8 +35,7 @@ export function getRetainedHomeData(
 export function homePanelBase(pathname: string) {
   const base = pathname.replace(/\/settings\/device\/?$/, '') || '/';
 
-  if (base === '/' || base === '/features/music' || base === '/features/watch')
-    return base;
+  if (base === '/') return base;
 
   return undefined;
 }

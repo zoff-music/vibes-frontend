@@ -21,17 +21,17 @@ export function RoomDemoSection({ watch = false }: RoomDemoSectionProps) {
       aria-labelledby="inside-a-room-heading"
       className="scroll-mt-16 py-12 sm:py-16"
     >
-      <div className="grid items-end gap-6 lg:grid-cols-5 lg:gap-14">
+      <div className="grid items-start gap-4 lg:grid-cols-5 lg:gap-14">
         <div className="min-w-0 lg:col-span-3">
           <h2
             id="inside-a-room-heading"
-            className="font-pixel text-3xl leading-tight tracking-tight normal-case sm:text-4xl"
+            className="font-pixel text-2xl leading-tight tracking-tight text-balance normal-case sm:text-4xl"
           >
             {watch ? 'One video, every screen.' : 'One queue, every screen.'}
           </h2>
         </div>
         <div className="min-w-0 lg:col-span-2">
-          <p className="text-theme-muted max-w-xl leading-relaxed sm:text-lg">
+          <p className="text-theme-muted max-w-xl leading-relaxed text-pretty sm:text-lg">
             {watch
               ? 'Everyone opens the same link and watches the same YouTube video at the same moment. Add videos, vote on what plays next and chat, on any screen.'
               : 'Everyone opens the same link and hears the same song at the same moment. Add from YouTube and SoundCloud, vote on what plays next, on any screen.'}

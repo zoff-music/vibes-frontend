@@ -27,6 +27,11 @@ interface PublicRoomTileProps {
   favourite?: boolean;
   onToggleFavourite?: () => void;
   adminBadge?: boolean;
+  /**
+   * `row` is the quiet list style used by the web room library, matching the
+   * desktop app: no card chrome, and the room type reads from the meta line.
+   */
+  variant?: 'card' | 'row';
 }
 
 export function PublicRoomTile({
@@ -36,7 +41,9 @@ export function PublicRoomTile({
   favourite = false,
   onToggleFavourite,
   adminBadge = false,
+  variant = 'card',
 }: PublicRoomTileProps) {
+  const row = variant === 'row';
   const hasDetails =
     room.listenerCount !== undefined && room.playlistItemCount !== undefined;
   const isWatch = room.roomType === 'WATCH';
@@ -67,16 +74,28 @@ export function PublicRoomTile({
   };
 
   return (
-    <div className="group border-theme bg-theme-surface hover:border-theme-strong hover:bg-theme-elevated relative flex h-full min-h-20 w-full items-center rounded-2xl border shadow-xs transition-all duration-150 hover:-translate-y-0.5 motion-reduce:transform-none">
+    <div
+      className={classNames(
+        'group relative flex h-full w-full items-center transition-all duration-150',
+        row &&
+          'hover:bg-theme-hover focus-within:bg-theme-hover min-h-16 rounded-xl',
+        !row &&
+          'border-theme bg-theme-surface hover:border-theme-strong hover:bg-theme-elevated min-h-20 rounded-2xl border shadow-xs hover:-translate-y-0.5 motion-reduce:transform-none',
+      )}
+    >
       <Link
         to={`/${encodeURIComponent(room.id)}`}
         prefetch="intent"
         onClick={handleClick}
-        className="focus-visible:ring-secondary focus-visible:ring-offset-theme flex h-full min-w-0 flex-1 items-center gap-3.5 rounded-2xl p-3 text-left focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+        className={classNames(
+          'focus-visible:ring-secondary focus-visible:ring-offset-theme flex h-full min-w-0 flex-1 items-center text-left focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
+          row ? 'gap-3 rounded-xl p-2' : 'gap-3.5 rounded-2xl p-3',
+        )}
       >
         <span
           className={classNames(
-            'relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border',
+            'relative flex shrink-0 items-center justify-center overflow-hidden border',
+            row ? 'size-12 rounded-lg' : 'size-14 rounded-xl',
             isWatch
               ? 'border-secondary/25 bg-secondary/10 text-secondary'
               : 'border-primary/25 bg-primary/10 text-primary',
@@ -88,7 +107,10 @@ export function PublicRoomTile({
               width={56}
               height={56}
               loading="lazy"
-              className="size-14 object-cover transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
+              className={classNames(
+                'object-cover transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none',
+                row ? 'size-12' : 'size-14',
+              )}
             />
           )}
           {!hasArtwork && (
@@ -110,16 +132,18 @@ export function PublicRoomTile({
             <span className="text-theme truncate text-sm font-medium">
               {room.name}
             </span>
-            <span
-              className={classNames(
-                'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
-                isWatch
-                  ? 'bg-secondary/12 text-cyan-800 dark:text-secondary'
-                  : 'bg-primary/12 text-pink-800 dark:text-primary',
-              )}
-            >
-              {isWatch ? 'Watch' : 'Music'}
-            </span>
+            {!row && (
+              <span
+                className={classNames(
+                  'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
+                  isWatch
+                    ? 'bg-secondary/12 text-cyan-800 dark:text-secondary'
+                    : 'bg-primary/12 text-pink-800 dark:text-primary',
+                )}
+              >
+                {isWatch ? 'Watch' : 'Music'}
+              </span>
+            )}
             {adminBadge && (
               <span className="border-theme bg-theme-elevated text-theme-muted shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium">
                 Admin
@@ -152,11 +176,12 @@ export function PublicRoomTile({
                 </span>
               </>
             )}
-            {!hasDetails && detailsPlaceholder}
+            {!hasDetails && !row && detailsPlaceholder}
+            {!hasDetails && row && (isWatch ? 'Watch room' : 'Music room')}
           </span>
         </span>
 
-        {!onToggleFavourite && (
+        {!onToggleFavourite && !row && (
           <ChevronRightIcon
             aria-hidden="true"
             className="text-theme-subtle group-hover:text-theme size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
