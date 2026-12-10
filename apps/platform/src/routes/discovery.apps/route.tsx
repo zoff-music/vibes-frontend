@@ -39,7 +39,7 @@ export default function Guide() {
                   aria-hidden="true"
                   className="bg-primary size-1.5 rounded-full"
                 />
-                Apps & devices
+                Apps &amp; devices
               </p>
               <h1
                 id="page-heading"

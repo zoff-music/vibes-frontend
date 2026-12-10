@@ -46,7 +46,7 @@ export function FaqPage() {
     <SitePage>
       <header className="mx-auto max-w-3xl pt-8 pb-8 text-center sm:pt-12 sm:pb-10">
         <p className="font-pixel text-2xs tracking-label dark:text-primary mb-3 text-pink-700">
-          HELP & FAQ
+          HELP &amp; FAQ
         </p>
         <h1 className="font-pixel text-4xl leading-tight tracking-tight normal-case sm:text-5xl">
           Questions, answered

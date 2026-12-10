@@ -27,7 +27,7 @@ export function TvShowcase() {
       <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 lg:col-span-5">
           <p className="font-pixel text-2xs tracking-label dark:text-secondary mb-2.5 text-cyan-800">
-            LIVING ROOM & CAST
+            LIVING ROOM &amp; CAST
           </p>
           <h2
             id="tv-and-cast-heading"
