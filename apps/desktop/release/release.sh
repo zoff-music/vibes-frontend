@@ -7,6 +7,7 @@
 #   ZOFF_PUBLIC_URL      public URL of that volume
 #   ZOFF_RELEASE_SECRETS directory of credential files (default /run/secrets/zoff):
 #     TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (required)
+#     APPLE_SIGNING_P12, APPLE_SIGNING_P12_PASSWORD, APPLE_NOTARY_API_KEY (required)
 #   ZOFF_BUILD_CACHE     optional persistent volume for Cargo target + cargo-xwin SDK
 # Published version directories are immutable; latest.json is replaced last.
 set -euo pipefail
@@ -57,7 +58,7 @@ if [ -d "$output/$release" ]; then
 fi
 
 secret() { [ -s "$secrets/$1" ]; }
-for key in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
+for key in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD APPLE_SIGNING_P12 APPLE_SIGNING_P12_PASSWORD APPLE_NOTARY_API_KEY; do
   secret "$key" || { echo "Missing credential $key" >&2; exit 1; }
 done
 TAURI_SIGNING_PRIVATE_KEY=$(<"$secrets/TAURI_SIGNING_PRIVATE_KEY")
@@ -133,6 +134,7 @@ for spec in aarch64:Apple-Silicon x86_64:Intel; do
   /opt/dmgvenv/bin/python "$desktop/release/package-macos.py" \
     --desktop-dir "$desktop" \
     --binary "$target_dir/$target/release/zoff-desktop" \
+    --secrets-dir "$secrets" \
     --app-out "$dir/Zoff.app" \
     --dmg-out "$out/$name.dmg"
   tar -czf "$out/$name.app.tar.gz" -C "$dir" Zoff.app

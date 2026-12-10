@@ -171,19 +171,26 @@ runs it with credentials and hosts the result:
    - Builds the Linux AppImage, the Windows NSIS installer (cross-compiled), and
      both macOS targets (`aarch64-apple-darwin` Apple Silicon and
      `x86_64-apple-darwin` Intel) cross-compiled with `osxcross`.
-   - Assembles `Zoff.app`, ad-hoc signs it with `rcodesign`, and creates the
+   - Assembles `Zoff.app`, signs it with a Developer ID Application certificate,
+     submits it to Apple and staples its accepted notarization ticket. Creates the
      styled drag-to-Applications `.dmg` (`release/package-macos.py`) with
      1x/2x Retina background, custom volume icon, and Finder `.DS_Store` layout.
+     The DMG is then signed, notarized and stapled too.
    - Signs every update (including macOS `.app.tar.gz`) with the Tauri key.
    - Publishes `vX.Y.Z/`, the stable download links and `latest.json` to
      `https://assets.zoff.me/desktop/`. `latest.json` is written last, and the
      Apps page shows download links only once it exists.
 
-macOS builds are ad-hoc signed with `rcodesign` until a Developer ID Application
-certificate exists. Gatekeeper then asks first-time users to approve Zoff under
-**System Settings → Privacy & Security → Open Anyway**. Because macOS bundling
-and signing happen inside the VM release Job, enabling Developer ID signing and
-notarization later only requires supplying credentials through OpenBao on the VM.
+Published macOS builds require `APPLE_SIGNING_P12` (binary PKCS#12),
+`APPLE_SIGNING_P12_PASSWORD` (plain password file), and `APPLE_NOTARY_API_KEY`
+(the JSON format from `rcodesign encode-app-store-connect-api-key`) mounted in
+the release credentials directory. Values never enter the builder image or Git.
+Use a PKCS#12 encoding supported by rcodesign (SHA-1 MAC and 3DES PBE); OpenSSL
+3's default AES/PBES2 export is not supported by the pinned signing tool.
+Signing uses hardened runtime and a secure timestamp. Apple rejection, missing
+credentials or stapling failure aborts publication and leaves the live feed intact.
+The updater archive is created only after the app's ticket is attached, so both
+installation paths carry notarization. Local development builds remain unsigned.
 
 To regenerate the background, edit and render it at 660×400 and 1320×800 as
 `release/dmg/background.png` and `background@2x.png`. `release/package-macos.py`

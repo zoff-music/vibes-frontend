@@ -113,10 +113,21 @@ def assemble_app(desktop_dir: Path, binary: Path, app_out: Path) -> str:
     return str(tauri_conf["productName"])
 
 
-def sign_app(app_out: Path, rcodesign: str) -> None:
-    # Ad-hoc sign nested Mach-O binaries and the bundle so Apple Silicon macOS
-    # accepts the executable and `codesign --verify --deep --strict` succeeds.
-    run([rcodesign, "sign", str(app_out)])
+def sign_and_notarize(path: Path, rcodesign: str, secrets_dir: Path) -> None:
+    # Password and API private key are read from mounted files, never argv.
+    # --for-notarization enables hardened runtime and secure timestamping.
+    run([
+        rcodesign, "sign", "--for-notarization",
+        "--p12-file", str(secrets_dir / "APPLE_SIGNING_P12"),
+        "--p12-password-file", str(secrets_dir / "APPLE_SIGNING_P12_PASSWORD"),
+        str(path),
+    ])
+    # Wait for Apple's acceptance and attach the ticket before packaging or
+    # signing updater archives. Any failure aborts the entire publication.
+    run([
+        rcodesign, "notary-submit", "--api-key-file",
+        str(secrets_dir / "APPLE_NOTARY_API_KEY"), "--staple", str(path),
+    ])
 
 
 def build_hidpi_tiff(bg_1x: Path, bg_2x: Path, tiff_out: Path) -> None:
@@ -376,14 +387,19 @@ def main() -> None:
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--app-out", type=Path, required=True)
     parser.add_argument("--dmg-out", type=Path, required=True)
+    parser.add_argument("--secrets-dir", type=Path, required=True)
     parser.add_argument("--rcodesign", default="rcodesign")
     parser.add_argument("--mkfs-hfsplus", default="mkfs.hfsplus")
     parser.add_argument("--hfsplus", default="hfsplus")
     parser.add_argument("--dmg", default="dmg")
     args = parser.parse_args()
 
+    for name in ("APPLE_SIGNING_P12", "APPLE_SIGNING_P12_PASSWORD", "APPLE_NOTARY_API_KEY"):
+        credential = args.secrets_dir / name
+        if not credential.is_file() or credential.stat().st_size == 0:
+            raise ValueError(f"Missing credential {name}")
     volume_name = assemble_app(args.desktop_dir, args.binary, args.app_out)
-    sign_app(args.app_out, args.rcodesign)
+    sign_and_notarize(args.app_out, args.rcodesign, args.secrets_dir)
     build_dmg(
         desktop_dir=args.desktop_dir,
         app_dir=args.app_out,
@@ -393,6 +409,7 @@ def main() -> None:
         hfsplus=args.hfsplus,
         dmg_bin=args.dmg,
     )
+    sign_and_notarize(args.dmg_out, args.rcodesign, args.secrets_dir)
 
 
 if __name__ == "__main__":
