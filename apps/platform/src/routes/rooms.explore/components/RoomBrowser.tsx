@@ -203,13 +203,12 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
           {pages[exploreTab].description}
         </p>
 
-        <div className="mt-5 flex flex-col gap-2">
+        <div className="mt-5 flex flex-col gap-2 md:items-start">
           <LibraryTabs
             label="Room library section"
             tabs={tabs}
             selected={exploreTab}
             onSelect={setExploreTab}
-            fill
           />
           <RoomBrowserFilters
             search={search}
