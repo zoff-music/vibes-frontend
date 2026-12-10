@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod cast;
 mod memory;
 mod server;
 mod sharing;
@@ -7,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{webview::PageLoadEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt as AutostartExt;
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
 const ORIGIN: &str = "http://localhost:3018";
@@ -220,8 +221,18 @@ fn sync_media_shortcuts(app: &tauri::AppHandle, enabled: bool) -> Result<bool, S
     if !trusted_now {
         return Ok(false);
     }
-    for key in ["MediaPlayPause", "MediaTrackNext", "MediaTrackPrevious"] {
-        let _ = app.global_shortcut().register(key);
+    // Apple keyboards send fast-forward/rewind from the F9/F7 track keys,
+    // while headphones and other keyboards send next/previous. Without the
+    // first pair, skipping fell through to WebKit's Now Playing session,
+    // which belongs to the YouTube embed and has no next-track handler.
+    for code in [
+        Code::MediaPlayPause,
+        Code::MediaTrackNext,
+        Code::MediaTrackPrevious,
+        Code::MediaFastForward,
+        Code::MediaRewind,
+    ] {
+        let _ = app.global_shortcut().register(Shortcut::new(None, code));
     }
     Ok(true)
 }
@@ -426,7 +437,66 @@ const USER_AGENT: &str = concat!(
 const FLOATING_SIZE: (f64, f64) = (480.0, 314.0);
 const FLOATING_MIN: (f64, f64) = (356.0, 244.0);
 
+#[tauri::command]
+fn cast_devices(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+) -> Result<Vec<cast::CastDevice>, String> {
+    trusted(&window)?;
+    cast.devices()
+}
+
+#[tauri::command]
+async fn cast_connect(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+    device_id: String,
+    on_event: tauri::ipc::Channel<cast::CastEvent>,
+) -> Result<cast::CastSession, String> {
+    trusted(&window)?;
+    cast.connect(&device_id, on_event).await
+}
+
+#[tauri::command]
+fn cast_send(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+    message: String,
+) -> Result<(), String> {
+    trusted(&window)?;
+    cast.send(message)
+}
+
+#[tauri::command]
+fn cast_disconnect(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+) -> Result<(), String> {
+    trusted(&window)?;
+    cast.disconnect();
+    Ok(())
+}
+
+/// Creates a window on the main thread. Async commands (the floating player)
+/// and the single-instance callback run on worker threads, where AppKit and
+/// WebKit must not be touched; building there aborted the whole app.
 fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Result<WebviewWindow> {
+    #[cfg(target_os = "macos")]
+    if objc2::MainThreadMarker::new().is_none() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let handle = app.clone();
+        let (label, route) = (label.to_owned(), route.to_owned());
+        app.run_on_main_thread(move || {
+            let _ = tx.send(build_window(&handle, &label, &route));
+        })?;
+        return rx
+            .recv()
+            .map_err(|_| tauri::Error::FailedToReceiveMessage)?;
+    }
+    build_window(app, label, route)
+}
+
+fn build_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Result<WebviewWindow> {
     let floating = label == "floating";
     let url = format!("{ORIGIN}{route}").parse().expect("valid local URL");
     let external = app.clone();
@@ -634,6 +704,7 @@ fn main() {
         .manage(PendingCommands::default())
         .manage(NowPlayingStates::default())
         .manage(tray::Tray::default())
+        .manage(cast::Cast::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -655,13 +726,10 @@ fn main() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
-                        let key = shortcut.to_string();
-                        let command = if key.contains("Next") {
-                            "next"
-                        } else if key.contains("Previous") {
-                            "previous"
-                        } else {
-                            "play-pause"
+                        let command = match shortcut.key {
+                            Code::MediaTrackNext | Code::MediaFastForward => "next",
+                            Code::MediaTrackPrevious | Code::MediaRewind => "previous",
+                            _ => "play-pause",
                         };
                         let _ = run_playback_command(app, command);
                     }
@@ -678,7 +746,11 @@ fn main() {
             floating,
             tray_state,
             tray_command,
-            tray_resize
+            tray_resize,
+            cast_devices,
+            cast_connect,
+            cast_send,
+            cast_disconnect
         ])
         .setup(|app| {
             // The UI is embedded in this binary and served from loopback; a

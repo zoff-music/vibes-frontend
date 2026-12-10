@@ -11,6 +11,10 @@ fn main() {
             "tray_state",
             "tray_command",
             "tray_resize",
+            "cast_devices",
+            "cast_connect",
+            "cast_send",
+            "cast_disconnect",
         ]),
     ))
     .expect("desktop capabilities");

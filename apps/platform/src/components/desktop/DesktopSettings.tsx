@@ -5,6 +5,7 @@ import {
   CloseIcon,
   InfoIcon,
   PlayIcon,
+  RemoteIcon,
   ResetIcon,
   SearchIcon,
   SettingsIcon,
@@ -36,6 +37,7 @@ import {
   toolIdle,
 } from './desktopStyles';
 import { LibraryIcon } from './LibraryIcon';
+import { RemoteSettings } from './RemoteSettings';
 import { roomToneText } from './roomTone';
 
 export { readSettingsTab, type SettingsTab };
@@ -71,7 +73,9 @@ function getNavGroups(
   const groups: SettingsNavGroup[] = [
     {
       heading: 'Preferences',
-      tabs: ['general', 'appearance', 'playback'],
+      tabs: web
+        ? ['general', 'appearance', 'playback']
+        : ['general', 'appearance', 'playback', 'remote'],
     },
   ];
   if (hasRoom) {
@@ -155,6 +159,7 @@ export function DesktopSettings({
         (item) =>
           item.tab !== 'shortcuts' &&
           item.tab !== 'about' &&
+          item.tab !== 'remote' &&
           item.id !== 'setting-sidebar' &&
           item.id !== 'setting-inspector',
       )
@@ -607,6 +612,7 @@ export function DesktopSettings({
               {active === 'general' && <GeneralSettings web={web} />}
               {active === 'appearance' && <AppearanceSettings web={web} />}
               {active === 'playback' && <PlaybackSettings />}
+              {!web && active === 'remote' && <RemoteSettings />}
               {active === 'room' && children}
               {!web && active === 'shortcuts' && <ShortcutsSettings />}
               {!web && active === 'about' && <AboutSettings />}
@@ -643,6 +649,9 @@ export function SettingsSectionIcon({ tab, room }: SettingsSectionIconProps) {
         )}
       />
     );
+  }
+  if (tab === 'remote') {
+    return <RemoteIcon className="size-4 shrink-0" />;
   }
   if (tab === 'shortcuts') {
     return <LibraryIcon name="keyboard" className="size-4 shrink-0" />;

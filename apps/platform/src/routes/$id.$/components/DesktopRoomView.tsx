@@ -16,7 +16,6 @@ import { useDesktopRoomMenus } from '../hooks/useDesktopRoomMenus';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
 import { DesktopRoomPage } from './DesktopRoomPage';
-import { UserCount } from './UserCount';
 
 const LazyPartyScreenJoinCard = lazy(async () => {
   const module = await import('../components/PartyScreenJoinCard');
@@ -24,6 +23,12 @@ const LazyPartyScreenJoinCard = lazy(async () => {
   return {
     default: module.PartyScreenJoinCard,
   };
+});
+
+const LazyDeviceSelector = lazy(async () => {
+  const module = await import('../../../components/cast/DeviceSelector');
+
+  return { default: module.DeviceSelector };
 });
 
 const LazyAddModal = lazy(async () => {
@@ -91,6 +96,7 @@ export function DesktopRoomView({
   const shareModalOpen = !minimized && !isPartyScreen && showShare;
   const addModalOpen = !minimized && !isPartyScreen && isAddModalVisible;
   const settingsModalOpen = !minimized && !isPartyScreen && showSettings;
+  const castModalOpen = !minimized && !isPartyScreen && view.showDeviceSelector;
   const showInspector = !minimized && (isPartyScreen || inspectorOpen);
   const sourceTypes = new Set(
     [
@@ -178,13 +184,6 @@ export function DesktopRoomView({
                 <RoomQueue
                   key={id}
                   desktop
-                  listenerCount={
-                    <UserCount
-                      initialCount={displayRoom.userCount ?? 0}
-                      roomId={id}
-                      roomType={displayRoom.roomType}
-                    />
-                  }
                   chatOpen={view.chatOpen}
                   roomId={id}
                   isSSR={view.isSSR}
@@ -239,6 +238,11 @@ export function DesktopRoomView({
             isGenerating={view.isGenerating}
             onGenerationStarted={view.handleGenerationStarted}
           />
+        </Suspense>
+      )}
+      {castModalOpen && (
+        <Suspense fallback={null}>
+          <LazyDeviceSelector isOpen onClose={view.handleCloseCast} />
         </Suspense>
       )}
       {settingsModalOpen && (

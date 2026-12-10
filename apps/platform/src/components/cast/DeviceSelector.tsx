@@ -18,7 +18,10 @@ import {
 } from '@vibes/ui/web';
 import React, { useEffect, useState } from 'preact/compat';
 import { castManager } from '../../services/cast';
-import { CAST_DEVICE_PICKER_ID } from '../../services/cast/constants';
+import {
+  CAST_DEVICE_PICKER_ID,
+  isDesktopApp,
+} from '../../services/cast/constants';
 import { useCastStore } from '../../stores/castStore';
 
 interface DeviceSelectorProps {
@@ -49,6 +52,8 @@ export const DeviceSelector: React.FC<DeviceSelectorProps> = ({
   );
 
   const isDev = import.meta.env.VITE_DEVELOPMENT_MODE === 'true';
+  // The desktop app lists devices itself; there is no Chrome picker.
+  const desktop = isDesktopApp();
 
   const [isConnecting, setIsConnecting] = useState<string | null>(null);
   const [isCasting, setIsCasting] = useState(false);
@@ -305,19 +310,29 @@ export const DeviceSelector: React.FC<DeviceSelectorProps> = ({
                 <div>• Powered on and ready</div>
                 <div>• Not being used by another app</div>
               </div>
-              <div className="text-theme-muted mt-3 text-xs">
-                Chrome may still find devices while opening its device picker.
-              </div>
-              <Button
-                className="mt-4 w-full"
-                disabled={isConnecting === CAST_DEVICE_PICKER_ID}
-                onClick={handleOpenDevicePicker}
-                variant="secondary"
-              >
-                {isConnecting === CAST_DEVICE_PICKER_ID
-                  ? 'Searching...'
-                  : 'Open device picker'}
-              </Button>
+              {desktop && (
+                <div className="text-theme-muted mt-3 text-xs">
+                  Zoff keeps looking while this window is open.
+                </div>
+              )}
+              {!desktop && (
+                <>
+                  <div className="text-theme-muted mt-3 text-xs">
+                    Chrome may still find devices while opening its device
+                    picker.
+                  </div>
+                  <Button
+                    className="mt-4 w-full"
+                    disabled={isConnecting === CAST_DEVICE_PICKER_ID}
+                    onClick={handleOpenDevicePicker}
+                    variant="secondary"
+                  >
+                    {isConnecting === CAST_DEVICE_PICKER_ID
+                      ? 'Searching...'
+                      : 'Open device picker'}
+                  </Button>
+                </>
+              )}
             </div>
           )}
           {availableDevices.length > 0 && (

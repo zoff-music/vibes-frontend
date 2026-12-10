@@ -10,6 +10,7 @@ import {
 import { Suspense } from 'preact/compat';
 import { QRCodeSVG } from 'qrcode.react';
 import type { RemoteControlActionData } from '../../routes/resources.remotes/clientAction';
+import { remotePairingUrl } from '../../utils/remotePairing';
 
 interface RemoteControlDialogProps {
   controlFetcher: FetcherWithComponents<RemoteControlActionData>;
@@ -28,9 +29,7 @@ export function RemoteControlDialog({
   isOpen,
   closeRemoteControl,
 }: RemoteControlDialogProps) {
-  const pairingUrl = pairing
-    ? `${window.location.origin}/remotes/join?remoteId=${encodeURIComponent(pairing.id)}&pair=${encodeURIComponent(pairing.pairingToken)}`
-    : '';
+  const pairingUrl = pairing ? remotePairingUrl(pairing) : '';
 
   return (
     <Suspense

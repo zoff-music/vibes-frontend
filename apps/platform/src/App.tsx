@@ -88,7 +88,7 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
   return (
     <MotionConfig reducedMotion="user">
       <DebugConsoleLoader />
-      <ToastViewport />
+      <ToastViewport compact={Boolean(rootData?.desktop)} />
       {!rootData?.desktop && <Background />}
 
       {/* The tray popover only mirrors the playing window; it never plays. */}

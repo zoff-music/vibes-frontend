@@ -1,4 +1,4 @@
-import { Link, useFetcher } from '@kasperrt/smolter/preact';
+import { Link, useFetcher, useNavigate } from '@kasperrt/smolter/preact';
 import { useRoomMessages } from '@vibes/api';
 import type { PlaybackStateV2, PlaylistItem, RoomType } from '@vibes/models';
 import {
@@ -57,7 +57,6 @@ const LazyChatConversation = lazy(async () => {
 
 interface RoomQueueProps {
   desktop?: boolean;
-  listenerCount?: React.ReactNode;
   minimized?: boolean;
   roomId: string;
   chatOpen: boolean;
@@ -74,7 +73,6 @@ interface RoomQueueProps {
 export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
   ({
     desktop = false,
-    listenerCount,
     minimized = false,
     roomId,
     chatOpen,
@@ -92,6 +90,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
       panel,
       peopleOpen: membersOpen,
     } = useRoomPanel(roomId, minimized);
+    const navigate = useNavigate();
     const queueScrollRef = useRef<HTMLDivElement>(null);
     const queueVisible = !minimized && !chatOpen && !membersOpen;
     useRoomQueueScroll(queueScrollRef, queueVisible);
@@ -214,6 +213,14 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     const [queueSearchOpen, setQueueSearchOpen] = useState(false);
     const [queueSearchQuery, setQueueSearchQuery] = useState('');
     const queueSearchInputRef = useRef<HTMLInputElement>(null);
+    // Search opened from Chat or People focuses once Up Next is showing.
+    const focusSearchWhenVisible = useRef(false);
+    useEffect(() => {
+      if (!focusSearchWhenVisible.current) return;
+      if (!queueVisible || !queueSearchOpen) return;
+      focusSearchWhenVisible.current = false;
+      queueSearchInputRef.current?.focus();
+    }, [queueVisible, queueSearchOpen]);
     const queueSearchNonce = useDesktopUiStore(
       (state) => state.queueSearchNonce,
     );
@@ -332,27 +339,6 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                 <NowPlayingPlaylistItem
                   statusClassName="px-1"
                   priority
-                  {...(listenerCount != null && {
-                    statusAside: (
-                      <Link
-                        to={href('people')}
-                        replace
-                        preventScrollReset
-                        prefetch="intent"
-                        prefetchData
-                        aria-label="Show people in this room"
-                        {...(membersOpen && { 'aria-current': 'page' })}
-                        className={classNames(
-                          'inline-flex min-h-8 cursor-pointer items-center rounded-full px-2 text-xs transition-colors hover:bg-theme-hover hover:text-theme focus-visible:outline-2 focus-visible:outline-secondary',
-                          membersOpen
-                            ? 'bg-theme-elevated text-theme'
-                            : 'text-theme-muted',
-                        )}
-                      >
-                        {listenerCount}
-                      </Link>
-                    ),
-                  })}
                   isHost={isHost}
                   playlistItem={currentPlaylistItemData}
                   isPlaying={isPlaying}
@@ -383,26 +369,27 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                             : queuedPlaylistItemCount)}
                       </span>
                     </h2>
-                    <div
-                      className={classNames(
-                        'shrink-0',
-                        (chatOpen || membersOpen) && 'invisible',
-                      )}
-                      {...((chatOpen || membersOpen) && {
-                        inert: true,
-                        'aria-hidden': true,
-                      })}
-                    >
+                    <div className="shrink-0">
                       <button
                         type="button"
                         aria-label={
-                          queueSearchOpen
+                          queueSearchOpen && queueVisible
                             ? 'Close queue search'
                             : 'Find in queue'
                         }
-                        aria-pressed={queueSearchOpen}
+                        aria-pressed={queueSearchOpen && queueVisible}
                         title="Find in queue (⌘F / Ctrl+F)"
                         onClick={() => {
+                          // From Chat or People, return to Up Next and search.
+                          if (chatOpen || membersOpen) {
+                            void navigate(href('', false), {
+                              replace: true,
+                              preventScrollReset: true,
+                            });
+                            focusSearchWhenVisible.current = true;
+                            setQueueSearchOpen(true);
+                            return;
+                          }
                           if (queueSearchOpen) {
                             setQueueSearchQuery('');
                             setQueueSearchOpen(false);
@@ -570,26 +557,27 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                         )}
                       </Link>
                     </nav>
-                    <div
-                      className={classNames(
-                        'shrink-0',
-                        (chatOpen || membersOpen) && 'invisible',
-                      )}
-                      {...((chatOpen || membersOpen) && {
-                        inert: true,
-                        'aria-hidden': true,
-                      })}
-                    >
+                    <div className="shrink-0">
                       <button
                         type="button"
                         aria-label={
-                          queueSearchOpen
+                          queueSearchOpen && queueVisible
                             ? 'Close queue search'
                             : 'Find in queue'
                         }
-                        aria-pressed={queueSearchOpen}
+                        aria-pressed={queueSearchOpen && queueVisible}
                         title="Find in queue (⌘F / Ctrl+F)"
                         onClick={() => {
+                          // From Chat or People, return to Up Next and search.
+                          if (chatOpen || membersOpen) {
+                            void navigate(href('', false), {
+                              replace: true,
+                              preventScrollReset: true,
+                            });
+                            focusSearchWhenVisible.current = true;
+                            setQueueSearchOpen(true);
+                            return;
+                          }
                           if (queueSearchOpen) {
                             setQueueSearchQuery('');
                             setQueueSearchOpen(false);
@@ -602,7 +590,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                         }}
                         className={classNames(
                           'border-theme inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-secondary',
-                          queueSearchOpen
+                          queueSearchOpen && queueVisible
                             ? 'bg-theme-elevated text-theme'
                             : 'bg-theme text-theme-muted hover:bg-theme-hover hover:text-theme',
                         )}

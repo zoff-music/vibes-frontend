@@ -7,6 +7,8 @@ interface ToastProps {
   type?: ToastType;
   duration?: number;
   standalone?: boolean;
+  /** Desktop app: native-sized type, padding and icons. */
+  compact?: boolean;
   onClose: () => void;
 }
 
@@ -15,6 +17,7 @@ export const Toast = ({
   type = 'info',
   duration = 3000,
   standalone = true,
+  compact = false,
   onClose,
 }: ToastProps) => {
   const [isVisible, setIsVisible] = useState(true);
@@ -47,6 +50,8 @@ export const Toast = ({
     warning: 'border-orange-300 bg-orange-500 text-white',
   };
 
+  const iconSize = compact ? 'size-4' : 'size-5';
+
   return (
     <div
       role={type === 'error' ? 'alert' : 'status'}
@@ -61,16 +66,29 @@ export const Toast = ({
     >
       <div
         className={classNames(
-          'flex items-center gap-3 rounded-2xl border-2 px-6 py-3 shadow-retro backdrop-blur-md',
+          'flex items-center backdrop-blur-md',
+          compact
+            ? 'max-w-sm gap-2 rounded-xl border px-3 py-2 shadow-lg'
+            : 'gap-3 rounded-2xl border-2 px-6 py-3 shadow-retro',
           bgColors[type],
         )}
       >
-        {type === 'success' && <CheckIcon className="h-5 w-5" />}
-        {type === 'info' && <InfoIcon className="h-5 w-5 shrink-0" />}
-        {(type === 'error' || type === 'warning') && (
-          <AlertCircleIcon className="h-5 w-5 shrink-0" />
+        {type === 'success' && (
+          <CheckIcon className={classNames('shrink-0', iconSize)} />
         )}
-        <span className="text-sm font-bold tracking-wide sm:text-base">
+        {type === 'info' && (
+          <InfoIcon className={classNames('shrink-0', iconSize)} />
+        )}
+        {(type === 'error' || type === 'warning') && (
+          <AlertCircleIcon className={classNames('shrink-0', iconSize)} />
+        )}
+        <span
+          className={classNames(
+            compact
+              ? 'text-xs leading-snug font-semibold'
+              : 'text-sm font-bold tracking-wide sm:text-base',
+          )}
+        >
           {message}
         </span>
       </div>

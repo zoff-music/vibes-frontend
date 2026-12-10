@@ -50,7 +50,9 @@ def run(cmd: list[str], quiet: bool = False) -> None:
     )
 
 
-def build_info_plist(tauri_conf: dict[str, object], executable_name: str) -> bytes:
+def build_info_plist(
+    tauri_conf: dict[str, object], executable_name: str, desktop_dir: Path
+) -> bytes:
     product_name = str(tauri_conf["productName"])
     version = str(tauri_conf["version"])
     identifier = str(tauri_conf["identifier"])
@@ -86,6 +88,12 @@ def build_info_plist(tauri_conf: dict[str, object], executable_name: str) -> byt
     if copyright_text:
         plist["NSHumanReadableCopyright"] = copyright_text
 
+    # Same merge `tauri build` does: privacy strings such as the Local Network
+    # prompt for Chromecast discovery live in src-tauri/Info.plist.
+    extra = desktop_dir / "src-tauri/Info.plist"
+    if extra.exists():
+        plist.update(plistlib.loads(extra.read_bytes()))
+
     return plistlib.dumps(plist, fmt=plistlib.FMT_XML, sort_keys=True)
 
 
@@ -109,7 +117,7 @@ def assemble_app(desktop_dir: Path, binary: Path, app_out: Path) -> str:
 
     shutil.copy2(desktop_dir / "src-tauri/icons/icon.icns", resources_dir / "icon.icns")
 
-    (contents / "Info.plist").write_bytes(build_info_plist(tauri_conf, executable_name))
+    (contents / "Info.plist").write_bytes(build_info_plist(tauri_conf, executable_name, desktop_dir))
     return str(tauri_conf["productName"])
 
 

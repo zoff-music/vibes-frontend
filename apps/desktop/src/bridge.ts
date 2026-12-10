@@ -9,7 +9,7 @@ declare const __ZOFF_UPDATES_ENABLED__: boolean;
 /** This version's CHANGELOG.md notes, embedded at build time. */
 declare const __ZOFF_RELEASE_NOTES__: string;
 
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { LogicalPosition } from '@tauri-apps/api/dpi';
 import {
   Menu,
@@ -397,6 +397,16 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
       trayResize: (height: number) => invoke('tray_resize', { height }),
       floating: (action: string, roomId?: string) =>
         invoke('floating', { action, roomId: roomId ?? null }),
+      cast: Object.freeze({
+        devices: () => invoke('cast_devices'),
+        connect: (deviceId: string, onEvent: (event: unknown) => void) => {
+          const channel = new Channel<unknown>();
+          channel.onmessage = onEvent;
+          return invoke('cast_connect', { deviceId, onEvent: channel });
+        },
+        send: (message: string) => invoke('cast_send', { message }),
+        disconnect: () => invoke('cast_disconnect'),
+      }),
     }),
   });
   if (getCurrentWindow().label === 'main')

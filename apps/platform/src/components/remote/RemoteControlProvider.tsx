@@ -29,7 +29,9 @@ import {
   useMemo,
   useState,
 } from 'preact/compat';
+import { useAppRootData } from '../../root/clientRootData';
 import type { RemoteControlActionData } from '../../routes/resources.remotes/clientAction';
+import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { subscribeRemoteReports } from '../../utils/remoteReporting';
 import { createEmptyRemoteStatus } from '../../utils/remoteStatus';
 
@@ -51,6 +53,15 @@ const LazyRemoteControlDialog = lazy(async () => {
 interface RemoteControlContextValue {
   remoteHref: string;
   setMachineRoomId: (roomId: string) => void;
+  remote: RemoteStatusV2;
+  pairing: RemotePairingV2 | null;
+  /** True while enabling, re-pairing or disabling is in flight. */
+  busy: boolean;
+  /** Time of the latest command from a paired remote, 0 before the first. */
+  lastControlAt: number;
+  /** Turns remote control on, or replaces the pairing code when it is on. */
+  enableRemote: () => void;
+  disableRemote: () => void;
 }
 
 const RemoteControlContext = createContext<RemoteControlContextValue | null>(
@@ -100,6 +111,18 @@ export function RemoteControlProvider({ children, initialRemote }: Props) {
     initialRemote ?? createEmptyRemoteStatus,
   );
   const [pairing, setPairing] = useState<RemotePairingV2 | null>(null);
+  const [lastControlAt, setLastControlAt] = useState(0);
+  const rootData = useAppRootData();
+  const floatingWindow = Boolean(rootData?.floating);
+  // Desktop runs a main and a floating window. Only the window holding the
+  // room reports to the remote; the main window reports "no room" only when
+  // nothing is playing in the floating player.
+  const floatingRoomOpen = useDesktopUiStore((state) =>
+    Boolean(state.floatingRoom),
+  );
+  const reports = machineRoomId
+    ? true
+    : !floatingWindow && !(rootData?.desktop && floatingRoomOpen);
 
   // The desktop shell learns the remote status after its first render; take
   // it unless this session already changed the remote.
@@ -111,7 +134,7 @@ export function RemoteControlProvider({ children, initialRemote }: Props) {
   }, [initialRemote]);
 
   useEffect(() => {
-    if (!remote.enabled || !remote.id) return;
+    if (!remote.enabled || !remote.id || !reports) return;
 
     return subscribeRemoteReports(() =>
       reportFetcher.submit(
@@ -127,6 +150,7 @@ export function RemoteControlProvider({ children, initialRemote }: Props) {
   }, [
     remote.enabled,
     remote.id,
+    reports,
     machineRoomId,
     partyMode,
     reportFetcher.submit,
@@ -172,11 +196,19 @@ export function RemoteControlProvider({ children, initialRemote }: Props) {
 
   const handleRemoteRoomUpdate = useCallback(
     (event: RemoteRoomUpdate) => {
-      if (event.origin !== 'controller' || !event.roomId) return;
+      // The main window follows room changes; the floating window closes
+      // once the main window opens the new room.
+      if (event.origin !== 'controller' || !event.roomId || floatingWindow) {
+        return;
+      }
 
+      setLastControlAt(Date.now());
+      if (rootData?.desktop && event.roomId !== machineRoomId) {
+        showToast(`Your remote opened ${event.roomId}`, 'info');
+      }
       navigate(`/${encodeURIComponent(event.roomId)}`, {});
     },
-    [navigate],
+    [navigate, floatingWindow, rootData?.desktop, machineRoomId],
   );
 
   const handleRemoteStateUpdate = useCallback(
@@ -210,6 +242,8 @@ export function RemoteControlProvider({ children, initialRemote }: Props) {
       ) {
         return;
       }
+
+      setLastControlAt(Date.now());
 
       if (
         !event.currentPlaylistItemId ||
@@ -263,12 +297,43 @@ export function RemoteControlProvider({ children, initialRemote }: Props) {
     }
   }, [roomId, roomPath, navigate, panelSuffix]);
 
+  const enableRemote = useCallback(() => {
+    void controlFetcher.submit(
+      { intent: 'enable', roomId: roomId ?? machineRoomId },
+      { method: 'post', action: '/resources/remotes' },
+    );
+  }, [controlFetcher.submit, roomId, machineRoomId]);
+
+  const disableRemote = useCallback(() => {
+    if (!remote.id) return;
+    void controlFetcher.submit(
+      { intent: 'delete', remoteId: remote.id },
+      { method: 'post', action: '/resources/remotes' },
+    );
+  }, [controlFetcher.submit, remote.id]);
+
+  const busy = controlFetcher.state !== 'idle';
+
   const value = useMemo(
     () => ({
       remoteHref: remotePath,
       setMachineRoomId,
+      remote,
+      pairing,
+      busy,
+      lastControlAt,
+      enableRemote,
+      disableRemote,
     }),
-    [remotePath],
+    [
+      remotePath,
+      remote,
+      pairing,
+      busy,
+      lastControlAt,
+      enableRemote,
+      disableRemote,
+    ],
   );
 
   return (

@@ -6,7 +6,7 @@ import type {
   RoomV2,
   SourceType,
 } from '@vibes/models';
-import { useRoomStore } from '@vibes/shared';
+import { classNames, useRoomStore } from '@vibes/shared';
 import { CheckIcon } from '@vibes/ui/web';
 import { useCallback, useEffect } from 'preact/compat';
 import {
@@ -188,11 +188,22 @@ export function DesktopRoomSettings({
   return (
     <>
       {!isAdmin && adminSection}
-      {saving && (
-        <p role="status" className="text-theme-muted -mt-4 px-1 text-xs">
+      {/* Floats over the form so saving never shifts the settings. */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none sticky top-0 z-10 -mt-4 h-0"
+      >
+        <span
+          className={classNames(
+            'border-theme bg-theme-surface text-theme-muted absolute top-0 right-1 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-caption shadow-sm transition-opacity duration-150',
+            saving ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          <span className="border-theme border-t-primary size-2.5 animate-spin rounded-full border" />
           Saving…
-        </p>
-      )}
+        </span>
+      </div>
       <FormSection
         title="Playback"
         footer={

@@ -209,6 +209,13 @@ export const faqTopics: FaqTopic[] = [
           'Yes. Turn on Persistent player in your device settings and the room’s music or video keeps playing in a small player while you explore other pages.',
       },
       {
+        id: 'background-playback',
+        question:
+          'Why does the music stop when I close the desktop or mobile app?',
+        answer:
+          'Zoff plays everything through YouTube’s and SoundCloud’s official players, and YouTube doesn’t allow its videos to keep playing in the background once the player is gone. To comply fully with YouTube’s rules, the desktop and mobile apps stop playback when you close them, so nothing ever plays behind your back. Keep the app open while you listen. On the desktop app, the floating player keeps a room playing on top of your other windows while you work.',
+      },
+      {
         id: 'embed',
         question: 'Can I put a room on my website?',
         answer:
