@@ -1,6 +1,6 @@
 {
   "name": "@vibes/desktop",
-  "version": "0.0.17",
+  "version": "0.1.17",
   "private": true,
   "type": "module",
   "scripts": {
