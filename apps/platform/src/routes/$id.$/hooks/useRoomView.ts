@@ -435,13 +435,15 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     setSession,
   ]);
 
+  // The desktop shell owns the window title (the room name), so only the web
+  // shows the current song in the tab.
   useEffect(() => {
-    if (minimized) return;
+    if (minimized || isDesktop) return;
     document.title = createRoomShareTitle(
       displayRoom.name,
       currentPlaylistItem,
     );
-  }, [currentPlaylistItem, displayRoom.name, minimized]);
+  }, [currentPlaylistItem, displayRoom.name, minimized, isDesktop]);
 
   // Desktop opens share and settings as pages, not dismissable popovers.
   useEffect(() => {
