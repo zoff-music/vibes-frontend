@@ -1,7 +1,6 @@
-import { useRouteLoaderData } from '@kasperrt/smolter/preact';
 import { AnimatePresence } from 'framer-motion';
 import { lazy, Suspense } from 'preact/compat';
-import type { RootLoaderData } from '../../../root';
+import { useAppRootData } from '../../../root/clientRootData';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 import { DeferredModalLoading } from './DeferredModalLoading';
 
@@ -25,7 +24,7 @@ interface Props {
 // Outside the animated room/header: fixed SSR dialogs must use the viewport.
 export function RoomOverlayPanels({ roomId, url }: Props) {
   const { panel, open } = useRoomPanel();
-  const root = useRouteLoaderData<RootLoaderData>('root');
+  const root = useAppRootData();
 
   return (
     <AnimatePresence>

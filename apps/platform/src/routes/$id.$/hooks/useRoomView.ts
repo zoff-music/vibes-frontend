@@ -3,7 +3,6 @@ import {
   useNavigate,
   useNavigationType,
   useRevalidator,
-  useRouteLoaderData,
   useSearchParams,
 } from '@kasperrt/smolter/preact';
 import { useRoomEventsV3 } from '@vibes/api';
@@ -33,7 +32,7 @@ import {
 } from 'preact/compat';
 import { useRemoteControl } from '../../../components/remote/RemoteControlProvider';
 import { useRememberRoom } from '../../../hooks/useRememberRoom';
-import type { RootLoaderData } from '../../../root/loader';
+import { useAppRootData } from '../../../root/clientRootData';
 import { useCastStore } from '../../../stores/castStore';
 import { publicUrl } from '../../../utils/desktopBridge';
 import {
@@ -57,9 +56,7 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     minimized,
     loaderData.room.roomType,
   );
-  const isDesktop = Boolean(
-    useRouteLoaderData<RootLoaderData>('root')?.desktop,
-  );
+  const isDesktop = Boolean(useAppRootData()?.desktop);
   const { panel, open, href, chatOpen, peopleOpen } = useRoomPanel(
     loaderData.room.id,
     minimized,

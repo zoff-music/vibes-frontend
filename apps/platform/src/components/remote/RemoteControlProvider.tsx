@@ -101,6 +101,15 @@ export function RemoteControlProvider({ children, initialRemote }: Props) {
   );
   const [pairing, setPairing] = useState<RemotePairingV2 | null>(null);
 
+  // The desktop shell learns the remote status after its first render; take
+  // it unless this session already changed the remote.
+  useEffect(() => {
+    if (!initialRemote) return;
+    setRemote((current) =>
+      current.id || current.enabled ? current : initialRemote,
+    );
+  }, [initialRemote]);
+
   useEffect(() => {
     if (!remote.enabled || !remote.id) return;
 

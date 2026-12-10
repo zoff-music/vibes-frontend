@@ -729,3 +729,69 @@ const LibraryRow = React.memo(function LibraryRow({
     </li>
   );
 });
+
+const skeletonRows = Array.from({ length: 9 }, (_, index) => index);
+
+/**
+ * The library while Discover's rooms load: the page heading and columns are
+ * known up front, so only the network-backed rows are placeholders.
+ */
+export function RoomLibrarySkeleton() {
+  const location = useURLLocation();
+  const search = readLibrarySearch(location.href);
+  const page = pages[search.tab];
+  const isDiscover = search.tab === 'discover';
+
+  return (
+    <main aria-busy="true" className="mx-auto w-full max-w-6xl px-7 pt-6 pb-10">
+      <div className="mb-6 min-w-0">
+        <h1 className="font-pixel text-theme text-xl normal-case">
+          {page.title}
+        </h1>
+        <p className="text-theme-muted text-ui mt-1">{page.description}</p>
+      </div>
+      <div
+        aria-hidden="true"
+        className={classNames(
+          'border-theme text-theme-subtle grid h-8 items-center gap-3 border-b px-3 text-caption font-semibold tracking-wider uppercase',
+          isDiscover
+            ? 'desktop-library-row-discover'
+            : 'desktop-library-row-saved',
+        )}
+      >
+        <span>Room</span>
+        <span className="hidden sm:block">Now Playing</span>
+        {isDiscover && (
+          <>
+            <span className="text-right">Live</span>
+            <span className="hidden text-right md:block">Queue</span>
+          </>
+        )}
+        {!isDiscover && <span className="text-right">Last visited</span>}
+      </div>
+      <ul aria-hidden="true" className="mt-1 space-y-0.5">
+        {skeletonRows.map((row) => (
+          <li
+            key={row}
+            className={classNames(
+              'grid h-14 items-center gap-3 px-3',
+              isDiscover
+                ? 'desktop-library-row-discover'
+                : 'desktop-library-row-saved',
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="bg-theme-hover size-10 shrink-0 animate-pulse rounded-md" />
+              <span className="bg-theme-hover h-3 w-24 animate-pulse rounded" />
+            </span>
+            <span className="hidden min-w-0 space-y-1.5 sm:block">
+              <span className="bg-theme-hover block h-3 w-3/4 animate-pulse rounded" />
+              <span className="bg-theme-hover block h-2.5 w-1/3 animate-pulse rounded" />
+            </span>
+            <span className="bg-theme-hover ml-auto h-3 w-16 animate-pulse rounded" />
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}

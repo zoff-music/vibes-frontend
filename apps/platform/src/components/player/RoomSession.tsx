@@ -1,7 +1,6 @@
 import {
   useLoaderData,
   useNavigate,
-  useRouteLoaderData,
   useRouter,
 } from '@kasperrt/smolter/preact';
 import { safeWrapAsync, showToast } from '@vibes/shared';
@@ -14,7 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'preact/compat';
-import type { RootLoaderData } from '../../root/loader';
+import { useAppRootData } from '../../root/clientRootData';
 import type { RoomLoaderData } from '../../routes/$id.$/loader';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
@@ -40,7 +39,7 @@ export function RoomSession() {
   const active =
     snapshot.path === '/:id/*' && !snapshot.error && Boolean(data?.room);
   const enabled = usePersistentPlayerStore((state) => state.enabled);
-  const rootData = useRouteLoaderData<RootLoaderData>('root');
+  const rootData = useAppRootData();
   const isDesktop = Boolean(rootData?.desktop);
   const isFloatingWindow = Boolean(rootData?.floating);
   // Desktop: the room always keeps playing while you browse the app. With the

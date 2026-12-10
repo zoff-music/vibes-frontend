@@ -108,14 +108,6 @@ def assemble_app(desktop_dir: Path, binary: Path, app_out: Path) -> str:
         raise PermissionError(f"Executable bit missing on {dst_binary}")
 
     shutil.copy2(desktop_dir / "src-tauri/icons/icon.icns", resources_dir / "icon.icns")
-    shutil.copy2(desktop_dir / "dist/server.mjs", resources_dir / "server.mjs")
-
-    runtime_src = desktop_dir / "dist/runtime"
-    runtime_dst = resources_dir / "runtime"
-    shutil.copytree(runtime_src, runtime_dst, symlinks=True)
-    node_bin = runtime_dst / "node"
-    if not node_bin.is_file() or not os.access(node_bin, os.X_OK):
-        raise FileNotFoundError(f"Bundled Node runtime missing or not executable at {node_bin}")
 
     (contents / "Info.plist").write_bytes(build_info_plist(tauri_conf, executable_name))
     return str(tauri_conf["productName"])

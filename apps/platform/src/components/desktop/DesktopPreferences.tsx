@@ -1,11 +1,11 @@
-import { useFetcher, useRouteLoaderData } from '@kasperrt/smolter/preact';
+import { useFetcher } from '@kasperrt/smolter/preact';
 import { displayNameMaxLength } from '@vibes/models/limits';
 import { classNames, safeWrapAsync, showToast } from '@vibes/shared';
 import { useChatPreferenceStore } from '@vibes/shared/chatPreferenceStore';
 import { type ThemeId, useThemeStore } from '@vibes/shared/themeStore';
 import { CheckIcon, CircleHalfIcon, MoonIcon, SunIcon } from '@vibes/ui/web';
 import { useEffect, useRef, useState } from 'preact/compat';
-import type { RootLoaderData } from '../../root';
+import { useAppRootData } from '../../root/clientRootData';
 import type { ProfileRouteData } from '../../routes/resources.profile/clientLoader';
 import { useAutoRejoinStore } from '../../stores/autoRejoinStore';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
@@ -212,7 +212,7 @@ interface SettingsVariantProps {
 
 /** Settings › General: your profile name, desktop integration, and library summary. */
 export function GeneralSettings({ web = false }: SettingsVariantProps) {
-  const rootData = useRouteLoaderData<RootLoaderData>('root');
+  const rootData = useAppRootData();
   const initialProfile = rootData?.sessionProfile ?? null;
   const fetcher = useFetcher<ProfileRouteData>();
   const [name, setName] = useState(initialProfile?.name ?? '');

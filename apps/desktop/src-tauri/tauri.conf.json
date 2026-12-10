@@ -19,10 +19,6 @@
     "active": true,
     "targets": ["app"],
     "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
-    "resources": {
-      "../dist/server.mjs": "server.mjs",
-      "../dist/runtime/": "runtime/"
-    },
     "publisher": "Kasper Rynning-Tønnesen",
     "copyright": "© Kasper Rynning-Tønnesen",
     "category": "Music",

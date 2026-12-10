@@ -15,7 +15,6 @@
     "validate": "pnpm typecheck && pnpm lint && pnpm build:shell && pnpm test",
     "validate:native": "pnpm validate && pnpm check:native",
     "check:native": "cargo check --manifest-path src-tauri/Cargo.toml",
-    "test:runtime": "pnpm --workspace-root exec vitest run --project desktop apps/desktop/src/runtime.test.ts",
     "version:set": "node src/version.ts"
   },
   "dependencies": {

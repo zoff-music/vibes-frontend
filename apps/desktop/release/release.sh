@@ -95,28 +95,26 @@ single() {
 }
 
 log "Linux x64 AppImage"
-ZOFF_NODE_PLATFORM=linux ZOFF_NODE_ARCH=x64 \
-  pnpm exec tauri build --ci --bundles appimage --config "$overlay"
+pnpm exec tauri build --ci --bundles appimage --config "$overlay"
 appimage=$(single "$target_dir/release/bundle/appimage/*.AppImage")
 cp "$appimage" "$out/Zoff-Linux-x64.AppImage"
 cp "$appimage.sig" "$out/Zoff-Linux-x64.AppImage.sig"
 
 log "Windows x64 installer"
-ZOFF_NODE_PLATFORM=win32 ZOFF_NODE_ARCH=x64 CARGO_NET_OFFLINE=false \
+CARGO_NET_OFFLINE=false \
   pnpm exec tauri build --ci --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis --config "$overlay"
 installer=$(single "$target_dir/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe")
 cp "$installer" "$out/Zoff-Windows-x64.exe"
 cp "$installer.sig" "$out/Zoff-Windows-x64.exe.sig"
 
-for spec in aarch64:arm64:Apple-Silicon x86_64:x64:Intel; do
-  IFS=: read -r arch node_arch label <<<"$spec"
+for spec in aarch64:Apple-Silicon x86_64:Intel; do
+  IFS=: read -r arch label <<<"$spec"
   target="$arch-apple-darwin"
   name="Zoff-macOS-$label"
   log "macOS $arch ($label)"
   (
     export PATH="/osxcross/bin:$PATH"
     export MACOSX_DEPLOYMENT_TARGET=13.5
-    export ZOFF_NODE_PLATFORM=darwin ZOFF_NODE_ARCH="$node_arch"
     if [ "$arch" = aarch64 ]; then
       export CC_aarch64_apple_darwin=aarch64-apple-darwin25.1-clang
       export CXX_aarch64_apple_darwin=aarch64-apple-darwin25.1-clang++
