@@ -1,4 +1,5 @@
 export interface IconDefinition {
+  fillRule?: 'evenodd' | 'nonzero';
   paths: readonly string[];
   viewBox: string;
 }
@@ -245,21 +246,87 @@ export const crownIcon = {
   paths: ['M2 5h3v3h3v3h2V5h4v6h2V8h3V5h3v12H2zM4 19h16v3H4z'],
 } satisfies IconDefinition;
 
+const ringGlyph =
+  'M8 2h8v2h3v3h3v10h-3v3h-3v2H8v-2H5v-3H2V7h3V4h3zM9 4v2H6v3H4v6h2v3h3v2h6v-2h3v-3h2V9h-2V6h-3V4z';
+
+const heartGlyph =
+  'M4 3h6v2h4V3h6v2h2v7h-2v2h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4v-2H2V5h2z';
+
+export const discoverIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: [`${ringGlyph}M14 7h3v3h-1v2h-1v2h-2v1h-2v1H8v-3h1v-2h2v-2h1V8h2z`],
+} satisfies IconDefinition;
+
+export const recentIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: [`${ringGlyph}M11 7h2v5h3v2h-5z`],
+} satisfies IconDefinition;
+
+export const favouriteIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: [
+    `${heartGlyph}M5 5v2H4v4h2v2h2v2h2v2h4v-2h2v-2h2v-2h2V7h-1V5h-4v2H9V5z`,
+  ],
+} satisfies IconDefinition;
+
+export const favouriteFilledIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: [heartGlyph],
+} satisfies IconDefinition;
+
+export const musicIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: ['M9 3h11v13h-2v2h-4v-2h-2v-2h2v-2h4V8h-7v10h-2v2H5v-2H3v-2h2v-2h4z'],
+} satisfies IconDefinition;
+
+export const watchIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: [
+    'M2 4h20v13H2zM4 6v9h16V6zm6 2h2v1h2v1h1v1h-1v1h-2v1h-2zM7 19h10v2H7z',
+  ],
+} satisfies IconDefinition;
+
+export const peopleIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: ['M8 4h6v6H8zm2 2v2h2V6zM4 14h14v6H4zm2 2v2h10v-2z'],
+} satisfies IconDefinition;
+
+export const chatIcon = {
+  fillRule: 'evenodd',
+  viewBox: squareViewBox,
+  paths: ['M3 4h18v12H9l-4 4v-4H3zM5 6v8h14V6z'],
+} satisfies IconDefinition;
+
 export const zoffIconDefinitions = {
   add: plusIcon,
   auto: autoThemeIcon,
   back: arrowLeftIcon,
   caret: caretIcon,
   cast: castIcon,
+  chat: chatIcon,
   crown: crownIcon,
   check: checkIcon,
   close: closeIcon,
+  discover: discoverIcon,
   external: externalLinkIcon,
+  favourite: favouriteIcon,
+  favouriteFilled: favouriteFilledIcon,
   home: homeIcon,
+  mine: crownIcon,
   moon: moonIcon,
+  music: musicIcon,
   pause: pauseIcon,
+  people: peopleIcon,
   play: playIcon,
   player: playIcon,
+  recent: recentIcon,
   remote: remoteIcon,
   reset: resetIcon,
   scan: searchIcon,
@@ -272,6 +339,7 @@ export const zoffIconDefinitions = {
   trash: trashIcon,
   vote: voteIcon,
   volume: volumeIcon,
+  watch: watchIcon,
 } satisfies Record<string, IconDefinition>;
 
 export type ZoffIconName = keyof typeof zoffIconDefinitions;

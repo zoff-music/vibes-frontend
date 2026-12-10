@@ -18,10 +18,16 @@ import { loadDiscovery } from '@/requests/load-discovery';
 import { loadRoom as loadRoomRequest } from '@/requests/load-room';
 import { updateRoomCreation } from '@/requests/update-room-creation';
 
+import {
+  type RecentTvRoom,
+  rememberRecentTvRoom,
+  type TvRoomTypeFilter,
+} from '@/utils/recent-rooms';
+
 export type RoomJoinResult = 'error' | 'joined' | 'notFound';
 
 export interface TvSessionActions {
-  changeRoomType: (roomType: RoomType) => Promise<void>;
+  changeRoomType: (roomType: TvRoomTypeFilter) => Promise<void>;
   createRoom: (name: string) => Promise<void>;
   generateRoom: (prompt: string) => Promise<void>;
   leaveRoom: () => void;
@@ -29,7 +35,7 @@ export interface TvSessionActions {
 }
 
 export interface TvSessionState {
-  roomType: RoomType;
+  roomType: TvRoomTypeFilter;
   error: string;
   hydrating: boolean;
   listenerCount: number;
@@ -37,6 +43,8 @@ export interface TvSessionState {
   playback: PlaybackStateV2;
   providers: Providers;
   publicRooms: PublicRoomV3[];
+  publicTotal: number;
+  recentRooms: RecentTvRoom[];
   room: RoomV2 | null;
   roomId: string;
   playlistItems: PlaylistItem[];
@@ -47,7 +55,8 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
   const [initialError, setInitialError] = useState('');
   const [initialized, setInitialized] = useState(false);
   const [, discoveryFetcherLoad] = useRequest(loadDiscovery);
-  const [roomType, setRoomType] = useState<RoomType>('MUSIC');
+  const [roomType, setRoomType] = useState<TvRoomTypeFilter>('ALL');
+  const [recentRooms, setRecentRooms] = useState<RecentTvRoom[]>([]);
   const [selectedDiscovery, setSelectedDiscovery] =
     useState<DiscoveryData | null>(null);
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
@@ -79,11 +88,12 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
   const [roomLoading, setRoomLoading] = useState(false);
   const roomRequest = useRef(0);
   const activeDiscovery =
-    selectedDiscovery ?? (roomType === 'MUSIC' ? discovery : null);
+    selectedDiscovery ?? (roomType === 'ALL' ? discovery : null);
   const providers = activeDiscovery?.providers ?? [];
   const publicRooms = discoveryLoading
     ? []
     : (activeDiscovery?.publicRooms ?? []);
+  const publicTotal = activeDiscovery?.publicTotal ?? publicRooms.length;
 
   useEffect(() => {
     let active = true;
@@ -100,7 +110,7 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
     };
   }, [discoveryFetcherLoad]);
 
-  const changeRoomType = async (nextType: RoomType) => {
+  const changeRoomType = async (nextType: TvRoomTypeFilter) => {
     if (nextType === roomType) return;
 
     const requestId = ++discoveryRequest.current;
@@ -109,7 +119,9 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
     setRequestError('');
     setDiscoveryLoading(true);
     const result = await discoveryFetcherLoad({
-      params: { roomType: nextType },
+      params: {
+        ...(nextType !== 'ALL' && { roomType: nextType }),
+      },
     });
 
     if (requestId !== discoveryRequest.current) return;
@@ -154,8 +166,16 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
         return 'error';
       }
 
+      const loadedRoom = result.data.room;
       applyRoomSnapshot(result.data);
-      setRoomId(result.data.room.id);
+      setRoomId(loadedRoom.id);
+      setRecentRooms((current) =>
+        rememberRecentTvRoom(current, {
+          id: loadedRoom.id,
+          name: loadedRoom.name,
+          roomType: loadedRoom.roomType,
+        }),
+      );
       setRequestError('');
 
       return 'joined';
@@ -186,12 +206,14 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
     [refreshRoom],
   );
 
+  const creationRoomType: RoomType = roomType === 'WATCH' ? 'WATCH' : 'MUSIC';
+
   const generateRoom = useCallback(
     async (prompt: string) => {
       const result = await submitCreate({
         intent: 'generate',
         prompt,
-        roomType,
+        roomType: creationRoomType,
       });
 
       if (result.error || !result.data) {
@@ -202,7 +224,7 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
 
       await loadRoom(result.data.roomId);
     },
-    [loadRoom, submitCreate, roomType],
+    [creationRoomType, loadRoom, submitCreate],
   );
 
   const createRoom = useCallback(
@@ -211,7 +233,7 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
         intent: 'create',
         name,
         providers,
-        roomType,
+        roomType: creationRoomType,
       });
 
       if (result.error || !result.data) {
@@ -222,7 +244,7 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
 
       await loadRoom(result.data.roomId);
     },
-    [loadRoom, providers, submitCreate, roomType],
+    [creationRoomType, loadRoom, providers, submitCreate],
   );
 
   const leaveRoom = useCallback(() => {
@@ -245,6 +267,8 @@ export function useTvSession(): readonly [TvSessionState, TvSessionActions] {
       playback,
       providers,
       publicRooms,
+      publicTotal,
+      recentRooms,
       room,
       roomId,
       playlistItems,

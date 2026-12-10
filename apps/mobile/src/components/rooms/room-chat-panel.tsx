@@ -7,7 +7,10 @@ import {
   useRestrictionClock,
 } from '@vibes/shared';
 import { useMutation } from '@vibes/shared/use-request';
-import { NativeChatConversation } from '@vibes/ui/native';
+import {
+  NativeChatConversation,
+  NativePressable as Pressable,
+} from '@vibes/ui/native';
 import {
   type ReactElement,
   type ReactNode,
@@ -16,7 +19,10 @@ import {
   useState,
 } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
+import { Copy, Field } from '@/components/native';
 import { TabButton } from '@/components/tab-button';
+import { ZoffIcon } from '@/components/zoff-icon';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTabletLandscapeLayout } from '@/hooks/use-tablet-landscape-layout';
 import { mobileApi } from '@/lib/api';
@@ -29,19 +35,26 @@ import { updateMessages } from '@/requests/update-messages';
 interface Props {
   roomId: string;
   count: number;
+  peopleTrigger?: number;
   header?: ReactElement;
   chatHeader?: ReactElement;
-  renderQueue: (header: ReactElement, showHeading: boolean) => ReactNode;
+  renderQueue: (
+    header: ReactElement,
+    showHeading: boolean,
+    queueFilter: string,
+  ) => ReactNode;
 }
 
 export function RoomChatPanel({
   roomId,
   count,
+  peopleTrigger = 0,
   header,
   chatHeader,
   renderQueue,
 }: Props) {
   const keyboardVisible = useKeyboardVisible();
+  const theme = useAppTheme();
   const { clearance } = usePhoneNavigationGeometry();
   const { isTablet, isTabletLandscape } = useTabletLandscapeLayout();
   const preference = useChatPreference();
@@ -64,8 +77,16 @@ export function RoomChatPanel({
       `You can keep listening. Chat, votes, skip votes and hosting are disabled ${own?.action === 'ban' ? 'until a room admin lifts the ban.' : 'for five minutes.'}`,
     );
   }, [noticeKey, own?.action]);
+
   const [people, setPeople] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [queueFilter, setQueueFilter] = useState('');
   const [, submitModeration] = useMutation(moderateListener, { id: roomId });
+
+  useEffect(() => {
+    if (peopleTrigger > 0) setPeople(true);
+  }, [peopleTrigger]);
+
   const selectName = (userId: string, name: string) => {
     const restriction = restrictions?.find((item) => item.userId === userId);
     if (!room?.isAdmin || userId === room.userId) {
@@ -98,6 +119,7 @@ export function RoomChatPanel({
       ...choices,
     ]);
   };
+
   const chat = useChatTimeline(roomId, enabled, restrictions);
   const [error, setError] = useState('');
   const [, fetcherSubmit] = useMutation(updateMessages, {
@@ -119,38 +141,85 @@ export function RoomChatPanel({
 
     return Boolean(result.data);
   };
+
+  const peopleCount = Math.max(
+    members?.members?.length ?? 0,
+    room?.userCount ?? 0,
+  );
+  const isQueueTab = !people && !chat.open;
+
   const tabs = (
-    <View
-      className={classNames(
-        'mb-4 flex-row gap-3',
-        !isTabletLandscape && 'mx-4',
-      )}
-    >
-      <TabButton
-        label="Up next"
-        count={count}
-        selected={!people && !chat.open}
-        onPress={() => {
-          setPeople(false);
-          chat.selectChat(false);
-        }}
-      />
-      {enabled && (
-        <TabButton
-          label="Chat"
-          selected={!people && chat.open}
-          {...(chat.unread > 0 && { count: chat.unread })}
-          onPress={() => {
-            setPeople(false);
-            chat.selectChat(true);
-          }}
+    <View className={classNames('mb-3 gap-2.5', !isTabletLandscape && 'mx-4')}>
+      <View className="flex-row items-center gap-2">
+        <View
+          accessibilityRole="tablist"
+          className="border-mobile-border bg-mobile-surface/80 dark:border-mobile-dark-border dark:bg-mobile-dark-card/90 min-w-0 flex-1 flex-row items-center gap-1 rounded-full border p-1"
+        >
+          <TabButton
+            variant="segment"
+            label="Up next"
+            count={count}
+            selected={isQueueTab}
+            onPress={() => {
+              setPeople(false);
+              chat.selectChat(false);
+            }}
+          />
+          {enabled && (
+            <TabButton
+              variant="segment"
+              label="Chat"
+              selected={!people && chat.open}
+              {...(chat.unread > 0 && { count: chat.unread })}
+              onPress={() => {
+                setPeople(false);
+                chat.selectChat(true);
+              }}
+            />
+          )}
+          <TabButton
+            variant="segment"
+            label="People"
+            {...(peopleCount > 0 && { count: peopleCount })}
+            selected={people}
+            onPress={() => setPeople(true)}
+          />
+        </View>
+        {isQueueTab && count > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              filterOpen ? 'Hide queue filter' : 'Filter queue'
+            }
+            accessibilityState={{ selected: filterOpen }}
+            onPress={() => {
+              if (filterOpen) setQueueFilter('');
+              setFilterOpen((open) => !open);
+            }}
+            className={classNames(
+              'size-11 shrink-0 items-center justify-center rounded-full border active:opacity-70',
+              filterOpen && 'border-primary/40 bg-primary/15',
+              !filterOpen &&
+                'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
+            )}
+          >
+            <ZoffIcon
+              color={filterOpen ? theme.pink : theme.muted}
+              name={filterOpen ? 'close' : 'search'}
+              size={16}
+            />
+          </Pressable>
+        )}
+      </View>
+      {isQueueTab && filterOpen && (
+        <Field
+          autoCapitalize="none"
+          accessibilityLabel="Filter queue"
+          placeholder="Filter queue by title, artist, or person…"
+          value={queueFilter}
+          onChangeText={setQueueFilter}
         />
       )}
-      <TabButton
-        label="People"
-        selected={people}
-        onPress={() => setPeople(true)}
-      />
     </View>
   );
 
@@ -170,27 +239,112 @@ export function RoomChatPanel({
         });
     }
     return (
-      <View className="flex-1">
+      <View
+        className="flex-1 pt-3"
+        {...(clearance !== null && { style: { paddingBottom: clearance } })}
+      >
         {tabs}
-        <ScrollView>
-          {listeners.map((listener) => (
-            <Text
-              key={listener.userId}
-              onPress={() => selectName(listener.userId, listener.name)}
-              accessibilityRole="button"
-              className="text-mobile-text dark:text-mobile-dark-text p-4 font-bold"
-            >
-              {listener.name}{' '}
-              {restrictionLabel(
+        <ScrollView
+          contentInsetAdjustmentBehavior="never"
+          contentContainerClassName={classNames(
+            'pb-6',
+            !isTabletLandscape && 'px-4',
+          )}
+        >
+          <View className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card overflow-hidden rounded-3xl border">
+            {listeners.length === 0 && (
+              <View className="items-center px-5 py-8">
+                <Copy muted>No participants visible yet.</Copy>
+              </View>
+            )}
+            {listeners.map((listener, index) => {
+              const restriction = restrictionLabel(
                 restrictions?.find((item) => item.userId === listener.userId),
                 now,
-              )}
-            </Text>
-          ))}
+              );
+              const isSelf = listener.userId === room?.userId;
+              const initial = (listener.name.trim()[0] ?? '?').toUpperCase();
+
+              return (
+                <View key={listener.userId}>
+                  {index > 0 && (
+                    <View className="bg-mobile-border dark:bg-mobile-dark-border mx-4 h-px" />
+                  )}
+                  <Pressable
+                    onPress={() => selectName(listener.userId, listener.name)}
+                    accessibilityRole="button"
+                    accessibilityLabel={listener.name}
+                    className="flex-row items-center gap-3 px-4 py-3.5 active:opacity-70"
+                  >
+                    <View
+                      className={classNames(
+                        'size-9 shrink-0 items-center justify-center rounded-full',
+                        listener.isHost
+                          ? 'bg-primary/20'
+                          : listener.isAdmin
+                            ? 'bg-accent/20'
+                            : 'bg-mobile-surface dark:bg-mobile-dark-surface',
+                      )}
+                    >
+                      <Text
+                        className={classNames(
+                          'font-heading text-sm font-bold',
+                          listener.isHost
+                            ? 'text-primary'
+                            : listener.isAdmin
+                              ? 'text-accent'
+                              : 'text-mobile-text dark:text-mobile-dark-text',
+                        )}
+                      >
+                        {initial}
+                      </Text>
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <View className="flex-row items-center gap-2">
+                        <Text
+                          numberOfLines={1}
+                          className="font-heading text-mobile-text dark:text-mobile-dark-text min-w-0 shrink text-base font-bold"
+                        >
+                          {listener.name}
+                        </Text>
+                        {isSelf && (
+                          <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
+                            (you)
+                          </Text>
+                        )}
+                      </View>
+                      {Boolean(restriction) && (
+                        <Text className="font-heading text-error text-xs">
+                          {restriction}
+                        </Text>
+                      )}
+                    </View>
+                    <View className="shrink-0 flex-row items-center gap-1.5">
+                      {listener.isHost && (
+                        <View className="bg-primary/15 rounded-full px-2.5 py-1">
+                          <Text className="font-heading text-primary text-xs">
+                            Host
+                          </Text>
+                        </View>
+                      )}
+                      {listener.isAdmin && (
+                        <View className="bg-accent/15 rounded-full px-2.5 py-1">
+                          <Text className="font-heading text-accent text-xs">
+                            Admin
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
         </ScrollView>
       </View>
     );
   }
+
   if (!chat.open) {
     return renderQueue(
       <>
@@ -198,6 +352,7 @@ export function RoomChatPanel({
         {tabs}
       </>,
       !enabled,
+      queueFilter,
     );
   }
 

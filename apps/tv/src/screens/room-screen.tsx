@@ -32,7 +32,8 @@ interface RoomScreenProps {
 }
 
 export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
-  const labels = getRoomLabels(session.room?.roomType ?? session.roomType);
+  const roomType = session.room?.roomType ?? 'MUSIC';
+  const labels = getRoomLabels(roomType);
   const { height, width } = useWindowDimensions();
   const compact = width <= compactScreenWidth || height <= compactScreenHeight;
   const queueTrackHeight = compact
@@ -55,6 +56,8 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
     ),
   );
   const joinUrl = `https://zoff.me/${encodeURIComponent(session.roomId)}`;
+  const displayedListeners =
+    session.listenerCount || session.room?.userCount || 0;
   const queueRemainderLabel = getQueueRemainderLabel(
     queuedPlaylistItems.length,
     visibleQueueLength,
@@ -62,6 +65,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
   const handleQueueLayout = useCallback((event: LayoutChangeEvent) => {
     setQueueHeight(event.nativeEvent.layout.height);
   }, []);
+
   let player = (
     <ProviderSurface
       isPlaying={session.playback.isPlaying}
@@ -86,13 +90,20 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
   }
 
   return (
-    <View className="flex-1 flex-row gap-3 p-3">
-      <View className="border-tv-border bg-tv-card min-w-0 flex-[1.85] overflow-hidden rounded-3xl border">
+    <View
+      className={classNames('flex-1 flex-row gap-4', compact ? 'p-4' : 'p-6')}
+    >
+      <View className="border-tv-border bg-tv-card min-w-0 flex-[2.1] overflow-hidden rounded-3xl border">
         <View className="min-h-0 flex-1 bg-black">{player}</View>
-        <View className="border-tv-border border-t bg-black py-3 pr-2 pl-5">
-          <View className="flex-row items-center gap-3">
-            {!compact && currentPlaylistItem?.thumbnailUrl && (
-              <View className="border-tv-border h-14 w-14 overflow-hidden rounded-lg border bg-black">
+        <View className="border-tv-border border-t bg-black/95 px-6 py-4">
+          <View className="flex-row items-center gap-3.5">
+            {currentPlaylistItem?.thumbnailUrl && (
+              <View
+                className={classNames(
+                  'border-tv-border shrink-0 overflow-hidden rounded-lg border bg-black',
+                  compact ? 'size-12' : 'size-14',
+                )}
+              >
                 <Image
                   cachePolicy="memory-disk"
                   contentFit="cover"
@@ -104,13 +115,13 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
             )}
             <View className="min-w-0 flex-1">
               <Text
-                className="font-heading text-tv-text mb-1 text-lg"
+                className="font-heading text-tv-text text-xl font-bold"
                 numberOfLines={1}
               >
-                {currentPlaylistItem?.title ?? 'No song is playing'}
+                {currentPlaylistItem?.title ?? 'Nothing playing'}
               </Text>
               <Text
-                className="font-heading text-tv-muted text-sm"
+                className="font-heading text-tv-muted mt-0.5 text-sm"
                 numberOfLines={1}
               >
                 {currentPlaylistItem?.publisher ?? 'Waiting for the room queue'}
@@ -132,28 +143,57 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
         </View>
       </View>
 
-      <View className="border-tv-border bg-tv-card min-w-0 flex-1 rounded-3xl border p-3">
-        <View className="border-tv-border mb-3 flex-row items-center justify-between gap-2 border-b pb-3">
-          <Text className="font-heading text-tv-muted text-sm">
-            UP NEXT ({queuedPlaylistItems.length})
-          </Text>
-          <View className="flex-row items-center gap-2">
-            <View className="border-accent/30 h-12 flex-row items-center gap-2 rounded-full border px-4">
-              <View className="bg-accent h-2 w-2 rounded-full" />
-              <Text className="font-heading text-tv-muted text-xs">
-                {session.listenerCount || session.room?.userCount || 0}{' '}
-                {(session.listenerCount || session.room?.userCount || 0) === 1
-                  ? labels.participant
-                  : labels.participants}
+      <View className="border-tv-border bg-tv-card min-w-0 flex-1 rounded-3xl border p-4">
+        <View className="border-tv-border mb-3 gap-3 border-b pb-3.5">
+          <View className="flex-row items-start justify-between gap-2">
+            <View className="min-w-0 flex-1 gap-1">
+              <View className="flex-row items-center gap-2">
+                <View
+                  className={classNames(
+                    'rounded-full px-2.5 py-0.5',
+                    roomType === 'WATCH' ? 'bg-accent/20' : 'bg-primary/20',
+                  )}
+                >
+                  <Text
+                    className={classNames(
+                      'font-heading text-xs',
+                      roomType === 'WATCH' ? 'text-accent' : 'text-primary',
+                    )}
+                  >
+                    {roomType === 'WATCH' ? 'Watch' : 'Music'}
+                  </Text>
+                </View>
+                {session.room?.flagged && <NativeExplicitBadge />}
+              </View>
+              <Text
+                className="font-heading text-tv-text text-xl font-bold"
+                numberOfLines={1}
+              >
+                {session.room?.name}
               </Text>
             </View>
             <NativeButton
               shape="pill"
-              className="h-12 min-h-0 px-4"
+              className="h-11 min-h-0 px-4"
               label="Leave"
               onPress={sessionActions.leaveRoom}
               tone="secondary"
             />
+          </View>
+
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="font-heading text-tv-muted text-xs uppercase">
+              Up Next ({queuedPlaylistItems.length})
+            </Text>
+            <View className="border-accent/30 bg-tv-surface flex-row items-center gap-1.5 rounded-full border px-3 py-1">
+              <View className="bg-accent size-2 rounded-full" />
+              <Text className="font-heading text-tv-text text-xs">
+                {displayedListeners}{' '}
+                {displayedListeners === 1
+                  ? labels.participant
+                  : labels.participants}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -173,7 +213,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
               <View
                 className={classNames(
                   compact && 'gap-1.5',
-                  !compact && 'gap-3',
+                  !compact && 'gap-2.5',
                 )}
               >
                 {queuedPlaylistItems
@@ -181,16 +221,16 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                   .map((playlistItem, index) => (
                     <View
                       className={classNames(
-                        'flex-row items-center gap-3 rounded-3xl border border-tv-border bg-tv-surface px-3',
-                        compact && 'h-16',
-                        !compact && 'h-24',
+                        'flex-row items-center gap-2.5 rounded-2xl border border-tv-border bg-tv-surface px-3',
+                        compact && 'h-18',
+                        !compact && 'h-20',
                       )}
                       key={playlistItem.id}
                     >
-                      <Text className="font-heading text-tv-muted w-6 text-center text-xs">
+                      <Text className="font-heading text-tv-muted w-5 text-center text-xs">
                         {index + 1}
                       </Text>
-                      <View className="border-tv-border size-12 overflow-hidden rounded-lg border bg-black">
+                      <View className="border-tv-border size-11 shrink-0 overflow-hidden rounded-lg border bg-black">
                         <Image
                           cachePolicy="memory-disk"
                           contentFit="cover"
@@ -199,21 +239,21 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                           style={thumbnailImageStyle}
                         />
                       </View>
-                      <View className="min-w-0 flex-1">
+                      <View className="min-w-0 flex-1 justify-center gap-0.5">
                         <Text
-                          className="font-heading text-tv-text text-xs"
+                          className="font-heading text-tv-text text-xs leading-4 font-bold"
                           numberOfLines={1}
                         >
                           {playlistItem.title}
                         </Text>
-                        <View className="mt-1 flex-row items-center gap-1">
+                        <View className="flex-row items-center gap-1 overflow-hidden">
                           <Text
-                            className="font-heading text-tv-muted min-w-0 shrink text-xs"
+                            className="font-heading text-tv-muted min-w-0 shrink text-[11px] leading-4"
                             numberOfLines={1}
                           >
                             {playlistItem.publisher ?? 'Unknown Artist'}
                           </Text>
-                          <Text className="font-heading text-tv-muted shrink-0 text-xs">
+                          <Text className="font-heading text-tv-muted shrink-0 text-[11px] leading-4">
                             · {formatPlaybackSeconds(playlistItem.duration)} ·
                           </Text>
                           <NativeProviderAttributionMark
@@ -225,11 +265,11 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                           />
                         </View>
                       </View>
-                      <View className="shrink-0 flex-row items-center gap-1">
+                      <View className="bg-accent/15 shrink-0 flex-row items-center gap-1 rounded-full px-2 py-1">
                         <NativeIcon
-                          color="#22c7e8"
+                          color="#00d9ff"
                           definition={voteIcon}
-                          size={16}
+                          size={14}
                         />
                         <Text className="font-heading text-accent text-xs">
                           {playlistItem.voteCount ?? 0}
@@ -249,26 +289,25 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
           )}
         </View>
 
-        <View className="border-primary/30 bg-tv-surface mt-3 flex-row items-center gap-3 rounded-3xl border p-3">
+        <View className="border-tv-border bg-tv-surface mt-3 flex-row items-center gap-3 rounded-2xl border p-3">
           <NativeQrCode
             logo={require('../../assets/icon.png')}
-            size={compact ? 56 : 80}
+            size={compact ? 56 : 72}
             value={joinUrl}
           />
           <View className="min-w-0 flex-1">
-            <Text className="font-heading text-accent text-xs">
-              SCAN TO JOIN
+            <Text className="font-heading text-accent text-xs uppercase">
+              Scan to join
             </Text>
             <Text
-              className="font-heading text-tv-text mt-1 text-xl"
+              className="font-heading text-tv-text mt-1 text-sm font-bold"
               numberOfLines={1}
             >
-              {session.room?.name}
+              zoff.me/{session.roomId}
             </Text>
-            {session.room?.flagged && <NativeExplicitBadge />}
             {!compact && (
-              <Text className="font-heading text-tv-muted mt-1 text-xs">
-                Add {labels.items} and vote from your phone
+              <Text className="font-heading text-tv-muted mt-0.5 text-xs">
+                Add {labels.items} &amp; vote from your phone
               </Text>
             )}
           </View>
@@ -280,10 +319,10 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
 
 const compactScreenWidth = 1100;
 const compactScreenHeight = 560;
-const compactQueueTrackHeight = 64;
-const defaultQueueTrackHeight = 96;
+const compactQueueTrackHeight = 72;
+const defaultQueueTrackHeight = 80;
 const compactQueueTrackGap = 6;
-const defaultQueueTrackGap = 12;
+const defaultQueueTrackGap = 10;
 const thumbnailImageStyle = {
   height: '100%' as const,
   width: '100%' as const,

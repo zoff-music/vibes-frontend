@@ -12,9 +12,23 @@ import { render } from 'preact';
 import { StartupError } from './components/errors/StartupError';
 import * as root from './root';
 import { waitForCriticalStylesheet } from './root/criticalStylesheet';
+import { desktopBridge } from './utils/desktopBridge';
 
 configureApplication(applicationEnvironment);
-initializeBrowserAnalytics();
+const desktop = desktopBridge();
+initializeBrowserAnalytics({
+  desktop: desktop
+    ? {
+        platform: desktop.platform,
+        version: desktop.version,
+        windowKind: navigator.userAgent.includes('ZoffTray')
+          ? 'tray'
+          : navigator.userAgent.includes('ZoffFloating')
+            ? 'floating'
+            : 'main',
+      }
+    : null,
+});
 
 await waitForCriticalStylesheet();
 

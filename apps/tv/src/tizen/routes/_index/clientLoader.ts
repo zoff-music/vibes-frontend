@@ -1,18 +1,15 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import { getRequestErrorMessage } from '@vibes/api';
-import type {
-  Providers,
-  PublicRoomV3,
-  RoomSnapshot,
-  RoomType,
-} from '@vibes/models';
+import type { Providers, PublicRoomV3, RoomSnapshot } from '@vibes/models';
 import { tizenApi } from '@/tizen/api';
+import type { TvRoomTypeFilter } from '@/utils/recent-rooms';
 
 export interface TizenSessionLoaderData {
-  roomType: RoomType;
+  roomType: TvRoomTypeFilter;
   error: string;
   providers: Providers;
   publicRooms: PublicRoomV3[];
+  publicTotal: number;
   roomId: string;
   snapshot: RoomSnapshot | null;
 }
@@ -20,24 +17,29 @@ export interface TizenSessionLoaderData {
 export async function clientLoader({
   request,
 }: ClientLoaderFunctionArgs): Promise<TizenSessionLoaderData> {
-  const roomId = new URL(request.url).searchParams.get('room')?.trim() ?? '';
+  const searchParams = new URL(request.url).searchParams;
+  const roomId = searchParams.get('room')?.trim() ?? '';
   const options = { signal: request.signal };
-  const roomType =
-    new URL(request.url).searchParams.get('type') === 'watch'
-      ? 'WATCH'
-      : 'MUSIC';
+  const rawType = searchParams.get('type');
+  const roomType: TvRoomTypeFilter =
+    rawType === 'watch' ? 'WATCH' : rawType === 'music' ? 'MUSIC' : 'ALL';
   const discoveryResults = await Promise.all([
     tizenApi.get('/providers', null, options),
     tizenApi.v3.get(
       '/rooms/public',
       {
-        $search: { live: true, from: 0, to: 5, roomType },
+        $search: {
+          from: 0,
+          to: 11,
+          ...(roomType !== 'ALL' && { roomType }),
+        },
       },
       options,
     ),
   ]);
   const providers = discoveryResults[0][1] ?? [];
   const publicRooms = discoveryResults[1][1]?.rooms ?? [];
+  const publicTotal = discoveryResults[1][1]?.total ?? publicRooms.length;
 
   if (!roomId) {
     return {
@@ -45,6 +47,7 @@ export async function clientLoader({
       error: '',
       providers,
       publicRooms,
+      publicTotal,
       roomId: '',
       snapshot: null,
     };
@@ -64,6 +67,7 @@ export async function clientLoader({
       ),
       providers,
       publicRooms,
+      publicTotal,
       roomId: '',
       snapshot: null,
     };
@@ -85,6 +89,7 @@ export async function clientLoader({
       ),
       providers,
       publicRooms,
+      publicTotal,
       roomId: '',
       snapshot: null,
     };
@@ -95,6 +100,7 @@ export async function clientLoader({
     error: '',
     providers,
     publicRooms,
+    publicTotal,
     roomId: room.id,
     snapshot: { playback, room, playlistItems },
   };

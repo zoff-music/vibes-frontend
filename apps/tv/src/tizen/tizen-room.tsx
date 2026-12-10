@@ -1,4 +1,5 @@
 import type { PlaybackStateV2, PlaylistItem, RoomV2 } from '@vibes/models';
+import { classNames } from '@vibes/shared';
 import {
   formatPlaybackSeconds,
   getQueueRemainderLabel,
@@ -71,7 +72,7 @@ export function TizenRoom({
 
   return (
     <div className="relative flex h-full overflow-hidden p-6">
-      <section className="border-primary/30 bg-tv-card flex h-full w-[68%] shrink-0 flex-col overflow-hidden rounded-[2rem] border">
+      <section className="border-tv-border bg-tv-card flex h-full w-[69%] shrink-0 flex-col overflow-hidden rounded-[2rem] border">
         <div className="relative min-h-0 flex-1 bg-black">
           <TizenProviderSurface
             isGenerating={isGenerating}
@@ -86,20 +87,20 @@ export function TizenRoom({
             playback={playback}
           />
         </div>
-        <div className="border-tv-border shrink-0 border-t bg-black py-5 pr-4 pl-8">
-          <div className="tv-space-x-6 flex items-center">
+        <div className="border-tv-border shrink-0 border-t bg-black py-4 pr-5 pl-7">
+          <div className="tv-space-x-5 flex items-center">
             {current?.thumbnailUrl && (
               <img
                 alt=""
-                className="border-tv-border size-20 shrink-0 rounded-lg border object-cover"
+                className="border-tv-border size-16 shrink-0 rounded-lg border object-cover"
                 src={current.thumbnailUrl}
               />
             )}
             <div className="min-w-0 flex-1">
-              <h1 className="mb-2 truncate text-2xl">
-                {current?.title ?? 'No song is playing'}
+              <h1 className="mb-1 truncate text-2xl font-bold">
+                {current?.title ?? 'Nothing playing'}
               </h1>
-              <p className="text-tv-muted truncate text-lg">
+              <p className="text-tv-muted truncate text-base">
                 {current?.publisher ?? 'Waiting for the room queue'}
               </p>
             </div>
@@ -120,13 +121,26 @@ export function TizenRoom({
       </section>
 
       <div className="h-full min-w-0 flex-1 pl-6">
-        <aside className="border-primary/30 bg-tv-card flex h-full flex-col rounded-[2rem] border p-7">
-          <header className="tv-space-y-3 border-tv-border mb-5 flex shrink-0 flex-col border-b pb-5">
-            <div className="tv-space-x-3 flex items-center justify-between">
-              <h2 className="text-tv-muted text-sm tracking-[0.2em] whitespace-nowrap uppercase">
-                Up Next ({queued.length})
-              </h2>
-              <div className="tv-space-x-2 border-accent/30 text-tv-muted flex shrink-0 items-center rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap">
+        <aside className="border-tv-border bg-tv-card flex h-full flex-col rounded-[2rem] border p-6">
+          <header className="tv-space-y-3 border-tv-border mb-4 flex shrink-0 flex-col border-b pb-4">
+            <div className="flex items-start justify-between">
+              <div className="min-w-0 pr-3">
+                <div className="tv-space-x-2 mb-1 flex items-center">
+                  <span
+                    className={classNames(
+                      'rounded-full px-2.5 py-0.5 text-xs',
+                      room.roomType === 'WATCH'
+                        ? 'bg-accent/20 text-accent'
+                        : 'bg-primary/20 text-primary',
+                    )}
+                  >
+                    {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
+                  </span>
+                  {room.flagged && <ExplicitBadge />}
+                </div>
+                <p className="truncate text-2xl font-bold">{room.name}</p>
+              </div>
+              <div className="tv-space-x-2 border-accent/30 bg-tv-surface text-tv-text flex shrink-0 items-center rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap">
                 <span className="bg-accent size-2 shrink-0 rounded-full" />
                 <span>
                   {displayedListenerCount}{' '}
@@ -143,6 +157,9 @@ export function TizenRoom({
               roomId={roomId}
               onLeave={onLeave}
             />
+            <h2 className="text-tv-muted text-xs tracking-[0.2em] whitespace-nowrap uppercase">
+              Up Next ({queued.length})
+            </h2>
           </header>
 
           <div className="min-h-0 flex-1 overflow-hidden" ref={queueRef}>
@@ -158,24 +175,24 @@ export function TizenRoom({
                     .slice(0, visibleQueueLength)
                     .map((playlistItem, index) => (
                       <div
-                        className="tv-space-x-4 border-tv-border bg-tv-surface flex h-24 items-center rounded-2xl border px-4"
+                        className="tv-space-x-3 border-tv-border bg-tv-surface flex h-20 items-center rounded-2xl border px-3.5"
                         key={playlistItem.id}
                       >
-                        <span className="text-tv-muted w-7 shrink-0 text-center text-xs">
+                        <span className="text-tv-muted w-6 shrink-0 text-center text-xs">
                           {index + 1}
                         </span>
                         <img
                           alt=""
-                          className="border-tv-border size-16 shrink-0 rounded-lg border object-cover"
+                          className="border-tv-border size-14 shrink-0 rounded-lg border object-cover"
                           decoding="async"
                           loading="lazy"
                           src={playlistItem.thumbnailUrl}
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs">
+                          <p className="truncate text-sm font-bold">
                             {playlistItem.title}
                           </p>
-                          <div className="tv-space-x-1 text-tv-muted mt-1 flex min-w-0 items-center text-xs">
+                          <div className="tv-space-x-1 text-tv-muted mt-0.5 flex min-w-0 items-center text-xs">
                             <span className="min-w-0 truncate">
                               {playlistItem.publisher ?? 'Unknown Artist'}
                             </span>
@@ -197,8 +214,8 @@ export function TizenRoom({
                             />
                           </div>
                         </div>
-                        <span className="tv-space-x-1 text-accent flex shrink-0 items-center text-xs">
-                          <VoteIcon className="size-4" />
+                        <span className="tv-space-x-1 bg-accent/15 text-accent flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs">
+                          <VoteIcon className="size-3.5" />
                           <span>{playlistItem.voteCount ?? 0}</span>
                         </span>
                       </div>
@@ -213,15 +230,16 @@ export function TizenRoom({
             )}
           </div>
 
-          <div className="border-primary/30 bg-tv-surface mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-3xl border p-4">
+          <div className="border-tv-border bg-tv-surface mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-2xl border p-3.5">
             <div className="min-w-0 pr-4">
               <p className="text-accent text-xs tracking-[0.2em] uppercase">
                 Scan to join
               </p>
-              <p className="mt-3 truncate text-2xl">{room.name}</p>
-              {room.flagged && <ExplicitBadge />}
-              <p className="text-tv-muted mt-2 text-sm">
-                Add {labels.items} and vote from your phone
+              <p className="mt-1 truncate text-base font-bold">
+                zoff.me/{roomId}
+              </p>
+              <p className="text-tv-muted mt-0.5 text-xs">
+                Add {labels.items} &amp; vote from your phone
               </p>
             </div>
             <QrCode value={joinUrl} />
@@ -232,5 +250,5 @@ export function TizenRoom({
   );
 }
 
-const queueTrackHeight = 96;
+const queueTrackHeight = 80;
 const queueTrackGap = 12;

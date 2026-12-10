@@ -15,6 +15,13 @@ The TV displays the official provider player, upcoming queue, listeners, and a
 QR code so guests can add songs and vote from their phones. No Zoff account is
 required.
 
+## Release notes
+
+Major TV redesign inspired by Zoff Desktop:
+- New Discover and Recent rooms library with live cover art, active listener badges, and All / Music / Watch filters
+- Faster room browsing powered by inline now-playing metadata from the room directory
+- Decluttered room stage with a cleaner header, live listener count, inline provider labels in the Up Next queue, and a scannable join QR code
+
 ## Packaging checklist
 
 1. Run `pnpm --filter @vibes/tv tizen:build`.

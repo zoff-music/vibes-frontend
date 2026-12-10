@@ -1,10 +1,12 @@
-import type { RoomType } from '@vibes/models';
+import type { PlaylistItem, RoomType } from '@vibes/models';
 import { create } from 'zustand';
 
 export interface PreviewRoom {
   id: string;
   name: string;
   roomType: RoomType;
+  currentPlaylistItem?: PlaylistItem | null;
+  isPlaying?: boolean;
 }
 
 interface RoomPreviewState {

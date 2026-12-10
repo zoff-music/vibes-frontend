@@ -260,6 +260,7 @@ export function NativeYouTubePlayer({
         allowsInlineMediaPlayback
         allowsLinkPreview={false}
         bounces={false}
+        containerStyle={webViewBackgroundStyle}
         mediaPlaybackRequiresUserAction={false}
         onMessage={handlePlayerMessage}
         onShouldStartLoadWithRequest={handleNavigationRequest}
@@ -267,7 +268,7 @@ export function NativeYouTubePlayer({
         scrollEnabled={false}
         setSupportMultipleWindows={false}
         source={{ baseUrl: platformUrl, html: playerHtml }}
-        className="bg-black"
+        style={webViewBackgroundStyle}
       />
     </View>
   );
@@ -526,4 +527,6 @@ function getPlayerHtml(sourceId: string) {
 }
 
 const expectedPositionToleranceMs = 5_000;
+
+const webViewBackgroundStyle = { backgroundColor: '#000000' } as const;
 const expectedPositionTimeoutMs = 8_000;

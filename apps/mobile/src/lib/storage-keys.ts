@@ -14,3 +14,5 @@ export function getRoomAdminPasswordStorageKey(roomId: string) {
 }
 
 export const chatPreferenceStorageKey = 'zoff-chat-enabled';
+export const coverTintPreferenceStorageKey = 'zoff.mobile.cover-tint';
+export const roomLibraryStorageKey = 'zoff.mobile.room-library';

@@ -11,7 +11,12 @@ export function NativeIcon({ color, definition, size }: NativeIconProps) {
   return (
     <Svg height={size} viewBox={definition.viewBox} width={size}>
       {definition.paths.map((path) => (
-        <Path d={path} fill={color} key={path} />
+        <Path
+          d={path}
+          fill={color}
+          {...(definition.fillRule && { fillRule: definition.fillRule })}
+          key={path}
+        />
       ))}
     </Svg>
   );

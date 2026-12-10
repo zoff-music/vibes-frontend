@@ -113,23 +113,28 @@ export function RoomConfiguration({
     <View className="gap-4">
       <View className="gap-2">
         <Copy muted>ROOM MODE</Copy>
-        <View className="flex-row gap-3">
-          <ModeButton
-            active={mode === 'server'}
-            description="Automatic shared playback"
-            disabled={disabled}
-            label="Server mode"
-            mode="server"
-            onPress={() => onModeChange('server')}
-          />
-          <ModeButton
-            active={mode === 'host'}
-            description="One host controls playback"
-            disabled={disabled}
-            label="Host mode"
-            mode="host"
-            onPress={() => onModeChange('host')}
-          />
+        <View className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card gap-3 rounded-3xl border p-4">
+          <View className="border-mobile-border bg-mobile-surface/80 dark:border-mobile-dark-border dark:bg-mobile-dark-background/80 flex-row gap-1 rounded-full border p-1">
+            <ModeButton
+              active={mode === 'server'}
+              disabled={disabled}
+              label="Server mode"
+              mode="server"
+              onPress={() => onModeChange('server')}
+            />
+            <ModeButton
+              active={mode === 'host'}
+              disabled={disabled}
+              label="Host mode"
+              mode="host"
+              onPress={() => onModeChange('host')}
+            />
+          </View>
+          <Copy muted>
+            {mode === 'host'
+              ? 'Host mode: one host controls playback, pause, and seeking.'
+              : `Server mode: Zoff keeps ${labels.items} playing automatically around the clock.`}
+          </Copy>
         </View>
       </View>
 
@@ -238,7 +243,6 @@ export function RoomConfiguration({
 
 interface ModeButtonProps {
   active: boolean;
-  description: string;
   disabled: boolean;
   label: string;
   mode: 'host' | 'server';
@@ -247,7 +251,6 @@ interface ModeButtonProps {
 
 function ModeButton({
   active,
-  description,
   disabled,
   label,
   mode,
@@ -258,35 +261,33 @@ function ModeButton({
       accessibilityRole="radio"
       accessibilityState={{ checked: active, disabled }}
       className={classNames(
-        'min-h-24 flex-1 gap-2 rounded-3xl border p-4',
-        !active &&
-          'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
-        active && mode === 'server' && 'border-accent bg-accent',
-        active && mode === 'host' && 'border-primary bg-primary',
-        disabled && 'opacity-75',
+        'min-h-10 flex-1 flex-row items-center justify-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
+        !active && 'border-transparent bg-transparent',
+        active &&
+          'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-surface',
+        disabled && 'opacity-70',
       )}
       disabled={disabled}
       onPress={onPress}
     >
+      {active && (
+        <View
+          className={classNames(
+            'size-2 rounded-full',
+            mode === 'server' ? 'bg-accent' : 'bg-primary',
+          )}
+        />
+      )}
       <Text
+        numberOfLines={1}
         className={classNames(
-          'font-heading text-base',
-          active && mode === 'server' && 'text-mobile-dark-background',
-          active && mode === 'host' && 'text-white',
-          !active && 'text-mobile-text dark:text-mobile-dark-text',
+          'font-heading text-sm',
+          active
+            ? 'text-mobile-text dark:text-mobile-dark-text font-bold'
+            : 'text-mobile-muted dark:text-mobile-dark-muted',
         )}
       >
         {label}
-      </Text>
-      <Text
-        className={classNames(
-          'font-heading text-sm leading-5',
-          active && mode === 'server' && 'text-mobile-dark-background/75',
-          active && mode === 'host' && 'text-white/75',
-          !active && 'text-mobile-muted dark:text-mobile-dark-muted',
-        )}
-      >
-        {description}
       </Text>
     </Pressable>
   );

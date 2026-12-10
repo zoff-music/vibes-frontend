@@ -1,19 +1,26 @@
 import { Link, useFetcher } from '@kasperrt/smolter/preact';
-
 import {
   generatedPlaylistPromptMaxLength,
+  type PlaylistItem,
   type PublicRoomV3,
   type RoomType,
   roomNameMaxLength,
 } from '@vibes/models';
+import { classNames } from '@vibes/shared';
 import { chunkItems, getRoomLabels } from '@vibes/ui/shared';
-import { useEffect, useRef, useState } from 'preact/compat';
+import { useEffect, useMemo, useRef, useState } from 'preact/compat';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
+import type { TizenPlaybacksData } from '@/tizen/routes/resources.playbacks/clientLoader';
 import type { PublicRoomsData } from '@/tizen/routes/rooms.public/clientLoader';
+import {
+  formatTvNowPlaying,
+  type RecentTvRoom,
+  type TvRoomTypeFilter,
+} from '@/utils/recent-rooms';
 import zoffLogo from '../../assets/icon.png';
 
 interface TizenLandingProps {
-  roomType: RoomType;
+  roomType: TvRoomTypeFilter;
   error: string;
   isAIMode: boolean;
   loading: boolean;
@@ -21,6 +28,20 @@ interface TizenLandingProps {
   onJoinOrCreateRoom: (value: string) => void;
   onToggleAIMode: () => void;
   publicRooms: PublicRoomV3[];
+  publicTotal: number;
+  recentRooms: RecentTvRoom[];
+}
+
+type TizenLibraryTab = 'discover' | 'recent' | 'browse';
+
+interface TizenRoomCardItem {
+  id: string;
+  name: string;
+  roomType: RoomType;
+  listenerCount?: number;
+  playlistItemCount?: number;
+  currentPlaylistItem?: PlaylistItem | null;
+  hasInlinePlayback?: boolean;
 }
 
 export function TizenLanding({
@@ -32,282 +53,448 @@ export function TizenLanding({
   onJoinOrCreateRoom,
   onToggleAIMode,
   publicRooms,
+  publicTotal,
+  recentRooms,
 }: TizenLandingProps) {
   const watch = roomType === 'WATCH';
+  const [activeTab, setActiveTab] = useState<TizenLibraryTab>('discover');
+  const [composerOpen, setComposerOpen] = useState(false);
   const [value, setValue] = useState('');
-  const [browsing, setBrowsing] = useState(false);
   const [query, setQuery] = useState('');
-  const channelListRef = useRef<HTMLDivElement>(null);
-  const liveRoomsRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const firstChannel =
-      channelListRef.current?.querySelector<HTMLButtonElement>('button');
-    (firstChannel ?? liveRoomsRef.current)?.focus();
-  }, []);
+  const cardGridRef = useRef<HTMLDivElement>(null);
+  const discoverRef = useRef<HTMLButtonElement>(null);
   const browser = useFetcher<PublicRoomsData>();
+  const playbacksFetcher = useFetcher<TizenPlaybacksData>();
+  const loadPlaybacksRef = useRef(playbacksFetcher.load);
+  loadPlaybacksRef.current = playbacksFetcher.load;
+
   const browseLoading = browser.state !== 'idle';
-  const rooms = browsing ? (browser.data?.result?.rooms ?? []) : publicRooms;
   const result = browser.data?.result;
+
   const loadRooms = (from = 0) => {
-    setBrowsing(true);
-    void browser.load(
-      `/rooms/public?${new URLSearchParams({ from: String(from), q: query, type: watch ? 'watch' : 'music' })}`,
-    );
+    setActiveTab('browse');
+    const params = new URLSearchParams({ from: String(from), q: query });
+    if (roomType === 'MUSIC') params.set('type', 'music');
+    if (roomType === 'WATCH') params.set('type', 'watch');
+    void browser.load(`/rooms/public?${params}`);
   };
-  const publicRoomRows = chunkItems(
-    rooms.slice(0, browsing ? 12 : publicRoomLimit),
-    publicRoomColumns,
+
+  const cards: TizenRoomCardItem[] = useMemo(() => {
+    if (activeTab === 'recent') {
+      return recentRooms
+        .filter((room) => roomType === 'ALL' || room.roomType === roomType)
+        .map((room) => ({
+          id: room.id,
+          name: room.name,
+          roomType: room.roomType,
+        }));
+    }
+
+    const source =
+      activeTab === 'browse'
+        ? (browser.data?.result?.rooms ?? [])
+        : publicRooms;
+    return source.slice(0, 12).map((room) => ({
+      id: room.id,
+      name: room.name,
+      roomType: room.roomType,
+      listenerCount: room.listenerCount,
+      playlistItemCount: room.playlistItemCount,
+      ...(room.currentPlaylistItem !== undefined && {
+        currentPlaylistItem: room.currentPlaylistItem,
+        hasInlinePlayback: true,
+      }),
+    }));
+  }, [
+    activeTab,
+    browser.data?.result?.rooms,
+    publicRooms,
+    recentRooms,
+    roomType,
+  ]);
+
+  const missingPlaybackIdsKey = useMemo(
+    () =>
+      cards
+        .filter((card) => !card.hasInlinePlayback)
+        .slice(0, 12)
+        .map((card) => card.id)
+        .join(','),
+    [cards],
   );
+
+  useEffect(() => {
+    if (!missingPlaybackIdsKey) return;
+    void loadPlaybacksRef.current(
+      `/resources/playbacks?ids=${encodeURIComponent(missingPlaybackIdsKey)}`,
+    );
+  }, [missingPlaybackIdsKey]);
+
+  useEffect(() => {
+    const firstCard =
+      cardGridRef.current?.querySelector<HTMLButtonElement>('button');
+    (firstCard ?? discoverRef.current)?.focus();
+  }, []);
+
+  const roomRows = chunkItems(cards, gridColumns);
   const generationMessage = useGenerationMessage(isAIMode && loading);
+  const playbacks = playbacksFetcher.data?.playbacks ?? {};
+
   const submit = () => {
     if (isAIMode) {
       onGenerateRoom(value);
-
       return;
     }
-
     onJoinOrCreateRoom(value);
   };
+
+  const openComposer = (ai: boolean) => {
+    if (composerOpen && isAIMode === ai) {
+      setComposerOpen(false);
+      return;
+    }
+    if (isAIMode !== ai) onToggleAIMode();
+    setComposerOpen(true);
+  };
+
   let placeholder = 'Room name';
   let submitLabel = 'Join or create room';
-
   if (isAIMode) {
     placeholder = watch
       ? 'A trip through the solar system'
       : 'Late-night synthwave for a rainy drive';
     submitLabel = 'Generate playlist';
   }
-
   if (loading && isAIMode) submitLabel = generationMessage;
 
+  const totalCount =
+    activeTab === 'browse'
+      ? (result?.total ?? 0)
+      : activeTab === 'discover'
+        ? publicTotal
+        : cards.length;
+
   return (
-    <div className="tv-space-y-10 relative mx-auto flex h-full max-w-7xl flex-col overflow-y-auto px-16 py-12 2xl:max-w-none">
-      <header className="flex items-center">
-        <img src={zoffLogo} alt="Zoff" className="mr-6 size-28 rounded-full" />
-        <div>
-          <h1 className="text-6xl">Zoff</h1>
-          <p className="text-tv-muted mt-2 text-2xl 2xl:text-3xl">
-            Rooms on your TV
-          </p>
+    <div className="tv-space-y-6 relative mx-auto flex h-full max-w-7xl flex-col overflow-y-auto px-14 py-9 2xl:max-w-none">
+      <header className="flex items-center justify-between">
+        <div className="tv-space-x-4 flex items-center">
+          <img
+            src={zoffLogo}
+            alt="Zoff"
+            className="size-16 shrink-0 rounded-full"
+          />
+          <div>
+            <h1 className="text-4xl font-bold">Zoff</h1>
+            <p className="text-tv-muted text-lg">Living Room Library</p>
+          </div>
         </div>
-        <nav
-          aria-label="Choose room type"
-          className="tv-space-x-4 ml-auto flex"
+
+        <div className="tv-space-x-3 flex items-center">
+          <button
+            ref={discoverRef}
+            type="button"
+            aria-pressed={activeTab === 'discover'}
+            onClick={() => setActiveTab('discover')}
+            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+          >
+            Discover
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === 'recent'}
+            onClick={() => setActiveTab('recent')}
+            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+          >
+            {recentRooms.length > 0
+              ? `Recent (${recentRooms.length})`
+              : 'Recent'}
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === 'browse'}
+            onClick={() => loadRooms(0)}
+            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+          >
+            Browse
+          </button>
+        </div>
+
+        <div className="tv-space-x-3 flex items-center">
+          <button
+            type="button"
+            aria-pressed={composerOpen && !isAIMode}
+            onClick={() => openComposer(false)}
+            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+          >
+            + Join / Create
+          </button>
+          <button
+            type="button"
+            aria-pressed={composerOpen && isAIMode}
+            onClick={() => openComposer(true)}
+            className={classNames(
+              'rounded-full border-2 px-6 py-3 text-xl',
+              composerOpen && isAIMode
+                ? 'border-primary bg-primary text-white'
+                : 'border-tv-border bg-tv-card',
+            )}
+          >
+            ✦ AI Generate
+          </button>
+        </div>
+      </header>
+
+      {composerOpen && (
+        <form
+          className="tv-space-x-4 border-tv-border bg-tv-card flex items-center rounded-3xl border-2 px-6 py-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
         >
+          <input
+            aria-label={isAIMode ? 'Playlist prompt' : 'Room name'}
+            className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 text-2xl"
+            onChange={(event) => setValue(event.currentTarget.value)}
+            placeholder={placeholder}
+            maxLength={
+              isAIMode ? generatedPlaylistPromptMaxLength : roomNameMaxLength
+            }
+            value={value}
+          />
+          <button
+            className="border-primary bg-primary min-h-16 rounded-full border-2 px-8 text-2xl text-white disabled:opacity-40"
+            disabled={loading || !value.trim()}
+            type="submit"
+          >
+            {submitLabel}
+          </button>
+          <button
+            type="button"
+            aria-label="Close room entry"
+            onClick={() => setComposerOpen(false)}
+            className="border-tv-border bg-tv-surface min-h-16 rounded-full border-2 px-6 text-2xl"
+          >
+            ✕
+          </button>
+        </form>
+      )}
+
+      {activeTab === 'browse' && (
+        <form
+          className="tv-space-x-4 border-tv-border bg-tv-card flex items-center rounded-3xl border-2 px-6 py-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            loadRooms(0);
+          }}
+        >
+          <input
+            aria-label="Search public rooms"
+            placeholder="Search public rooms by name…"
+            value={query}
+            maxLength={100}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+            className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 text-2xl"
+          />
+          <button
+            type="submit"
+            disabled={browseLoading}
+            className="border-primary bg-primary min-h-16 rounded-full border-2 px-8 text-2xl text-white disabled:opacity-40"
+          >
+            Search
+          </button>
+        </form>
+      )}
+
+      <div className="flex items-center justify-between">
+        <div className="tv-space-x-3 flex items-center">
+          <span className="bg-accent inline-block size-3 rounded-full" />
+          <h2 className="text-2xl font-bold">
+            {activeTab === 'discover'
+              ? 'Live & Public Rooms'
+              : activeTab === 'recent'
+                ? 'Recent Rooms'
+                : 'Browse All Rooms'}
+          </h2>
+          {totalCount > 0 && (
+            <span className="text-tv-muted text-lg">
+              {cards.length} of {totalCount}
+            </span>
+          )}
+        </div>
+
+        <nav aria-label="Filter room type" className="tv-space-x-3 flex">
           <Link
             to="/"
             prefetch="intent"
-            aria-current={!watch ? 'page' : false}
-            className="border-tv-border bg-tv-card aria-[current=page]:border-accent rounded-2xl border-2 px-8 py-5 text-2xl 2xl:text-3xl"
+            aria-current={roomType === 'ALL' ? 'page' : false}
+            className="border-tv-border bg-tv-card rounded-full border-2 px-5 py-2 text-lg"
+          >
+            All
+          </Link>
+          <Link
+            to="/?type=music"
+            prefetch="intent"
+            aria-current={roomType === 'MUSIC' ? 'page' : false}
+            className="border-tv-border bg-tv-card rounded-full border-2 px-5 py-2 text-lg"
           >
             Music
           </Link>
           <Link
             to="/?type=watch"
             prefetch="intent"
-            aria-current={watch ? 'page' : false}
-            className="border-tv-border bg-tv-card aria-[current=page]:border-accent rounded-2xl border-2 px-8 py-5 text-2xl 2xl:text-3xl"
+            aria-current={roomType === 'WATCH' ? 'page' : false}
+            className="border-tv-border bg-tv-card rounded-full border-2 px-5 py-2 text-lg"
           >
             Watch
           </Link>
         </nav>
-      </header>
-      <div className="-mx-5 grid grid-cols-2 items-start">
-        <div className="px-5">
-          <section className="border-tv-border bg-tv-card/95 relative mt-24 rounded-[2rem] border-2 p-10">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 -top-24 flex h-24 justify-center overflow-hidden"
-            >
-              {!watch && (
-                <div className="size-56 rounded-full bg-linear-to-b from-[#ffe8a3] via-[#ff6b9b] to-[#ac42d5] [mask-image:linear-gradient(to_bottom,black_0%,black_22%,transparent_22%,transparent_24%,black_24%,black_30%,transparent_30%,transparent_33%,black_33%,black_38%,transparent_38%,transparent_42%,black_42%,black_46%,transparent_46%)] opacity-80" />
-              )}
-              {watch && (
-                <div className="via-accent relative size-56 overflow-hidden rounded-full bg-linear-to-br from-[#d8bcff] to-[#a74fe8] opacity-80">
-                  <div className="bg-tv-background absolute top-3 right-3 size-52 rounded-full" />
-                </div>
-              )}
-            </div>
-            <h2 className="mb-8 text-4xl 2xl:text-5xl">
-              {isAIMode
-                ? watch
-                  ? 'Follow your '
-                  : 'Set the '
-                : watch
-                  ? 'Watch '
-                  : 'Listen to music '}
-              <span className="text-primary">
-                {isAIMode ? (watch ? 'curiosity.' : 'mood.') : 'together.'}
-              </span>
-            </h2>
-            <form
-              className="tv-space-y-5 flex flex-col"
-              onSubmit={(event) => {
-                event.preventDefault();
-                submit();
-              }}
-            >
-              <div className="tv-space-x-5 flex">
-                <input
-                  aria-label={isAIMode ? 'Playlist prompt' : 'Room name'}
-                  className="border-tv-border bg-tv-surface min-h-20 min-w-0 flex-1 rounded-2xl border-2 px-5 text-2xl 2xl:text-3xl"
-                  onChange={(event) => setValue(event.currentTarget.value)}
-                  placeholder={placeholder}
-                  maxLength={
-                    isAIMode
-                      ? generatedPlaylistPromptMaxLength
-                      : roomNameMaxLength
-                  }
-                  value={value}
-                />
+      </div>
+
+      {error && (
+        <p className="border-primary/40 bg-tv-card text-primary rounded-2xl border-2 px-6 py-4 text-xl">
+          {error}
+        </p>
+      )}
+      {activeTab === 'browse' && browseLoading && (
+        <p className="text-tv-muted text-xl">Loading rooms…</p>
+      )}
+      {activeTab === 'browse' && browser.data?.error && (
+        <p className="text-primary text-xl">{browser.data.error}</p>
+      )}
+
+      <div className="tv-space-y-6 flex flex-col" ref={cardGridRef}>
+        {!browseLoading && cards.length === 0 && (
+          <div className="border-tv-border bg-tv-card rounded-3xl border-2 p-12 text-center">
+            <p className="text-2xl font-bold">
+              {activeTab === 'recent'
+                ? 'No recent rooms yet'
+                : activeTab === 'browse'
+                  ? 'No rooms match your search'
+                  : 'No public rooms active right now'}
+            </p>
+            <p className="text-tv-muted mt-2 text-lg">
+              {activeTab === 'recent'
+                ? 'Rooms you join on this TV will appear here for one-click access.'
+                : 'Select Join / Create or AI Generate above to start a room.'}
+            </p>
+          </div>
+        )}
+
+        {roomRows.map((row) => (
+          <div
+            className="tv-space-x-6 flex"
+            key={row.map((room) => room.id).join(':')}
+          >
+            {row.map((room) => {
+              const currentItem = room.hasInlinePlayback
+                ? (room.currentPlaylistItem ?? null)
+                : (playbacks[room.id]?.playback.currentPlaylistItem ?? null);
+              const labels = getRoomLabels(room.roomType);
+
+              return (
                 <button
-                  aria-label={isAIMode ? 'Disable AI mode' : 'Enable AI mode'}
-                  aria-pressed={isAIMode}
-                  className="border-tv-border bg-tv-surface min-w-24 rounded-2xl border-2 px-7 text-4xl"
-                  onClick={onToggleAIMode}
+                  key={room.id}
                   type="button"
+                  onClick={() => onJoinOrCreateRoom(room.id)}
+                  className="border-tv-border bg-tv-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border-2 p-0 text-left"
                 >
-                  ✦
-                </button>
-              </div>
-              <button
-                className="border-primary bg-primary min-h-20 w-full rounded-2xl border-2 px-10 text-2xl disabled:opacity-40 2xl:text-3xl"
-                disabled={loading || !value.trim()}
-                type="submit"
-              >
-                {submitLabel}
-              </button>
-              {isAIMode && loading && (
-                <p className="text-accent animate-pulse text-center text-xl">
-                  {generationMessage}
-                </p>
-              )}
-            </form>
-            {error && <p className="text-primary mt-4 text-xl">{error}</p>}
-          </section>
-        </div>
-        <div className="px-5">
-          <section className="border-tv-border bg-tv-card/95 mt-24 rounded-[2rem] border-2 p-8">
-            <div className="tv-space-x-4 mb-5 flex">
-              <button
-                type="button"
-                aria-pressed={!browsing}
-                className="border-tv-border bg-tv-card aria-pressed:border-accent min-h-16 flex-1 rounded-2xl border-2 px-5 text-2xl 2xl:text-3xl"
-                onClick={() => setBrowsing(false)}
-                ref={liveRoomsRef}
-              >
-                Live rooms
-              </button>
-              <button
-                type="button"
-                aria-pressed={browsing}
-                className="border-tv-border bg-tv-card aria-pressed:border-accent min-h-16 flex-1 rounded-2xl border-2 px-5 text-2xl 2xl:text-3xl"
-                onClick={() => loadRooms()}
-              >
-                Browse
-              </button>
-            </div>
-            {browsing && (
-              <form
-                className="tv-space-x-4 mb-5 flex"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  loadRooms();
-                }}
-              >
-                <input
-                  aria-label="Search public rooms"
-                  placeholder="Search rooms"
-                  value={query}
-                  maxLength={100}
-                  onChange={(event) => setQuery(event.currentTarget.value)}
-                  className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-2xl border-2 px-5 text-2xl 2xl:text-3xl"
-                />
-                <button
-                  type="submit"
-                  disabled={browseLoading}
-                  className="border-tv-border rounded-2xl border-2 px-5 text-xl"
-                >
-                  Search
-                </button>
-              </form>
-            )}
-            {browsing && browseLoading && (
-              <p className="text-tv-muted mb-4">Loading rooms…</p>
-            )}
-            {browsing && browser.data?.error && (
-              <p className="text-primary mb-4">{browser.data.error}</p>
-            )}
-            <div className="tv-space-y-5 flex flex-col" ref={channelListRef}>
-              {!browseLoading && rooms.length === 0 && (
-                <p className="border-tv-border bg-tv-card text-tv-muted rounded-2xl border p-6 text-xl">
-                  {browsing
-                    ? 'No rooms match your search.'
-                    : 'No public rooms are active right now.'}
-                </p>
-              )}
-              {publicRoomRows.map((rooms) => (
-                <div
-                  className="tv-space-x-5 flex"
-                  key={rooms.map((room) => room.id).join(':')}
-                >
-                  {rooms.map((room) => (
-                    <button
-                      className="tv-space-x-6 border-tv-border bg-tv-card flex min-h-28 min-w-0 flex-1 items-center justify-between rounded-2xl border-2 p-6 text-left"
-                      key={room.id}
-                      onClick={() => onJoinOrCreateRoom(room.id)}
-                      type="button"
-                    >
-                      <span className="min-w-0">
-                        <strong className="block truncate text-xl 2xl:text-3xl">
-                          {room.name}
-                        </strong>
-                        <span className="text-tv-muted mt-1 block truncate text-base 2xl:text-2xl">
-                          {room.listenerCount}{' '}
-                          {getRoomLabels(room.roomType).activity} ·{' '}
-                          {room.playlistItemCount}{' '}
-                          {getRoomLabels(room.roomType).items}
+                  <div className="relative h-48 w-full overflow-hidden bg-black">
+                    {currentItem?.thumbnailUrl && (
+                      <img
+                        alt=""
+                        src={currentItem.thumbnailUrl}
+                        className="size-full object-cover"
+                      />
+                    )}
+                    {!currentItem?.thumbnailUrl && (
+                      <div
+                        className={classNames(
+                          'flex size-full items-center justify-center text-5xl',
+                          room.roomType === 'WATCH'
+                            ? 'bg-accent/15 text-accent'
+                            : 'bg-primary/15 text-primary',
+                        )}
+                      >
+                        {room.roomType === 'WATCH' ? '▶' : '♪'}
+                      </div>
+                    )}
+                    {room.listenerCount !== undefined && (
+                      <span className="tv-space-x-2 absolute top-3 left-3 inline-flex items-center rounded-full bg-black/75 px-3.5 py-1 text-sm text-white">
+                        <span
+                          className={classNames(
+                            'inline-block size-2 rounded-full',
+                            room.listenerCount > 0
+                              ? 'bg-accent'
+                              : 'bg-tv-muted',
+                          )}
+                        />
+                        <span>
+                          {room.listenerCount} {labels.activity}
                         </span>
                       </span>
-                      <span className="text-accent shrink-0 text-lg 2xl:text-2xl">
-                        Join →
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-            {browsing && result && result.total > 0 && (
-              <div className="tv-space-x-4 mt-5 flex items-center justify-between text-xl">
-                <button
-                  type="button"
-                  className="border-tv-border min-h-16 rounded-2xl border-2 px-5 disabled:opacity-40"
-                  disabled={browseLoading || result.from === 0}
-                  onClick={() => loadRooms(Math.max(0, result.from - 12))}
-                >
-                  Previous
+                    )}
+                    <span
+                      className={classNames(
+                        'absolute top-3 right-3 rounded-full px-3 py-1 text-sm text-white',
+                        room.roomType === 'WATCH'
+                          ? 'bg-accent/90'
+                          : 'bg-primary/90',
+                      )}
+                    >
+                      {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
+                    </span>
+                  </div>
+                  <div className="w-full p-5">
+                    <strong className="block truncate text-2xl">
+                      {room.name}
+                    </strong>
+                    <span className="text-tv-muted mt-1 block truncate text-lg">
+                      {formatTvNowPlaying(
+                        currentItem,
+                        room.roomType,
+                        room.playlistItemCount,
+                      )}
+                    </span>
+                  </div>
                 </button>
-                <span>
-                  {Math.floor(result.from / 12) + 1} /{' '}
-                  {Math.ceil(result.total / 12)}
-                </span>
-                <button
-                  type="button"
-                  className="border-tv-border min-h-16 rounded-2xl border-2 px-5 disabled:opacity-40"
-                  disabled={browseLoading || result.from + 12 >= result.total}
-                  onClick={() => loadRooms(result.from + 12)}
-                >
-                  Next
-                </button>
-              </div>
-            )}
-          </section>
-        </div>
+              );
+            })}
+            {row.length < gridColumns &&
+              spacerSlots
+                .slice(0, gridColumns - row.length)
+                .map((slot) => <div className="min-w-0 flex-1" key={slot} />)}
+          </div>
+        ))}
       </div>
+
+      {activeTab === 'browse' && result && result.total > 12 && (
+        <div className="tv-space-x-4 flex items-center justify-between pt-2 text-xl">
+          <button
+            type="button"
+            className="border-tv-border bg-tv-card min-h-14 rounded-full border-2 px-7 disabled:opacity-40"
+            disabled={browseLoading || result.from === 0}
+            onClick={() => loadRooms(Math.max(0, result.from - 12))}
+          >
+            Previous
+          </button>
+          <span className="text-tv-muted">
+            Page {Math.floor(result.from / 12) + 1} of{' '}
+            {Math.ceil(result.total / 12)}
+          </span>
+          <button
+            type="button"
+            className="border-tv-border bg-tv-card min-h-14 rounded-full border-2 px-7 disabled:opacity-40"
+            disabled={browseLoading || result.from + 12 >= result.total}
+            onClick={() => loadRooms(result.from + 12)}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-const publicRoomLimit = 6;
-
-const publicRoomColumns = 2;
+const gridColumns = 3;
+const spacerSlots = ['spacer-1', 'spacer-2'] as const;

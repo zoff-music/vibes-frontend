@@ -21,7 +21,6 @@ import {
   View,
 } from 'react-native';
 import { MobileControlSurface } from '@/components/mobile-control-surface';
-import { NativeRetroGrid } from '@/components/native-retro-grid';
 import { ScreenSafeArea } from '@/components/screen-safe-area';
 import type { ZoffIconName } from '@/components/zoff-icon';
 import { useAppTheme } from '@/hooks/use-app-theme';
@@ -31,24 +30,15 @@ import {
 } from '@/hooks/use-tablet-landscape-layout';
 import { useControlMaterial } from '@/providers/control-material-provider';
 
-interface ScreenProps extends PropsWithChildren {
-  gridPaused?: boolean;
-  showGrid?: boolean;
-}
+interface ScreenProps extends PropsWithChildren {}
 
-export function Screen({
-  children,
-  gridPaused = false,
-  showGrid = true,
-}: ScreenProps) {
+export function Screen({ children }: ScreenProps) {
   const tabletLayout = useTabletLandscapeLayout();
   const reservesTabletNavigation =
     Platform.OS === 'android' && tabletLayout.isTablet;
 
   return (
     <View className="bg-mobile-background dark:bg-mobile-dark-background flex-1 overflow-hidden">
-      {showGrid && <NativeRetroGrid paused={gridPaused} />}
-
       <ScreenSafeArea
         edges={['left', 'right']}
         className="z-20 flex-1"
@@ -75,7 +65,7 @@ export function ContentColumn({ children }: PropsWithChildren) {
     <View
       className={classNames(
         'w-full',
-        width >= tabletWidth && 'max-w-190 self-center',
+        width >= tabletWidth && 'max-w-5xl self-center',
       )}
     >
       {children}
