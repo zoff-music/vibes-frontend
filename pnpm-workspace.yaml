@@ -18,6 +18,9 @@ overrides:
   'ws@>=8.0.0 <8.23.0': 8.23.0
   # Keep Metro and Vite on the sourcemap sourcesContent leak fix.
   'terser@>=5.0.0 <5.51.3': 5.51.3
+  # react-native-svg (via css-select) and beasties still pull css-what < 8.1.0;
+  # upgrade to 8.1.0 for GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff.
+  'css-what@>=2.0.0 <8.1.0': 8.1.0
 auditConfig:
   ignoreGhsas:
     # picomatch ReDoS (all versions, no fix yet). Reached only through build

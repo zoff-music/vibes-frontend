@@ -935,7 +935,7 @@ export function RoomsScreen() {
                           Zoff
                         </Text>
                         <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                          Library & Live Rooms
+                          Library &amp; Live Rooms
                         </Text>
                       </View>
                     </View>

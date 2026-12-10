@@ -239,7 +239,7 @@ export function TizenRoom({
                 zoff.me/{roomId}
               </p>
               <p className="text-tv-muted mt-0.5 text-xs">
-                Add {labels.items} & vote from your phone
+                Add {labels.items} &amp; vote from your phone
               </p>
             </div>
             <QrCode value={joinUrl} />

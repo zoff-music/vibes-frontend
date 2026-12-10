@@ -307,7 +307,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
             </Text>
             {!compact && (
               <Text className="font-heading text-tv-muted mt-0.5 text-xs">
-                Add {labels.items} & vote from your phone
+                Add {labels.items} &amp; vote from your phone
               </Text>
             )}
           </View>
