@@ -3,10 +3,22 @@ import { LinkButton } from './LinkButton';
 import { VinylRecord } from './VinylRecord';
 
 interface NotFoundViewProps {
+  title?: ReactNode;
+  description?: string;
   children?: ReactNode;
 }
 
-export function NotFoundView({ children }: NotFoundViewProps) {
+export function NotFoundView({
+  title = (
+    <>
+      Lost the page.
+      <br />
+      Found the beat.
+    </>
+  ),
+  description = 'There’s nothing at this address. Head back to the music and pick up where you left off.',
+  children,
+}: NotFoundViewProps) {
   return (
     <main className="relative z-10 mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
       <section className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
@@ -27,13 +39,10 @@ export function NotFoundView({ children }: NotFoundViewProps) {
             PAGE NOT FOUND
           </p>
           <h1 className="font-pixel text-theme mt-4 text-3xl normal-case sm:text-4xl">
-            Lost the page.
-            <br />
-            Found the beat.
+            {title}
           </h1>
           <p className="text-theme-muted mx-auto mt-4 max-w-sm leading-relaxed lg:mx-0">
-            There’s nothing at this address. Head back to the music, or make a
-            little of your own.
+            {description}
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <LinkButton to="/rooms/explore" variant="primary">

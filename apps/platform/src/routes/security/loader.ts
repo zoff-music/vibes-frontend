@@ -18,5 +18,3 @@ export async function loader(
 }
 
 export type SecurityData = Awaited<ReturnType<typeof loader>>;
-
-export { loader as securityLoader };

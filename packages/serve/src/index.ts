@@ -1,6 +1,5 @@
 export { getServerRequestHeaders } from './requestHeaders.ts';
 export {
-  handleServerError,
   type PrerenderConfig,
   type ServerConfig,
   type ServerRequest,

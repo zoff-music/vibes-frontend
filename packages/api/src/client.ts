@@ -508,12 +508,6 @@ export function createApiV2ClientWithBaseUrl(
   return createRequestClient(baseUrl, API_V2_BASE_PATH, v2Endpoints, options);
 }
 
-export function createApiV2Client(
-  customHeaders: Record<string, string> = {},
-): ApiV2Client {
-  return createApiV2ClientWithBaseUrl(API_URL, { customHeaders });
-}
-
 export function createApiV3ClientWithBaseUrl(
   baseUrl: string,
   options: ApiClientOptions = {},

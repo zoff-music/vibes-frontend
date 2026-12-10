@@ -1,12 +1,10 @@
 export { KeyboardAvoidingView as NativeKeyboardAvoidingView } from 'react-native-css/components/KeyboardAvoidingView';
-export { NativeAnimatedLogo } from './components/NativeAnimatedLogo';
 export { NativeChatConversation } from './components/NativeChatConversation';
 export { NativeExplicitBadge } from './components/NativeExplicitBadge';
 export {
   NativeGenerativeFrame,
   NativeGenerativeInvitation,
 } from './components/NativeGenerativeFrame';
-export { NativeLandingSun } from './components/NativeLandingSun';
 export {
   NativePressable,
   NativePressFeedbackContext,
