@@ -1,15 +1,11 @@
-import { useFetcher, useRootData } from '@kasperrt/smolter/preact';
-import type {
-  Providers,
-  RoomSettingsV2,
-  RoomUpdateV2,
-  RoomV2,
-} from '@vibes/models';
-import { classNames, useRoomStore } from '@vibes/shared';
+import { useRootData } from '@kasperrt/smolter/preact';
+import type { Providers, RoomV2 } from '@vibes/models';
+import { classNames } from '@vibes/shared';
 import {
   ArrowLeftIcon,
   CastIcon,
   ExplicitBadge,
+  IconButton,
   IconLinkButton,
   SettingsIcon,
   ShareIcon,
@@ -20,20 +16,25 @@ import React, {
   lazy,
   type RefObject,
   Suspense,
-  useCallback,
   useEffect,
+  useState,
 } from 'preact/compat';
+import { LibraryIcon } from '../../../components/desktop/LibraryIcon';
+import { roomTone } from '../../../components/desktop/roomTone';
 import { RemoteControlButton } from '../../../components/remote/RemoteControlProvider';
 import type { RootLoaderData } from '../../../root/loader';
+import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
+import type { SettingsTab } from '../../../utils/desktopSettings';
 import { useRoomPanel } from '../hooks/useRoomPanel';
-import type { RoomActionData } from '../utils/actions/clientAction';
 
-const LazyRoomSettingsMenu = lazy(async () => {
-  const module = await import('./RoomSettingsMenu');
+const LazyDesktopSettings = lazy(async () => {
+  const module = await import('../../../components/desktop/DesktopSettings');
+  return { default: module.DesktopSettings };
+});
 
-  return {
-    default: module.RoomSettingsMenu,
-  };
+const LazyDesktopRoomSettings = lazy(async () => {
+  const module = await import('./DesktopRoomSettingsPage');
+  return { default: module.DesktopRoomSettings };
 });
 
 const LazyRoomSharePanel = lazy(async () => {
@@ -55,17 +56,7 @@ function DeferredHeaderLoading({ label }: DeferredHeaderLoadingProps) {
       role="status"
     >
       <div className="border-theme border-t-primary h-5 w-5 animate-spin rounded-full border-2" />
-      <span className="font-pixel text-2xs text-theme-muted">{label}</span>
-    </div>
-  );
-}
-
-function DeferredSettingsLoading() {
-  return (
-    <div className="fixed top-(--room-header-height) right-0 bottom-0 left-0 z-40 sm:contents">
-      <div className="border-theme bg-theme-surface fixed top-(--room-header-height) right-0 left-0 h-[calc(100dvh-var(--room-header-height))] w-full border-t shadow-2xl sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-3 sm:h-auto sm:min-h-40 sm:w-72 sm:rounded-3xl sm:border">
-        <DeferredHeaderLoading label="Loading settings..." />
-      </div>
+      <span className="text-theme-muted text-xs">{label}</span>
     </div>
   );
 }
@@ -127,9 +118,23 @@ export const RoomHeader = React.memo(
     const { href } = useRoomPanel();
     const rootData = useRootData() as RootLoaderData | undefined;
     const castCapable = rootData?.castCapable === true;
-    const settingsFetcher = useFetcher<RoomActionData>();
     const isAdmin = Boolean(displayRoom?.hasPassword && displayRoom.isAdmin);
-    const setRoom = useRoomStore((state) => state.setRoom);
+    const [settingsTab, setSettingsTab] = useState<SettingsTab>('room');
+    const [mounted, setMounted] = useState(false);
+    const libraryRooms = useRoomLibraryStore((state) => state.rooms);
+    const toggleFavourite = useRoomLibraryStore(
+      (state) => state.toggleFavourite,
+    );
+
+    useEffect(() => {
+      setMounted(true);
+    }, []);
+
+    useEffect(() => {
+      if (showSettings) {
+        setSettingsTab('room');
+      }
+    }, [showSettings]);
 
     useEffect(() => {
       const header = headerRef.current;
@@ -155,79 +160,94 @@ export const RoomHeader = React.memo(
       };
     }, [headerRef]);
 
-    const updateRoom = useCallback(
-      (room: RoomUpdateV2) => {
-        settingsFetcher.submit(
-          {
-            intent: 'updateRoom',
-            room,
-          },
-          {
-            encType: 'application/json',
-            method: 'post',
-          },
-        );
-      },
-      [settingsFetcher],
-    );
-
-    const updateRoomSettings = useCallback(
-      (settings: RoomSettingsV2) => {
-        updateRoom({
-          settings,
-        });
-      },
-      [updateRoom],
-    );
-
-    useEffect(() => {
-      if (
-        settingsFetcher.state === 'idle' &&
-        settingsFetcher.data?.intent === 'updateRoom' &&
-        settingsFetcher.data.room
-      ) {
-        setRoom(settingsFetcher.data.room);
-      }
-    }, [setRoom, settingsFetcher.data, settingsFetcher.state]);
+    const roomType = displayRoom?.roomType ?? 'MUSIC';
+    const isFavourite =
+      mounted &&
+      libraryRooms.some((entry) => entry.id === roomId && entry.favourite);
 
     return (
-      <div
-        ref={headerRef}
-        className="sticky top-0 z-20 mx-auto w-full max-w-7xl shrink-0 px-2 py-2 sm:px-4 sm:py-3"
-      >
-        <div
+      <>
+        <header
+          ref={headerRef}
           data-room-player-header
-          className="border-theme bg-theme-surface w-full rounded-full border p-1 shadow-sm"
+          className="border-theme sticky top-0 z-20 w-full shrink-0 border-b bg-[color-mix(in_srgb,var(--theme-bg)_88%,transparent)] backdrop-blur-md"
         >
-          <div className="relative grid min-w-0 grid-cols-[1fr_minmax(0,1fr)_1fr] items-center gap-1">
-            <IconLinkButton
-              className="group justify-self-start"
-              to={
-                displayRoom?.roomType === 'WATCH'
-                  ? '/features/watch'
-                  : '/features/music'
-              }
-              state={{ fromRoom: true }}
-              prefetch="intent"
-              prefetchData
-              variant="ghost"
-              aria-label="Leave room"
-              title="Leave room"
-            >
-              <ArrowLeftIcon className="h-5 w-5 transition-transform group-hover:-translate-x-1" />
-            </IconLinkButton>
-
-            <div className="flex min-w-0 flex-wrap items-center justify-center gap-1 px-1 text-center">
-              <h1
-                className="text-theme min-w-0 truncate text-xs whitespace-nowrap sm:text-sm"
-                title={displayRoom?.name}
+          <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+              <IconLinkButton
+                className="group shrink-0"
+                to={
+                  roomType === 'WATCH' ? '/features/watch' : '/features/music'
+                }
+                state={{ fromRoom: true }}
+                prefetch="intent"
+                prefetchData
+                variant="ghost"
+                aria-label="Leave room"
+                title="Leave room"
               >
-                {displayRoom?.name || 'Loading...'}
-              </h1>
-              {displayRoom?.flagged && <ExplicitBadge />}
+                <ArrowLeftIcon className="h-5 w-5 transition-transform duration-150 group-hover:-translate-x-0.5" />
+              </IconLinkButton>
+
+              <div className="flex min-w-0 items-center gap-2">
+                <h1
+                  className="text-theme min-w-0 truncate font-sans text-sm font-semibold tracking-normal normal-case sm:text-base"
+                  title={displayRoom?.name}
+                >
+                  {displayRoom?.name || 'Loading...'}
+                </h1>
+                <span
+                  className={classNames(
+                    'hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium sm:inline-flex',
+                    roomTone(roomType),
+                  )}
+                >
+                  {roomType === 'WATCH' ? 'Watch' : 'Music'}
+                </span>
+                {displayRoom && (
+                  <Tooltip
+                    className="inline-flex"
+                    content={
+                      isFavourite
+                        ? 'Remove from favourites'
+                        : 'Add to favourites'
+                    }
+                    side="bottom"
+                  >
+                    <IconButton
+                      aria-label={
+                        isFavourite
+                          ? 'Remove from favourites'
+                          : 'Add to favourites'
+                      }
+                      aria-pressed={isFavourite}
+                      variant="ghost"
+                      className={classNames(
+                        'size-8',
+                        isFavourite
+                          ? 'text-pink-700 hover:text-pink-600 dark:text-primary-light dark:hover:text-primary'
+                          : 'text-theme-muted hover:text-theme',
+                      )}
+                      onClick={() =>
+                        toggleFavourite({
+                          id: displayRoom.id,
+                          name: displayRoom.name,
+                          roomType: displayRoom.roomType,
+                        })
+                      }
+                    >
+                      <LibraryIcon
+                        name={isFavourite ? 'favouriteFilled' : 'favourite'}
+                        className="size-4"
+                      />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                {displayRoom?.flagged && <ExplicitBadge />}
+              </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1 justify-self-end">
+            <div className="flex shrink-0 items-center gap-1">
               <div className="relative hidden sm:block">
                 <Tooltip
                   className="inline-flex"
@@ -256,8 +276,8 @@ export const RoomHeader = React.memo(
                       ref={sharePanelRef}
                       initial={{
                         opacity: 0,
-                        scale: 0.92,
-                        y: -8,
+                        scale: 0.96,
+                        y: -4,
                       }}
                       animate={{
                         opacity: 1,
@@ -267,14 +287,13 @@ export const RoomHeader = React.memo(
                       exit={{
                         opacity: 0,
                         scale: 0.96,
-                        y: -6,
+                        y: -4,
                       }}
                       transition={{
-                        type: 'spring',
-                        stiffness: 450,
-                        damping: 32,
+                        duration: 0.15,
+                        ease: 'easeOut',
                       }}
-                      className="panel-strong absolute right-0 z-50 mt-3 w-96 origin-top-right rounded-3xl p-4 shadow-2xl"
+                      className="panel-strong absolute right-0 z-50 mt-2.5 w-96 origin-top-right rounded-2xl p-4 shadow-2xl"
                     >
                       <Suspense
                         fallback={
@@ -284,7 +303,7 @@ export const RoomHeader = React.memo(
                         <LazyRoomSharePanel
                           url={shareUrl}
                           roomId={roomId || ''}
-                          roomType={displayRoom?.roomType ?? 'MUSIC'}
+                          roomType={roomType}
                           onShare={onShareRoom}
                           onOpenPartyScreen={onOpenPartyScreen}
                         />
@@ -334,10 +353,10 @@ export const RoomHeader = React.memo(
                 </div>
               )}
 
-              <div className="relative">
+              <div className="relative" ref={settingsMenuRef}>
                 <Tooltip
                   className="inline-flex"
-                  content="Room Settings"
+                  content="Settings"
                   side="bottom"
                 >
                   <IconLinkButton
@@ -355,36 +374,53 @@ export const RoomHeader = React.memo(
                     <SettingsIcon className="h-5 w-5" />
                   </IconLinkButton>
                 </Tooltip>
-
-                <AnimatePresence initial={false}>
-                  {showSettings && (
-                    <Suspense fallback={<DeferredSettingsLoading />}>
-                      <LazyRoomSettingsMenu
-                        adminError={adminError}
-                        showSettings={showSettings}
-                        onClose={onCloseSettings}
-                        onShareRoom={onShareRoom}
-                        room={displayRoom}
-                        displayRoom={displayRoom}
-                        isAdmin={isAdmin}
-                        updateRoomSettings={updateRoomSettings}
-                        updateRoom={updateRoom}
-                        adminPassword={adminPassword}
-                        focusAdminLogin={focusAdminLogin}
-                        onAdminPasswordChange={onAdminPasswordChange}
-                        onJoinAdmin={onJoinAdmin}
-                        isAuthenticating={isAuthenticating}
-                        settingsMenuRef={settingsMenuRef}
-                        providers={providers}
-                      />
-                    </Suspense>
-                  )}
-                </AnimatePresence>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </header>
+
+        {showSettings && (
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs">
+                <div className="border-theme bg-theme-surface rounded-2xl border px-6 py-4 shadow-2xl">
+                  <DeferredHeaderLoading label="Loading settings..." />
+                </div>
+              </div>
+            }
+          >
+            <LazyDesktopSettings
+              web
+              tab={settingsTab}
+              room={
+                displayRoom
+                  ? {
+                      id: displayRoom.id,
+                      name: displayRoom.name,
+                      roomType: displayRoom.roomType,
+                    }
+                  : null
+              }
+              onSelect={setSettingsTab}
+              onClose={onCloseSettings}
+            >
+              {displayRoom && (
+                <LazyDesktopRoomSettings
+                  room={displayRoom}
+                  isAdmin={isAdmin}
+                  providers={providers}
+                  adminError={adminError}
+                  adminPassword={adminPassword}
+                  focusAdminLogin={focusAdminLogin}
+                  isAuthenticating={isAuthenticating}
+                  onAdminPasswordChange={onAdminPasswordChange}
+                  onJoinAdmin={onJoinAdmin}
+                />
+              )}
+            </LazyDesktopSettings>
+          </Suspense>
+        )}
+      </>
     );
   },
 );

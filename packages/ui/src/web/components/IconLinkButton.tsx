@@ -10,7 +10,13 @@ export const IconLinkButton = forwardRef<
   HTMLAnchorElement,
   IconLinkButtonProps
 >(({ variant = 'ghost', ...props }, ref) => (
-  <LinkButton {...props} ref={ref} size="icon" shape="pill" variant={variant} />
+  <LinkButton
+    {...props}
+    ref={ref}
+    size="icon"
+    shape="rounded"
+    variant={variant}
+  />
 ));
 
 IconLinkButton.displayName = 'IconLinkButton';

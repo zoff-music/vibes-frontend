@@ -49,12 +49,12 @@ export function SiteBackground({
           )}
         />
       </div>
-      <div className="theme-page-glow absolute inset-0 opacity-65" />
+      <div className="theme-page-glow absolute inset-0 opacity-30 dark:opacity-45" />
       {ambient && (
         <>
           <div
             className={classNames(
-              'absolute -top-1/4 -left-1/4 size-[70vmax] rounded-full bg-[radial-gradient(circle,rgba(255,110,190,0.45),transparent_62%)] dark:bg-[radial-gradient(circle,rgba(255,46,151,0.3),transparent_62%)]',
+              'absolute -top-1/3 left-1/2 size-[60vmax] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,46,151,0.08),transparent_65%)] dark:bg-[radial-gradient(circle,rgba(255,46,151,0.12),transparent_65%)]',
               drifting &&
                 'motion-safe:animate-aurora-a motion-safe:will-change-transform',
               !visible && 'animation-paused',
@@ -62,7 +62,7 @@ export function SiteBackground({
           />
           <div
             className={classNames(
-              'absolute -right-1/4 -bottom-1/4 size-[65vmax] rounded-full bg-[radial-gradient(circle,rgba(110,200,255,0.42),transparent_62%)] dark:bg-[radial-gradient(circle,rgba(0,217,255,0.2),transparent_62%)]',
+              'absolute -right-1/4 -bottom-1/3 size-[55vmax] rounded-full bg-[radial-gradient(circle,rgba(0,180,220,0.06),transparent_65%)] dark:bg-[radial-gradient(circle,rgba(0,217,255,0.08),transparent_65%)]',
               drifting &&
                 'motion-safe:animate-aurora-b motion-safe:will-change-transform',
               !visible && 'animation-paused',

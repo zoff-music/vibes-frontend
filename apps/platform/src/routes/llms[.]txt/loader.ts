@@ -20,7 +20,7 @@ export function loader() {
       `- [Listen together](${siteUrl}/discovery/listening): Shared listening and room chat.`,
       `- [Shared queue](${siteUrl}/discovery/queue): Collaborative queues and playlist generation.`,
       `- [Room settings](${siteUrl}/discovery/rooms): Playback modes and room controls.`,
-      `- [Apps](${siteUrl}/discovery/apps): Mobile and TV apps.`,
+      `- [Apps](${siteUrl}/discovery/apps): Desktop, mobile, iPad, TV, and Cast apps.`,
       `- [FAQ](${siteUrl}/faq): Answers about rooms, the queue, settings and devices.`,
       '',
       '## Policies',

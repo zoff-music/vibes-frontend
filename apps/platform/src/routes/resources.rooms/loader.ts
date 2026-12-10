@@ -26,7 +26,7 @@ export async function loader({
     async (signal) => {
       const [error, result] = await api.get(
         '/rooms/public',
-        { $search: { live: true, from: 0, to: 2, roomType } },
+        { $search: { live: false, from: 0, to: 5, roomType } },
         { retry: 0, signal },
       );
       if (error) return [error, null];

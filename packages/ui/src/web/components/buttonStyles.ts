@@ -16,12 +16,12 @@ interface Options {
 export function buttonClassName({
   variant = 'primary',
   size = 'medium',
-  shape = 'pill',
+  shape = 'rounded',
   contentAlignment = 'center',
   className = '',
 }: Options) {
   const baseClasses =
-    'inline-flex cursor-pointer appearance-none items-center border font-display text-xs font-normal tracking-display transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-theme disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex cursor-pointer appearance-none items-center border font-sans text-sm font-medium tracking-normal transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-theme disabled:cursor-not-allowed disabled:opacity-50';
 
   const contentAlignmentClasses: Record<ButtonContentAlignment, string> = {
     center: 'justify-center',
@@ -30,15 +30,15 @@ export function buttonClassName({
 
   const variantClasses: Record<ButtonVariant, string> = {
     primary:
-      'border-transparent bg-primary text-on-primary hover:brightness-110 active:scale-press',
+      'border-transparent bg-primary text-on-primary shadow-xs hover:brightness-108 active:scale-press',
     secondary:
-      'border-transparent bg-secondary text-on-secondary hover:opacity-90 active:scale-press',
+      'border-transparent bg-secondary text-on-secondary shadow-xs hover:opacity-90 active:scale-press',
     tertiary:
-      'border border-theme bg-theme-surface text-theme hover:border-theme-strong',
+      'border border-theme bg-theme-surface text-theme hover:border-theme-strong hover:bg-theme-elevated',
     'tertiary-active':
-      'border border-secondary/60 bg-secondary/20 text-theme shadow-secondary-soft hover:bg-secondary/30',
+      'border border-theme-strong bg-theme-elevated text-theme shadow-xs hover:bg-theme-hover',
     ghost: classNames(
-      'border-transparent bg-transparent text-theme-muted hover:border-theme-strong hover:bg-theme-hover active:bg-secondary/20',
+      'border-transparent bg-transparent text-theme-muted hover:bg-theme-hover active:bg-theme-elevated',
       size !== 'icon' && 'hover:text-theme',
     ),
     destructive:
@@ -55,16 +55,20 @@ export function buttonClassName({
 
   const sizeClasses: Record<ButtonSize, string> = {
     none: '',
-    small: 'px-3 py-1.5',
-    medium: 'px-5 py-2.5',
-    field: 'min-h-12 px-5 py-2',
-    large: 'px-6 py-4',
-    icon: 'h-11 w-11 shrink-0 p-0',
+    small: 'h-9 px-3.5 text-xs',
+    medium: 'h-10 px-4 text-sm',
+    field: 'h-11 px-4 text-sm',
+    large: 'h-11 px-5 text-sm',
+    icon: 'h-9 w-9 shrink-0 p-0',
   };
 
   return classNames(
     baseClasses,
-    shape === 'pill' ? 'rounded-full' : 'rounded-2xl',
+    shape === 'pill'
+      ? 'rounded-full'
+      : size === 'icon'
+        ? 'rounded-lg'
+        : 'rounded-xl',
     contentAlignmentClasses[contentAlignment],
     variantClasses[variant],
     sizeClasses[size],
@@ -72,7 +76,7 @@ export function buttonClassName({
       (variant === 'ghost' ||
         variant === 'tertiary' ||
         variant === 'tertiary-active') &&
-      'hover:text-primary active:text-primary',
+      'hover:text-theme',
     String(className ?? ''),
   );
 }

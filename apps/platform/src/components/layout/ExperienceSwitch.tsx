@@ -32,12 +32,12 @@ export function ExperienceSwitch() {
   return (
     <nav
       aria-label="Choose your Zoff experience"
-      className="experience-selector border-theme bg-theme-surface relative inline-grid grid-cols-2 rounded-full border p-1 shadow-sm"
+      className="experience-selector border-theme bg-theme-surface relative inline-grid grid-cols-2 rounded-xl border p-0.5"
     >
       <span
         aria-hidden="true"
         className={classNames(
-          'experience-pill pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full border border-secondary bg-theme transition-transform duration-200 ease-out motion-reduce:transition-none',
+          'experience-pill pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-[10px] border border-theme-strong bg-theme-elevated shadow-xs transition-transform duration-150 ease-out motion-reduce:transition-none',
           experience === 'WATCH' && 'translate-x-full',
         )}
       />
@@ -51,15 +51,15 @@ export function ExperienceSwitch() {
           state={{ experienceTransition: isLandingPage }}
           aria-current={experience === item.type ? 'page' : false}
           className={classNames(
-            'relative flex min-h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-full border px-5 font-pixel text-sm transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
+            'relative flex h-8 min-w-22 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-transparent px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
             experience === item.type
-              ? 'border-transparent text-theme'
-              : 'border-transparent text-theme-muted hover:text-theme',
+              ? 'text-theme'
+              : 'text-theme-muted hover:text-theme',
           )}
         >
           <span
             className={classNames(
-              'relative flex items-center gap-2',
+              'relative flex items-center gap-1.5',
               item.type === 'WATCH'
                 ? 'experience-watch-label'
                 : 'experience-music-label',
@@ -68,8 +68,12 @@ export function ExperienceSwitch() {
             <span
               aria-hidden="true"
               className={classNames(
-                'h-1.5 w-1.5 rounded-full transition-colors',
-                experience === item.type ? 'bg-secondary' : 'bg-theme-muted/30',
+                'size-1.5 rounded-full transition-colors',
+                experience === item.type
+                  ? item.type === 'WATCH'
+                    ? 'bg-secondary'
+                    : 'bg-primary'
+                  : 'bg-theme-muted/35',
               )}
             />
             {item.label}

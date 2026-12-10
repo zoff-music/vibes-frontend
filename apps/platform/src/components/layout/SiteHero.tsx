@@ -32,17 +32,19 @@ export function SiteHero({
     <section
       aria-labelledby={id}
       className={classNames(
-        'site-hero overflow-hidden rounded-frame',
-        prominent ? 'crt-frame-solid' : 'crt-frame',
+        'site-hero border-theme bg-theme-surface relative overflow-hidden rounded-3xl border shadow-sm',
         className,
       )}
     >
       <div
+        aria-hidden="true"
+        className="via-primary/40 pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent to-transparent"
+      />
+      <div
         className={classNames(
           'grid items-center',
-          prominent && 'transform-gpu',
           centered &&
-            'gap-6 px-6 pt-10 pb-6 sm:px-8 sm:pt-12 md:justify-items-center lg:px-10',
+            'gap-6 px-6 pt-10 pb-6 sm:px-10 sm:pt-12 md:justify-items-center lg:px-12',
           !centered && 'gap-7 p-6 sm:gap-8 sm:p-8 lg:gap-12 lg:p-10',
           !centered && Boolean(aside) && 'md:grid-cols-2',
         )}
@@ -54,15 +56,15 @@ export function SiteHero({
           )}
         >
           {eyebrow && (
-            <p className="font-pixel text-2xs tracking-label dark:text-primary mb-4 text-pink-800">
+            <p className="font-pixel text-2xs tracking-label dark:text-primary mb-3 text-pink-700">
               {eyebrow}
             </p>
           )}
           <h1
             id={id}
             className={classNames(
-              'font-pixel text-4xl text-theme normal-case leading-none tracking-tight',
-              prominent ? 'sm:text-6xl lg:text-7xl' : 'sm:text-5xl lg:text-6xl',
+              'font-pixel text-3xl text-theme normal-case leading-tight tracking-tight',
+              prominent ? 'sm:text-5xl lg:text-6xl' : 'sm:text-4xl lg:text-5xl',
             )}
           >
             {title}
@@ -81,7 +83,7 @@ export function SiteHero({
           <div
             className={classNames(
               'min-w-0',
-              centered && 'md:mx-auto md:w-full md:max-w-3xl',
+              centered && 'md:mx-auto md:w-full md:max-w-2xl',
               !centered &&
                 'border-theme border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8 lg:pl-12',
             )}
@@ -93,9 +95,9 @@ export function SiteHero({
       {footer && (
         <div
           className={classNames(
-            'flex flex-wrap items-center gap-x-6 gap-y-2 px-6 sm:px-8 lg:px-10',
-            centered && 'justify-center pb-10 sm:pb-12',
-            !centered && 'justify-between border-theme border-t py-3',
+            'flex flex-wrap items-center gap-x-6 gap-y-2 px-6 sm:px-10 lg:px-12',
+            centered && 'justify-center pb-8 sm:pb-10',
+            !centered && 'justify-between border-theme border-t py-3.5',
           )}
         >
           {footer}

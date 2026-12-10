@@ -54,6 +54,8 @@ interface DesktopSettingsProps {
   onSelect: (tab: SettingsTab) => void;
   /** Closes the modal and returns to the active room or library. */
   onClose: () => void;
+  /** Web platform mode omits desktop-only Shortcuts/About tabs and sidebar toggles. */
+  web?: boolean;
   /** The room section's content. */
   children?: ComponentChildren;
 }
@@ -63,7 +65,10 @@ interface SettingsNavGroup {
   readonly tabs: readonly SettingsTab[];
 }
 
-function getNavGroups(hasRoom: boolean): readonly SettingsNavGroup[] {
+function getNavGroups(
+  hasRoom: boolean,
+  web: boolean,
+): readonly SettingsNavGroup[] {
   const groups: SettingsNavGroup[] = [
     {
       heading: 'Preferences',
@@ -76,10 +81,12 @@ function getNavGroups(hasRoom: boolean): readonly SettingsNavGroup[] {
       tabs: ['room'],
     });
   }
-  groups.push({
-    heading: 'Reference',
-    tabs: ['shortcuts', 'about'],
-  });
+  if (!web) {
+    groups.push({
+      heading: 'Reference',
+      tabs: ['shortcuts', 'about'],
+    });
+  }
   return groups;
 }
 
@@ -113,9 +120,19 @@ export function DesktopSettings({
   room,
   onSelect,
   onClose,
+  web = false,
   children,
 }: DesktopSettingsProps) {
-  const active: SettingsTab = tab === 'room' && !room ? 'general' : tab;
+  const fallbackTab: SettingsTab =
+    web &&
+    tab !== 'general' &&
+    tab !== 'appearance' &&
+    tab !== 'playback' &&
+    tab !== 'room'
+      ? 'general'
+      : tab;
+  const active: SettingsTab =
+    fallbackTab === 'room' && !room ? 'general' : fallbackTab;
   const rootData = useRouteLoaderData<RootLoaderData>('root');
   const displayName = rootData?.sessionProfile?.name ?? null;
   const { hasChanges, restore } = useDesktopDefaultsRestore();
@@ -133,14 +150,24 @@ export function DesktopSettings({
   } | null>(null);
   const lastActiveTabRef = useRef(active);
 
-  const results = searchDesktopSettings(query, Boolean(room));
+  const rawResults = searchDesktopSettings(query, Boolean(room));
+  const results = web
+    ? rawResults.filter(
+        (item) =>
+          item.tab !== 'shortcuts' &&
+          item.tab !== 'about' &&
+          item.id !== 'setting-sidebar' &&
+          item.id !== 'setting-inspector',
+      )
+    : rawResults;
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;
   const clampedResultIndex = Math.min(
     activeResultIndex,
     Math.max(results.length - 1, 0),
   );
-  const navGroups = getNavGroups(Boolean(room));
+  const navGroups = getNavGroups(Boolean(room), web);
+  const flatWebTabs = navGroups.flatMap((group) => group.tabs);
   const showRestoreInHeader =
     active === 'general' || active === 'appearance' || active === 'playback';
 
@@ -297,11 +324,50 @@ export function DesktopSettings({
         onPointerUp={() => {
           backdropPressRef.current = false;
         }}
-        className="desktop-settings-modal border-theme bg-theme text-theme relative flex size-full min-h-0 min-w-0 overflow-hidden rounded-2xl border shadow-2xl outline-none"
+        className={classNames(
+          'desktop-settings-modal border-theme bg-theme text-theme relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border shadow-2xl outline-none sm:flex-row',
+          web ? 'h-[min(82dvh,44rem)] w-full max-w-4xl' : 'size-full',
+        )}
       >
+        {web && (
+          <nav
+            aria-label="Settings sections"
+            className="border-theme bg-theme-surface flex shrink-0 items-center gap-1 overflow-x-auto border-b px-3 py-2 sm:hidden"
+          >
+            {flatWebTabs.map((sectionTab) => {
+              const isActive = active === sectionTab;
+              const label =
+                sectionTab === 'room' && room
+                  ? room.name
+                  : SETTINGS_TAB_LABELS[sectionTab];
+              return (
+                <button
+                  key={sectionTab}
+                  type="button"
+                  {...(isActive && { 'aria-current': 'page' })}
+                  onClick={() => onSelect(sectionTab)}
+                  className={classNames(
+                    'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors',
+                    focusRing,
+                    isActive
+                      ? 'bg-theme-elevated text-theme shadow-xs'
+                      : 'text-theme-muted hover:text-theme',
+                  )}
+                >
+                  <SettingsSectionIcon tab={sectionTab} room={room} />
+                  <span className="max-w-32 truncate">{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
         <nav
           aria-label="Settings sections"
-          className="border-theme bg-theme-surface flex w-56 shrink-0 flex-col border-r sm:w-60"
+          className={classNames(
+            'border-theme bg-theme-surface w-56 shrink-0 flex-col border-r sm:w-60',
+            web ? 'hidden sm:flex' : 'flex',
+          )}
         >
           <div className="shrink-0 p-3 pb-2">
             <div className="border-theme bg-theme/70 focus-within:border-secondary focus-within:ring-secondary/25 focus-within:bg-theme hover:bg-theme-hover flex h-8 items-center gap-2 rounded-lg border px-2.5 transition-colors focus-within:ring-2">
@@ -539,12 +605,12 @@ export function DesktopSettings({
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-6 pb-12"
           >
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-7">
-              {active === 'general' && <GeneralSettings />}
-              {active === 'appearance' && <AppearanceSettings />}
+              {active === 'general' && <GeneralSettings web={web} />}
+              {active === 'appearance' && <AppearanceSettings web={web} />}
               {active === 'playback' && <PlaybackSettings />}
               {active === 'room' && children}
-              {active === 'shortcuts' && <ShortcutsSettings />}
-              {active === 'about' && <AboutSettings />}
+              {!web && active === 'shortcuts' && <ShortcutsSettings />}
+              {!web && active === 'about' && <AboutSettings />}
             </div>
           </div>
         </div>

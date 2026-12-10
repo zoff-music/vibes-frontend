@@ -23,28 +23,37 @@ export function ProductIntroduction({
         <section
           id="ai-playlists"
           aria-labelledby="home-generation-heading"
-          className="border-theme flex flex-col items-start gap-5 border-t py-16 sm:flex-row sm:items-center sm:justify-between sm:py-20"
+          className="border-theme bg-theme-surface relative overflow-hidden rounded-3xl border p-6 shadow-xs sm:p-8 lg:p-10"
         >
-          <div className="min-w-0">
-            <h2
-              id="home-generation-heading"
-              className="font-pixel text-3xl tracking-tight normal-case sm:text-4xl"
+          <div
+            aria-hidden="true"
+            className="via-primary/40 pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent to-transparent"
+          />
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-pixel text-2xs tracking-label dark:text-primary mb-2 text-pink-700">
+                AI PLAYLIST STARTER
+              </p>
+              <h2
+                id="home-generation-heading"
+                className="font-pixel text-2xl tracking-tight normal-case sm:text-3xl"
+              >
+                Have a mood, not a playlist?
+              </h2>
+              <p className="text-theme-muted mt-2.5 max-w-xl text-sm leading-relaxed sm:text-base">
+                Describe it, and AI finds the first songs. Everyone takes it
+                from there.
+              </p>
+            </div>
+            <Button
+              onClick={onGeneratePlaylist}
+              variant="primary"
+              className="min-h-11 shrink-0 gap-2.5 rounded-xl px-5"
             >
-              Have a mood, not a playlist?
-            </h2>
-            <p className="text-theme-muted mt-3 max-w-xl leading-relaxed sm:text-lg">
-              Describe it, and AI finds the first songs. Everyone takes it from
-              there.
-            </p>
+              Start with an idea
+              <ArrowRightIcon aria-hidden="true" className="size-4" />
+            </Button>
           </div>
-          <Button
-            onClick={onGeneratePlaylist}
-            variant="primary"
-            className="min-h-12 shrink-0 gap-3"
-          >
-            Start with an idea
-            <ArrowRightIcon aria-hidden="true" className="size-4" />
-          </Button>
         </section>
       </div>
     </div>

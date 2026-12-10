@@ -8,7 +8,13 @@ export interface IconButtonProps
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
   ({ variant = 'ghost', ...props }, ref) => (
-    <Button {...props} ref={ref} size="icon" shape="pill" variant={variant} />
+    <Button
+      {...props}
+      ref={ref}
+      size="icon"
+      shape="rounded"
+      variant={variant}
+    />
   ),
 );
 

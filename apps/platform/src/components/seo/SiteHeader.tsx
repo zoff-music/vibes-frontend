@@ -68,6 +68,10 @@ export function SiteHeader({ showExperienceSwitch }: SiteHeaderProps) {
             <a href="/remotes/join" className={siteNavigationClassName}>
               Remote
             </a>
+            <span
+              aria-hidden="true"
+              className="bg-theme-border mx-1 hidden h-4 w-px sm:inline-block"
+            />
             <Tooltip
               align="end"
               className="inline-flex"
@@ -82,20 +86,20 @@ export function SiteHeader({ showExperienceSwitch }: SiteHeaderProps) {
                   preventScrollReset
                   prefetch="intent"
                   prefetchData
-                  className="border-transparent!"
+                  className="size-8 border-transparent!"
                   variant="ghost"
                 >
-                  <SettingsIcon className="h-5 w-5" />
+                  <SettingsIcon className="h-4 w-4" />
                 </IconLinkButton>
               )}
               {!settingsHref && (
                 <IconButton
                   aria-label="Open settings"
                   onClick={() => setShowSettings(true)}
-                  className="border-transparent!"
+                  className="size-8 border-transparent!"
                   variant="ghost"
                 >
-                  <SettingsIcon className="h-5 w-5" />
+                  <SettingsIcon className="h-4 w-4" />
                 </IconButton>
               )}
             </Tooltip>

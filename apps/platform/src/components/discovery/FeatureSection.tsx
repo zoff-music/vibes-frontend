@@ -31,7 +31,7 @@ export function FeatureSection({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="border-theme grid scroll-mt-8 items-center gap-10 border-t py-16 sm:py-20 lg:grid-cols-5 lg:gap-14"
+      className="border-theme grid scroll-mt-16 items-center gap-8 border-t py-14 sm:py-18 lg:grid-cols-5 lg:gap-12"
     >
       <div
         className={classNames('min-w-0 lg:col-span-2', reverse && 'lg:order-2')}
@@ -42,7 +42,7 @@ export function FeatureSection({
         >
           {title}
         </h2>
-        <p className="text-theme-muted mt-5 max-w-xl leading-relaxed sm:text-lg">
+        <p className="text-theme-muted mt-4 max-w-xl leading-relaxed sm:text-lg">
           {description}
         </p>
         {note && <p className="text-theme-muted mt-4 text-sm">{note}</p>}
@@ -68,12 +68,12 @@ export function GuideLink({ to, children }: GuideLinkProps) {
       to={to}
       prefetch="intent"
       variant="tertiary"
-      className="group mt-6 min-h-12 gap-3"
+      className="group mt-6 min-h-11 gap-2.5 rounded-xl px-4"
     >
       {children}
       <ArrowRightIcon
         aria-hidden="true"
-        className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+        className="size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
       />
     </LinkButton>
   );

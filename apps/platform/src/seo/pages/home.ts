@@ -31,8 +31,8 @@ export const musicFeatures: HomeFeature[] = [
     to: '/discovery/listening#room-chat',
   },
   {
-    title: 'Phones, TVs and Chromecast',
-    body: 'Use the iOS and Android apps, Android TV or Chromecast, with your phone as the remote.',
+    title: 'Desktop, mobile, TV and Cast',
+    body: 'Use the macOS, Windows, Linux, iOS, Android, Android TV or Samsung TV apps — or cast with your phone as the remote.',
     to: '/discovery/apps',
   },
 ];
@@ -64,8 +64,8 @@ export const watchFeatures: HomeFeature[] = [
     to: '/discovery/videos#ai-playlists',
   },
   {
-    title: 'Phones, TVs and Chromecast',
-    body: 'Join from the apps or a browser, cast to a TV and control it from your phone.',
+    title: 'Desktop, mobile, TV and Cast',
+    body: 'Join from the desktop, mobile or TV apps or any browser, cast to a big screen and control it from your phone.',
     to: '/discovery/apps',
   },
 ];

@@ -24,6 +24,8 @@ interface PersonalSettingsModalProps {
   onPersistentPlayerChange?: (enabled: boolean) => void;
   themeId: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
+  matchCoverColor?: boolean;
+  onMatchCoverColorChange?: (enabled: boolean) => void;
 }
 
 export function PersonalSettingsModal({
@@ -43,6 +45,8 @@ export function PersonalSettingsModal({
   onPersistentPlayerChange,
   themeId,
   onThemeChange,
+  matchCoverColor = false,
+  onMatchCoverColorChange,
 }: PersonalSettingsModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -173,6 +177,18 @@ export function PersonalSettingsModal({
               value="dark"
             />
           </div>
+          {onMatchCoverColorChange && (
+            <div className="mt-4">
+              <SegmentedToggle
+                label="Match cover art"
+                description="Tint rooms with the active track artwork"
+                variant="plain-full"
+                size="comfortable"
+                checked={matchCoverColor}
+                onChange={onMatchCoverColorChange}
+              />
+            </div>
+          )}
         </section>
       </div>
     </Modal>
