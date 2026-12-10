@@ -1,0 +1,171 @@
+# Zoff Desktop changelog
+
+Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
+newest entry becomes the notes in the update feed and in Settings › About ›
+What’s New, so bullets are written for people using the app.
+
+## 0.0.15 - 2026-12-10
+
+### Features
+
+- Settings › About › What’s New shows the notes for an available update and
+  for the version you are running.
+- A Full Changelog link in Settings › About, and Help › Release Notes, open
+  every Zoff Desktop release.
+
+## 0.0.14 - 2026-12-10
+
+### Features
+
+- On macOS, playback appears in the system Now Playing controls, media keys
+  and Touch Bar instead of a separate tray player. Windows and Linux keep the
+  optional tray player.
+- Discover shows Music and Watch rooms together, with a compact type filter.
+
+### Fixes
+
+- The Touch Bar timeline follows the playing track.
+- Activity Monitor lists the app as Zoff.
+- Provider labels and the queue search field no longer shift the layout.
+- Hovered playlist rows are fully rounded, and listener colors are correct in
+  automatic light mode.
+
+## 0.0.13 - 2026-12-10
+
+### Fixes
+
+- macOS downloads and updates are signed with a Developer ID and notarized by
+  Apple, so Gatekeeper verifies Zoff when it opens.
+
+## 0.0.12 - 2026-12-10
+
+### Features
+
+- Zoff runs on a built-in native server instead of a bundled Node.js runtime.
+  The app is about 13 MB instead of 156 MB and uses far less memory.
+- The sidebar and navigation appear immediately at launch. Only content that
+  is still loading shows placeholders.
+- Typing a room name on Home or New Room suggests matching public rooms. Use
+  the arrow keys and Enter, or click a suggestion.
+
+### Fixes
+
+- Zoff frees cached memory after a minute without playback.
+- Each window gets only the native commands it needs.
+
+## 0.0.11 - 2026-12-10
+
+### Features
+
+- Room previews show the room’s cover art and current track straight away,
+  while live playback catches up.
+- The look of the app now matches Zoff Mobile and Zoff TV.
+
+### Fixes
+
+- Privacy-friendly page view counts now include the desktop app.
+
+## 0.0.10 - 2026-12-09
+
+### Features
+
+- Long titles in Up Next scroll on hover or keyboard focus, so you can read
+  them in full.
+- Up Next animates smoothly when the next track starts.
+
+### Fixes
+
+- Up Next rows have even spacing and fit more tracks on screen. Reduce Motion
+  is respected.
+
+## 0.0.9 - 2026-12-09
+
+### Features
+
+- The room toolbar shows how many people are listening or watching. Click the
+  count to open People.
+- The People tab shows the live count beside its icon.
+
+### Fixes
+
+- Show menu bar icon, Show system tray icon and Open at login moved to
+  Settings › General, where they are easier to find.
+
+## 0.0.8 - 2026-12-09
+
+### Features
+
+- YouTube and SoundCloud labels sit inline with each track’s artist and
+  duration, giving titles more room.
+- Room admins can remove a track with a delete button that appears on hover or
+  focus.
+
+## 0.0.7 - 2026-12-09
+
+### Fixes
+
+- Back and Forward use matching chevrons.
+- Zoff’s pixel font is used everywhere, including the floating player and the
+  tray, instead of the system font.
+
+## 0.0.6 - 2026-12-09
+
+### Features
+
+- Up Next uses compact YouTube and SoundCloud text labels.
+- A setting turns the menu bar or system tray icon on or off. It is on by
+  default.
+
+## 0.0.5 - 2026-12-09
+
+### Features
+
+- Press ⌘F or Ctrl+F, or choose File › Find…, to filter Up Next by title,
+  artist or who added the track.
+
+### Fixes
+
+- Searches in Add Song and the toolbar run when you press Enter or click
+  Search, not while you type.
+- Room previews no longer cover the mini-player.
+- Play/Pause and Skip stay in place when the reset button appears.
+
+## 0.0.4 - 2026-12-09
+
+### Features
+
+- Match cover tint color in Settings › Appearance tints the app with the
+  current cover art and fades between tracks. It is off by default.
+
+## 0.0.3 - 2026-12-09
+
+### Features
+
+- An Open floating player button in the transport bar pops the player out into
+  its own window.
+
+### Fixes
+
+- Minimizing a room to the mini-player no longer reloads the player or cuts
+  the sound.
+- Only one player plays at a time: entering a room closes previews and the
+  floating player.
+- The floating player window opens reliably, including from the mini-player.
+- The sidebar has a single Create link for both AI and manual rooms.
+
+## 0.0.2 - 2026-12-09
+
+### Features
+
+- A now-playing popover in the macOS menu bar and the Windows and Linux system
+  tray, with artwork, progress, play/pause, skip and volume.
+- Closing the last window keeps Zoff running in the menu bar or tray.
+
+## 0.0.1 - 2026-12-09
+
+### Features
+
+- First release of Zoff Desktop: browse rooms, join Music and Watch rooms with
+  the official players, and add songs and change settings in windows that float
+  over your room.
+- Signed in-app updates.

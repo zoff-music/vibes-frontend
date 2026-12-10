@@ -6,6 +6,8 @@ import {
 } from './updates';
 
 declare const __ZOFF_UPDATES_ENABLED__: boolean;
+/** This version's CHANGELOG.md notes, embedded at build time. */
+declare const __ZOFF_RELEASE_NOTES__: string;
 
 import { invoke } from '@tauri-apps/api/core';
 import { LogicalPosition } from '@tauri-apps/api/dpi';
@@ -16,6 +18,7 @@ import {
   Submenu,
 } from '@tauri-apps/api/menu';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { changelogUrl } from '@vibes/shared/changelog';
 import { safeWrapAsync } from '@vibes/shared/wrap';
 import { version } from '../src-tauri/tauri.conf.json';
 
@@ -329,6 +332,11 @@ async function installMenu() {
             text: 'Zoff Help',
             action: () => window.open('https://zoff.me/faq', '_blank'),
           },
+          {
+            id: 'release-notes',
+            text: 'Release Notes',
+            action: () => window.open(changelogUrl('desktop'), '_blank'),
+          },
         ],
       },
     ],
@@ -365,6 +373,7 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
   Object.defineProperty(window, 'zoffDesktop', {
     value: Object.freeze({
       version,
+      releaseNotes: __ZOFF_RELEASE_NOTES__,
       platform: navigator.platform,
       updateState,
       checkUpdate,

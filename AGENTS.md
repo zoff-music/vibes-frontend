@@ -196,6 +196,32 @@ if (room?.mode === 'host') {
 
 Use the platform Cast store and its SDK service for discovery, connection and playback. Preserve the local receiver emulator used for development. Native apps use the official native Cast SDK. Do not replace either integration with custom media transport.
 
+## Releases and Changelogs
+
+Desktop, Mobile and TV are released by bumping their version. Every version bump
+must ship its release notes in the same change:
+
+1. Bump the version everywhere it is declared:
+   - Desktop: `pnpm --filter @vibes/desktop version:set X.Y.Z`.
+   - Mobile: `apps/mobile/app.json` and `apps/mobile/package.json`.
+   - TV: `apps/tv/app.json`, `apps/tv/package.json` and `apps/tv/tizen/config.xml`.
+2. Add a `## X.Y.Z - YYYY-MM-DD` entry at the top of that app's `CHANGELOG.md`,
+   with `### Features` and/or `### Fixes` bullet lists. Summarise everything
+   that changed for that app since its previous version, including shared
+   package changes. Write each bullet for people using the app: it is published
+   as store and in-app "What's New" text. Leave out internal refactors, CI and
+   tooling.
+3. For Mobile and TV, run `pnpm --filter @vibes/mobile release-notes` or
+   `pnpm --filter @vibes/tv release-notes`. These write the App Store, Google
+   Play and Samsung "What's New" files from the changelog. Never edit
+   `releaseNotes` in `store.config.json`, `changelogs/default.txt` or the
+   listing docs' release notes by hand.
+4. Desktop needs no extra step. The update feed and Settings › About › What's
+   New read the changelog at build time, and a release without an entry fails.
+
+The changelog tests in each app fail until the newest entry matches the app
+version and the generated store files are current.
+
 ## Development Workflow
 
 1. **Type Safety**: Run `pnpm typecheck` before committing

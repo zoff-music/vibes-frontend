@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
     "validate": "EXPO_TV=1 expo config --type public && pnpm typecheck && pnpm tizen:build && pnpm test",
     "test": "pnpm --workspace-root exec vitest run --project tv",
+    "release-notes": "node scripts/release-notes.mts",
     "store:validate": "fastlane validate",
     "store:sync:android": "fastlane android sync_store"
   },

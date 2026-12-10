@@ -1,9 +1,20 @@
+import { classNames } from '@vibes/shared';
+import { changelogUrl } from '@vibes/shared/changelog';
+import { ExternalLinkIcon } from '@vibes/ui/web';
+import { useEffect, useState } from 'preact/compat';
 import { useDesktopUpdate } from '../../hooks/useDesktopUpdate';
 import {
   type DesktopUpdateState,
   desktopBridge,
 } from '../../utils/desktopBridge';
 import { FormRow, FormSection, PushButton } from './controls';
+import { focusRing } from './desktopStyles';
+import { ReleaseNotes } from './ReleaseNotes';
+
+interface InstalledRelease {
+  version: string;
+  notes: string;
+}
 
 const buttonLabels: Record<DesktopUpdateState['status'], string> = {
   idle: 'Check for Updates',
@@ -32,6 +43,14 @@ function runUpdateAction(state: DesktopUpdateState) {
 
 export function DesktopUpdateSettings() {
   const state = useDesktopUpdate();
+  const [installed, setInstalled] = useState<InstalledRelease | null>(null);
+
+  useEffect(() => {
+    const bridge = desktopBridge();
+    if (bridge)
+      setInstalled({ version: bridge.version, notes: bridge.releaseNotes });
+  }, []);
+
   if (!state) return null;
   return (
     <FormSection
@@ -61,13 +80,38 @@ export function DesktopUpdateSettings() {
         </div>
       )}
       {state.notes && (
-        <details className="text-theme-muted text-ui px-4 pb-3">
-          <summary className="focus-visible:outline-primary cursor-pointer rounded py-2">
-            What’s New
-          </summary>
-          <p className="leading-relaxed whitespace-pre-wrap">{state.notes}</p>
-        </details>
+        <ReleaseNotes
+          title={`What’s New in Zoff ${state.version}`}
+          notes={state.notes}
+          open
+        />
       )}
+      {installed?.notes && (
+        <ReleaseNotes
+          title={`What’s New in Zoff ${installed.version}`}
+          notes={installed.notes}
+          open={!state.notes}
+        />
+      )}
+      <a
+        href={changelogUrl('desktop')}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={classNames(
+          'hover:bg-theme-hover flex items-center gap-4 px-4 py-3 transition-colors',
+          focusRing,
+        )}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="text-theme text-ui block font-medium">
+            Full Changelog
+          </span>
+          <span className="text-theme-muted text-caption mt-0.5 block">
+            Every Zoff Desktop release and what changed.
+          </span>
+        </span>
+        <ExternalLinkIcon className="text-theme-muted size-4 shrink-0" />
+      </a>
     </FormSection>
   );
 }

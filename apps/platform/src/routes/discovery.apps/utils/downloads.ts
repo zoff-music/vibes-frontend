@@ -1,3 +1,4 @@
+import { changelogUrl } from '@vibes/shared/changelog';
 import type { System } from '@vibes/shared/system';
 
 export type { System } from '@vibes/shared/system';
@@ -19,8 +20,7 @@ export interface DesktopRelease {
 
 const downloadRoot = 'https://assets.zoff.me/desktop';
 
-export const releaseNotesUrl =
-  'https://github.com/zoff-music/vibes-frontend/commits/main/apps/desktop';
+export const releaseNotesUrl = changelogUrl('desktop');
 
 export const desktopSystems: DesktopSystem[] = ['mac', 'windows', 'linux'];
 

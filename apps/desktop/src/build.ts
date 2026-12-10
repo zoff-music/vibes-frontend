@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
+import { desktopReleaseNotes } from './releaseNotes.ts';
 import { createShellDocument, readHeadTags } from './shell.ts';
 
 interface ManifestEntry {
@@ -80,5 +81,6 @@ await build({
     __ZOFF_UPDATES_ENABLED__: JSON.stringify(
       process.env.ZOFF_DESKTOP_RELEASE === '1',
     ),
+    __ZOFF_RELEASE_NOTES__: JSON.stringify(desktopReleaseNotes()),
   },
 });

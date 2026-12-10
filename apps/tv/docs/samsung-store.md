@@ -17,10 +17,13 @@ required.
 
 ## Release notes
 
-Major TV redesign inspired by Zoff Desktop:
-- New Discover and Recent rooms library with live cover art, active listener badges, and All / Music / Watch filters
-- Faster room browsing powered by inline now-playing metadata from the room directory
-- Decluttered room stage with a cleaner header, live listener count, inline provider labels in the Up Next queue, and a scannable join QR code
+Generated from `apps/tv/CHANGELOG.md` by
+`pnpm --filter @vibes/tv release-notes`. Do not edit by hand.
+
+```text
+New
+• Typing a room name suggests matching public rooms. Press Down to move into the suggestions with the remote.
+```
 
 ## Packaging checklist
 

@@ -245,8 +245,16 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
     id: 'setting-about-updates',
     tab: 'about',
     title: 'Software Update',
-    description: 'Check, download and restart to update Zoff',
-    keywords: ['updates', 'upgrade', 'release', 'install'],
+    description: 'Updates, what’s new and the full changelog',
+    keywords: [
+      'updates',
+      'upgrade',
+      'release',
+      'install',
+      'whats new',
+      'release notes',
+      'changelog',
+    ],
   },
   {
     id: 'setting-about-app',

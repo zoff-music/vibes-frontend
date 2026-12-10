@@ -128,6 +128,19 @@ Apply these repository-specific rules together with `AGENTS.md`.
 - Prefer built-in utilities over arbitrary values.
 - Preserve dark mode, accessible names/roles, visible focus, loading states, safe areas, and target-specific interaction behavior.
 
+## Releases
+
+- Releasing Desktop, Mobile or TV means bumping the version. In the same change,
+  add a `## X.Y.Z - YYYY-MM-DD` entry at the top of `apps/<app>/CHANGELOG.md`
+  with user-facing `### Features` / `### Fixes` bullets covering everything
+  since the previous version. Follow AGENTS.md "Releases and Changelogs".
+- Mobile and TV store "What's New" text is generated from the changelog with
+  `pnpm --filter @vibes/mobile release-notes` and
+  `pnpm --filter @vibes/tv release-notes`; commit the generated files.
+- Desktop embeds the running version's notes and publishes the new version's
+  notes in the update feed from the changelog; no manual notes step exists.
+- Parse or format changelogs only through `@vibes/shared/changelog`.
+
 ## Validation
 
 - Write new regression tests in TypeScript using Vitest, colocated with the owning app or package code. Use Vitest Browser Mode for browser behavior and package-level test scripts for execution and CI. Do not add standalone `.mjs` tests or place tests under the root `scripts/` directory.
