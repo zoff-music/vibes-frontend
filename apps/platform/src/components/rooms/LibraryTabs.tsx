@@ -11,6 +11,8 @@ interface LibraryTabsProps<T extends string> {
   tabs: readonly LibraryTab<T>[];
   selected: T;
   onSelect: (id: T) => void;
+  /** Span the full row at every width instead of sizing to the labels on md+. */
+  fill?: boolean;
 }
 
 /**
@@ -22,12 +24,16 @@ export function LibraryTabs<T extends string>({
   tabs,
   selected,
   onSelect,
+  fill = false,
 }: LibraryTabsProps<T>) {
   return (
     <div
       role="tablist"
       aria-label={label}
-      className="border-theme bg-theme-surface flex h-10 max-w-full min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-xl border p-1"
+      className={classNames(
+        'border-theme bg-theme-surface flex h-10 max-w-full min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-xl border p-1',
+        fill && 'w-full',
+      )}
     >
       {tabs.map((tab) => {
         const active = tab.id === selected;
@@ -40,7 +46,8 @@ export function LibraryTabs<T extends string>({
             onClick={() => onSelect(tab.id)}
             className={classNames(
               // Share a full-width row evenly; size to the label when inline.
-              'focus-visible:ring-secondary flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset md:flex-none',
+              'focus-visible:ring-secondary flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+              !fill && 'md:flex-none',
               active && 'bg-theme-elevated text-theme shadow-xs',
               !active && 'text-theme-muted hover:text-theme',
             )}
