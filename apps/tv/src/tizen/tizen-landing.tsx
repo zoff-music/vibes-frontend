@@ -254,7 +254,7 @@ export function TizenLanding({
         >
           <input
             aria-label={isAIMode ? 'Playlist prompt' : 'Room name'}
-            className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 text-2xl"
+            className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 pt-2 pb-3 text-2xl"
             onChange={(event) => setValue(event.currentTarget.value)}
             placeholder={placeholder}
             maxLength={
@@ -294,7 +294,7 @@ export function TizenLanding({
             value={query}
             maxLength={100}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 text-2xl"
+            className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 pt-2 pb-3 text-2xl"
           />
           <button
             type="submit"

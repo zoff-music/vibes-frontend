@@ -126,11 +126,11 @@ test('mobile fields and their generative outline share the capsule geometry', ()
   );
   assert.match(
     field,
-    /!props.multiline &&\s*'rounded-full border px-5 focus:border-accent'/,
+    /!props.multiline &&\s*'rounded-full border pl-5 pr-5 text-lg focus:border-accent'/,
   );
   assert.match(
     field,
-    /props.multiline &&\s*'rounded-3xl border px-5 focus:border-accent'/,
+    /props.multiline &&\s*'rounded-3xl border pl-5 pr-5 text-lg focus:border-accent'/,
   );
 });
 

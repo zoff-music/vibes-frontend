@@ -312,19 +312,24 @@ export const NativeField = forwardRef<TextInput, NativeFieldProps>(
           {...props}
           ref={ref}
           autoCorrect={false}
+          textAlignVertical={props.multiline ? 'top' : 'center'}
           className={classNames(
             'font-heading',
             'border-native-border bg-native-surface text-native-text dark:border-native-dark-border dark:bg-native-dark-surface dark:text-native-dark-text',
-            size === 'default' && 'min-h-13 px-4',
-            size === 'default' && (shape === 'pill' ? 'text-lg' : 'text-base'),
-            shape === 'pill' &&
+            size === 'default' && 'min-h-13 pt-2 pb-3.5',
+            size === 'default' &&
+              shape === 'rounded' &&
+              'rounded-xl border pl-4 pr-4 text-base',
+            size === 'default' &&
+              shape === 'pill' &&
               !props.multiline &&
-              'rounded-full border px-5 focus:border-accent',
-            shape === 'pill' &&
+              'rounded-full border pl-5 pr-5 text-lg focus:border-accent',
+            size === 'default' &&
+              shape === 'pill' &&
               props.multiline &&
-              'rounded-3xl border px-5 focus:border-accent',
-            shape === 'rounded' && size === 'default' && 'rounded-xl',
-            size === 'large' && 'min-h-24 border-2 px-8 text-3xl',
+              'rounded-3xl border pl-5 pr-5 text-lg focus:border-accent',
+            size === 'large' &&
+              'min-h-24 border-2 pl-8 pr-8 pt-4 pb-6 text-3xl',
             shape === 'rounded' && size === 'large' && 'rounded-2xl',
             Boolean(trailingAction) && (size === 'large' ? 'pr-24' : 'pr-16'),
             inputClassName,
@@ -334,7 +339,7 @@ export const NativeField = forwardRef<TextInput, NativeFieldProps>(
         />
 
         {trailingAction && (
-          <View className="absolute top-0 right-1 bottom-0 justify-center">
+          <View className="absolute top-0 right-1.5 bottom-0 justify-center">
             {trailingAction}
           </View>
         )}

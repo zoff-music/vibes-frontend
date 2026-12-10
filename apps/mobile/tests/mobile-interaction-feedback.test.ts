@@ -79,6 +79,38 @@ test('mobile root keeps safe-area providers mounted before font loading', () => 
   assert.doesNotMatch(root, /if \(!fontsLoaded\)/);
 });
 
+test('landing room placeholder animation does not vibrate on text ticks', () => {
+  const hook = readFileSync(
+    'apps/mobile/src/hooks/use-landing-placeholder.ts',
+    'utf8',
+  );
+  assert.doesNotMatch(hook, /triggerSelectionFeedback|expo-haptics/);
+});
+
+test('native text inputs use explicit physical padding for cross-platform alignment', () => {
+  const primitives = readFileSync(
+    'packages/ui/src/native/components/NativePrimitives.tsx',
+    'utf8',
+  );
+  const roomsScreen = readFileSync(
+    'apps/mobile/src/components/rooms/rooms-screen.tsx',
+    'utf8',
+  );
+  const tvLanding = readFileSync(
+    'apps/tv/src/screens/landing-screen.tsx',
+    'utf8',
+  );
+
+  assert.match(primitives, /pl-5 pr-5/);
+  assert.match(primitives, /pt-2 pb-3\.5/);
+  assert.match(
+    primitives,
+    /textAlignVertical=\{props\.multiline \? 'top' : 'center'\}/,
+  );
+  assert.match(roomsScreen, /pl-5 pr-32 pt-2 pb-3\.5/);
+  assert.match(tvLanding, /pl-6 pr-6 pt-2\.5 pb-4/);
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();

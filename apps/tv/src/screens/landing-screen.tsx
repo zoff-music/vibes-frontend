@@ -278,7 +278,7 @@ export function LandingScreen({
               maxLength={
                 isAIMode ? generatedPlaylistPromptMaxLength : roomNameMaxLength
               }
-              inputClassName="h-14 min-h-0 px-5 text-lg"
+              inputClassName="h-14 min-h-0 pl-6 pr-6 pt-2.5 pb-4 text-lg"
               value={value}
               wrapperClassName="min-w-0 flex-1"
             />
@@ -312,7 +312,7 @@ export function LandingScreen({
               onChangeText={browser.setQuery}
               maxLength={100}
               onSubmitEditing={() => void browser.load(0)}
-              inputClassName="h-13 min-h-0 px-5 text-lg"
+              inputClassName="h-13 min-h-0 pl-6 pr-6 pt-2 pb-3.5 text-lg"
               wrapperClassName="min-w-0 flex-1"
             />
             <NativeButton
