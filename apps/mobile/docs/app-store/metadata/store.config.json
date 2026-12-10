@@ -18,7 +18,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "New\n• Typing a room name suggests matching public rooms in a floating card. Tap one to join.",
+        "releaseNotes": "Fixes\n• zoff.me links to pages that aren't rooms, like Apps, FAQ or Discovery, now open the page in a browser instead of showing \"Unmatched Route\".\n• zoff.me/rooms/<name> links open that room in the app.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",

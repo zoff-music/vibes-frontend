@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./wrap": "./src/wrap.ts",
     "./changelog": "./src/changelog.ts",
+    "./web-paths": "./src/webPaths.ts",
     "./paint": "./src/utils/paint.ts",
     "./tv-player": "./src/tv-player.ts",
     "./navigation": "./src/navigation.ts",

@@ -418,10 +418,13 @@ test('all mobile screens use context insets before their first native layout', a
   }
 });
 
-test('Expo native intent keeps room and remote deep links after relocation', async () => {
+test('Expo native intent keeps room and remote deep links and sends web pages to the browser', async () => {
   const result = await build({
     entryPoints: ['apps/mobile/src/utils/redirect-system-path.ts'],
-    alias: { '@vibes/shared': resolve('packages/shared/src/wrap.ts') },
+    alias: {
+      '@vibes/shared/web-paths': resolve('packages/shared/src/webPaths.ts'),
+      '@vibes/shared': resolve('packages/shared/src/wrap.ts'),
+    },
     bundle: true,
     format: 'esm',
     platform: 'node',
@@ -441,7 +444,25 @@ test('Expo native intent keeps room and remote deep links after relocation', asy
         '/remote?remoteId=abc&pair=token',
       ],
       ['zoff://remote/abc?pair=token', '/remote?remoteId=abc&pair=token'],
-      ['https://zoff.me/security', 'https://zoff.me/security'],
+      ['https://zoff.me/rooms/Electro', '/?roomId=electro'],
+      ['https://zoff.me/', '/'],
+      [
+        'https://zoff.me/security',
+        '/?webPage=https%3A%2F%2Fzoff.me%2Fsecurity',
+      ],
+      [
+        'https://zoff.me/discovery/apps',
+        '/?webPage=https%3A%2F%2Fzoff.me%2Fdiscovery%2Fapps',
+      ],
+      [
+        'https://www.zoff.me/faq?x=1#top',
+        '/?webPage=https%3A%2F%2Fzoff.me%2Ffaq%3Fx%3D1%23top',
+      ],
+      [
+        'https://zoff.me/rooms/create',
+        '/?webPage=https%3A%2F%2Fzoff.me%2Frooms%2Fcreate',
+      ],
+      ['zoff://discovery/apps', '/'],
       ['zoff://app/%invalid', '/'],
       ['zoff://playlist-import#callback-result', null],
     ]) {
