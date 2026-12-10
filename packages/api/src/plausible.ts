@@ -5,6 +5,7 @@ import type { ApiFetch } from './fetchProvider';
 export type PlausibleSurface =
   | 'admin'
   | 'cast'
+  | 'desktop'
   | 'embed'
   | 'mobile'
   | 'remote'

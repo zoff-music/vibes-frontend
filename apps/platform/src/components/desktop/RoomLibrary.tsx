@@ -125,6 +125,9 @@ type Row = Pick<LibraryRoom, 'id' | 'name' | 'roomType'> & {
   listenerLabel?: string;
   queueLabel?: string;
   visitedText?: string;
+  currentPlaylistItem?: PlaylistItem | null;
+  isPlaying?: boolean;
+  hasInlinePlayback?: boolean;
   admin: boolean;
   saved: boolean;
 };
@@ -163,6 +166,11 @@ export function RoomLibrary({
           listenerCount: room.listenerCount,
           listenerLabel: `${room.listenerCount} ${labels.activity}`,
           queueLabel: `${room.playlistItemCount} ${room.playlistItemCount === 1 ? labels.item : labels.items}`,
+          ...(room.currentPlaylistItem !== undefined && {
+            currentPlaylistItem: room.currentPlaylistItem,
+            ...(room.isPlaying !== undefined && { isPlaying: room.isPlaying }),
+            hasInlinePlayback: true,
+          }),
           admin: Boolean(libraryMap.get(room.id)?.admin),
           saved: false,
         };
@@ -231,12 +239,18 @@ export function RoomLibrary({
   }, [playbackLimit, rows.length, search.tab]);
 
   const ids = useMemo(
-    () => rows.slice(0, playbackLimit).map((row) => row.id),
+    () =>
+      rows
+        .slice(0, playbackLimit)
+        .filter((row) => !row.hasInlinePlayback)
+        .map((row) => row.id),
     [playbackLimit, rows],
   );
   const playbacks = useRoomPlaybacks(ids);
-  const nowPlaying = (id: string) =>
-    playbacks[id]?.playback.currentPlaylistItem ?? null;
+  const nowPlaying = (row: Row) =>
+    row.hasInlinePlayback
+      ? (row.currentPlaylistItem ?? null)
+      : (playbacks[row.id]?.playback.currentPlaylistItem ?? null);
 
   const liveFeatured = useMemo(() => {
     if (!isDiscover || search.q) return [];
@@ -295,7 +309,7 @@ export function RoomLibrary({
               <LiveRoomCard
                 key={row.id}
                 row={row}
-                item={nowPlaying(row.id)}
+                item={nowPlaying(row)}
                 favourite={Boolean(libraryMap.get(row.id)?.favourite)}
               />
             ))}
@@ -330,7 +344,7 @@ export function RoomLibrary({
               <LibraryRow
                 key={row.id}
                 row={row}
-                item={nowPlaying(row.id)}
+                item={nowPlaying(row)}
                 isDiscover={isDiscover}
                 favourite={Boolean(libraryMap.get(row.id)?.favourite)}
               />

@@ -6,12 +6,11 @@ Connect.
 
 ## Upload assets
 
-Fresh mobile 0.4.0 captures covering the full flow are in the
-[release screenshot packet](../../../../docs/releases/native-2026-09/store-screenshots/README.md).
-That packet is not yet a complete upload-ready replacement: its capture notes
-identify the iOS player and tablet search captures that still need verification.
-The six-file directories below are the older compatibility packet. Do not mix
-those older files into the fresh set. They document previous builds.
+Fresh mobile 0.9.0 and TV 0.7.0 captures covering the redesigned library, room
+player, search, remote, and settings flows are in the
+[release screenshot packet](../../../../docs/releases/native-2026-12/store-screenshots/README.md).
+The six-file iPhone and iPad directories below have been updated to match the
+0.9.0 release and are ready for App Store Connect upload.
 
 - App icon: [`images/app-icon-1024.png`](./images/app-icon-1024.png)
 - 6.9-inch iPhone screenshots: [`screenshots/iphone-6.9/`](./screenshots/iphone-6.9/)

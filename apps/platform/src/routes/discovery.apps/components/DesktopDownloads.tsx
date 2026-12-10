@@ -10,6 +10,7 @@ import {
   releaseNotesUrl,
   type System,
 } from '../utils/downloads';
+import { DesktopScreenshots } from './DesktopScreenshots';
 import { SystemIcon } from './SystemIcon';
 
 interface DesktopDownloadsProps {
@@ -50,6 +51,8 @@ export function DesktopDownloads({
           {updateNote(version)}
         </p>
       </div>
+
+      <DesktopScreenshots />
 
       <ul className="mt-10 grid gap-4 md:grid-cols-3">
         {desktopSystems.map((id) => (

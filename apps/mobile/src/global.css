@@ -38,3 +38,33 @@
   --color-native-dark-muted: #bfa8d6;
   --color-native-dark-border: rgba(112, 72, 140, 0.4);
 }
+
+/* Keep theme color tokens runtime-dynamic for CoverTintProvider's VariableContextProvider. */
+.zoff-adaptive-tint {
+  --color-accent: #00b4d4;
+  --color-primary: #ff2e97;
+  --color-mobile-background: #f6ebff;
+  --color-mobile-card: #fdf7ff;
+  --color-mobile-surface: #f2ddff;
+  --color-mobile-text: #2a1840;
+  --color-mobile-muted: #5b4276;
+  --color-mobile-border: rgba(112, 72, 140, 0.35);
+  --color-mobile-dark-background: #120b1e;
+  --color-mobile-dark-card: #1a102a;
+  --color-mobile-dark-surface: #1e1330;
+  --color-mobile-dark-text: #e8dff5;
+  --color-mobile-dark-muted: #bfa8d6;
+  --color-mobile-dark-border: rgba(112, 72, 140, 0.4);
+  --color-native-background: #f6ebff;
+  --color-native-card: #fdf7ff;
+  --color-native-surface: #f2ddff;
+  --color-native-text: #2a1840;
+  --color-native-muted: #5b4276;
+  --color-native-border: rgba(112, 72, 140, 0.35);
+  --color-native-dark-background: #120b1e;
+  --color-native-dark-card: #1a102a;
+  --color-native-dark-surface: #1e1330;
+  --color-native-dark-text: #e8dff5;
+  --color-native-dark-muted: #bfa8d6;
+  --color-native-dark-border: rgba(112, 72, 140, 0.4);
+}

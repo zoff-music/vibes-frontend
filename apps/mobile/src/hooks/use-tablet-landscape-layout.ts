@@ -53,7 +53,7 @@ const tabletPlayerReservedHeight = 480;
 
 export const tabletLandscapeColumnGap = 16;
 export const tabletLandscapePagePadding = 16;
-export const tabletPortraitPagePadding = 16;
-export const tabletPortraitMaximumContentWidth = 760;
+export const tabletPortraitPagePadding = 24;
+export const tabletPortraitMaximumContentWidth = 960;
 export const tabletPortraitContentInset = 16;
 export const tabletNavigationHeight = 64;

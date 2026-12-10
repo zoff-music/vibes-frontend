@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { roomNameMaxLength } from '../limits';
 import { objectInputSchema } from './object-input';
-import { sourceTypeSchema } from './playlist';
+import { playlistItemSchema, sourceTypeSchema } from './playlist';
 
 const roomNameField = v.pipe(
   v.string(),
@@ -173,6 +173,8 @@ export const publicRoomV3Schema = /* @__PURE__ */ v.object({
   roomType: v.optional(roomTypeSchema, 'MUSIC'),
   listenerCount: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   playlistItemCount: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  isPlaying: v.optional(v.boolean()),
+  currentPlaylistItem: v.optional(v.nullable(playlistItemSchema)),
 });
 
 export type PublicRoomV3 = v.InferOutput<typeof publicRoomV3Schema>;

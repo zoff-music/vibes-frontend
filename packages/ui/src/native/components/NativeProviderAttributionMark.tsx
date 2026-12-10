@@ -56,7 +56,7 @@ export function NativeProviderAttributionMark({
         numberOfLines={1}
         className={classNames(
           'font-heading',
-          size === 'lg' ? 'text-caption' : 'text-2xs',
+          size === 'lg' ? 'text-xs' : 'text-[11px]',
           scheme === 'dark'
             ? 'text-native-dark-muted'
             : 'text-native-muted dark:text-native-dark-muted',

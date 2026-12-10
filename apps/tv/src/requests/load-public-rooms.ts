@@ -9,11 +9,15 @@ export async function loadPublicRooms({
 }: RequestArgs): Promise<RequestResult<PublicRoomResultV3>> {
   const offset = Number(params.from ?? 0);
   const from = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0;
+  const roomType =
+    params.roomType === 'MUSIC' || params.roomType === 'WATCH'
+      ? params.roomType
+      : undefined;
   const [error, data] = await tvApiV3.get(
     '/rooms/public',
     {
       $search: {
-        roomType: params.roomType === 'WATCH' ? 'WATCH' : 'MUSIC',
+        ...(roomType && { roomType }),
         live: false,
         q: (params.q ?? '').slice(0, 100),
         from,

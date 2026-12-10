@@ -404,14 +404,23 @@ fn now_playing(
 }
 
 /// Desktop user agent; the shared app keys its desktop layout on `ZoffDesktop`.
+/// Includes standard OS/engine tokens so analytics accurately attribute OS,
+/// browser engine, and desktop device class alongside the ZoffDesktop version.
 #[cfg(target_os = "macos")]
-const USER_AGENT: &str =
-    "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15 ZoffDesktop/0.2";
+const USER_AGENT: &str = concat!(
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 ZoffDesktop/",
+    env!("CARGO_PKG_VERSION")
+);
 #[cfg(target_os = "windows")]
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36 ZoffDesktop";
+const USER_AGENT: &str = concat!(
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 ZoffDesktop/",
+    env!("CARGO_PKG_VERSION")
+);
 #[cfg(target_os = "linux")]
-const USER_AGENT: &str =
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 Safari/605.1.15 ZoffDesktop";
+const USER_AGENT: &str = concat!(
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 ZoffDesktop/",
+    env!("CARGO_PKG_VERSION")
+);
 /// Floating player: 16:9 video over a 44pt control strip, at least YouTube's
 /// 200 x 200 minimum viewport.
 const FLOATING_SIZE: (f64, f64) = (480.0, 314.0);

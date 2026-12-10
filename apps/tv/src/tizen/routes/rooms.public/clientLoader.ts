@@ -14,11 +14,14 @@ export async function clientLoader({
   const params = new URL(request.url).searchParams;
   const offset = Number(params.get('from') ?? 0);
   const from = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0;
+  const rawType = params.get('type');
+  const roomType =
+    rawType === 'watch' ? 'WATCH' : rawType === 'music' ? 'MUSIC' : undefined;
   const [error, result] = await tizenApiV3.get(
     '/rooms/public',
     {
       $search: {
-        roomType: params.get('type') === 'watch' ? 'WATCH' : 'MUSIC',
+        ...(roomType && { roomType }),
         live: false,
         q: (params.get('q') ?? '').slice(0, 100),
         from,

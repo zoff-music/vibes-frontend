@@ -150,7 +150,7 @@ export function NativeButton({
         'flex-row items-center justify-center border',
         surface === 'solid' && 'active:opacity-70',
         surface === 'glass' && 'border-transparent bg-transparent',
-        pressFeedback && 'active:scale-95',
+        pressFeedback && 'active:opacity-75',
         size === 'default' && 'min-h-13 gap-2 px-4',
         shape === 'pill' && 'rounded-full px-6',
         shape === 'rounded' && size === 'default' && 'rounded-xl',
@@ -268,7 +268,7 @@ export function NativeIconButton({
         surface === 'solid' &&
           'border-native-border bg-native-surface active:opacity-70 dark:border-native-dark-border dark:bg-native-dark-surface',
         surface === 'glass' && 'border-transparent bg-transparent',
-        pressFeedback && 'active:scale-90',
+        pressFeedback && 'active:opacity-75',
         size === 'default' && 'size-13',
         shape === 'circle' && 'rounded-full',
         shape === 'rounded' && size === 'default' && 'rounded-xl',

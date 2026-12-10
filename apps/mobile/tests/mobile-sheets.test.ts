@@ -73,10 +73,10 @@ test('native sheet dismissal keeps content and the theme backdrop until native d
   );
 
   assert.doesNotMatch(search, /\bvisible\b/);
-  assert.match(search, /<Screen showGrid=\{false\}>/);
+  assert.match(search, /<Screen>/);
 });
 
-test('solid sheets do not remove the grid from normal screens or change their layout', async () => {
+test('mobile screen renders a clean solid surface without the legacy retro grid', async () => {
   const { Screen } = await loadComponent('native', {
     '@vibes/shared':
       'export const classNames = (...values) => values.filter(Boolean).join(" ");',
@@ -86,7 +86,6 @@ test('solid sheets do not remove the grid from normal screens or change their la
       'export const View = "View", ActivityIndicator = "ActivityIndicator", Platform = { OS: "android" }; export const useWindowDimensions = () => ({ width: 1024 });',
     '@/components/screen-safe-area':
       'export const ScreenSafeArea = "SafeArea";',
-    '@/components/native-retro-grid': 'export const NativeRetroGrid = "Grid";',
     '@/components/mobile-control-surface':
       'export const MobileControlSurface = "GlassSurface";',
     '@/providers/control-material-provider':
@@ -97,18 +96,15 @@ test('solid sheets do not remove the grid from normal screens or change their la
     '@/lib/interaction-feedback':
       'export const triggerSelectionFeedback = () => {};',
   });
-  const normal = Screen({ children: 'content' });
-  const sheet = Screen({ children: 'content', showGrid: false });
+  const screen = Screen({ children: 'content' });
 
-  assert.equal(normal.props.children[0].type, 'Grid');
-  assert.equal(sheet.props.children[0], false);
-  assert.equal(sheet.props.className, normal.props.className);
   assert.match(
-    sheet.props.className,
+    screen.props.className,
     /bg-mobile-background dark:bg-mobile-dark-background/,
   );
-  assert.equal(sheet.props.children[1].props.children, 'content');
-  assert.deepEqual(sheet.props.children[1].props.style, { paddingTop: 80 });
+  assert.equal(screen.props.children.type, 'SafeArea');
+  assert.equal(screen.props.children.props.children, 'content');
+  assert.deepEqual(screen.props.children.props.style, { paddingTop: 80 });
 });
 
 test('glass action tones keep palette fills instead of neutral system grey', async () => {
@@ -167,7 +163,7 @@ test('room and provider tabs share visible press feedback and action typography'
     '@vibes/shared':
       'export const classNames = (...values) => values.filter(Boolean).join(" ");',
     '@vibes/ui/native': 'export const NativePressable = "Pressable";',
-    'react-native': 'export const Text = "Text";',
+    'react-native': 'export const Text = "Text"; export const View = "View";',
   });
   let presses = 0;
   for (const selected of [false, true]) {
@@ -181,7 +177,6 @@ test('room and provider tabs share visible press feedback and action typography'
     });
     assert.equal(tab.props.accessibilityRole, 'tab');
     assert.equal(tab.props.accessibilityState.selected, selected);
-    assert.match(tab.props.className, /active:scale-95/);
     assert.match(tab.props.className, /active:opacity-80/);
     assert.match(tab.props.children[0].props.className, /text-lg/);
     assert.match(tab.props.children[1].props.className, /text-lg/);
@@ -220,7 +215,7 @@ test('every mobile page sheet uses a solid surface and theme-matched native back
     );
 
     assert.match(source, /backdropColor=\{theme.background\}/);
-    assert.match(source, /<Screen showGrid=\{false\}>/);
+    assert.match(source, /<Screen>/);
     assert.match(source, /animationType="slide"/);
     assert.match(source, /visible=\{visible\}/);
     assert.doesNotMatch(source, /if\s*\(!visible\)\s*return null/);

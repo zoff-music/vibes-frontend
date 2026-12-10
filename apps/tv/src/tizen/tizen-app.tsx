@@ -17,7 +17,11 @@ import {
   type RoomHostUpdate,
   type RoomV2,
 } from '@vibes/models';
-import { synchronizeServerClock, usePlaybackStore } from '@vibes/shared';
+import {
+  safeWrap,
+  synchronizeServerClock,
+  usePlaybackStore,
+} from '@vibes/shared';
 import {
   useCallback,
   useEffect,
@@ -30,6 +34,13 @@ import type { TizenSessionLoaderData } from '@/tizen/routes/_index/clientLoader'
 import { TizenLanding } from '@/tizen/tizen-landing';
 import { TizenRoom } from '@/tizen/tizen-room';
 import { useSpatialNavigation } from '@/tizen/use-spatial-navigation';
+import {
+  parseRecentTvRooms,
+  type RecentTvRoom,
+  rememberRecentTvRoom,
+} from '@/utils/recent-rooms';
+
+const recentStorageKey = 'zoff.tizen.recent-rooms';
 
 interface TizenAppProps {
   actionError: string;
@@ -63,6 +74,26 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
   const [listenerCount, setListenerCount] = useState(
     loaderData.snapshot?.room.userCount ?? 0,
   );
+  const [recentRooms, setRecentRooms] = useState<RecentTvRoom[]>(() => {
+    const [, stored] = safeWrap(() =>
+      window.localStorage.getItem(recentStorageKey),
+    );
+    return parseRecentTvRooms(stored);
+  });
+  useEffect(() => {
+    if (!room) return;
+    setRecentRooms((current) => {
+      const next = rememberRecentTvRoom(current, {
+        id: room.id,
+        name: room.name,
+        roomType: room.roomType,
+      });
+      safeWrap(() =>
+        window.localStorage.setItem(recentStorageKey, JSON.stringify(next)),
+      );
+      return next;
+    });
+  }, [room]);
   useEffect(() => {
     const path = loaderData.roomId
       ? getRoomAnalyticsPath(loaderData.roomId)
@@ -142,15 +173,19 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
   const submitRoomAction = useCallback(
     (intent: 'generate' | 'joinOrCreate', value: string) => {
       submit(
-        { intent, value, roomType: loaderData.roomType },
+        {
+          intent,
+          value,
+          roomType: loaderData.roomType === 'WATCH' ? 'WATCH' : 'MUSIC',
+        },
         { method: 'post' },
       );
     },
     [submit, loaderData.roomType],
   );
   const leaveRoom = useCallback(() => {
-    void navigate(room?.roomType === 'WATCH' ? '/?type=watch' : '/');
-  }, [navigate, room?.roomType]);
+    void navigate('/');
+  }, [navigate]);
 
   let screen = (
     <TizenLanding
@@ -163,6 +198,8 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
       onJoinOrCreateRoom={(value) => submitRoomAction('joinOrCreate', value)}
       onToggleAIMode={() => setIsAIMode((current) => !current)}
       publicRooms={loaderData.publicRooms}
+      publicTotal={loaderData.publicTotal}
+      recentRooms={recentRooms}
     />
   );
 

@@ -1,3 +1,4 @@
+export * from './artwork-palette';
 export * from './chat';
 export * from './fonts';
 export * from './icons';

@@ -10,12 +10,16 @@ export async function loadPublicRooms({
   const parsedFrom = Number(params.from ?? 0);
   const from =
     Number.isSafeInteger(parsedFrom) && parsedFrom >= 0 ? parsedFrom : 0;
+  const roomType =
+    params.roomType === 'MUSIC' || params.roomType === 'WATCH'
+      ? params.roomType
+      : undefined;
   const [error, data] = await mobileApiV3.get(
     '/rooms/public',
     {
       $search: {
-        roomType: params.roomType === 'WATCH' ? 'WATCH' : 'MUSIC',
-        live: params.live !== 'false',
+        ...(roomType && { roomType }),
+        live: params.live === 'true',
         q: (params.q ?? '').slice(0, 100),
         from,
         to: from + mobileRoomPageSize - 1,

@@ -5,21 +5,28 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider } from '@/components/toast';
-import { palette } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { triggerSelectionFeedback } from '@/lib/interaction-feedback';
 import { AppProvider } from '@/providers/app-provider';
 import { ControlMaterialProvider } from '@/providers/control-material-provider';
+import { CoverTintProvider } from '@/providers/cover-tint-provider';
+import { RoomLibraryProvider } from '@/providers/room-library-provider';
 import { RoomPlayerLayoutProvider } from '@/providers/room-player-layout-provider';
 import { useThemePreference } from '@/providers/theme-provider';
 import { RoomRuntime } from './room-runtime';
 
-export function RootContent() {
-  const [{ resolvedScheme }] = useThemePreference();
+function SystemBackgroundSync() {
+  const theme = useAppTheme();
 
   useEffect(() => {
-    const background = palette[resolvedScheme].background;
-    void SystemUI.setBackgroundColorAsync(background);
-  }, [resolvedScheme]);
+    void SystemUI.setBackgroundColorAsync(theme.background);
+  }, [theme.background]);
+
+  return null;
+}
+
+export function RootContent() {
+  const [{ resolvedScheme }] = useThemePreference();
 
   return (
     <GestureHandlerRootView className="bg-mobile-background dark:bg-mobile-dark-background flex-1">
@@ -29,12 +36,19 @@ export function RootContent() {
         <NativePressFeedbackContext value={triggerSelectionFeedback}>
           <ToastProvider>
             <AppProvider>
-              <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
-              <ControlMaterialProvider>
-                <RoomPlayerLayoutProvider>
-                  <RoomRuntime />
-                </RoomPlayerLayoutProvider>
-              </ControlMaterialProvider>
+              <CoverTintProvider>
+                <SystemBackgroundSync />
+                <RoomLibraryProvider>
+                  <StatusBar
+                    style={resolvedScheme === 'dark' ? 'light' : 'dark'}
+                  />
+                  <ControlMaterialProvider>
+                    <RoomPlayerLayoutProvider>
+                      <RoomRuntime />
+                    </RoomPlayerLayoutProvider>
+                  </ControlMaterialProvider>
+                </RoomLibraryProvider>
+              </CoverTintProvider>
             </AppProvider>
           </ToastProvider>
         </NativePressFeedbackContext>

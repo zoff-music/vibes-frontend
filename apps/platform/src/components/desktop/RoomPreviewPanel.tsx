@@ -64,7 +64,9 @@ function PreviewContent({ room, hasMiniPlayer }: PreviewContentProps) {
   const load = useRef(fetcher.load);
   load.current = fetcher.load;
   const entry = fetcher.data?.playbacks[room.id];
-  const item = entry?.playback.currentPlaylistItem ?? null;
+  const item =
+    entry?.playback.currentPlaylistItem ?? room.currentPlaylistItem ?? null;
+  const isPlaying = entry?.playback.isPlaying ?? room.isPlaying ?? true;
   const labels = getRoomLabels(room.roomType);
   const providerUrl = item
     ? getProviderItemUrl(item.sourceType, item.sourceId, item.providerUrl)
@@ -142,8 +144,16 @@ function PreviewContent({ room, hasMiniPlayer }: PreviewContentProps) {
           />
         )}
         {!entry && fetcher.state !== 'idle' && (
-          <div className="flex size-full items-center justify-center">
-            <span className="size-5 animate-spin rounded-full border-2 border-white/25 border-t-white" />
+          <div className="relative flex size-full items-center justify-center">
+            {item?.thumbnailUrl && (
+              <img
+                src={item.thumbnailUrl}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 size-full object-cover opacity-45"
+              />
+            )}
+            <span className="relative size-5 animate-spin rounded-full border-2 border-white/25 border-t-white" />
           </div>
         )}
         {fetcher.state === 'idle' && !item && (
@@ -172,7 +182,7 @@ function PreviewContent({ room, hasMiniPlayer }: PreviewContentProps) {
               </p>
               <p className="text-theme-muted text-caption truncate">
                 {item.publisher || 'Unknown artist'}
-                {entry && !entry.playback.isPlaying && ' · Paused in room'}
+                {!isPlaying && ' · Paused in room'}
               </p>
             </>
           )}

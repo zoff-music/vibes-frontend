@@ -76,7 +76,11 @@ music,playlist,queue,party,remote,voting,shared,listening,cast,rooms
 **What’s New in This Version**
 
 ```text
-Initial Zoff mobile release.
+A major redesign inspired by Zoff Desktop:
+• New Discover, Recent, Favourites, and My Rooms library with live cover art and big artwork cards on iPad
+• Decluttered room player with a unified Up next / Chat / People bar, quick queue filter, and instant black player loading
+• Opt-in Match cover tint color in Settings that adapts the app's palette to the current track's artwork
+• Cleaner theme swatches, Server/Host mode toggle, explicit provider indicator in Add Song, and a calmer grid-free canvas
 ```
 
 **Marketing URL**

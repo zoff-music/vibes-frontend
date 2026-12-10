@@ -59,43 +59,17 @@ test('native press feedback runs once without delaying the action, and never for
   assert.deepEqual(calls, ['feedback', 'action', 'TV action']);
 });
 
-test('landing refresh and browser alignment do not reset the whole page', () => {
+test('landing refresh does not reset the whole page', () => {
   const screen = readFileSync(
     'apps/mobile/src/components/rooms/rooms-screen.tsx',
     'utf8',
   );
   assert.match(screen, /useScrollOffset\(landingScroll\)/);
   assert.match(screen, /translateY: Math.min\(landingOffset.value, 0\)/);
-  assert.match(screen, /measureLayout\(landingContent.current/);
-  assert.match(screen, /minHeight: height - insets.top/);
   assert.doesNotMatch(screen, /scrollTo\(\{\s*y: 0/);
-  const grid = readFileSync(
-    'apps/mobile/src/components/native-retro-grid.tsx',
-    'utf8',
-  );
-  assert.doesNotMatch(grid, /rotateX|perspective:|useNativeDriver/);
-  assert.match(grid, /Easing.linear/);
-  assert.match(grid, /cancelAnimation\(phase\)/);
-  assert.match(grid, /overflow-hidden/);
 });
 
-test('landing artwork is opaque and grid rays cover both edges', () => {
-  const artwork = readFileSync(
-    'packages/ui/src/native/components/NativeLandingSun.tsx',
-    'utf8',
-  );
-  assert.match(
-    artwork,
-    /bg-native-background dark:bg-native-dark-background[^"\n]*rounded-full/,
-  );
-  assert.doesNotMatch(artwork, /opacity-80/);
-  const grid = readFileSync(
-    'apps/mobile/src/components/native-retro-grid.tsx',
-    'utf8',
-  );
-  assert.match(grid, /length: 41/);
-  assert.match(grid, /x1=\{500 \+ \(index - 20\) \* 40\}/);
-  assert.match(grid, /y1=\{0\}/);
+test('mobile root keeps safe-area providers mounted before font loading', () => {
   const root = readFileSync('apps/mobile/src/app/_layout.tsx', 'utf8');
   assert.match(
     root,

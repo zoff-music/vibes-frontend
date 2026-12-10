@@ -64,19 +64,13 @@ test('native generative motion is bounded and lifecycle-aware', () => {
   assert.match(frame, /cancelAnimation\(orbit\)/);
 });
 
-test('AI toggle keeps landing copy and label slots mounted', () => {
+test('AI toggle keeps landing label slot mounted in the library quick-join bar', () => {
   const screen = readFileSync(
     'apps/mobile/src/components/rooms/rooms-screen.tsx',
     'utf8',
   );
-  const hero = screen.slice(
-    screen.indexOf('<NativeLandingSun'),
-    screen.indexOf('accessibilityLabel={submitLabel}'),
-  );
-  assert.doesNotMatch(hero, /isAIMode && \(\s*<Text/);
-  assert.match(hero, /isAIMode \? 'What’s the vibe\?' : 'Room name'/);
-  assert.doesNotMatch(hero, /Follow your|Set the |Describe a mood/);
-  assert.doesNotMatch(screen, /!isAIMode && \(\s*<Text/);
+  assert.match(screen, /isAIMode \? 'What’s the vibe\?' : 'Room name'/);
+  assert.doesNotMatch(screen, /Follow your|Set the |Describe a mood/);
   const frame = readFileSync(
     'packages/ui/src/native/components/NativeGenerativeFrame.tsx',
     'utf8',
@@ -89,16 +83,16 @@ test('AI toggle keeps landing copy and label slots mounted', () => {
   assert.match(frame, /id="charge-sweep"/);
 });
 
-test('mobile landing artwork peeks behind a compact opaque form card', () => {
+test('mobile home uses a library-first workspace with discover, recent, favourites, and my rooms', () => {
   const screen = readFileSync(
     'apps/mobile/src/components/rooms/rooms-screen.tsx',
     'utf8',
   );
-  assert.match(screen, /relative w-full pt-8/);
-  assert.match(screen, /absolute inset-x-0 top-0/);
-  assert.match(screen, /<NativeLandingSun watch=\{watch\} compact/);
-  assert.match(screen, /bg-mobile-card[^"\n]*px-5 py-6/);
-  assert.doesNotMatch(screen, /<NativeLandingSun watch=\{watch\} \/>/);
+  assert.match(screen, /id: 'discover'/);
+  assert.match(screen, /id: 'recent'/);
+  assert.match(screen, /id: 'favourites'/);
+  assert.match(screen, /id: 'mine'/);
+  assert.match(screen, /useRoomLibrary/);
 });
 
 test('mobile actions use capsules and circles without changing TV defaults', () => {
@@ -265,10 +259,9 @@ test('measured bottom clearance cannot replace scroll content side padding', () 
   }
 });
 
-test('TV landing keeps decorative artwork behind the card and preserves focus', () => {
+test('TV landing uses ten-foot library grid and preserves focus', () => {
   const source = readFileSync('apps/tv/src/screens/landing-screen.tsx', 'utf8');
-  assert.match(source, /absolute inset-x-0 top-0/);
-  assert.match(source, /<NativeLandingSun watch=\{watch\} compact/);
+  assert.match(source, /hasTVPreferredFocus/);
   assert.match(source, /border-2 bg-tv-card/);
   assert.match(source, /shape="pill"/);
   assert.match(source, /preferred/);

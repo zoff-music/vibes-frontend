@@ -47,7 +47,6 @@ export function AppTabs() {
 
   return (
     <NativeTabs
-      sidebarAdaptable
       screenListeners={{
         tabPress: (event) => {
           if (!event.data.isPrevented) void triggerSelectionFeedback();

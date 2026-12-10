@@ -11,11 +11,13 @@ import {
   NativeExplicitBadge,
   NativeKeyboardAvoidingView,
   NativeProviderAttributionMark,
+  NativePressable as Pressable,
 } from '@vibes/ui/native';
 import { getRoomLabels } from '@vibes/ui/shared';
+import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Share, Text, View } from 'react-native';
+import { Platform, Share, Text, View } from 'react-native';
 import {
   Button,
   Card,
@@ -33,6 +35,8 @@ import {
 } from '@/components/room-player-space';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import { Toast } from '@/components/toast';
+import { ZoffIcon } from '@/components/zoff-icon';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useLivePosition } from '@/hooks/use-live-position';
 import { useTabletLandscapeLayout } from '@/hooks/use-tablet-landscape-layout';
@@ -42,9 +46,11 @@ import {
   useRoomActions,
   useRoomSession,
 } from '@/providers/app-provider';
+import { useRoomLibrary } from '@/providers/room-library-provider';
 import { useThemePreference } from '@/providers/theme-provider';
 import { updatePlayback } from '@/requests/update-playback';
 import { updateQueue } from '@/requests/update-queue';
+import { filterQueueItems } from '@/utils/room-library';
 import { CastButton } from './cast-button';
 import { RoomChatPanel } from './room-chat-panel';
 
@@ -57,6 +63,8 @@ export function RoomScreen() {
     playerPreferenceLoaded,
   } = usePlaybackSession();
   const { members, room, roomId, playlistItems } = useRoomSession();
+  const [, { isFavourite, toggleFavourite }] = useRoomLibrary();
+  const theme = useAppTheme();
   const now = useRestrictionClock(members?.restrictions);
   const restricted = restrictionLabel(
     members?.restrictions?.find((item) => item.userId === room?.userId),
@@ -71,6 +79,7 @@ export function RoomScreen() {
   const { width } = tabletLayout;
   const compactRoomHeader = width < roomHeaderBreakpoint;
   const [notice, setNotice] = useState('');
+  const [peopleTrigger, setPeopleTrigger] = useState(0);
   const playerSpaceRef = useRef<RoomPlayerSpaceHandle>(null);
   const [, submitPlayback] = useMutation(updatePlayback, {
     id: roomId,
@@ -108,6 +117,11 @@ export function RoomScreen() {
     );
   }
 
+  const favourite = isFavourite(room.id);
+  const listenerCount = Math.max(
+    room.userCount ?? 0,
+    members?.members?.length ?? 0,
+  );
   const hasHostPlaybackAuthority =
     room.mode === 'host' && Boolean(room.userId) && room.hostId === room.userId;
   const canControlPlayback = room.mode === 'server' || hasHostPlaybackAuthority;
@@ -123,7 +137,6 @@ export function RoomScreen() {
   const sendAction = async (action: 'play' | 'pause') => {
     if (room.mode === 'server') {
       setLocalPlaying(action === 'play', livePosition);
-
       return;
     }
 
@@ -144,7 +157,6 @@ export function RoomScreen() {
 
     if (result.data?.intent !== 'skip') {
       setError(result.error || 'Failed to skip. Please try again.');
-
       return;
     }
 
@@ -213,6 +225,14 @@ export function RoomScreen() {
     }
   };
 
+  const toggleRoomFavourite = () => {
+    toggleFavourite({
+      id: room.id,
+      name: room.name,
+      roomType: room.roomType,
+    });
+  };
+
   let playerSpacer = null;
 
   if (playerPreferenceLoaded && playerEnabled && !keyboardVisible) {
@@ -261,22 +281,48 @@ export function RoomScreen() {
 
     roomDetails = (
       <Card>
-        <View className="flex-row items-center justify-between gap-2">
-          <View className="min-w-0 flex-1 gap-1">
-            <Copy muted>NOW PLAYING</Copy>
-            {room.mode === 'host' && room.hostId === room.userId && (
-              <Copy>You are hosting</Copy>
-            )}
+        <View className="flex-row items-center gap-3">
+          {!playerEnabled && current?.thumbnailUrl && (
+            <View className="size-13 shrink-0 overflow-hidden rounded-lg bg-black">
+              <ExpoImage
+                cachePolicy="memory-disk"
+                contentFit="cover"
+                recyclingKey={current.id}
+                source={current.thumbnailUrl}
+                style={thumbnailImageStyle}
+              />
+            </View>
+          )}
+          <View className="min-w-0 flex-1 gap-0.5">
+            <View className="flex-row items-center gap-2">
+              <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-[11px] uppercase">
+                Now Playing
+              </Text>
+              {room.mode === 'host' && room.hostId === room.userId && (
+                <View className="bg-primary/15 rounded-full px-2 py-0.5">
+                  <Text className="font-heading text-primary text-[10px]">
+                    Host
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text
               numberOfLines={1}
               className={classNames(
-                'font-heading text-xl',
+                'font-heading text-lg font-bold',
                 'text-mobile-text dark:text-mobile-dark-text',
               )}
             >
               {current?.title ?? 'Nothing playing'}
             </Text>
-            <Copy muted>{current?.publisher ?? ''}</Copy>
+            {Boolean(current?.publisher) && (
+              <Text
+                numberOfLines={1}
+                className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs"
+              >
+                {current?.publisher}
+              </Text>
+            )}
           </View>
           {current && (
             <NativeProviderAttributionMark
@@ -298,6 +344,14 @@ export function RoomScreen() {
               />
             )}
         </View>
+        <PlaybackProgress
+          duration={current?.duration ?? 0}
+          onSeek={(position) => void seek(position)}
+          position={authoritativePosition}
+          seekable={
+            playerEnabled && Boolean(current) && hasHostPlaybackAuthority
+          }
+        />
         <View className="flex-row gap-2">
           {playerEnabled && (
             <View className="flex-1">
@@ -324,14 +378,6 @@ export function RoomScreen() {
             />
           </View>
         </View>
-        <PlaybackProgress
-          duration={current?.duration ?? 0}
-          onSeek={(position) => void seek(position)}
-          position={authoritativePosition}
-          seekable={
-            playerEnabled && Boolean(current) && hasHostPlaybackAuthority
-          }
-        />
 
         <Toast
           message={room.generationError || notice}
@@ -341,44 +387,59 @@ export function RoomScreen() {
     );
   }
 
+  const renderQueuePanel = (
+    header: React.ReactElement,
+    showHeading: boolean,
+    queueFilter: string,
+    contained = false,
+  ) => {
+    const filteredItems = filterQueueItems(queuedPlaylistItems, queueFilter);
+    const filteredEmpty = queueFilter.trim()
+      ? `No ${labels.items} matching "${queueFilter.trim()}".`
+      : emptyQueueMessage;
+
+    return (
+      <Queue
+        header={header}
+        showHeading={showHeading}
+        {...(contained && { contained: true })}
+        emptyMessage={filteredEmpty}
+        playlistItems={filteredItems}
+        {...(!restricted && {
+          onVote: (playlistItem: PlaylistItem) => void vote(playlistItem),
+        })}
+        {...(room.isAdmin
+          ? {
+              onDelete: (playlistItem: PlaylistItem) =>
+                void remove(playlistItem),
+            }
+          : {})}
+      />
+    );
+  };
+
   let content = (
     <>
       {playerSpacer}
       <RoomChatPanel
         roomId={roomId}
         count={queuedPlaylistItems.length}
-        header={<View className="p-4">{roomDetails}</View>}
+        peopleTrigger={peopleTrigger}
+        header={<View className="px-4 pt-2 pb-3">{roomDetails}</View>}
         chatHeader={
-          <View className="gap-1 px-4 py-4">
+          <View className="gap-0.5 px-4 py-3">
             <Copy muted>NOW PLAYING</Copy>
-            {room.mode === 'host' && room.hostId === room.userId && (
-              <Copy>You are hosting</Copy>
-            )}
             <Text
               numberOfLines={1}
-              className="font-heading text-mobile-text dark:text-mobile-dark-text text-base"
+              className="font-heading text-mobile-text dark:text-mobile-dark-text text-base font-bold"
             >
               {current?.title ?? 'Nothing playing'}
             </Text>
           </View>
         }
-        renderQueue={(header, showHeading) => (
-          <Queue
-            header={header}
-            showHeading={showHeading}
-            emptyMessage={emptyQueueMessage}
-            playlistItems={queuedPlaylistItems}
-            {...(!restricted && {
-              onVote: (playlistItem: PlaylistItem) => void vote(playlistItem),
-            })}
-            {...(room.isAdmin
-              ? {
-                  onDelete: (playlistItem: PlaylistItem) =>
-                    void remove(playlistItem),
-                }
-              : {})}
-          />
-        )}
+        renderQueue={(header, showHeading, queueFilter) =>
+          renderQueuePanel(header, showHeading, queueFilter, false)
+        }
       />
     </>
   );
@@ -404,25 +465,10 @@ export function RoomScreen() {
           <RoomChatPanel
             roomId={roomId}
             count={queuedPlaylistItems.length}
-            renderQueue={(header, showHeading) => (
-              <Queue
-                header={header}
-                showHeading={showHeading}
-                contained
-                emptyMessage={emptyQueueMessage}
-                playlistItems={queuedPlaylistItems}
-                {...(!restricted && {
-                  onVote: (playlistItem: PlaylistItem) =>
-                    void vote(playlistItem),
-                })}
-                {...(room.isAdmin
-                  ? {
-                      onDelete: (playlistItem: PlaylistItem) =>
-                        void remove(playlistItem),
-                    }
-                  : {})}
-              />
-            )}
+            peopleTrigger={peopleTrigger}
+            renderQueue={(header, showHeading, queueFilter) =>
+              renderQueuePanel(header, showHeading, queueFilter, true)
+            }
           />
         </View>
       </View>
@@ -446,42 +492,81 @@ export function RoomScreen() {
     <View
       className={classNames(
         'flex-row items-center justify-between gap-3 self-stretch px-4 py-3',
-        tabletLayout.isTablet && 'h-24 px-8',
+        tabletLayout.isTablet && 'px-6',
+        Platform.OS === 'ios' && tabletLayout.isTablet && 'pt-14 pb-3',
       )}
     >
-      <View className="min-w-0 flex-1 justify-center gap-0.5 overflow-hidden">
-        <View className="flex-row items-center gap-2">
-          <Copy muted>NOW IN</Copy>
-          {room.flagged && <NativeExplicitBadge />}
+      <View className="min-w-0 flex-1 flex-row items-center gap-3 overflow-hidden">
+        <IconButton
+          accessibilityLabel="Leave room"
+          icon="back"
+          onPress={() => void leave()}
+        />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <View className="flex-row items-center gap-2">
+            <View
+              className={classNames(
+                'rounded-full px-2 py-0.5',
+                room.roomType === 'WATCH' ? 'bg-accent/15' : 'bg-primary/15',
+              )}
+            >
+              <Text
+                className={classNames(
+                  'font-heading text-[10px]',
+                  room.roomType === 'WATCH' ? 'text-accent' : 'text-primary',
+                )}
+              >
+                {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
+              </Text>
+            </View>
+            {room.flagged && <NativeExplicitBadge />}
+          </View>
+          <Text
+            className="font-heading text-mobile-text dark:text-mobile-dark-text min-w-0 text-2xl font-bold"
+            ellipsizeMode="tail"
+            numberOfLines={1}
+          >
+            {room.name}
+          </Text>
         </View>
-        <Text
-          className={classNames(
-            'min-w-0 font-heading text-3xl',
-            'text-mobile-text dark:text-mobile-dark-text',
-          )}
-          ellipsizeMode="tail"
-          numberOfLines={1}
-        >
-          {room.name}
-        </Text>
       </View>
       <View className="shrink-0 flex-row items-center justify-end gap-2">
-        <Button label="Leave" tone="secondary" onPress={() => void leave()} />
-        <View
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${listenerCount} ${listenerCount === 1 ? labels.participant : labels.participants}. Open People`}
+          onPress={() => setPeopleTrigger((count) => count + 1)}
+          className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card h-11 flex-row items-center gap-2 rounded-full border px-3.5 active:opacity-75"
+        >
+          <View className="bg-accent size-2 rounded-full" />
+          <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-sm">
+            {listenerCount}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            favourite ? 'Remove room from favourites' : 'Add room to favourites'
+          }
+          accessibilityState={{ selected: favourite }}
+          onPress={toggleRoomFavourite}
           className={classNames(
-            'h-13 flex-row items-center gap-2 border px-4',
-            'rounded-full border-mobile-border bg-mobile-card/90 dark:border-mobile-dark-border dark:bg-mobile-dark-card/90',
+            'size-11 items-center justify-center rounded-full border active:opacity-75',
+            favourite && 'border-primary/40 bg-primary/15',
+            !favourite &&
+              'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
           )}
         >
-          <View className={classNames('size-2', 'rounded-full bg-accent')} />
-          <Copy>{room.userCount ?? 0}</Copy>
-        </View>
+          <ZoffIcon
+            color={favourite ? theme.pink : theme.text}
+            name={favourite ? 'favouriteFilled' : 'favourite'}
+            size={18}
+          />
+        </Pressable>
         <IconButton
           accessibilityLabel="Share room"
           icon="share"
           onPress={() => void share()}
         />
-
         <CastButton />
       </View>
     </View>
@@ -489,33 +574,65 @@ export function RoomScreen() {
 
   if (compactRoomHeader) {
     roomHeader = (
-      <View className="h-[76px] w-full flex-row items-center gap-3 px-4">
+      <View className="h-[68px] w-full flex-row items-center gap-2.5 px-4">
+        <IconButton
+          accessibilityLabel="Leave room"
+          icon="back"
+          onPress={() => void leave()}
+        />
         <View className="min-w-0 flex-1 justify-center gap-0.5 overflow-hidden">
-          <View className="shrink-0 flex-row items-center gap-2">
-            <Copy muted>NOW IN</Copy>
+          <View className="flex-row items-center gap-1.5">
+            <Text
+              className="font-heading text-mobile-text dark:text-mobile-dark-text min-w-0 shrink text-lg font-bold"
+              ellipsizeMode="tail"
+              numberOfLines={1}
+            >
+              {room.name}
+            </Text>
             {room.flagged && <NativeExplicitBadge />}
-            <View className={classNames('size-2', 'rounded-full bg-accent')} />
-            <Copy muted>{room.userCount ?? 0}</Copy>
           </View>
-          <Text
-            className={classNames(
-              'min-w-0 font-heading text-xl',
-              'text-mobile-text dark:text-mobile-dark-text',
-            )}
-            ellipsizeMode="tail"
-            numberOfLines={1}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${listenerCount} ${listenerCount === 1 ? labels.participant : labels.participants}. Open People`}
+            onPress={() => setPeopleTrigger((count) => count + 1)}
+            className="flex-row items-center gap-1.5 self-start active:opacity-70"
           >
-            {room.name}
-          </Text>
+            <View className="bg-accent size-1.5 rounded-full" />
+            <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
+              {listenerCount}{' '}
+              {listenerCount === 1 ? labels.participant : labels.participants} ·{' '}
+              {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
+            </Text>
+          </Pressable>
         </View>
-        <View className="shrink-0 flex-row items-center gap-2">
-          <Button label="Leave" tone="secondary" onPress={() => void leave()} />
+        <View className="shrink-0 flex-row items-center gap-1.5">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              favourite
+                ? 'Remove room from favourites'
+                : 'Add room to favourites'
+            }
+            accessibilityState={{ selected: favourite }}
+            onPress={toggleRoomFavourite}
+            className={classNames(
+              'size-11 items-center justify-center rounded-full border active:opacity-75',
+              favourite && 'border-primary/40 bg-primary/15',
+              !favourite &&
+                'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
+            )}
+          >
+            <ZoffIcon
+              color={favourite ? theme.pink : theme.text}
+              name={favourite ? 'favouriteFilled' : 'favourite'}
+              size={18}
+            />
+          </Pressable>
           <IconButton
             accessibilityLabel="Share room"
             icon="share"
             onPress={() => void share()}
           />
-
           <CastButton />
         </View>
       </View>
@@ -523,7 +640,7 @@ export function RoomScreen() {
   }
 
   return (
-    <Screen gridPaused={playback?.isPlaying === false}>
+    <Screen>
       <View
         className={classNames(
           'self-center',
@@ -552,3 +669,7 @@ export function RoomScreen() {
 
 const roomHeaderBreakpoint = 600;
 const playbackResetPositionThresholdMs = 5_000;
+const thumbnailImageStyle = {
+  height: '100%' as const,
+  width: '100%' as const,
+};

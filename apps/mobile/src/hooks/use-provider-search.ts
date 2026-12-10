@@ -394,6 +394,15 @@ export function useProviderSearch({
     onClose();
   };
 
+  const selectProvider = (nextProvider: SourceType) => {
+    if (nextProvider === provider) return;
+    setProvider(nextProvider);
+    setResults([]);
+    setPlaylist(null);
+    setError('');
+    setAuthenticationRequired(false);
+  };
+
   return [
     {
       authenticationRequired,
@@ -411,7 +420,7 @@ export function useProviderSearch({
       add,
       addPlaylist,
       search,
-      setProvider,
+      setProvider: selectProvider,
       toggleAIMode,
       updateQuery,
     },

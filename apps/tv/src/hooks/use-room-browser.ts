@@ -1,9 +1,10 @@
-import type { PublicRoomResultV3, RoomType } from '@vibes/models';
+import type { PublicRoomResultV3 } from '@vibes/models';
 import { useRequest } from '@vibes/shared/use-request';
 import { useRef, useState } from 'react';
 import { loadPublicRooms } from '@/requests/load-public-rooms';
+import type { TvRoomTypeFilter } from '@/utils/recent-rooms';
 
-export function useRoomBrowser(roomType: RoomType) {
+export function useRoomBrowser(roomType: TvRoomTypeFilter) {
   const [, fetcherLoad] = useRequest(loadPublicRooms);
   const [browsing, setBrowsing] = useState(false);
   const [query, setQuery] = useState('');
@@ -18,7 +19,11 @@ export function useRoomBrowser(roomType: RoomType) {
     setLoading(true);
     setError('');
     const response = await fetcherLoad({
-      params: { from: String(from), q: search, roomType },
+      params: {
+        from: String(from),
+        q: search,
+        ...(roomType !== 'ALL' && { roomType }),
+      },
     });
 
     if (id !== requestId.current) return;
