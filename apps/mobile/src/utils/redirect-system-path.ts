@@ -1,4 +1,5 @@
 import { safeWrap } from '@vibes/shared';
+import { roomIdFromWebPath } from '@vibes/shared/web-paths';
 import {
   nativeBaseUrl,
   nativeHostname,
@@ -8,6 +9,7 @@ import {
   remotePathSegmentCount,
   reservedPaths,
   roomPathSegmentCount,
+  webPageSearchParam,
   zoffHostname,
   zoffProtocol,
   zoffWwwHostname,
@@ -30,11 +32,13 @@ export function redirectSystemPath({ path }: SystemPathEvent) {
 
       if (remoteRoute) return remoteRoute;
 
-      const roomId = getRoomId(url.pathname);
+      const roomId = normalizeRoomId(roomIdFromWebPath(url.pathname));
 
       if (roomId) return getRoomRoute(roomId);
 
-      return url.toString();
+      if (url.pathname === '/' && !url.search && !url.hash) return '/';
+
+      return getWebPageRoute(url);
     }
 
     if (url.protocol !== zoffProtocol) return path;
@@ -105,6 +109,14 @@ function normalizeRoomId(roomId: string) {
   if (!normalizedRoomId || reservedPaths.has(normalizedRoomId)) return '';
 
   return normalizedRoomId;
+}
+
+/** Pages that only exist on the web open in an in-app browser over the home screen. */
+function getWebPageRoute(url: URL) {
+  url.protocol = 'https:';
+  url.hostname = zoffHostname;
+
+  return `/?${webPageSearchParam}=${encodeURIComponent(url.toString())}`;
 }
 
 function getRoomRoute(roomId: string) {

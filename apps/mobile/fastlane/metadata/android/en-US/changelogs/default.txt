@@ -1,2 +1,3 @@
-New
-• Typing a room name suggests matching public rooms in a floating card. Tap one to join.
+Fixes
+• zoff.me links to pages that aren't rooms, like Apps, FAQ or Discovery, now open the page in a browser instead of showing "Unmatched Route".
+• zoff.me/rooms/<name> links open that room in the app.
