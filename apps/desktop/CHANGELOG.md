@@ -15,8 +15,8 @@ What’s New, so bullets are written for people using the app.
   screen while another room's song keeps playing.
 - Scroll to bottom in Up Next now reaches the last song, even in rooms with
   thousands of songs.
-- The Scroll to top and Scroll to bottom buttons stay readable on every
-  artwork colour.
+- Buttons, highlighted text and the Scroll to top and Scroll to bottom
+  buttons stay readable on every artwork colour, in light and dark mode.
 
 ## 0.0.16 - 2026-12-10
 
