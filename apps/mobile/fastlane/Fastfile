@@ -1,0 +1,245 @@
+require "fileutils"
+require "json"
+require "tmpdir"
+
+default_platform(:ios)
+
+APP_ROOT = File.expand_path("..", __dir__)
+REPO_ROOT = File.expand_path("../../..", __dir__)
+APP_JSON_PATH = File.join(APP_ROOT, "app.json")
+STORE_CONFIG_PATH = File.join(APP_ROOT, "docs/app-store/metadata/store.config.json")
+IOS_IPHONE_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/iphone-6.9")
+IOS_IPAD_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/ipad-13")
+ANDROID_METADATA_DIR = File.join(__dir__, "metadata/android")
+ANDROID_SCREENSHOTS_DIR = File.join(REPO_ROOT, "docs/releases/native-2026-12/store-screenshots/android-phone")
+ASC_APP_ID = "6799954460"
+APP_IDENTIFIER = "me.zoff.mobile"
+
+def read_expo_version
+  JSON.parse(File.read(APP_JSON_PATH)).dig("expo", "version")
+end
+
+def read_apple_store_config
+  JSON.parse(File.read(STORE_CONFIG_PATH)).fetch("apple").fetch("info")
+end
+
+def sorted_screenshots(directory)
+  UI.user_error!("Missing screenshot directory: #{directory}") unless File.directory?(directory)
+  files = Dir.glob(File.join(directory, "*.{jpg,jpeg,png}")).sort
+  UI.user_error!("No screenshots found in #{directory}") if files.empty?
+  files
+end
+
+def stage_ios_deliver_bundle(base_dir)
+  metadata_dir = File.join(base_dir, "metadata")
+  screenshots_dir = File.join(base_dir, "screenshots")
+
+  read_apple_store_config.each do |locale, fields|
+    locale_meta = File.join(metadata_dir, locale)
+    FileUtils.mkdir_p(locale_meta)
+
+    title = fields.fetch("title").to_s.strip
+    subtitle = fields.fetch("subtitle").to_s.strip
+    description = fields.fetch("description").to_s.strip
+    keywords = Array(fields.fetch("keywords")).map(&:to_s).join(",")
+    release_notes = fields.fetch("releaseNotes").to_s.strip
+    promo_text = fields.fetch("promoText").to_s.strip
+
+    UI.user_error!("iOS title exceeds 30 chars (#{title.length})") if title.length > 30
+    UI.user_error!("iOS subtitle exceeds 30 chars (#{subtitle.length})") if subtitle.length > 30
+    UI.user_error!("iOS keywords exceed 100 bytes (#{keywords.bytesize})") if keywords.bytesize > 100
+    UI.user_error!("iOS promoText exceeds 170 chars (#{promo_text.length})") if promo_text.length > 170
+
+    File.write(File.join(locale_meta, "name.txt"), "#{title}\n")
+    File.write(File.join(locale_meta, "subtitle.txt"), "#{subtitle}\n")
+    File.write(File.join(locale_meta, "description.txt"), "#{description}\n")
+    File.write(File.join(locale_meta, "keywords.txt"), "#{keywords}\n")
+    File.write(File.join(locale_meta, "release_notes.txt"), "#{release_notes}\n")
+    File.write(File.join(locale_meta, "promotional_text.txt"), "#{promo_text}\n")
+    File.write(File.join(locale_meta, "marketing_url.txt"), "#{fields.fetch('marketingUrl')}\n")
+    File.write(File.join(locale_meta, "support_url.txt"), "#{fields.fetch('supportUrl')}\n")
+    File.write(File.join(locale_meta, "privacy_url.txt"), "#{fields.fetch('privacyPolicyUrl')}\n")
+  end
+
+  File.write(File.join(metadata_dir, "copyright.txt"), "2026 Zoff\n")
+  File.write(File.join(metadata_dir, "primary_category.txt"), "MUSIC\n")
+  File.write(File.join(metadata_dir, "secondary_category.txt"), "SOCIAL_NETWORKING\n")
+
+  locale_screenshots = File.join(screenshots_dir, "en-US")
+  FileUtils.mkdir_p(locale_screenshots)
+
+  sorted_screenshots(IOS_IPHONE_SCREENSHOTS_DIR).each do |file|
+    FileUtils.cp(file, File.join(locale_screenshots, "iphone69-#{File.basename(file)}"))
+  end
+
+  sorted_screenshots(IOS_IPAD_SCREENSHOTS_DIR).each do |file|
+    FileUtils.cp(file, File.join(locale_screenshots, "ipad13-#{File.basename(file)}"))
+  end
+
+  [metadata_dir, screenshots_dir]
+end
+
+def stage_android_supply_bundle(base_dir)
+  FileUtils.mkdir_p(base_dir)
+  staged_metadata = File.join(base_dir, "android")
+  FileUtils.cp_r(ANDROID_METADATA_DIR, staged_metadata)
+
+  en_dir = File.join(staged_metadata, "en-US")
+  title = File.read(File.join(en_dir, "title.txt")).strip
+  short_desc = File.read(File.join(en_dir, "short_description.txt")).strip
+  full_desc = File.read(File.join(en_dir, "full_description.txt")).strip
+  changelog = File.read(File.join(en_dir, "changelogs/default.txt")).strip
+
+  UI.user_error!("Android title exceeds 30 chars (#{title.length})") if title.length > 30
+  UI.user_error!("Android short_description exceeds 80 chars (#{short_desc.length})") if short_desc.length > 80
+  UI.user_error!("Android full_description exceeds 4000 chars (#{full_desc.length})") if full_desc.length > 4000
+  UI.user_error!("Android changelog exceeds 500 chars (#{changelog.length})") if changelog.length > 500
+
+  phone_dir = File.join(en_dir, "images/phoneScreenshots")
+  FileUtils.mkdir_p(phone_dir)
+  sorted_screenshots(ANDROID_SCREENSHOTS_DIR).each do |file|
+    FileUtils.cp(file, File.join(phone_dir, File.basename(file)))
+  end
+
+  staged_metadata
+end
+
+def build_asc_api_key
+  key_id = ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"].to_s.strip
+  issuer_id = ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"].to_s.strip
+  key_filepath = ENV["APP_STORE_CONNECT_API_KEY_KEY_FILEPATH"].to_s.strip
+  key_content = ENV["APP_STORE_CONNECT_API_KEY_KEY"].to_s.strip
+
+  return nil if key_id.empty? || issuer_id.empty?
+
+  options = {
+    key_id: key_id,
+    issuer_id: issuer_id,
+    in_house: false
+  }
+
+  if !key_filepath.empty?
+    options[:key_filepath] = key_filepath
+  elsif !key_content.empty?
+    options[:key_content] = key_content
+    options[:is_key_content_base64] = ENV["APP_STORE_CONNECT_API_KEY_IS_KEY_CONTENT_BASE64"] == "true" || !key_content.include?("BEGIN PRIVATE KEY")
+  else
+    UI.user_error!("Set APP_STORE_CONNECT_API_KEY_KEY_FILEPATH or APP_STORE_CONNECT_API_KEY_KEY when using an App Store Connect API key.")
+  end
+
+  app_store_connect_api_key(**options)
+end
+
+def build_play_auth_options
+  key_file = ENV["GOOGLE_PLAY_JSON_KEY_FILE"].to_s.strip
+  key_data = ENV["GOOGLE_PLAY_JSON_KEY_DATA"].to_s.strip
+
+  return { json_key: key_file } unless key_file.empty?
+  return { json_key_data: key_data } unless key_data.empty?
+
+  UI.user_error!(
+    "Missing Google Play Developer API credentials. " \
+    "Set GOOGLE_PLAY_JSON_KEY_FILE or GOOGLE_PLAY_JSON_KEY_DATA."
+  )
+end
+
+desc "Validate staged iOS and Android store metadata and screenshots without uploading"
+lane :validate do
+  Dir.mktmpdir("zoff-mobile-store-validate-") do |tmp_dir|
+    ios_meta, ios_shots = stage_ios_deliver_bundle(File.join(tmp_dir, "ios"))
+    android_meta = stage_android_supply_bundle(File.join(tmp_dir, "android"))
+
+    ios_count = Dir.glob(File.join(ios_shots, "en-US", "*.{jpg,jpeg,png}")).length
+    android_count = Dir.glob(File.join(android_meta, "en-US/images/phoneScreenshots", "*.{jpg,jpeg,png}")).length
+
+    UI.success(
+      "Validated Zoff Mobile #{read_expo_version}: " \
+      "#{ios_count} iOS screenshots (#{ios_meta}), #{android_count} Android screenshots (#{android_meta})."
+    )
+  end
+end
+
+platform :ios do
+  desc "Sync iOS App Store Connect metadata and screenshots for me.zoff.mobile"
+  lane :sync_store do
+    api_key = build_asc_api_key
+    apple_id = ENV["APPLE_ID"].to_s.strip
+    if api_key.nil? && apple_id.empty?
+      UI.user_error!(
+        "Missing App Store Connect credentials. Set APP_STORE_CONNECT_API_KEY_* " \
+        "(preferred for CI) or APPLE_ID for interactive local runs."
+      )
+    end
+    version = read_expo_version
+
+    Dir.mktmpdir("zoff-mobile-ios-deliver-") do |tmp_dir|
+      metadata_dir, screenshots_dir = stage_ios_deliver_bundle(tmp_dir)
+
+      deliver_options = {
+        app_identifier: APP_IDENTIFIER,
+        app_version: version,
+        metadata_path: metadata_dir,
+        screenshots_path: screenshots_dir,
+        skip_binary_upload: true,
+        skip_metadata: ENV["FASTLANE_SKIP_METADATA"] == "true",
+        skip_screenshots: ENV["FASTLANE_SKIP_SCREENSHOTS"] == "true",
+        overwrite_screenshots: true,
+        force: true,
+        submit_for_review: false,
+        run_precheck_before_submit: false,
+        precheck_include_in_app_purchases: false
+      }
+
+      if api_key
+        deliver_options[:api_key] = api_key
+      else
+        deliver_options[:username] = apple_id
+      end
+
+      upload_to_app_store(**deliver_options)
+    end
+  end
+end
+
+platform :android do
+  desc "Sync Google Play Store metadata and phone screenshots for me.zoff.mobile"
+  lane :sync_store do
+    auth_options = build_play_auth_options
+    track = ENV.fetch("GOOGLE_PLAY_TRACK", "production")
+
+    latest_version_code = nil
+    unless ENV["GOOGLE_PLAY_SKIP_CHANGELOGS"] == "true"
+      begin
+        codes = google_play_track_version_codes(
+          package_name: APP_IDENTIFIER,
+          track: track,
+          **auth_options
+        )
+        latest_version_code = codes.max if codes && !codes.empty?
+      rescue StandardError => error
+        UI.important("Could not read track version codes (#{error.message}); syncing listing & screenshots without changelogs.")
+      end
+    end
+
+    Dir.mktmpdir("zoff-mobile-android-supply-") do |tmp_dir|
+      metadata_dir = stage_android_supply_bundle(tmp_dir)
+
+      supply_options = {
+        package_name: APP_IDENTIFIER,
+        track: track,
+        metadata_path: metadata_dir,
+        skip_upload_apk: true,
+        skip_upload_aab: true,
+        skip_upload_images: true,
+        skip_upload_metadata: ENV["FASTLANE_SKIP_METADATA"] == "true",
+        skip_upload_screenshots: ENV["FASTLANE_SKIP_SCREENSHOTS"] == "true",
+        skip_upload_changelogs: latest_version_code.nil?,
+        sync_image_upload: true,
+        **auth_options
+      }
+      supply_options[:version_code] = latest_version_code if latest_version_code
+
+      upload_to_play_store(**supply_options)
+    end
+  end
+end

@@ -1,0 +1,12 @@
+# App Store Connect (iOS)
+# Provide credentials via environment variables (never commit keys or account emails).
+app_identifier("me.zoff.mobile")
+apple_id(ENV["APPLE_ID"]) if ENV["APPLE_ID"] && !ENV["APPLE_ID"].empty?
+team_id(ENV["APPLE_TEAM_ID"]) if ENV["APPLE_TEAM_ID"] && !ENV["APPLE_TEAM_ID"].empty?
+itc_team_id(ENV["ASC_TEAM_ID"]) if ENV["ASC_TEAM_ID"] && !ENV["ASC_TEAM_ID"].empty?
+
+# Google Play Console (Android)
+# Provide a Play Developer API service account via GOOGLE_PLAY_JSON_KEY_FILE
+# or GOOGLE_PLAY_JSON_KEY_DATA (delivered from OpenBao in CI).
+package_name("me.zoff.mobile")
+json_key_file(ENV["GOOGLE_PLAY_JSON_KEY_FILE"]) if ENV["GOOGLE_PLAY_JSON_KEY_FILE"] && !ENV["GOOGLE_PLAY_JSON_KEY_FILE"].empty?

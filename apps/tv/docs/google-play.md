@@ -46,3 +46,19 @@ Major TV redesign inspired by Zoff Desktop:
 6. Build the production AAB through EAS.
 7. Upload the first AAB manually to Google Play before enabling API submission.
 8. Keep signing credentials and service-account keys outside the repository.
+
+## Automated store sync (Fastlane)
+
+`apps/tv/fastlane/` syncs Google Play listing metadata, feature graphic, and
+Android TV screenshots for `me.zoff.tv` without storing any credentials in this
+repository:
+
+```sh
+pnpm --filter @vibes/tv store:validate
+pnpm --filter @vibes/tv store:sync:android
+```
+
+Pass a Play Developer API service account JSON via `GOOGLE_PLAY_JSON_KEY_FILE`
+or `GOOGLE_PLAY_JSON_KEY_DATA` (delivered from OpenBao in CI). In production,
+`zoff-music/vibes-infra`'s `store-metadata` workflow runs this lane
+automatically when listing files or TV screenshots change.

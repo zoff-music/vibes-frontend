@@ -1,0 +1,125 @@
+require "fileutils"
+require "json"
+require "tmpdir"
+
+default_platform(:android)
+
+APP_ROOT = File.expand_path("..", __dir__)
+REPO_ROOT = File.expand_path("../../..", __dir__)
+APP_JSON_PATH = File.join(APP_ROOT, "app.json")
+ANDROID_METADATA_DIR = File.join(__dir__, "metadata/android")
+ANDROID_TV_SCREENSHOTS_DIR = File.join(REPO_ROOT, "docs/releases/native-2026-12/store-screenshots/android-tv")
+FEATURE_GRAPHIC_PATH = File.join(APP_ROOT, "docs/google-play-feature.png")
+PACKAGE_NAME = "me.zoff.tv"
+
+def read_expo_version
+  JSON.parse(File.read(APP_JSON_PATH)).dig("expo", "version")
+end
+
+def sorted_screenshots(directory)
+  UI.user_error!("Missing screenshot directory: #{directory}") unless File.directory?(directory)
+  files = Dir.glob(File.join(directory, "*.{jpg,jpeg,png}")).sort
+  UI.user_error!("No screenshots found in #{directory}") if files.empty?
+  files
+end
+
+def stage_android_tv_supply_bundle(base_dir)
+  FileUtils.mkdir_p(base_dir)
+  staged_metadata = File.join(base_dir, "android")
+  FileUtils.cp_r(ANDROID_METADATA_DIR, staged_metadata)
+
+  en_dir = File.join(staged_metadata, "en-US")
+  title = File.read(File.join(en_dir, "title.txt")).strip
+  short_desc = File.read(File.join(en_dir, "short_description.txt")).strip
+  full_desc = File.read(File.join(en_dir, "full_description.txt")).strip
+  changelog = File.read(File.join(en_dir, "changelogs/default.txt")).strip
+
+  UI.user_error!("Android TV title exceeds 30 chars (#{title.length})") if title.length > 30
+  UI.user_error!("Android TV short_description exceeds 80 chars (#{short_desc.length})") if short_desc.length > 80
+  UI.user_error!("Android TV full_description exceeds 4000 chars (#{full_desc.length})") if full_desc.length > 4000
+  UI.user_error!("Android TV changelog exceeds 500 chars (#{changelog.length})") if changelog.length > 500
+
+  images_dir = File.join(en_dir, "images")
+  tv_dir = File.join(images_dir, "tvScreenshots")
+  FileUtils.mkdir_p(tv_dir)
+
+  sorted_screenshots(ANDROID_TV_SCREENSHOTS_DIR).each do |file|
+    FileUtils.cp(file, File.join(tv_dir, File.basename(file)))
+  end
+
+  if File.file?(FEATURE_GRAPHIC_PATH)
+    FileUtils.cp(FEATURE_GRAPHIC_PATH, File.join(images_dir, "featureGraphic.png"))
+  end
+
+  staged_metadata
+end
+
+def build_play_auth_options
+  key_file = ENV["GOOGLE_PLAY_JSON_KEY_FILE"].to_s.strip
+  key_data = ENV["GOOGLE_PLAY_JSON_KEY_DATA"].to_s.strip
+
+  return { json_key: key_file } unless key_file.empty?
+  return { json_key_data: key_data } unless key_data.empty?
+
+  UI.user_error!(
+    "Missing Google Play Developer API credentials. " \
+    "Set GOOGLE_PLAY_JSON_KEY_FILE or GOOGLE_PLAY_JSON_KEY_DATA."
+  )
+end
+
+desc "Validate staged Android TV Google Play metadata and screenshots without uploading"
+lane :validate do
+  Dir.mktmpdir("zoff-tv-store-validate-") do |tmp_dir|
+    staged = stage_android_tv_supply_bundle(tmp_dir)
+    tv_count = Dir.glob(File.join(staged, "en-US/images/tvScreenshots", "*.{jpg,jpeg,png}")).length
+    has_feature = File.file?(File.join(staged, "en-US/images/featureGraphic.png"))
+
+    UI.success(
+      "Validated Zoff TV #{read_expo_version}: " \
+      "#{tv_count} Android TV screenshots, featureGraphic=#{has_feature} (#{staged})."
+    )
+  end
+end
+
+platform :android do
+  desc "Sync Google Play Store metadata and TV screenshots for me.zoff.tv"
+  lane :sync_store do
+    auth_options = build_play_auth_options
+    track = ENV.fetch("GOOGLE_PLAY_TRACK", "production")
+
+    latest_version_code = nil
+    unless ENV["GOOGLE_PLAY_SKIP_CHANGELOGS"] == "true"
+      begin
+        codes = google_play_track_version_codes(
+          package_name: PACKAGE_NAME,
+          track: track,
+          **auth_options
+        )
+        latest_version_code = codes.max if codes && !codes.empty?
+      rescue StandardError => error
+        UI.important("Could not read track version codes (#{error.message}); syncing listing & screenshots without changelogs.")
+      end
+    end
+
+    Dir.mktmpdir("zoff-tv-android-supply-") do |tmp_dir|
+      metadata_dir = stage_android_tv_supply_bundle(tmp_dir)
+
+      supply_options = {
+        package_name: PACKAGE_NAME,
+        track: track,
+        metadata_path: metadata_dir,
+        skip_upload_apk: true,
+        skip_upload_aab: true,
+        skip_upload_images: ENV["FASTLANE_SKIP_IMAGES"] == "true",
+        skip_upload_metadata: ENV["FASTLANE_SKIP_METADATA"] == "true",
+        skip_upload_screenshots: ENV["FASTLANE_SKIP_SCREENSHOTS"] == "true",
+        skip_upload_changelogs: latest_version_code.nil?,
+        sync_image_upload: true,
+        **auth_options
+      }
+      supply_options[:version_code] = latest_version_code if latest_version_code
+
+      upload_to_play_store(**supply_options)
+    end
+  end
+end

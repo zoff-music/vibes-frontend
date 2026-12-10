@@ -48,3 +48,30 @@ Use the numbered filename order in each screenshot directory:
 
 No credentials, room passwords, pairing tokens, or private room names appear in
 the included images.
+
+## Automated store sync (Fastlane)
+
+`apps/mobile/fastlane/` syncs App Store Connect (`me.zoff.mobile`) and Google
+Play (`me.zoff.mobile`) listing metadata and screenshots directly from the
+canonical directories above without duplicating binary images or storing any
+credentials in this repository:
+
+- Validate staged iOS + Android metadata & screenshots without uploading:
+  ```sh
+  pnpm --filter @vibes/mobile store:validate
+  ```
+- Sync iOS App Store Connect (uses App Store Connect API Key env vars from
+  OpenBao in CI, or `APPLE_ID` for interactive local runs):
+  ```sh
+  pnpm --filter @vibes/mobile store:sync:ios
+  ```
+- Sync Google Play phone screenshots & listing (uses a Play Developer API
+  service account supplied via `GOOGLE_PLAY_JSON_KEY_FILE` or
+  `GOOGLE_PLAY_JSON_KEY_DATA` from OpenBao in CI):
+  ```sh
+  pnpm --filter @vibes/mobile store:sync:android
+  ```
+
+In production, `zoff-music/vibes-infra`'s `store-metadata` workflow injects
+credentials from OpenBao and runs these lanes automatically whenever store
+screenshots or listing files change in the published `native` source image.
