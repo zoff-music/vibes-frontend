@@ -4,6 +4,14 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.0.17 - 2026-12-10
+
+### Fixes
+
+- Clicking a room in your library while another room plays in the floating
+  player joins it properly, instead of opening a preview that stalled both
+  players.
+
 ## 0.0.16 - 2026-12-10
 
 ### Features

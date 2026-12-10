@@ -11,6 +11,8 @@ import React, {
   useState,
 } from 'preact/compat';
 import { useRoomPlaybacks } from '../../hooks/useRoomPlaybacks';
+import { useDesktopUiStore } from '../../stores/desktopUiStore';
+import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import {
   type LibraryRoom,
   useRoomLibraryStore,
@@ -475,6 +477,18 @@ const LiveRoomCard = React.memo(function LiveRoomCard({
   );
 });
 
+/**
+ * True while a room plays anywhere: in this window, in the in-app mini player
+ * or in the floating player window. A preview would then run a second player
+ * against it, so rooms are joined instead.
+ */
+function useSomethingPlaying() {
+  const floatingRoomId = useDesktopUiStore((state) => state.floatingRoom?.id);
+  const activeRoomId = usePersistentPlayerStore((state) => state.activeRoomId);
+  const currentRoomId = useRoomStore((state) => state.room?.id);
+  return Boolean(floatingRoomId ?? activeRoomId ?? currentRoomId);
+}
+
 interface RoomLinkProps {
   row: Row;
   className?: string;
@@ -484,14 +498,14 @@ interface RoomLinkProps {
 // like Quick Look in Finder.
 function RoomLink({ row, className }: RoomLinkProps) {
   const toggle = useRoomPreviewStore((state) => state.toggle);
-  const currentRoomId = useRoomStore((state) => state.room?.id);
+  const playing = useSomethingPlaying();
 
   return (
     <Link
       to={`/${encodeURIComponent(row.id)}`}
       prefetch="intent"
       onKeyDown={(event) => {
-        if (event.key !== ' ' || row.id === currentRoomId) return;
+        if (event.key !== ' ' || playing) return;
         event.preventDefault();
         toggle(row);
       }}
@@ -518,10 +532,11 @@ function PreviewButton({
 }: PreviewButtonProps) {
   const previewing = useRoomPreviewStore((state) => state.room?.id === row.id);
   const toggle = useRoomPreviewStore((state) => state.toggle);
-  const currentRoomId = useRoomStore((state) => state.room?.id);
+  const playing = useSomethingPlaying();
 
-  // You are already hearing the room you are in.
-  if (row.id === currentRoomId) return null;
+  // While a room plays (here or in the floating player), clicking a room
+  // joins it through the row link instead of starting a second player.
+  if (playing && !previewing) return null;
 
   return (
     <button
