@@ -14,6 +14,7 @@ import {
 } from '@vibes/ui/web';
 import { SitePage } from '../../../components/layout/SitePage';
 import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
+import { RoomTypeLinks } from '../../../components/rooms/RoomTypeLinks';
 import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';
 import { useCreateRoom } from '../hooks/useCreateRoom';
 
@@ -59,7 +60,7 @@ export function CreateRoom() {
     publicRoomDescription,
   } = useCreateRoom();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const suggestions = useRoomSuggestions({
     value: name,
     enabled: !isWaitingToCreate,
@@ -109,22 +110,17 @@ export function CreateRoom() {
             <ArrowLeftIcon className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
             <span>Back</span>
           </Link>
-          <select
-            aria-label="Room type"
-            value={roomType}
-            disabled={isCreating || isWaitingToCreate}
-            onChange={(event) => {
+          <RoomTypeLinks
+            selected={roomType === 'WATCH' ? 'WATCH' : 'MUSIC'}
+            includeAll={false}
+            href={(type) => {
               const next = new URLSearchParams(searchParams);
-              if (event.currentTarget.value === 'WATCH')
-                next.set('type', 'watch');
+              if (type === 'WATCH') next.set('type', 'watch');
               else next.delete('type');
-              setSearchParams(next, { replace: true });
+              const query = next.toString();
+              return `/rooms/create${query ? `?${query}` : ''}`;
             }}
-            className="border-theme bg-theme text-theme focus-visible:ring-secondary h-9 rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
-          >
-            <option value="MUSIC">Music room</option>
-            <option value="WATCH">Watch room</option>
-          </select>
+          />
         </div>
 
         <header className="mb-8">

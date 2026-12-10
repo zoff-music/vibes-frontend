@@ -6,7 +6,9 @@ import { classNames } from '@vibes/shared';
 import { type ReactNode, type RefObject, useState } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { useExperience } from '../../../hooks/useExperience';
+import { useHeroShowcaseStore } from '../../../stores/heroShowcaseStore';
 import type { HomeLoaderData } from '../loader';
+import { HeroHeadline } from './HeroHeadline';
 import { LegalAcknowledgement } from './LegalAcknowledgement';
 import { ProductIntroduction } from './ProductIntroduction';
 import { ProviderAttribution } from './ProviderAttribution';
@@ -43,6 +45,9 @@ export function HomeLanding({
   const intro = (step: 0 | 1 | 2 | 3 | 4 | 5) =>
     classNames(introOnMount && 'intro-rise', introOnMount && introDelays[step]);
   const swapKey = watch ? 'watch' : 'music';
+  // The description follows the headline as it types between music and watch.
+  const showcase = useHeroShowcaseStore((state) => state.roomType);
+  const watchShown = (showcase ?? (watch ? 'WATCH' : 'MUSIC')) === 'WATCH';
 
   return (
     <SitePage>
@@ -52,38 +57,12 @@ export function HomeLanding({
         data-experience={watch ? 'watch' : 'music'}
         className="experience-hero mx-auto flex max-w-3xl flex-col items-center pt-10 pb-8 text-center sm:pt-16 sm:pb-12"
       >
-        <h1
-          id="home-heading"
-          className={classNames(
-            'font-pixel text-theme w-full text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl lg:text-[3.5rem]',
-            intro(1),
-          )}
-        >
-          <span
-            data-sizer={watch ? 'Listen to music' : 'Watch Videos'}
-            className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
-          >
-            <span
-              key={swapKey}
-              className={classNames(
-                'col-start-1 row-start-1 self-end',
-                switching && 'experience-swap',
-              )}
-            >
-              {watch ? 'Watch Videos' : 'Listen to music'}
-            </span>
-          </span>{' '}
-          <span
-            className={classNames(
-              'block transition-colors duration-500',
-              watch
-                ? 'text-cyan-700 dark:text-secondary'
-                : 'text-pink-700 dark:text-primary',
-            )}
-          >
-            together.
-          </span>
-        </h1>
+        <HeroHeadline
+          key={swapKey}
+          watch={watch}
+          switching={switching}
+          className={intro(1)}
+        />
 
         <p
           className={classNames(
@@ -92,17 +71,18 @@ export function HomeLanding({
           )}
         >
           <span
-            data-sizer={watch ? musicDescription : watchDescription}
+            data-sizer={watchShown ? musicDescription : watchDescription}
             className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
           >
             <span
-              key={swapKey}
+              key={watchShown ? 'watch' : 'music'}
               className={classNames(
                 'col-start-1 row-start-1',
-                switching && 'experience-swap experience-swap-late',
+                (switching || showcase !== null) &&
+                  'experience-swap experience-swap-late',
               )}
             >
-              {watch ? watchDescription : musicDescription}
+              {watchShown ? watchDescription : musicDescription}
             </span>
           </span>
         </p>
