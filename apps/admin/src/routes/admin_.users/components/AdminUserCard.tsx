@@ -31,13 +31,15 @@ export function AdminUserCard({
   const isResetting = admin.id === resetAdminID;
 
   return (
-    <article className="panel-surface border-theme rounded-2xl border p-5">
+    <article className="border-theme bg-theme-surface rounded-2xl border p-5 shadow-xs">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold">{admin.username}</h2>
+            <h2 className="text-theme font-sans text-base font-semibold tracking-normal normal-case">
+              {admin.username}
+            </h2>
             {isCurrentUser && (
-              <span className="bg-secondary/15 text-secondary rounded-full px-3 py-1 text-xs font-bold">
+              <span className="bg-primary/15 dark:text-primary-light rounded-full px-2.5 py-0.5 text-xs font-medium text-pink-800">
                 Current account
               </span>
             )}
@@ -103,7 +105,7 @@ export function AdminUserCard({
               disabled={isSubmitting}
               size="field"
               onClick={onCancelReset}
-              variant="secondary"
+              variant="ghost"
             >
               Cancel
             </Button>

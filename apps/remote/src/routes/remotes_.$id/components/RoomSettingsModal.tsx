@@ -40,10 +40,10 @@ export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
       onClose={onClose}
       size="sm"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <h2
           id="remote-settings-title"
-          className="font-display text-theme text-lg"
+          className="text-theme font-sans text-base font-semibold tracking-normal normal-case"
         >
           Room settings
         </h2>
@@ -54,7 +54,7 @@ export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
           size="icon"
           aria-label="Close settings"
         >
-          <CloseIcon className="h-5 w-5" />
+          <CloseIcon className="h-4 w-4" />
         </Button>
       </div>
 
@@ -68,7 +68,12 @@ export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
             label="Admin password"
             required
           />
-          <Button type="submit" className="w-full" variant="secondary">
+          <Button
+            type="submit"
+            size="field"
+            className="w-full"
+            variant="primary"
+          >
             Authenticate
           </Button>
           {fetcher.data?.intent === 'joinAdmin' && fetcher.data.error && (
@@ -141,7 +146,7 @@ export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
           />
 
           <div className="border-theme bg-theme-surface rounded-2xl border p-4">
-            <p className="font-pixel text-2xs text-theme-muted tracking-label mb-3">
+            <p className="text-theme-muted mb-3 text-xs font-semibold tracking-wider uppercase">
               Enabled providers
             </p>
             <div
@@ -177,8 +182,8 @@ export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
                       aria-pressed={enabled}
                       title={`${enabled ? 'Disable' : 'Enable'} ${getProviderDisplayName(source)}`}
                       className={classNames(
-                        'h-14 w-full min-w-0 px-2 py-0',
-                        enabled && 'ring-1 ring-secondary/40',
+                        'h-12 w-full min-w-0 px-2 py-0',
+                        enabled && 'border-primary/60 bg-primary/10',
                       )}
                       variant={enabled ? 'tertiary-active' : 'tertiary'}
                     >

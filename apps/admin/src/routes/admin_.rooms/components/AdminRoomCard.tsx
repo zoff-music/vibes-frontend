@@ -36,11 +36,11 @@ export function AdminRoomCard({
   const labels = getRoomLabels(room.roomType);
 
   return (
-    <article className="panel-surface border-theme min-w-0 rounded-xl border px-4 py-3">
+    <article className="border-theme bg-theme-surface min-w-0 rounded-2xl border px-4 py-3.5 shadow-xs">
       <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 className="text-theme text-base font-bold break-words">
+            <h2 className="text-theme font-sans text-sm font-semibold tracking-normal break-words normal-case">
               {room.name}
             </h2>
             {room.flagged && <ExplicitBadge />}

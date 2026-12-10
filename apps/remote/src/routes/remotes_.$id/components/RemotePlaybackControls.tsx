@@ -131,11 +131,11 @@ export function RemotePlaybackControls({
   };
 
   return (
-    <section className="panel-strong min-w-0 rounded-3xl p-5 lg:sticky lg:top-6">
-      <p className="font-pixel text-2xs text-theme-muted tracking-label">
+    <section className="border-theme bg-theme-surface min-w-0 rounded-2xl border p-5 shadow-xs lg:sticky lg:top-20">
+      <p className="text-theme-muted text-xs font-semibold tracking-wider uppercase">
         Now playing
       </p>
-      <div className="mt-4 flex items-center gap-4">
+      <div className="mt-3.5 flex items-center gap-4">
         {currentPlaylistItem?.thumbnailUrl && (
           <img
             key={currentPlaylistItem.id}
@@ -144,20 +144,20 @@ export function RemotePlaybackControls({
             width={96}
             height={96}
             decoding="async"
-            className="border-theme bg-theme-surface h-20 w-20 shrink-0 rounded-xl border object-cover sm:h-24 sm:w-24"
+            className="border-theme bg-theme h-20 w-20 shrink-0 rounded-xl border object-cover sm:h-24 sm:w-24"
           />
         )}
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-theme line-clamp-2 text-lg">
+          <h2 className="text-theme line-clamp-2 font-sans text-base font-semibold tracking-normal normal-case">
             {currentPlaylistItem?.title ?? 'Nothing playing'}
           </h2>
-          <p className="text-theme-muted mt-2 truncate text-sm">
+          <p className="text-theme-muted mt-1 truncate text-xs sm:text-sm">
             {currentPlaylistItem?.publisher ?? `Add a ${labels.item} to begin`}
           </p>
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-3">
+      <div className="mt-5 flex items-center gap-2">
         <fetcher.Form method="post">
           <input
             name="intent"
@@ -174,11 +174,12 @@ export function RemotePlaybackControls({
           <Button
             aria-label={isPlaying ? 'Pause' : 'Play'}
             size="icon"
+            className="h-10 w-10"
             type="submit"
-            variant="secondary"
+            variant="tertiary-active"
           >
-            {isPlaying && <PauseIcon className="h-5 w-5" />}
-            {!isPlaying && <PlayIcon className="h-5 w-5" />}
+            {isPlaying && <PauseIcon className="h-4 w-4" />}
+            {!isPlaying && <PlayIcon className="h-4 w-4" />}
           </Button>
         </fetcher.Form>
         <fetcher.Form method="post">
@@ -187,10 +188,11 @@ export function RemotePlaybackControls({
           <Button
             aria-label="Skip"
             size="icon"
+            className="h-10 w-10"
             type="submit"
             variant="tertiary"
           >
-            <SkipIcon className="h-5 w-5" />
+            <SkipIcon className="h-4 w-4" />
           </Button>
         </fetcher.Form>
         {canResetPosition && (
@@ -201,17 +203,23 @@ export function RemotePlaybackControls({
               <Button
                 aria-label="Reset playback"
                 size="icon"
+                className="h-10 w-10"
                 type="submit"
                 variant="tertiary"
                 disabled={fetcher.state !== 'idle'}
               >
-                <ResetIcon className="text-theme-muted group-hover:text-primary h-5 w-5 transition-colors" />
+                <ResetIcon className="text-theme-muted h-4 w-4 transition-colors" />
               </Button>
             </Tooltip>
           </fetcher.Form>
         )}
-        <Button onClick={onAddPlaylistItem} type="button" variant="primary">
-          <PlusIcon className="h-5 w-5" />
+        <Button
+          onClick={onAddPlaylistItem}
+          type="button"
+          variant="primary"
+          className="ml-auto h-10 gap-2 px-4"
+        >
+          <PlusIcon className="h-4 w-4" />
           {labels.add}
         </Button>
       </div>

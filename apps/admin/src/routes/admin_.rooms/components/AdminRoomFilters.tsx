@@ -53,16 +53,16 @@ export function AdminRoomFilters({
 
   return (
     <form
-      className="panel-surface border-theme flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row"
+      className="border-theme bg-theme-surface flex flex-col gap-3 rounded-2xl border p-4 shadow-xs sm:flex-row"
       onSubmit={handleSearch}
     >
       <Input
         aria-label="Search rooms by name"
-        containerClassName="min-w-0 flex-1"
+        containerClassName="mb-0 min-w-0 flex-1"
         disabled={disabled}
         maxLength={roomQueryMaximumLength}
         onChange={handleQueryChange}
-        placeholder="Search rooms by name"
+        placeholder="Search rooms by name…"
         type="search"
         value={query}
       />

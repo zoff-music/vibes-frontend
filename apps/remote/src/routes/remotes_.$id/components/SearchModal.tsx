@@ -46,11 +46,11 @@ export function PlaylistItemSearchModal({
         <div>
           <h2
             id="remote-search-title"
-            className="font-display text-theme text-lg"
+            className="text-theme font-sans text-base font-semibold tracking-normal normal-case"
           >
             {labels.add}
           </h2>
-          <p className="text-theme-muted mt-2 text-sm">
+          <p className="text-theme-muted mt-1 text-xs">
             Search enabled providers from the remote.
           </p>
         </div>
@@ -61,13 +61,13 @@ export function PlaylistItemSearchModal({
           size="icon"
           aria-label="Close search"
         >
-          <CloseIcon className="h-5 w-5" />
+          <CloseIcon className="h-4 w-4" />
         </Button>
       </div>
 
       <div
         className={classNames(
-          'mt-5 grid grid-cols-1 gap-2',
+          'mt-4 grid grid-cols-1 gap-2',
           providers.length > 1 && 'min-[360px]:grid-cols-2',
         )}
       >
@@ -82,8 +82,8 @@ export function PlaylistItemSearchModal({
               aria-pressed={provider === source}
               onClick={() => setProvider(source)}
               className={classNames(
-                'h-14 min-w-0 px-2 py-0',
-                provider === source && 'ring-1 ring-secondary/40',
+                'h-11 min-w-0 px-2 py-0',
+                provider === source && 'border-primary/60 bg-primary/10',
               )}
               variant={provider === source ? 'tertiary-active' : 'tertiary'}
             >
@@ -95,7 +95,7 @@ export function PlaylistItemSearchModal({
 
       <fetcher.Form
         method="post"
-        className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-3"
+        className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2"
       >
         <input type="hidden" name="intent" value="search" />
         <input type="hidden" name="roomId" value={roomId} />
@@ -107,7 +107,7 @@ export function PlaylistItemSearchModal({
           placeholder={`Search ${labels.items}`}
           required
         />
-        <Button className="h-full" type="submit" variant="primary">
+        <Button size="field" type="submit" variant="primary">
           Search
         </Button>
       </fetcher.Form>
@@ -162,7 +162,7 @@ export function PlaylistItemSearchModal({
             </div>
             <Button
               type="submit"
-              variant="secondary"
+              variant="primary"
               size="icon"
               aria-label={`Add ${result.title}`}
             >

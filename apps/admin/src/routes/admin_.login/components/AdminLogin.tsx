@@ -2,7 +2,6 @@ import { useFetcher } from '@kasperrt/smolter/preact';
 import { showRateLimitMessageToast } from '@vibes/shared';
 import { Button, Input } from '@vibes/ui/web';
 import { type ChangeEvent, useEffect, useState } from 'preact/compat';
-import { AdminEclipse } from '../../../components/AdminEclipse';
 import type { AdminActionData } from '../action';
 
 export function AdminLogin() {
@@ -26,16 +25,22 @@ export function AdminLogin() {
   };
 
   return (
-    <main className="text-theme relative grid flex-1 place-items-center px-4 py-8 sm:px-6">
+    <main className="text-theme relative grid flex-1 place-items-center px-4 py-12 sm:px-6">
       <div className="relative z-10 w-full max-w-md">
-        <AdminEclipse />
-        <div className="panel-strong border-theme-strong dark:bg-theme-surface! relative rounded-3xl border bg-white! p-5 sm:p-8">
+        <div className="border-theme bg-theme-surface rounded-2xl border p-6 shadow-sm sm:p-8">
           <div className="mb-6 text-center">
-            <h1 className="mb-2 text-3xl font-black tracking-tight">
-              Admin Access
+            <p className="border-theme bg-theme text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
+              <span
+                aria-hidden="true"
+                className="bg-primary size-1.5 rounded-full"
+              />
+              Zoff administration
+            </p>
+            <h1 className="font-pixel text-theme mt-4 text-3xl leading-tight tracking-tight normal-case">
+              Admin access
             </h1>
-            <p className="text-theme-muted text-sm">
-              Sign in with your admin account.
+            <p className="text-theme-muted mt-2 text-sm">
+              Sign in with your administrator account.
             </p>
           </div>
 
@@ -47,7 +52,7 @@ export function AdminLogin() {
             <input name="intent" type="hidden" value="login" />
             <Input
               label="Username"
-              containerClassName="min-w-0"
+              containerClassName="mb-0 min-w-0"
               autoComplete="username"
               disabled={isSubmitting}
               maxLength={64}
@@ -62,7 +67,7 @@ export function AdminLogin() {
 
             <Input
               label="Password"
-              containerClassName="min-w-0"
+              containerClassName="mb-0 min-w-0"
               autoComplete="current-password"
               disabled={isSubmitting}
               maxLength={128}
@@ -78,7 +83,7 @@ export function AdminLogin() {
             {fetcher.data?.error && (
               <p
                 aria-live="polite"
-                className="text-sm text-red-500"
+                className="border-error/30 bg-error/10 text-error rounded-xl border px-3 py-2 text-xs"
                 role="alert"
               >
                 {fetcher.data.error}
@@ -86,13 +91,13 @@ export function AdminLogin() {
             )}
 
             <Button
-              className="w-full"
+              className="mt-1 w-full"
               disabled={!username || !password || isSubmitting}
               size="field"
               type="submit"
               variant="primary"
             >
-              {isSubmitting ? 'Signing in...' : 'Enter Dashboard'}
+              {isSubmitting ? 'Signing in…' : 'Enter dashboard'}
             </Button>
           </fetcher.Form>
         </div>

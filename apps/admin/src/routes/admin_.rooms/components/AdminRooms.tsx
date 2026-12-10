@@ -34,8 +34,10 @@ export function AdminRooms() {
     <main className="space-y-6">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">Rooms</h1>
-          <p className="text-theme-muted text-sm">
+          <h1 className="font-pixel text-3xl tracking-tight normal-case">
+            Rooms
+          </h1>
+          <p className="text-theme-muted mt-1 text-sm">
             {hasRooms
               ? `${liveRoomResult.total} rooms, ${totalViewers} participants on this page`
               : roomSearch.q
@@ -43,9 +45,20 @@ export function AdminRooms() {
                 : 'No active rooms yet'}
           </p>
         </div>
-        <Button onClick={refreshRooms} variant="tertiary">
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            aria-pressed={roomSearch.flagged}
+            disabled={isLoading}
+            onClick={filterFlaggedRooms}
+            size="small"
+            variant={roomSearch.flagged ? 'tertiary-active' : 'tertiary'}
+          >
+            Flagged rooms
+          </Button>
+          <Button onClick={refreshRooms} size="small" variant="tertiary">
+            Refresh
+          </Button>
+        </div>
       </header>
 
       {fetcher.data?.error && !fetcher.data.rateLimitMessage && (
@@ -65,17 +78,7 @@ export function AdminRooms() {
         search={roomSearch}
       />
 
-      <Button
-        aria-pressed={roomSearch.flagged}
-        disabled={isLoading}
-        onClick={filterFlaggedRooms}
-        size="small"
-        variant={roomSearch.flagged ? 'tertiary-active' : 'tertiary'}
-      >
-        Flagged rooms
-      </Button>
-
-      <div className="grid gap-2">
+      <div className="grid gap-2.5">
         {rooms.map((room) => (
           <AdminRoomCard
             editingName={editingName}
@@ -104,11 +107,12 @@ export function AdminRooms() {
             ? 'No rooms'
             : `${liveRoomResult.from + 1}–${liveRoomResult.to + 1} of ${liveRoomResult.total}`}
         </p>
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           <Button
             disabled={roomSearch.from === 0 || isLoading}
             onClick={loadPreviousRooms}
-            variant="secondary"
+            size="small"
+            variant="tertiary"
           >
             Previous
           </Button>
@@ -117,7 +121,8 @@ export function AdminRooms() {
               liveRoomResult.to + 1 >= liveRoomResult.total || isLoading
             }
             onClick={loadNextRooms}
-            variant="secondary"
+            size="small"
+            variant="tertiary"
           >
             Next
           </Button>
