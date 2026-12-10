@@ -3,7 +3,6 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, AppState } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { triggerSelectionFeedback } from '@/lib/interaction-feedback';
 
 const roomExamples = [
   'electro',
@@ -97,10 +96,6 @@ export function useLandingPlaceholder(
 
       letter += 1;
       setPlaceholder(examples[word].slice(0, letter));
-
-      if (examples[word][letter - 1] !== ' ') {
-        void triggerSelectionFeedback();
-      }
 
       timer = setTimeout(tick, letter === examples[word].length ? 3000 : 110);
     };

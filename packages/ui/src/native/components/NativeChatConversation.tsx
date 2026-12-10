@@ -145,9 +145,10 @@ export function NativeChatConversation({
           onChangeText={setDraft}
           onSubmitEditing={() => void send()}
           returnKeyType="send"
+          textAlignVertical="center"
           maxLength={chatMessageMaxLength}
           className={classNames(
-            'min-w-0 flex-1 border border-native-border bg-native-surface px-4 font-heading text-base text-native-text dark:border-native-dark-border dark:bg-native-dark-surface dark:text-native-dark-text',
+            'min-w-0 flex-1 border border-native-border bg-native-surface pl-4 pr-4 pt-2 pb-3.5 font-heading text-base text-native-text dark:border-native-dark-border dark:bg-native-dark-surface dark:text-native-dark-text',
             controlShape === 'pill'
               ? 'h-13 rounded-full focus:border-accent'
               : 'h-12 rounded-xl',

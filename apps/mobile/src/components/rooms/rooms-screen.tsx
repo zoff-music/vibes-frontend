@@ -1048,7 +1048,7 @@ export function RoomsScreen() {
                       animate={generativeMotion}
                     >
                       <Field
-                        inputClassName="min-h-12 text-base"
+                        inputClassName="min-h-12 pl-5 pr-32 pt-2 pb-3.5 text-base"
                         accessibilityLabel={
                           isAIMode ? 'What’s the vibe?' : 'Room name'
                         }
