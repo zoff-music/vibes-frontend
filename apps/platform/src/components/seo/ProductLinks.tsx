@@ -1,31 +1,16 @@
 import { Link } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
 import { ArrowRightIcon, CheckIcon } from '@vibes/ui/web';
-import {
-  productNavigation,
-  watchNavigation,
-} from '../../seo/productNavigation';
+import { guideNavigation } from '../../seo/productNavigation';
 
 interface ProductLinksProps {
   currentSlug?: string;
-  watch?: boolean;
 }
 
-export function ProductLinks({
-  currentSlug,
-  watch = false,
-}: ProductLinksProps) {
-  const pages = watch ? watchNavigation : productNavigation;
-
+export function ProductLinks({ currentSlug }: ProductLinksProps) {
   return (
-    <nav
-      aria-label={watch ? 'Zoff Watch guides' : 'Zoff guides'}
-      className={classNames(
-        'grid gap-3',
-        watch ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
-      )}
-    >
-      {pages.map((page) => (
+    <nav aria-label="Zoff guides" className="grid gap-3 sm:grid-cols-2">
+      {guideNavigation.map((page) => (
         <Link
           key={page.slug}
           to={`/discovery/${page.slug}`}

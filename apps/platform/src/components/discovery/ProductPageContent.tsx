@@ -133,7 +133,7 @@ export function ProductPageContent({
           </div>
         </section>
       </article>
-      <ExploreZoff watch={watch} currentSlug={page.slug} />
+      <ExploreZoff currentSlug={page.slug} />
     </SitePage>
   );
 }

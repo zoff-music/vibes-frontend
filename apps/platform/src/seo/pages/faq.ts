@@ -20,7 +20,7 @@ export const faqTopics: FaqTopic[] = [
   {
     id: 'getting-started',
     title: 'Getting started',
-    summary: 'What Zoff is and how to bring people in.',
+    summary: 'What Zoff is, music and watch rooms, and how to bring people in.',
     questions: [
       {
         id: 'is-zoff-free',
@@ -32,7 +32,7 @@ export const faqTopics: FaqTopic[] = [
         id: 'how-to-start',
         question: 'How do I start a room?',
         answer:
-          'Type a room name on the homepage and choose Start a room, or open Create a room for more settings. Share the room’s link and friends join straight away.',
+          'Type a room name on the homepage and choose Start a room, or open Create a room to pick Music or Watch and the rest of the settings. Share the room’s link and friends join straight away.',
         guide: { to: '/rooms/create', label: 'Create a room' },
       },
       {
@@ -44,10 +44,10 @@ export const faqTopics: FaqTopic[] = [
       },
       {
         id: 'music-or-watch',
-        question: 'What is the difference between Music and Watch rooms?',
+        question: 'Can we listen to music and watch videos on Zoff?',
         answer:
-          'Music rooms play songs from YouTube and SoundCloud. Watch rooms play YouTube videos, so everyone sees the same video at the same moment. A room keeps the type it was created with.',
-        guide: { to: '/discovery/watching', label: 'Watching together' },
+          'Yes, both. Pick Music or Watch when you create a room. Music rooms play songs from YouTube and SoundCloud; Watch rooms play YouTube videos, so everyone sees the same moment. A room keeps its type, and Explore lists both kinds.',
+        guide: { to: '/rooms/create', label: 'Create a room' },
       },
       {
         id: 'join-late',
@@ -65,7 +65,7 @@ export const faqTopics: FaqTopic[] = [
     questions: [
       {
         id: 'where-music-comes-from',
-        question: 'Where does the music come from?',
+        question: 'Where do the songs and videos come from?',
         answer:
           'Songs and videos play from YouTube and SoundCloud through their official players. Zoff does not host or copy any media.',
       },
@@ -73,7 +73,7 @@ export const faqTopics: FaqTopic[] = [
         id: 'how-voting-works',
         question: 'How does voting work?',
         answer:
-          'Anyone in the room can vote for queued songs. Votes move favourites up without interrupting what is playing, and the most voted song plays next for everyone.',
+          'Anyone in the room can vote for queued songs and videos. Votes move favourites up without interrupting what is playing, and the most voted item plays next for everyone.',
         guide: { to: '/discovery/queue', label: 'The shared queue' },
       },
       {
@@ -87,20 +87,20 @@ export const faqTopics: FaqTopic[] = [
         id: 'ai-playlists',
         question: 'How do AI playlists work?',
         answer:
-          'Describe a mood, genre or idea and Zoff suggests a starting queue, checked against the provider. It becomes an ordinary queue that everyone can add to, vote on and change.',
+          'Describe a mood, genre or idea and Zoff suggests a starting queue of songs or videos, checked against the provider. It becomes an ordinary queue that everyone can add to, vote on and change.',
         guide: { to: '/discovery/queue#ai-playlists', label: 'AI playlists' },
       },
       {
         id: 'played-songs',
-        question: 'Do played songs stay in the queue?',
+        question: 'Do played songs and videos stay in the queue?',
         answer:
-          'That is up to the room. Remove Played takes finished songs out; leave it off to keep them in rotation. Allow Duplicates is a separate setting.',
+          'That is up to the room. Remove Played takes finished items out; leave it off to keep them in rotation. Allow Duplicates is a separate setting.',
       },
       {
         id: 'track-unavailable',
-        question: 'Why can’t everyone play the same track?',
+        question: 'Why can’t everyone play the same song or video?',
         answer:
-          'YouTube and SoundCloud decide availability. A track can be blocked in a country or need a provider sign-in. Try another upload if someone cannot play it.',
+          'YouTube and SoundCloud decide availability. A song or video can be blocked in a country or need a provider sign-in. Try another upload if someone cannot play it.',
       },
     ],
   },
@@ -120,7 +120,7 @@ export const faqTopics: FaqTopic[] = [
         id: 'vote-to-skip',
         question: 'How does vote-to-skip work?',
         answer:
-          'In Server Mode, Democratic Skip makes skipping a group decision: the room moves on once enough people vote to skip. Skip votes are separate from song votes.',
+          'In Server Mode, Democratic Skip makes skipping a group decision: the room moves on once enough people vote to skip. Skip votes are separate from queue votes.',
         guide: { to: '/discovery/rooms', label: 'Room settings' },
       },
       {
@@ -204,9 +204,9 @@ export const faqTopics: FaqTopic[] = [
       },
       {
         id: 'keep-playing',
-        question: 'Can the music keep playing while I browse Zoff?',
+        question: 'Can a room keep playing while I browse Zoff?',
         answer:
-          'Yes. Turn on Persistent player in your device settings and the room keeps playing in a small player while you explore other pages.',
+          'Yes. Turn on Persistent player in your device settings and the room’s music or video keeps playing in a small player while you explore other pages.',
       },
       {
         id: 'embed',

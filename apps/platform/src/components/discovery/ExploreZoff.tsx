@@ -1,11 +1,10 @@
 import { ProductLinks } from '../seo/ProductLinks';
 
 interface ExploreZoffProps {
-  watch?: boolean;
   currentSlug?: string;
 }
 
-export function ExploreZoff({ watch = false, currentSlug }: ExploreZoffProps) {
+export function ExploreZoff({ currentSlug }: ExploreZoffProps) {
   return (
     <section
       id="explore-zoff"
@@ -19,14 +18,13 @@ export function ExploreZoff({ watch = false, currentSlug }: ExploreZoffProps) {
         id="explore-zoff-heading"
         className="font-pixel text-3xl tracking-tight normal-case sm:text-4xl"
       >
-        {watch ? 'More ways to watch' : 'More ways to listen'}
+        More ways to use Zoff
       </h2>
       <p className="text-theme-muted mt-3 mb-8 max-w-2xl leading-relaxed">
-        {watch
-          ? 'Guides to free YouTube watch rooms: syncing, watch parties and shared video queues.'
-          : 'Guides to free music rooms: listening in sync, the shared queue, room settings and apps.'}
+        Guides to free music and watch rooms: listening and watching in sync,
+        the shared queue, watch parties, room settings and apps.
       </p>
-      <ProductLinks watch={watch} {...(currentSlug && { currentSlug })} />
+      <ProductLinks {...(currentSlug && { currentSlug })} />
     </section>
   );
 }
