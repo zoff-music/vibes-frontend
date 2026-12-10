@@ -150,16 +150,17 @@ Chat subscriptions and unread counts remain outside both deferred dialogs.
 ### Room discovery tabs
 
 The homepage has one room section with Public rooms and Recent rooms selectors.
-Both selectors are visible on Music and Watch from the first visit. Each lists only
-rooms of the selected experience. Without a saved
+Both selectors are visible on Music and Watch from the first visit. Both include Music and Watch rooms; local All rooms, Music and Watch filters
+let visitors narrow the preview without splitting the site navigation. The full
+room browser defaults to both room types and keeps filters in its URL. Without a saved
 selection, empty public results select Recent when history exists. Explicit
 selections persist in a same-site cookie, including selecting empty public
 results. Private and public visits share the same newest-first history, capped
-at three entries. Revisiting moves a room first. The bounded history cookie
+at three entries per room type. Revisiting moves a room first. The bounded history cookie
 stores only IDs and names for one year, preserving encoded Unicode room IDs.
 
 The homepage awaits its public-room and recent-summary reads concurrently with
-providers before SSR. `GET /api/v3/rooms?from=0&to=2&ids=...` supplies all recent summaries in
+providers before SSR. `GET /api/v3/rooms?from=0&to=5&ids=...` supplies all recent summaries in
 one request; the public preview retains its short request cache. Server HTML and
 hydration share the selected tab, room names and counts. No mount request,
 polling, visibility refresh or subscriptions follow hydration. Switching tabs
@@ -534,10 +535,10 @@ brings one forward with transforms without fading its content or moving the page
 Keep headings, descriptions and navigation server-rendered. Reserve preview
 space while loading so scrolling remains stable. Music and Watch use the same
 compact homepage hero geometry, including the form and attribution spacing.
-Watch reserves the Music heading and description footprint with aria-hidden,
+Each mode reserves both heading and description footprints with aria-hidden,
 invisible grid content during SSR, so shorter copy cannot resize the card when
-switching modes. Provider marks stay on one row; attribution and legal text
-stack together below the tablet breakpoint. Do not add Watch-only minimum heights.
+switching modes. Provider marks use two reserved rows on narrow screens and one row from the
+small breakpoint. Attribution and legal text stay on separate rows. Do not add Watch-only minimum heights.
 Only new mode navigation starts the eclipse, never a reload that retains history
 state. The initial server and client artwork must match.
 The hero typing effect also

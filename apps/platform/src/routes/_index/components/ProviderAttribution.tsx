@@ -18,7 +18,7 @@ export function ProviderAttribution({ providers }: ProviderAttributionProps) {
   return (
     <nav
       aria-label="Music providers"
-      className="flex max-w-full flex-wrap items-center gap-3"
+      className="flex min-h-26 max-w-full flex-col items-center gap-2 sm:min-h-12 sm:flex-row sm:gap-3"
     >
       {activeProviders.map((provider) => (
         <a

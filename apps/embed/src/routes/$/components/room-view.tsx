@@ -91,7 +91,7 @@ export function EmbedRoomView({ loaderData }: Props) {
         />
 
         {showPlayerAndPlaylist && (
-          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1.2fr)_minmax(0,0.8fr)] gap-4 overflow-hidden p-4 md:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] md:grid-rows-1">
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1.2fr)_minmax(0,0.8fr)] gap-3 overflow-hidden p-3 md:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] md:grid-rows-1">
             {player}
             <EmbedPlaylist
               playlistItems={queuedPlaylistItems}
@@ -101,12 +101,12 @@ export function EmbedRoomView({ loaderData }: Props) {
           </div>
         )}
         {showPlayerOnly && (
-          <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-3 sm:p-4">
+          <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-3">
             <div className="h-full min-h-0 w-full max-w-5xl">{player}</div>
           </div>
         )}
         {showPlaylistOnly && (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
             <EmbedPlaylist
               playlistItems={queuedPlaylistItems}
               votingEnabled={options.vote}

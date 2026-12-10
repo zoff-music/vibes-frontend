@@ -23,7 +23,7 @@ export function SiteHeader({
     <header className="site-header border-theme sticky top-0 z-30 w-full border-b bg-[color-mix(in_srgb,var(--theme-bg)_88%,transparent)] backdrop-blur-md [view-transition-name:site-header]">
       <div
         className={classNames(
-          'product-content mx-auto grid min-h-14 w-full max-w-6xl grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-5 py-2 sm:gap-4 sm:px-6',
+          'product-content mx-auto grid min-h-14 w-full max-w-7xl grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-3 py-2 sm:gap-4 sm:px-5',
           Boolean(center) && 'lg:grid-cols-[1fr_auto_1fr]',
         )}
       >

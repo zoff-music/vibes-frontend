@@ -44,7 +44,7 @@ test('Gecko retains an active anchor through refreshes and mirrors the room time
   const elements = installAudio();
   const createUrl = vi.spyOn(URL, 'createObjectURL');
   const revokeUrl = vi.spyOn(URL, 'revokeObjectURL');
-  const bridge = new MediaSessionBridge(209.5);
+  const bridge = new MediaSessionBridge({ duration: 209.5, gecko: true });
   const [anchor, refresher] = elements;
   expect(elements).toHaveLength(2);
   expect(anchor.src).toEqual(refresher.src);
@@ -89,7 +89,7 @@ test('Gecko retains an active anchor through refreshes and mirrors the room time
   expect(revokeUrl).toHaveBeenCalledExactlyOnceWith(url);
 });
 
-test('other engines use one silent loop with no mirrored seeks', async () => {
+test('browsers without a native timeline use one silent loop with no mirrored seeks', async () => {
   const elements = installAudio();
   const createUrl = vi.spyOn(URL, 'createObjectURL');
   const bridge = new MediaSessionBridge();
@@ -102,5 +102,25 @@ test('other engines use one silent loop with no mirrored seeks', async () => {
   expect(pcm.every((sample) => sample === 128)).toBe(true);
   bridge.syncPosition(45);
   expect(elements[0].currentTime).toBe(0);
+  bridge.dispose();
+});
+
+test('desktop mirrors the track duration and position in one silent element for Touch Bar', async () => {
+  const elements = installAudio();
+  const createUrl = vi.spyOn(URL, 'createObjectURL');
+  const bridge = new MediaSessionBridge({ duration: 137 });
+  expect(elements).toHaveLength(1);
+  const blob = createUrl.mock.calls[0][0];
+  if (!(blob instanceof Blob)) throw new Error('Expected a WAV blob');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const view = new DataView(bytes.buffer);
+  expect(view.getUint32(40, true) / view.getUint32(24, true)).toBe(137);
+  expect(bytes.subarray(44).every((sample) => sample === 128)).toBe(true);
+  bridge.syncPosition(114);
+  expect(elements[0].currentTime).toBe(114);
+  await bridge.play();
+  expect(bridge.paused).toBe(false);
+  bridge.pause();
+  expect(bridge.paused).toBe(true);
   bridge.dispose();
 });

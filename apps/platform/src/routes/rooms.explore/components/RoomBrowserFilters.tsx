@@ -1,5 +1,5 @@
 import { Form, useSubmit } from '@kasperrt/smolter/preact';
-import { Button, Input, SegmentedControl } from '@vibes/ui/web';
+import { Button, Input } from '@vibes/ui/web';
 import { useEffect, useState } from 'preact/compat';
 import type { RoomBrowserSearch } from '../utils/search';
 
@@ -7,11 +7,6 @@ interface RoomBrowserFiltersProps {
   search: RoomBrowserSearch;
   pending: boolean;
 }
-
-const roomFilters = [
-  { value: 'true', label: 'Live rooms' },
-  { value: 'false', label: 'All public rooms' },
-];
 
 export function RoomBrowserFilters({
   search,
@@ -29,7 +24,11 @@ export function RoomBrowserFilters({
   const changeFilter = (value: string) => {
     setLive(value);
     submit(
-      { q: query.trim(), live: value, type: search.roomType.toLowerCase() },
+      {
+        q: query.trim(),
+        live: value,
+        type: search.roomType?.toLowerCase() ?? 'all',
+      },
       { method: 'get', action: '/rooms/explore', preventScrollReset: true },
     );
   };
@@ -41,19 +40,42 @@ export function RoomBrowserFilters({
       preventScrollReset
       role="search"
       aria-label="Find public rooms"
-      className="border-theme bg-theme-surface grid items-end gap-4 rounded-2xl border p-4 shadow-xs sm:p-5 md:grid-cols-2 md:gap-8"
+      className="grid items-end gap-3 sm:grid-cols-[auto_auto_minmax(0,1fr)]"
     >
-      <input type="hidden" name="type" value={search.roomType.toLowerCase()} />
-      <div>
-        <p className="text-theme-muted mb-2 text-xs font-medium">Show rooms</p>
-        <SegmentedControl
-          label="Room activity"
+      <label className="text-theme-muted grid gap-2 text-xs font-medium">
+        Room type
+        <select
+          name="type"
+          value={search.roomType?.toLowerCase() ?? 'all'}
+          onChange={(event) =>
+            submit(
+              { q: query.trim(), live, type: event.currentTarget.value },
+              {
+                method: 'get',
+                action: '/rooms/explore',
+                preventScrollReset: true,
+              },
+            )
+          }
+          className="border-theme bg-theme-surface text-theme focus-visible:ring-secondary h-11 rounded-xl border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <option value="all">All rooms</option>
+          <option value="music">Music</option>
+          <option value="watch">Watch</option>
+        </select>
+      </label>
+      <label className="text-theme-muted grid gap-2 text-xs font-medium">
+        Activity
+        <select
           name="live"
           value={live}
-          options={roomFilters}
-          onChange={changeFilter}
-        />
-      </div>
+          onChange={(event) => changeFilter(event.currentTarget.value)}
+          className="border-theme bg-theme-surface text-theme focus-visible:ring-secondary h-11 rounded-xl border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <option value="true">Live rooms</option>
+          <option value="false">All public rooms</option>
+        </select>
+      </label>
       <div className="flex min-w-0 items-end gap-2">
         <Input
           label="Search by name"

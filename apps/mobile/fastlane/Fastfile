@@ -162,6 +162,9 @@ end
 platform :ios do
   desc "Sync iOS App Store Connect metadata and screenshots for me.zoff.mobile"
   lane :sync_store do
+    # Apple can fail a placeholder upload before creating an asset. Bound its
+    # recovery wait so Deliver can retry the missing screenshot promptly.
+    ENV["SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT"] ||= "1"
     api_key = build_asc_api_key
     apple_id = ENV["APPLE_ID"].to_s.strip
     if api_key.nil? && apple_id.empty?
@@ -184,6 +187,8 @@ platform :ios do
         skip_metadata: ENV["FASTLANE_SKIP_METADATA"] == "true",
         skip_screenshots: ENV["FASTLANE_SKIP_SCREENSHOTS"] == "true",
         overwrite_screenshots: true,
+        screenshot_processing_timeout: 120,
+        version_check_wait_retry_limit: 3,
         force: true,
         submit_for_review: false,
         run_precheck_before_submit: false,

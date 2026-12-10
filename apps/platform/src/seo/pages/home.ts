@@ -39,7 +39,7 @@ export const musicFeatures: HomeFeature[] = [
 
 export const watchFeatures: HomeFeature[] = [
   {
-    title: 'Watch YouTube in sync',
+    title: 'Watch Videos in sync',
     body: 'Everyone sees the same video at the same moment, on separate screens.',
     to: '/discovery/watching',
   },

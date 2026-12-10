@@ -38,7 +38,7 @@ export function EmbedPlayerCard({
   );
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
       <div className="border-theme relative min-h-[200px] min-w-[200px] flex-1 overflow-hidden rounded-xl border bg-black">
         {currentPlaylistItem && (
           <img
@@ -64,7 +64,7 @@ export function EmbedPlayerCard({
         />
       </div>
 
-      <div className="border-theme bg-theme-surface min-w-0 shrink-0 rounded-xl border p-3">
+      <div className="min-w-0 shrink-0 px-1 py-2">
         <div className="flex items-center gap-2.5">
           <div className="min-w-0 flex-1">
             <h2 className="text-theme truncate font-sans text-sm font-semibold tracking-normal normal-case">

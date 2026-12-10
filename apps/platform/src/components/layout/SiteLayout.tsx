@@ -34,10 +34,7 @@ const SiteLayoutContent = memo(function SiteLayoutContent({
   if (isRoomPage) return children;
 
   return (
-    <SharedSiteLayout
-      header={<SiteHeader showExperienceSwitch />}
-      footer={<SiteFooter />}
-    >
+    <SharedSiteLayout header={<SiteHeader />} footer={<SiteFooter />}>
       {children}
     </SharedSiteLayout>
   );

@@ -1,11 +1,11 @@
 import { chatNameColorIndex } from '../shared/chat';
 
 const nameColors = [
-  'text-sky-300 [.theme-light_&]:text-sky-700',
-  'text-violet-300 [.theme-light_&]:text-violet-700',
-  'text-amber-200 [.theme-light_&]:text-amber-800',
-  'text-emerald-300 [.theme-light_&]:text-emerald-700',
-  'text-pink-300 [.theme-light_&]:text-pink-700',
+  'text-sky-700 dark:text-sky-300',
+  'text-violet-700 dark:text-violet-300',
+  'text-amber-800 dark:text-amber-200',
+  'text-emerald-800 dark:text-emerald-300',
+  'text-pink-700 dark:text-pink-300',
 ];
 
 export function chatNameColor(userId: string): string {

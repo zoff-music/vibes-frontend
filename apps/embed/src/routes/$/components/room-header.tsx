@@ -43,7 +43,7 @@ export function EmbedRoomHeader({
   const isWatch = room.roomType === 'WATCH';
 
   return (
-    <header className="border-theme bg-theme-surface flex h-13 shrink-0 items-center justify-between gap-2 border-b px-3.5">
+    <header className="border-theme bg-theme-surface flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3">
       <div className="flex min-w-0 items-center gap-2">
         <h1 className="text-theme min-w-0 truncate font-sans text-sm font-semibold tracking-normal normal-case">
           {room.name}
@@ -72,7 +72,11 @@ export function EmbedRoomHeader({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <ListenerCount count={usersCount} roomType={room.roomType} />
+        <ListenerCount
+          count={usersCount}
+          roomType={room.roomType}
+          variant="inline"
+        />
         {showPlaybackControls && (
           <Button
             disabled={!canControlPlayback}
@@ -116,7 +120,7 @@ export function EmbedRoomHeader({
           href={roomUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="border-theme bg-theme text-theme-muted hover:border-theme-strong hover:bg-theme-hover hover:text-theme inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border pr-2 pl-1.5 text-xs font-medium transition-colors"
+          className="border-theme bg-theme text-theme-muted hover:border-theme-strong hover:bg-theme-hover hover:text-theme focus-visible:ring-secondary inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border pr-2 pl-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
           title="Open room on Zoff in a new tab"
           aria-label="Open room on Zoff in a new tab"
         >

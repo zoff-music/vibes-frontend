@@ -10,8 +10,8 @@ The `theme` query parameter accepts `light`, `dark`, or `auto`. Auto follows
 the visitor's color-scheme preference. The root loader sets the theme before
 the page renders, using the shared `@vibes/tailwind` palette.
 
-The iframe owns an opaque `bg-theme` canvas. Its header uses
-`bg-theme-elevated`, and queue cards use `bg-theme-surface` whether voting is
+The iframe owns an opaque `bg-theme` canvas. Its compact header uses
+`bg-theme-surface`, and queue cards use `bg-theme-surface` whether voting is
 enabled or disabled. Do not wrap the whole player in `panel-strong`: its
 near-white translucent surface hides the light theme's lavender canvas.
 
@@ -22,6 +22,10 @@ which can override the intended surface in the generated stylesheet.
 Queue cards use `EmbedQueuePlaylistItem` from `@vibes/ui/web`, shared with the
 platform homepage preview. Every queue card shows its vote icon and count, including zero votes. Disabling
 voting removes the action and invitation to vote, not the existing vote totals.
+
+Track details sit directly below the player with consistent 12px outer padding.
+Include the shared Tooltip source in the embed stylesheet so its portal keeps
+its typography, padding and viewport positioning.
 
 ## Scrolling inside an iframe
 

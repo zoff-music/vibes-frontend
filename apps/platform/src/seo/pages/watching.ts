@@ -3,10 +3,10 @@ import type { ProductPage } from '../productPages';
 export const page: ProductPage = {
   slug: 'watching',
   label: 'Watch together',
-  title: 'How to Watch YouTube Together Online | Zoff',
+  title: 'How to Watch Videos Together Online | Zoff',
   description:
     'Learn how to watch YouTube with friends in sync: create a Zoff room, share the link, add videos and start watching. Free, with no account or extension.',
-  heading: 'Watch YouTube together.',
+  heading: 'Watch Videos together.',
   accent: 'In sync, on every screen.',
   introduction:
     'Zoff brings YouTube videos, synchronized playback and chat into one shared room. Friends can join from different places and watch on their own screens, without installing a browser extension.',

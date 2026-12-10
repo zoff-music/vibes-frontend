@@ -618,27 +618,25 @@ function DesktopSystemSettings() {
   if (!bridge || !settings) return null;
 
   const isMac = bridge.platform.includes('Mac');
-  const trayLabel = isMac ? 'Show menu bar icon' : 'Show system tray icon';
-  const trayDescription = isMac
-    ? 'Keep a Zoff icon in the menu bar with a Now Playing popover.'
-    : 'Keep a Zoff icon in the system tray with a Now Playing popover.';
 
   return (
     <FormSection
       title="Desktop"
-      description="Control how Zoff appears in your menu bar or system tray and at startup."
+      description="Choose how Zoff starts and stays available."
     >
-      <FormRow
-        id="setting-tray-icon"
-        label={trayLabel}
-        description={trayDescription}
-      >
-        <Switch
-          label={trayLabel}
-          checked={settings.trayIcon ?? true}
-          onChange={(trayIcon) => void update({ trayIcon })}
-        />
-      </FormRow>
+      {!isMac && (
+        <FormRow
+          id="setting-tray-icon"
+          label="Show system tray icon"
+          description="Keep a Zoff icon in the system tray with a Now Playing popover."
+        >
+          <Switch
+            label="Show system tray icon"
+            checked={settings.trayIcon ?? true}
+            onChange={(trayIcon) => void update({ trayIcon })}
+          />
+        </FormRow>
+      )}
       <FormRow
         id="setting-open-at-login"
         label="Open at login"

@@ -70,6 +70,13 @@ shared Platform implementation; raw administrator passwords are not stored.
 - Native contextual menus, anchored macOS Share picker (`NSSharingServicePicker`),
   window dragging and saved window bounds; external links outside Zoff and
   official YouTube/SoundCloud embeds open in the default browser.
+- macOS uses the system Now Playing controls, without a second Zoff menu-bar
+  player. Its media-control helper mirrors the track duration and position so
+  the Touch Bar does not show the helper's eight-second loop. Windows and Linux
+  retain the optional system-tray player.
+- WebKit content processes use the `Zoff Web Content` Activity Monitor label on
+  macOS versions supporting WebKit's process-name configuration. The loopback
+  origin and persistent storage stay unchanged.
 - Light/dark appearance follows the shared application's theme.
 - The sidebar exposes Discover, Recent Rooms, Favourite Rooms and My Rooms.
 - Settings stays in the bottom-left and opens a floating two-pane modal with

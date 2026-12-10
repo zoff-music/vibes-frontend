@@ -52,36 +52,15 @@ export function HomeLanding({
         data-experience={watch ? 'watch' : 'music'}
         className="experience-hero mx-auto flex max-w-3xl flex-col items-center pt-10 pb-8 text-center sm:pt-16 sm:pb-12"
       >
-        <p
-          className={classNames(
-            'border-theme bg-theme-surface text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium',
-            intro(0),
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={classNames(
-              'size-1.5 rounded-full transition-colors duration-500',
-              watch ? 'bg-secondary' : 'bg-primary',
-            )}
-          />
-          <span
-            key={swapKey}
-            className={classNames(switching && 'experience-swap')}
-          >
-            {watch ? 'Synced watch rooms' : 'Shared music rooms'}
-          </span>
-        </p>
-
         <h1
           id="home-heading"
           className={classNames(
-            'font-pixel text-theme mt-5 text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl lg:text-[3.5rem]',
+            'font-pixel text-theme w-full text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl lg:text-[3.5rem]',
             intro(1),
           )}
         >
           <span
-            data-sizer={watch ? 'Listen to music' : ''}
+            data-sizer={watch ? 'Listen to music' : 'Watch Videos'}
             className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
           >
             <span
@@ -91,7 +70,7 @@ export function HomeLanding({
                 switching && 'experience-swap',
               )}
             >
-              {watch ? 'Watch YouTube' : 'Listen to music'}
+              {watch ? 'Watch Videos' : 'Listen to music'}
             </span>
           </span>{' '}
           <span
@@ -113,7 +92,7 @@ export function HomeLanding({
           )}
         >
           <span
-            data-sizer={watch ? musicDescription : ''}
+            data-sizer={watch ? musicDescription : watchDescription}
             className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
           >
             <span
@@ -123,9 +102,7 @@ export function HomeLanding({
                 switching && 'experience-swap experience-swap-late',
               )}
             >
-              {watch
-                ? 'Watch videos in sync with friends. Share a free room, build a YouTube queue and chat together. No extension needed.'
-                : musicDescription}
+              {watch ? watchDescription : musicDescription}
             </span>
           </span>
         </p>
@@ -141,26 +118,14 @@ export function HomeLanding({
 
         <div
           className={classNames(
-            'text-theme-muted mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs',
+            'text-theme-muted mt-5 flex flex-col items-center gap-2 text-xs',
             intro(4),
           )}
         >
           <ProviderAttribution
             providers={watch ? ['youtube'] : (data.providers ?? [])}
           />
-          <span
-            aria-hidden="true"
-            className="text-theme-subtle hidden sm:inline"
-          >
-            ·
-          </span>
           <span>Always free · No account needed</span>
-          <span
-            aria-hidden="true"
-            className="text-theme-subtle hidden md:inline"
-          >
-            ·
-          </span>
           <LegalAcknowledgement />
         </div>
       </section>
@@ -182,6 +147,9 @@ export function HomeLanding({
     </SitePage>
   );
 }
+
+const watchDescription =
+  'Watch videos in sync with friends. Share a free room, build a video queue and chat together. No extension needed.';
 
 const musicDescription =
   'A free shared music queue. Bring your friends, add your favourites, and find something new together.';

@@ -61,8 +61,8 @@ fn is_allowed_embed_host(host: &str) -> bool {
         .any(|domain| lower == *domain || lower.ends_with(&format!(".{domain}")))
 }
 
-fn default_true() -> bool {
-    true
+fn default_tray_icon() -> bool {
+    !cfg!(target_os = "macos")
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -74,7 +74,7 @@ struct Settings {
     open_at_login: bool,
     #[serde(default)]
     media_keys_trusted: bool,
-    #[serde(default = "default_true")]
+    #[serde(default = "default_tray_icon")]
     tray_icon: bool,
 }
 
@@ -84,7 +84,7 @@ impl Default for Settings {
             default_player: false,
             open_at_login: false,
             media_keys_trusted: false,
-            tray_icon: true,
+            tray_icon: default_tray_icon(),
         }
     }
 }
@@ -324,6 +324,7 @@ fn update_settings(
         next.default_player = value;
     }
     if let Some(value) = patch.get("trayIcon").and_then(|v| v.as_bool()) {
+        let value = value && !cfg!(target_os = "macos");
         tray::set_enabled(&app, value).map_err(|e| e.to_string())?;
         next.tray_icon = value;
     }
@@ -461,6 +462,28 @@ fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Res
             }
             false
         });
+
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::{msg_send, sel, MainThreadMarker};
+        use objc2_foundation::NSString;
+        use objc2_web_kit::WKWebViewConfiguration;
+
+        let main_thread = MainThreadMarker::new().expect("windows are created on the main thread");
+        // The marker verifies WebKit's main-thread requirement.
+        let config = unsafe { WKWebViewConfiguration::new(main_thread) };
+        // WebKit SPI controls the Activity Monitor label independently of
+        // the local origin. Guard availability across macOS versions.
+        unsafe {
+            let supported: bool =
+                msg_send![&*config, respondsToSelector: sel!(_setProcessDisplayName:)];
+            if supported {
+                let name = NSString::from_str("Zoff Web Content");
+                let _: () = msg_send![&*config, _setProcessDisplayName: &*name];
+            }
+        }
+        builder = builder.with_webview_configuration(config);
+    }
 
     if !floating {
         let pending_app = app.clone();
@@ -670,6 +693,9 @@ fn main() {
                 .ok()
                 .and_then(|v| serde_json::from_slice(&v).ok())
                 .unwrap_or_default();
+            // macOS already exposes Now Playing. Do not restore the old,
+            // duplicate Zoff menu-bar player from saved preferences.
+            settings.tray_icon &= !cfg!(target_os = "macos");
             settings.open_at_login = app.autolaunch().is_enabled().unwrap_or(false);
             settings.media_keys_trusted =
                 sync_media_shortcuts(app.handle(), settings.default_player)
@@ -731,11 +757,7 @@ fn main() {
                     let keep_running = app
                         .try_state::<Preferences>()
                         .and_then(|prefs| {
-                            prefs
-                                .0
-                                .lock()
-                                .ok()
-                                .map(|s| s.tray_icon || s.default_player)
+                            prefs.0.lock().ok().map(|s| s.tray_icon || s.default_player)
                         })
                         .unwrap_or(false);
                     if keep_running {
@@ -754,11 +776,11 @@ mod tests {
     use super::Settings;
 
     #[test]
-    fn tray_icon_defaults_to_enabled() {
-        assert!(Settings::default().tray_icon);
+    fn tray_icon_defaults_to_platform_controls() {
+        assert_eq!(Settings::default().tray_icon, !cfg!(target_os = "macos"));
         let legacy: Settings =
             serde_json::from_str(r#"{"defaultPlayer":true,"openAtLogin":false}"#).unwrap();
-        assert!(legacy.tray_icon);
+        assert_eq!(legacy.tray_icon, !cfg!(target_os = "macos"));
         assert!(legacy.default_player);
         let disabled: Settings = serde_json::from_str(r#"{"trayIcon":false}"#).unwrap();
         assert!(!disabled.tray_icon);
