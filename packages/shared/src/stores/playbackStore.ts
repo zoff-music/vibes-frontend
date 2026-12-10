@@ -22,6 +22,8 @@ interface PlaybackStoreState extends PlaybackStateV2 {
 
   setPlaybackState: (state: PlaybackStateV2, roomMode?: string) => void;
   resetPlaybackState: (state: PlaybackStateV2, roomMode?: string) => void;
+  /** Forget the room that was left so its item never plays in the next one. */
+  clearPlaybackState: () => void;
   setLocalPlaybackAligned: (isAligned: boolean) => void;
   getAuthoritativePositionMs: () => number;
   setIsPlaying: (isPlaying: boolean) => void;
@@ -139,6 +141,29 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     } else {
       get().stopAutoUpdate();
     }
+  },
+
+  clearPlaybackState: () => {
+    get().stopAutoUpdate();
+    const now = Date.now();
+    const empty: PlaybackStateV2 = {
+      currentPlaylistItem: null,
+      isPlaying: false,
+      positionMs: 0,
+      updatedAt: new Date(now).toISOString(),
+      serverTimeMs: now,
+    };
+    set((current) => ({
+      ...empty,
+      actualPositionMs: 0,
+      authoritativeClientReferenceTime: now,
+      authoritativePlayback: empty,
+      clientReferenceTime: now,
+      hasLocalPlaybackChanges: false,
+      localIsPlaying: null,
+      resetVersion: current.resetVersion + 1,
+      roomMode: null,
+    }));
   },
 
   resetPlaybackState: (state, roomMode) => {

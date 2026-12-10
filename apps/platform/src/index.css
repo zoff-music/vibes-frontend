@@ -572,6 +572,13 @@
   --color-cyan-800: hsl(var(--cover-hue) 55% 25%);
   --color-primary-light: var(--theme-primary-light);
   --color-secondary: var(--theme-primary-light);
+  /* The tinted primary is always light, so text on it is always dark. */
+  --color-on-primary: hsl(var(--cover-hue) 45% 12%);
+  --color-on-secondary: hsl(var(--cover-hue) 45% 12%);
+  --shadow-primary-soft: 0 0 20px hsl(var(--cover-hue) 75% 60% / 0.2);
+  --shadow-primary-panel: 0 0 28px hsl(var(--cover-hue) 75% 60% / 0.25);
+  --shadow-primary-popover: 0 0 24px hsl(var(--cover-hue) 75% 60% / 0.25);
+  --shadow-primary-button: 0 0 24px hsl(var(--cover-hue) 75% 60% / 0.45);
   --theme-panel-bg: var(--theme-bg-surface);
   --theme-panel-strong-bg: var(--theme-bg-elevated);
 }

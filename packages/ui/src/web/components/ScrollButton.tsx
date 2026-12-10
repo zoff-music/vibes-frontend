@@ -21,7 +21,7 @@ export function ScrollButton({ direction, onClick }: ScrollButtonProps) {
       }
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
-      className="bg-primary font-pixel text-3xs shadow-primary-button focus-visible:outline-secondary pointer-events-auto flex cursor-pointer items-center gap-1 rounded-full border border-white/40 px-3 py-1.5 text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="bg-primary font-pixel text-3xs shadow-primary-button focus-visible:outline-secondary text-on-primary pointer-events-auto flex cursor-pointer items-center gap-1 rounded-full border border-white/40 px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       Scroll to {direction}
       <ChevronDownIcon

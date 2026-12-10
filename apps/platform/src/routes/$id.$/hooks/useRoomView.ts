@@ -194,7 +194,7 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
 
     return () => {
       setMachineRoomId('');
-      usePlaybackStore.getState().stopAutoUpdate();
+      usePlaybackStore.getState().clearPlaybackState();
       useRoomStore.getState().reset();
       useQueueStore.getState().setPlaylistItems([]);
     };

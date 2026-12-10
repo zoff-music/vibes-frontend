@@ -11,6 +11,12 @@ What’s New, so bullets are written for people using the app.
 - Clicking a room in your library while another room plays in the floating
   player joins it properly, instead of opening a preview that stalled both
   players.
+- Switching between rooms quickly no longer leaves the queue of one room on
+  screen while another room's song keeps playing.
+- Scroll to bottom in Up Next now reaches the last song, even in rooms with
+  thousands of songs.
+- The Scroll to top and Scroll to bottom buttons stay readable on every
+  artwork colour.
 
 ## 0.0.16 - 2026-12-10
 
