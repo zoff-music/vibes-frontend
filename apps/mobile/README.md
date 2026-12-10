@@ -198,6 +198,23 @@ workflow after logging in:
 pnpm dlx eas-cli workflow:validate .eas/workflows/testflight.yml
 ```
 
+## Versions and release notes
+
+Each release bumps `version` in `app.json` and `package.json` and adds a
+`## X.Y.Z - YYYY-MM-DD` entry with `### Features` / `### Fixes` bullets to the
+top of [CHANGELOG.md](./CHANGELOG.md). Then run:
+
+```sh
+pnpm --filter @vibes/mobile release-notes
+```
+
+This writes the App Store `releaseNotes` in
+`docs/app-store/metadata/store.config.json` (up to 4,000 characters) and the
+Google Play `fastlane/metadata/android/en-US/changelogs/default.txt` (up to 500
+characters; bullets that do not fit become "More improvements and fixes").
+The store metadata sync uploads both files for the new version. The changelog
+test fails if either file is out of date.
+
 ## Publish to Apple and Google
 
 Before the first store build:

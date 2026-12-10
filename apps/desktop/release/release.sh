@@ -18,6 +18,9 @@ secrets=${ZOFF_RELEASE_SECRETS:-/run/secrets/zoff}
 desktop=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 version=$(node -p "require('$desktop/src-tauri/tauri.conf.json').version")
 release="v$version"
+# What's New in the app comes from this version's CHANGELOG.md entry; a
+# release without one stops here, before anything is built.
+release_notes=$(node "$desktop/src/releaseNotes.ts" "$version")
 downloads=(Zoff-macOS-Apple-Silicon.dmg Zoff-macOS-Intel.dmg Zoff-Windows-x64.exe Zoff-Linux-x64.AppImage)
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -142,7 +145,7 @@ for spec in aarch64:Apple-Silicon x86_64:Intel; do
 done
 
 log "Update feed"
-node - "$out" "$version" "$public_url/$release" <<'JS'
+ZOFF_RELEASE_NOTES=$release_notes node - "$out" "$version" "$public_url/$release" <<'JS'
 const fs = require('node:fs');
 const path = require('node:path');
 const [out, version, base] = process.argv.slice(2);
@@ -163,7 +166,7 @@ const platforms = Object.fromEntries(
 );
 const feed = {
   version,
-  notes: `Zoff ${version}`,
+  notes: process.env.ZOFF_RELEASE_NOTES,
   pub_date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
   platforms,
 };

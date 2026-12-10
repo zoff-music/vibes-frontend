@@ -18,7 +18,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "A major redesign inspired by Zoff Desktop:\n• New Discover, Recent, Favourites, and My Rooms library with live cover art and big artwork cards on iPad\n• Decluttered room player with a unified Up next / Chat / People bar, quick queue filter, and instant black player loading\n• Opt-in Match cover tint color in Settings that adapts the app's palette to the current track's artwork\n• Cleaner theme swatches, Server/Host mode toggle, explicit provider indicator in Add Song, and a calmer grid-free canvas",
+        "releaseNotes": "New\n• Typing a room name suggests matching public rooms in a floating card. Tap one to join.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",

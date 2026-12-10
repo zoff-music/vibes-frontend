@@ -140,14 +140,23 @@ pnpm --filter @vibes/platform test
 ## Versions and updates
 
 Run `pnpm --filter @vibes/desktop version:set X.Y.Z` to update package.json,
-Tauri config, Cargo.toml and Cargo.lock together, then commit the reviewed source.
+Tauri config, Cargo.toml and Cargo.lock together. Add a
+`## X.Y.Z - YYYY-MM-DD` entry with `### Features` / `### Fixes` bullets to the
+top of [CHANGELOG.md](./CHANGELOG.md), then commit the reviewed source.
+
+The changelog is the release notes. The bridge embeds the running version's
+entry, and `release/release.sh` publishes the new version's entry as `notes`
+in `latest.json`. A version without an entry fails to build or release.
+Settings → About shows What’s New for an available update and for the
+installed version, plus a Full Changelog link. Help → Release Notes opens the
+same page.
 Use increasing stable SemVer versions. The About panel and native bridge use the
 Tauri version; release preparation rejects mismatched versions.
 
 Release builds check for updates 15 seconds after launch and then hourly. One
 poller runs in the main window, independent of room navigation. When a newer
 release exists, the sidebar shows **Update Available** and Settings → About
-shows **Update & Restart** with the release notes. One click downloads the
+shows **Update & Restart** with the new version's What’s New. One click downloads the
 signed update with progress, installs it and restarts Zoff. Nothing downloads
 or restarts until the user clicks. A failed download stays retryable.
 Unsigned local builds show that updates require a signed release build.

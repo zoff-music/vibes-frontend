@@ -66,6 +66,8 @@ interface ZoffDesktopBridge {
   checkUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;
   readonly version: string;
+  /** This version's CHANGELOG.md notes. */
+  readonly releaseNotes: string;
   menu: (
     items: NativeMenuItem[],
     at?: { x: number; y: number },

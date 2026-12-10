@@ -99,6 +99,16 @@ pnpm --filter @vibes/tv android:build:development
 pnpm --filter @vibes/tv android:build:preview
 ```
 
+Each release bumps `version` in `app.json`, `package.json` and
+`tizen/config.xml` and adds a `## X.Y.Z - YYYY-MM-DD` entry with
+`### Features` / `### Fixes` bullets to the top of
+[CHANGELOG.md](./CHANGELOG.md). Then run
+`pnpm --filter @vibes/tv release-notes`. It writes the Google Play
+`fastlane/metadata/android/en-US/changelogs/default.txt`, which the store
+metadata sync uploads, and the release notes in `docs/google-play.md` and
+`docs/samsung-store.md` for Seller Office. The changelog test fails if any of
+them is out of date.
+
 Create the Google Play App Bundle only when preparing a release:
 
 ```sh
