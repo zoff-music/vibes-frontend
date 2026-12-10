@@ -105,7 +105,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       # Self-contained Linux release builder: toolchains (including osxcross,
       # rcodesign, libdmg-hfsplus and cargo-xwin), node_modules, the Platform
-      # build, all four Node runtimes and fetched Cargo crates. The VM runs it
+      # client build and fetched Cargo crates. The VM runs it
       # with credentials, build cache and the download volume.
       - name: Publish desktop release builder
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6

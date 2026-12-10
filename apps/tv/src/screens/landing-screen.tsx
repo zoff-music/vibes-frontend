@@ -5,6 +5,7 @@ import {
   roomNameMaxLength,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
+import { useRoomSuggestionSearch } from '@vibes/shared/use-room-suggestion-search';
 import {
   NativeButton,
   NativeCopy,
@@ -27,10 +28,12 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { RoomSuggestions } from '@/components/room-suggestions';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { useRoomBrowser } from '@/hooks/use-room-browser';
 import { useRoomPlaybacks } from '@/hooks/use-room-playbacks';
 import type { TvSessionActions, TvSessionState } from '@/hooks/use-tv-session';
+import { loadRoomSuggestions } from '@/requests/load-room-suggestions';
 import {
   formatTvNowPlaying,
   type TvRoomTypeFilter,
@@ -76,6 +79,17 @@ export function LandingScreen({
   const browser = useRoomBrowser(session.roomType);
   const watch = session.roomType === 'WATCH';
   const generationMessage = useGenerationMessage(isAIMode && session.loading);
+  const [composerBottom, setComposerBottom] = useState(0);
+  const suggestions = useRoomSuggestionSearch(
+    value,
+    composerOpen && !isAIMode,
+    loadRoomSuggestions,
+  );
+  // The floating list covers the filters and the first cards. Android's focus
+  // search would still pick those hidden views, so they leave the focus order
+  // while it is open.
+  const suggestionsShown =
+    composerOpen && composerBottom > 0 && suggestions.length > 0;
 
   const cards: TvRoomCardItem[] = useMemo(() => {
     if (activeTab === 'recent') {
@@ -267,7 +281,13 @@ export function LandingScreen({
         </View>
 
         {composerOpen && (
-          <View className="border-tv-border bg-tv-card flex-row items-center gap-4 rounded-3xl border-2 px-5 py-4">
+          <View
+            className="border-tv-border bg-tv-card flex-row items-center gap-4 rounded-3xl border-2 px-5 py-4"
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+              setComposerBottom(y + height);
+            }}
+          >
             <NativeField
               shape="pill"
               accessibilityLabel={isAIMode ? 'Playlist prompt' : 'Room name'}
@@ -356,6 +376,7 @@ export function LandingScreen({
                 shape="pill"
                 label={option.label}
                 disabled={session.loading}
+                focusable={!suggestionsShown}
                 className="min-h-10 px-4"
                 tone="secondary"
                 selected={session.roomType === option.id}
@@ -420,6 +441,7 @@ export function LandingScreen({
                         row === roomRows[0] && colIndex === 0 && !composerOpen
                       }
                       disabled={session.loading || browser.loading}
+                      focusable={!suggestionsShown}
                       onFocus={() => setFocusedCardId(room.id)}
                       onBlur={() =>
                         setFocusedCardId((current) =>
@@ -575,6 +597,14 @@ export function LandingScreen({
               />
             </View>
           )}
+        {suggestionsShown && (
+          <RoomSuggestions
+            rooms={suggestions}
+            top={composerBottom}
+            disabled={session.loading}
+            onSelect={(room) => void sessionActions.loadRoom(room.id)}
+          />
+        )}
       </View>
     </ScrollView>
   );

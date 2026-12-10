@@ -130,7 +130,12 @@ export function HomeLanding({
           </span>
         </p>
 
-        <div className={classNames('mt-7 w-full max-w-xl text-left', intro(3))}>
+        <div
+          className={classNames(
+            'relative z-20 mt-7 w-full max-w-xl text-left',
+            intro(3),
+          )}
+        >
           {children}
         </div>
 

@@ -12,6 +12,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/compat';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import type { TizenPlaybacksData } from '@/tizen/routes/resources.playbacks/clientLoader';
 import type { PublicRoomsData } from '@/tizen/routes/rooms.public/clientLoader';
+import { TizenRoomSuggestions } from '@/tizen/tizen-room-suggestions';
+import { useTizenRoomSuggestions } from '@/tizen/use-tizen-room-suggestions';
 import {
   formatTvNowPlaying,
   type RecentTvRoom,
@@ -64,6 +66,7 @@ export function TizenLanding({
   const cardGridRef = useRef<HTMLDivElement>(null);
   const discoverRef = useRef<HTMLButtonElement>(null);
   const browser = useFetcher<PublicRoomsData>();
+  const suggestions = useTizenRoomSuggestions(value, composerOpen && !isAIMode);
   const playbacksFetcher = useFetcher<TizenPlaybacksData>();
   const loadPlaybacksRef = useRef(playbacksFetcher.load);
   loadPlaybacksRef.current = playbacksFetcher.load;
@@ -245,39 +248,46 @@ export function TizenLanding({
       </header>
 
       {composerOpen && (
-        <form
-          className="tv-space-x-4 border-tv-border bg-tv-card flex items-center rounded-3xl border-2 px-6 py-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <input
-            aria-label={isAIMode ? 'Playlist prompt' : 'Room name'}
-            className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 pt-2 pb-3 text-2xl"
-            onChange={(event) => setValue(event.currentTarget.value)}
-            placeholder={placeholder}
-            maxLength={
-              isAIMode ? generatedPlaylistPromptMaxLength : roomNameMaxLength
-            }
-            value={value}
+        <div className="relative z-30">
+          <form
+            className="tv-space-x-4 border-tv-border bg-tv-card flex items-center rounded-3xl border-2 px-6 py-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
+            }}
+          >
+            <input
+              aria-label={isAIMode ? 'Playlist prompt' : 'Room name'}
+              className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 pt-2 pb-3 text-2xl"
+              onChange={(event) => setValue(event.currentTarget.value)}
+              placeholder={placeholder}
+              maxLength={
+                isAIMode ? generatedPlaylistPromptMaxLength : roomNameMaxLength
+              }
+              value={value}
+            />
+            <button
+              className="border-primary bg-primary min-h-16 rounded-full border-2 px-8 text-2xl text-white disabled:opacity-40"
+              disabled={loading || !value.trim()}
+              type="submit"
+            >
+              {submitLabel}
+            </button>
+            <button
+              type="button"
+              aria-label="Close room entry"
+              onClick={() => setComposerOpen(false)}
+              className="border-tv-border bg-tv-surface min-h-16 rounded-full border-2 px-6 text-2xl"
+            >
+              ✕
+            </button>
+          </form>
+          <TizenRoomSuggestions
+            rooms={suggestions}
+            disabled={loading}
+            onSelect={(room) => onJoinOrCreateRoom(room.id)}
           />
-          <button
-            className="border-primary bg-primary min-h-16 rounded-full border-2 px-8 text-2xl text-white disabled:opacity-40"
-            disabled={loading || !value.trim()}
-            type="submit"
-          >
-            {submitLabel}
-          </button>
-          <button
-            type="button"
-            aria-label="Close room entry"
-            onClick={() => setComposerOpen(false)}
-            className="border-tv-border bg-tv-surface min-h-16 rounded-full border-2 px-6 text-2xl"
-          >
-            ✕
-          </button>
-        </form>
+        </div>
       )}
 
       {activeTab === 'browse' && (

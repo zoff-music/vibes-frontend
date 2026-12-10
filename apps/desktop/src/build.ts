@@ -52,7 +52,10 @@ if (existsSync(path.join(client, '.vite/manifest.json'))) {
       stylesheet: `/${stylesheet}`,
       ...(font && { font: `/${font}` }),
       themeScript: await readFile(
-        path.resolve(import.meta.dirname, '../../../packages/ui/src/web/theme-init.js'),
+        path.resolve(
+          import.meta.dirname,
+          '../../../packages/ui/src/web/theme-init.js',
+        ),
         'utf8',
       ),
     }),

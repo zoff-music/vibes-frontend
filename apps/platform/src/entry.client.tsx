@@ -13,12 +13,12 @@ import { StartupError } from './components/errors/StartupError';
 import * as root from './root';
 import {
   isDesktopShell,
-  loadClientRootData,
   provisionalClientRootData,
   setClientRootData,
 } from './root/clientRootData';
 import { waitForCriticalStylesheet } from './root/criticalStylesheet';
 import { DesktopDocument } from './root/DesktopDocument';
+import { loadClientRootData } from './routes/resources.root/clientLoader';
 
 configureApplication(applicationEnvironment);
 initializeBrowserAnalytics();

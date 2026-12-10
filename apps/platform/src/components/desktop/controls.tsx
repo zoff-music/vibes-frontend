@@ -110,6 +110,8 @@ interface FormSectionProps {
   footer?: ComponentChildren;
   children: ComponentChildren;
   className?: string;
+  /** Lets a row's popup (such as suggestions) float outside the group. */
+  overflow?: boolean;
 }
 
 export function FormSection({
@@ -119,6 +121,7 @@ export function FormSection({
   footer,
   children,
   className,
+  overflow = false,
 }: FormSectionProps) {
   return (
     <section
@@ -135,7 +138,12 @@ export function FormSection({
           )}
         </div>
       )}
-      <div className="border-theme bg-theme-surface divide-theme divide-y overflow-hidden rounded-xl border">
+      <div
+        className={classNames(
+          'border-theme bg-theme-surface divide-theme relative divide-y rounded-xl border',
+          !overflow && 'overflow-hidden',
+        )}
+      >
         {children}
       </div>
       {footer && (

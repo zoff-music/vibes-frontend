@@ -5,6 +5,15 @@ import { SparklesIcon } from '../icons';
 import { GenerativeParticles } from './GenerativeParticles';
 import { IconButton } from './IconButton';
 
+/** Wires the field to a suggestion list it controls (an ARIA combobox). */
+export interface GenerativeInputCombobox {
+  listId: string;
+  expanded: boolean;
+  activeId?: string;
+  /** Returns true when the key was used by the list. */
+  onKeyDown: (event: KeyboardEvent) => boolean;
+}
+
 interface GenerativeInputProps {
   active: boolean;
   enabled: boolean;
@@ -18,6 +27,7 @@ interface GenerativeInputProps {
   prefix?: ReactNode;
   showToggle?: boolean;
   trailingContent?: ReactNode;
+  combobox?: GenerativeInputCombobox;
   onChange: (value: string) => void;
   onToggle: () => void;
   onSubmit: () => void;
@@ -36,6 +46,7 @@ export function GenerativeInput({
   prefix = 'zoff.me/',
   showToggle = true,
   trailingContent,
+  combobox,
   onChange,
   onToggle,
   onSubmit,
@@ -113,9 +124,22 @@ export function GenerativeInput({
           autoCapitalize="none"
           autoComplete="off"
           spellcheck={false}
+          {...(combobox && {
+            role: 'combobox',
+            'aria-autocomplete': 'list',
+            'aria-controls': combobox.listId,
+            'aria-expanded': combobox.expanded,
+            ...(combobox.activeId && {
+              'aria-activedescendant': combobox.activeId,
+            }),
+          })}
           onFocus={discovery.dismiss}
           onInput={(event) => onChange(event.currentTarget.value)}
           onKeyDown={(event) => {
+            if (combobox?.onKeyDown(event)) {
+              event.preventDefault();
+              return;
+            }
             if (event.key === 'Escape') discovery.dismiss();
             if (event.key !== 'Enter' || event.isComposing) return;
             event.preventDefault();

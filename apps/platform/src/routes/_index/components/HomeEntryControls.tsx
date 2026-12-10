@@ -10,8 +10,10 @@ import {
   SparklesIcon,
 } from '@vibes/ui/web';
 import type { RefObject } from 'preact/compat';
+import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
 import { useExperience } from '../../../hooks/useExperience';
 import { useHomeGeneration } from '../../../hooks/useHomeGeneration';
+import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';
 
 interface HomeEntryControlsProps {
   active: boolean;
@@ -22,7 +24,7 @@ interface HomeEntryControlsProps {
   placeholder: string;
   onChange: (value: string) => void;
   onToggle: () => void;
-  onJoinRoom: () => void;
+  onJoinRoom: (roomId?: string) => void;
   onStartSession: () => void;
   onRestoreGeneration: (prompt: string) => void;
 }
@@ -44,6 +46,11 @@ export function HomeEntryControls({
   const generation = useHomeGeneration(roomType, onRestoreGeneration);
   const generating = generation.generating;
   const active = inputActive || generating;
+  const suggestions = useRoomSuggestions({
+    value,
+    enabled: !active && !pending,
+    onSelect: (room) => onJoinRoom(room.id),
+  });
 
   const submit = () => {
     if (generating || pending) return;
@@ -63,21 +70,29 @@ export function HomeEntryControls({
       aria-label={active ? 'Generate a playlist' : 'Join a room'}
       className="border-theme bg-theme-surface grid min-w-0 gap-2 rounded-2xl border p-2 shadow-sm sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center"
     >
-      <GenerativeInput
-        active={active}
-        enabled={enabled}
-        disabled={generating || pending}
-        hideLabel
-        inputRef={inputRef}
-        value={value}
-        placeholder={placeholder}
-        maxLength={
-          active ? generatedPlaylistPromptMaxLength : roomNameMaxLength
-        }
-        onChange={onChange}
-        onToggle={onToggle}
-        onSubmit={submit}
-      />
+      <div
+        className="relative min-w-0"
+        onFocusIn={suggestions.onFocusIn}
+        onFocusOut={suggestions.onFocusOut}
+      >
+        <GenerativeInput
+          active={active}
+          enabled={enabled}
+          disabled={generating || pending}
+          hideLabel
+          inputRef={inputRef}
+          value={value}
+          placeholder={placeholder}
+          maxLength={
+            active ? generatedPlaylistPromptMaxLength : roomNameMaxLength
+          }
+          onChange={onChange}
+          onToggle={onToggle}
+          onSubmit={submit}
+          {...(!active && { combobox: suggestions })}
+        />
+        <RoomSuggestionList suggestions={suggestions} variant="web" />
+      </div>
       <Button
         aria-label={generating ? 'Generating…' : label}
         onClick={submit}

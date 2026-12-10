@@ -15,7 +15,9 @@
     "./navigation": "./src/navigation.ts",
     "./requests": "./src/requests.ts",
     "./use-request": "./src/hooks/use-request.ts",
-    "./system": "./src/system.ts"
+    "./system": "./src/system.ts",
+    "./room-suggestions": "./src/utils/roomSuggestions.ts",
+    "./use-room-suggestion-search": "./src/hooks/useRoomSuggestionSearch.ts"
   },
   "scripts": {
     "lint": "biome check --error-on-warnings src tests",

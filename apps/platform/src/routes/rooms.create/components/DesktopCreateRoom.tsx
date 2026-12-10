@@ -15,6 +15,8 @@ import {
   toolButton,
   toolIdle,
 } from '../../../components/desktop/desktopStyles';
+import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
+import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';
 import { useCreateRoom } from '../hooks/useCreateRoom';
 
 const sourceNames: Record<SourceType, string> = {
@@ -54,6 +56,11 @@ export function DesktopCreateRoom() {
     handlePasswordChange,
     handlePublicRoomChange,
   } = useCreateRoom();
+  const suggestions = useRoomSuggestions({
+    value: name,
+    enabled: !isWaitingToCreate,
+    onSelect: (room) => void navigate(`/${encodeURIComponent(room.id)}`),
+  });
   const watch = roomType === 'WATCH';
   const items = watch ? 'videos' : 'songs';
   const providers = (loaderData.providers ?? []).filter(
@@ -134,6 +141,7 @@ export function DesktopCreateRoom() {
         ))}
 
         <FormSection
+          overflow
           title="Or set it up yourself"
           footer={
             <span aria-live="polite">
@@ -158,13 +166,28 @@ export function DesktopCreateRoom() {
             >
               Name
             </label>
-            <div className="relative min-w-0 flex-1">
+            <div
+              className="relative min-w-0 flex-1"
+              onFocusIn={suggestions.onFocusIn}
+              onFocusOut={suggestions.onFocusOut}
+            >
               <input
                 id="create-room-name"
                 name="name"
                 maxLength={roomNameMaxLength}
                 placeholder="Friday Night Vibes"
                 value={name}
+                autoComplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls={suggestions.listId}
+                aria-expanded={suggestions.expanded}
+                {...(suggestions.activeId && {
+                  'aria-activedescendant': suggestions.activeId,
+                })}
+                onKeyDown={(event) => {
+                  if (suggestions.onKeyDown(event)) event.preventDefault();
+                }}
                 onInput={(event) => setName(event.currentTarget.value)}
                 className={classNames(textField, 'pr-7')}
                 autoFocus={!location.search.includes('ai=1')}
@@ -180,6 +203,7 @@ export function DesktopCreateRoom() {
                   <CloseIcon className="text-error size-3.5" />
                 )}
               </span>
+              <RoomSuggestionList suggestions={suggestions} variant="desktop" />
             </div>
             <button
               type="button"
