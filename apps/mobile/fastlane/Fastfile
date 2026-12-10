@@ -1,6 +1,7 @@
 require "fileutils"
 require "json"
 require "tmpdir"
+require "deliver/app_screenshot"
 
 default_platform(:ios)
 
@@ -10,6 +11,7 @@ APP_JSON_PATH = File.join(APP_ROOT, "app.json")
 STORE_CONFIG_PATH = File.join(APP_ROOT, "docs/app-store/metadata/store.config.json")
 IOS_IPHONE_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/iphone-6.9")
 IOS_IPAD_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/ipad-13")
+IOS_DUO_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/iphone-duo")
 ANDROID_METADATA_DIR = File.join(__dir__, "metadata/android")
 ANDROID_SCREENSHOTS_DIR = File.join(REPO_ROOT, "docs/releases/native-2026-12/store-screenshots/android-phone")
 ASC_APP_ID = "6799954460"
@@ -74,6 +76,19 @@ def stage_ios_deliver_bundle(base_dir)
 
   sorted_screenshots(IOS_IPAD_SCREENSHOTS_DIR).each do |file|
     FileUtils.cp(file, File.join(locale_screenshots, "ipad13-#{File.basename(file)}"))
+  end
+
+  sorted_screenshots(IOS_DUO_SCREENSHOTS_DIR).each do |file|
+    FileUtils.cp(file, File.join(locale_screenshots, "iphoneduo-#{File.basename(file)}"))
+  end
+
+  display_groups = sorted_screenshots(locale_screenshots).group_by do |file|
+    display_type = Deliver::AppScreenshot.calculate_display_type(file)
+    UI.user_error!("Unsupported App Store screenshot dimensions: #{File.basename(file)}") unless display_type
+    display_type
+  end
+  display_groups.each do |display_type, files|
+    UI.user_error!("#{display_type} has #{files.length} screenshots; Apple permits at most 10") if files.length > 10
   end
 
   [metadata_dir, screenshots_dir]
