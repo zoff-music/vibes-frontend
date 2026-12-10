@@ -19,7 +19,7 @@ export function RoomDemoSection({ watch = false }: RoomDemoSectionProps) {
     <section
       id="inside-a-room"
       aria-labelledby="inside-a-room-heading"
-      className="scroll-mt-8 py-16 sm:py-20"
+      className="scroll-mt-16 py-12 sm:py-16"
     >
       <div className="grid items-end gap-6 lg:grid-cols-5 lg:gap-14">
         <div className="min-w-0 lg:col-span-3">

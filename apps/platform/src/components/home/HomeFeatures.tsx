@@ -33,13 +33,13 @@ export function HomeFeatures({ watch = false, features }: HomeFeaturesProps) {
             <Link
               to={feature.to}
               prefetch="intent"
-              className="group border-theme bg-theme-surface text-theme hover:border-secondary/60 hover:bg-theme focus-visible:ring-secondary flex h-full flex-col rounded-2xl border p-5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="group border-theme bg-theme-surface text-theme hover:border-theme-strong hover:bg-theme-elevated focus-visible:ring-secondary flex h-full flex-col rounded-2xl border p-5 transition-all duration-150 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transform-none"
             >
               <h3 className="font-pixel flex items-center justify-between gap-3 text-base tracking-normal normal-case">
                 {feature.title}
                 <ArrowRightIcon
                   aria-hidden="true"
-                  className="text-theme-muted size-4 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+                  className="text-theme-subtle group-hover:text-theme size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
                 />
               </h3>
               <p className="text-theme-muted mt-2 text-sm leading-relaxed">

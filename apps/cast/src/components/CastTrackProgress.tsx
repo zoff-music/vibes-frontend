@@ -38,16 +38,18 @@ export function CastTrackProgress({ playlistItem }: Props) {
     return () => clearInterval(interval);
   }, [authoritativePlayback, getAuthoritativePositionMs]);
 
+  const progressMax = durationMs || millisecondsPerSecond;
+
   return (
     <div className="cast-short:mt-2 mt-4 max-sm:mt-2.5">
-      <div className="mb-2 flex justify-between font-mono text-sm text-white/60">
+      <div className="text-text-subtle dark:text-dark-text-subtle mb-2 flex justify-between font-mono text-xs tabular-nums">
         <span>{formatPlaybackMilliseconds(boundedPositionMs)}</span>
         <span>{formatPlaybackMilliseconds(durationMs)}</span>
       </div>
       <progress
         aria-label="Playback progress"
-        className="[&::-moz-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-secondary h-2 w-full appearance-none overflow-hidden rounded-full bg-white/20 [&::-webkit-progress-bar]:bg-white/20"
-        max={durationMs || millisecondsPerSecond}
+        className="[&::-moz-progress-bar]:from-primary [&::-moz-progress-bar]:to-secondary [&::-webkit-progress-value]:from-primary [&::-webkit-progress-value]:to-secondary block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-black/10 dark:bg-white/15 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-linear-to-r [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-linear-to-r"
+        max={progressMax}
         value={boundedPositionMs}
       />
     </div>

@@ -1,17 +1,17 @@
 import { useFetcher } from '@kasperrt/smolter/preact';
-import {
-  ArrowRightIcon,
-  LinkButton,
-  PublicRoomTile,
-  SegmentedControl,
-} from '@vibes/ui/web';
-import { useState } from 'preact/compat';
+import type { PublicRoomV3 } from '@vibes/models';
+import { classNames } from '@vibes/shared';
+import { ArrowRightIcon, LinkButton, PublicRoomTile } from '@vibes/ui/web';
+import { useEffect, useMemo, useState } from 'preact/compat';
 import { useExperience } from '../../../hooks/useExperience';
+import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import {
   type RoomDiscoveryData,
   saveRoomDiscoveryTab,
 } from '../../../utils/roomDiscovery';
 import type { clientLoader } from '../../resources.rooms/clientLoader';
+
+type LibraryView = 'public' | 'recent' | 'favourites' | 'mine';
 
 interface RoomDiscoveryProps {
   initial: RoomDiscoveryData;
@@ -20,38 +20,198 @@ interface RoomDiscoveryProps {
 
 export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   const roomType = useExperience();
-  const [selected, setSelected] = useState(initial.tab);
+  const [selected, setSelected] = useState<LibraryView>(initial.tab);
+  const [mounted, setMounted] = useState(false);
   const fetcher = useFetcher<typeof clientLoader>();
-  const data = fetcher.data?.tab === selected ? fetcher.data : initial;
-  const recent = selected === 'recent';
-  const rooms = recent ? data.recentRooms : data.publicRooms;
-  const history = data.history;
-  const unavailable = rooms === null;
-  const visibleRooms =
-    rooms ?? (recent ? history.map((room) => ({ ...room, roomType })) : []);
+  const libraryRooms = useRoomLibraryStore((state) => state.rooms);
+  const toggleFavourite = useRoomLibraryStore((state) => state.toggleFavourite);
 
-  const recentEmptyMessage = history.length
-    ? 'Your recent rooms are no longer available. Join a room to add it here.'
-    : `Join a ${roomType === 'WATCH' ? 'Watch' : 'Music'} room to see it here.`;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const data =
+    (selected === 'public' || selected === 'recent') &&
+    fetcher.data?.tab === selected
+      ? fetcher.data
+      : initial;
+
+  const knownRoomDetails = useMemo(() => {
+    const map = new Map<string, PublicRoomV3>();
+    for (const room of data.publicRooms ?? []) map.set(room.id, room);
+    for (const room of data.recentRooms ?? []) map.set(room.id, room);
+    return map;
+  }, [data.publicRooms, data.recentRooms]);
+
+  const favouriteIds = useMemo(
+    () =>
+      new Set(
+        mounted
+          ? libraryRooms
+              .filter((entry) => entry.favourite)
+              .map((entry) => entry.id)
+          : [],
+      ),
+    [libraryRooms, mounted],
+  );
+
+  const adminIds = useMemo(
+    () =>
+      new Set(
+        mounted
+          ? libraryRooms.filter((entry) => entry.admin).map((entry) => entry.id)
+          : [],
+      ),
+    [libraryRooms, mounted],
+  );
+
+  const scopedLibrary = useMemo(
+    () =>
+      mounted
+        ? libraryRooms.filter((entry) => entry.roomType === roomType)
+        : [],
+    [libraryRooms, mounted, roomType],
+  );
+
+  const favouriteRooms = useMemo(
+    () =>
+      scopedLibrary
+        .filter((entry) => entry.favourite)
+        .map((entry) => knownRoomDetails.get(entry.id) ?? entry),
+    [knownRoomDetails, scopedLibrary],
+  );
+
+  const myRooms = useMemo(
+    () =>
+      scopedLibrary
+        .filter((entry) => entry.admin)
+        .map((entry) => knownRoomDetails.get(entry.id) ?? entry),
+    [knownRoomDetails, scopedLibrary],
+  );
+
+  const recentLibraryRooms = useMemo(() => {
+    const serverRecent = data.recentRooms ?? [];
+    const merged = new Map<
+      string,
+      Pick<PublicRoomV3, 'id' | 'name' | 'roomType'> &
+        Partial<
+          Pick<
+            PublicRoomV3,
+            | 'listenerCount'
+            | 'playlistItemCount'
+            | 'isPlaying'
+            | 'currentPlaylistItem'
+          >
+        >
+    >();
+    for (const room of serverRecent) merged.set(room.id, room);
+    for (const entry of scopedLibrary) {
+      if (entry.visitedAt > 0 && !merged.has(entry.id)) {
+        merged.set(entry.id, knownRoomDetails.get(entry.id) ?? entry);
+      }
+    }
+    for (const room of data.history) {
+      if (!merged.has(room.id)) {
+        merged.set(room.id, { ...room, roomType });
+      }
+    }
+    return Array.from(merged.values());
+  }, [
+    data.history,
+    data.recentRooms,
+    knownRoomDetails,
+    roomType,
+    scopedLibrary,
+  ]);
+
+  const unavailable = selected === 'public' && data.publicRooms === null;
+  const visibleRooms =
+    selected === 'public'
+      ? (data.publicRooms ?? [])
+      : selected === 'recent'
+        ? recentLibraryRooms
+        : selected === 'favourites'
+          ? favouriteRooms
+          : myRooms;
+
+  const tabs: { id: LibraryView; label: string; count?: number }[] = [
+    { id: 'public', label: 'Public' },
+    {
+      id: 'recent',
+      label: 'Recent',
+      ...(mounted &&
+        recentLibraryRooms.length > 0 && {
+          count: recentLibraryRooms.length,
+        }),
+    },
+    {
+      id: 'favourites',
+      label: 'Favourites',
+      ...(mounted &&
+        favouriteRooms.length > 0 && {
+          count: favouriteRooms.length,
+        }),
+    },
+    {
+      id: 'mine',
+      label: 'My Rooms',
+      ...(mounted && myRooms.length > 0 && { count: myRooms.length }),
+    },
+  ];
+
+  const emptyMessage =
+    selected === 'favourites'
+      ? 'Click the heart on any room to pin it to Favourites for one-click access.'
+      : selected === 'mine'
+        ? 'Rooms you create or sign into as admin appear here automatically.'
+        : selected === 'recent'
+          ? `Join a ${roomType === 'WATCH' ? 'Watch' : 'Music'} room to see it here.`
+          : 'No public rooms are available right now. Start your own room above.';
 
   return (
-    <section aria-label="Rooms" className="mt-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <SegmentedControl
-          label="Rooms to show"
-          value={selected}
-          options={[
-            { value: 'public', label: 'Public rooms' },
-            { value: 'recent', label: 'Recent rooms' },
-          ]}
-          onChange={(value) => {
-            if (value !== 'public' && value !== 'recent') return;
-            if (value === selected) return;
-            setSelected(value);
-            saveRoomDiscoveryTab(value, roomType);
-            void fetcher.load(`/resources/rooms?tab=${value}&type=${roomType}`);
-          }}
-        />
+    <section aria-label="Rooms" className="border-theme mt-4 border-t pt-8">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Room library views"
+          className="border-theme bg-theme-surface inline-flex flex-wrap items-center gap-1 rounded-xl border p-1"
+        >
+          {tabs.map((tab) => {
+            const active = selected === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  if (tab.id === selected) return;
+                  setSelected(tab.id);
+                  if (tab.id === 'public' || tab.id === 'recent') {
+                    saveRoomDiscoveryTab(tab.id, roomType);
+                    void fetcher.load(
+                      `/resources/rooms?tab=${tab.id}&type=${roomType}`,
+                    );
+                  }
+                }}
+                className={classNames(
+                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
+                  active
+                    ? 'border-theme-strong bg-theme-elevated text-theme shadow-xs'
+                    : 'border-transparent text-theme-muted hover:text-theme',
+                )}
+              >
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span className="text-theme-subtle tabular-nums">
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
         <LinkButton
           prefetch="intent"
           to={
@@ -61,47 +221,67 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
           }
           variant="ghost"
           size="small"
-          className="group min-h-11 gap-2"
+          className="group gap-1.5"
         >
-          Browse all public rooms
+          Browse all rooms
           <ArrowRightIcon
             aria-hidden="true"
-            className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+            className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
           />
         </LinkButton>
       </div>
+
       <section
-        aria-label={recent ? 'Recent rooms' : 'Public rooms'}
+        aria-label={`${selected} rooms`}
         aria-busy={fetcher.state !== 'idle'}
         className="min-h-20"
       >
-        <div className="flex flex-wrap gap-2">
-          {visibleRooms.map((room) => (
-            <div
-              key={room.id}
-              className="min-w-0 grow basis-full sm:basis-[calc((100%-1rem)/3)]"
-            >
-              <PublicRoomTile
-                room={room}
-                onJoin={onJoinRoom}
-                detailsPlaceholder="Room details unavailable"
-              />
-            </div>
-          ))}
-        </div>
+        {visibleRooms.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleRooms.map((room) => (
+              <div key={room.id} className="min-w-0">
+                <PublicRoomTile
+                  room={room}
+                  onJoin={onJoinRoom}
+                  favourite={favouriteIds.has(room.id)}
+                  adminBadge={adminIds.has(room.id)}
+                  onToggleFavourite={() =>
+                    toggleFavourite({
+                      id: room.id,
+                      name: room.name,
+                      roomType: room.roomType,
+                    })
+                  }
+                  detailsPlaceholder="Saved on this browser"
+                />
+              </div>
+            ))}
+          </div>
+        )}
         {visibleRooms.length === 0 && !unavailable && (
-          <p className="text-theme-muted text-sm">
-            {recent
-              ? recentEmptyMessage
-              : 'No public rooms are live right now. Browse all rooms or start your own.'}
-          </p>
+          <div className="border-theme bg-theme-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-6 text-sm">
+            <p className="text-theme-muted">{emptyMessage}</p>
+            {selected === 'mine' && (
+              <LinkButton
+                to={
+                  roomType === 'WATCH'
+                    ? '/rooms/create?type=watch'
+                    : '/rooms/create'
+                }
+                variant="tertiary"
+                size="small"
+              >
+                Create a room
+              </LinkButton>
+            )}
+          </div>
         )}
         {visibleRooms.length === 0 && unavailable && (
-          <p className="text-theme-muted text-sm">
-            {recent
-              ? 'Recent rooms are temporarily unavailable.'
-              : 'Public rooms are temporarily unavailable.'}
-          </p>
+          <div className="border-theme bg-theme-surface rounded-2xl border px-5 py-6 text-sm">
+            <p className="text-theme-muted">
+              Public rooms are temporarily unavailable.
+            </p>
+          </div>
         )}
         {fetcher.error && (
           <p role="status" className="text-theme-muted mt-2 text-sm">

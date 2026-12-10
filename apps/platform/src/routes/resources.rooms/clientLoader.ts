@@ -24,7 +24,7 @@ export async function clientLoader({
       ? api.v3
           .get(
             '/rooms/public',
-            { $search: { live: true, from: 0, to: 2, roomType } },
+            { $search: { live: false, from: 0, to: 5, roomType } },
             options,
           )
           .then(([error, result]) =>

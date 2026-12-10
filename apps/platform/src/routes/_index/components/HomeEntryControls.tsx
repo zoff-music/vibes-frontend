@@ -61,12 +61,13 @@ export function HomeEntryControls({
   return (
     <section
       aria-label={active ? 'Generate a playlist' : 'Join a room'}
-      className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_13rem] md:items-end"
+      className="border-theme bg-theme-surface grid min-w-0 gap-2 rounded-2xl border p-2 shadow-sm sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center"
     >
       <GenerativeInput
         active={active}
         enabled={enabled}
         disabled={generating || pending}
+        hideLabel
         inputRef={inputRef}
         value={value}
         placeholder={placeholder}
@@ -85,7 +86,7 @@ export function HomeEntryControls({
         size="large"
         contentAlignment="between"
         className={classNames(
-          'relative h-14 w-full gap-3 overflow-hidden font-pixel',
+          'relative h-12 w-full gap-2 overflow-hidden px-4',
           active && !generating && 'motion-safe:animate-generative-action',
           generating &&
             'disabled:opacity-100 motion-safe:animate-ai-button-glow',

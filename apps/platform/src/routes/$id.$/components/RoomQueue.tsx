@@ -47,8 +47,6 @@ import { RoomGenerationStatus } from './RoomGenerationStatus';
 import { RoomMembers } from './RoomMembers';
 import { RoomModeration } from './RoomModeration';
 
-const queueContentMargins = 'mr-6 ml-4 @md:mr-7 @md:ml-5';
-
 const LazyChatConversation = lazy(async () => {
   const module = await import('@vibes/ui/web/components/ChatConversation');
 
@@ -222,7 +220,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     const lastQueueSearchNonce = useRef(queueSearchNonce);
 
     useEffect(() => {
-      if (!desktop || queueSearchNonce === lastQueueSearchNonce.current) return;
+      if (queueSearchNonce === lastQueueSearchNonce.current) return;
       lastQueueSearchNonce.current = queueSearchNonce;
       setQueueSearchOpen(true);
       const frame = window.requestAnimationFrame(() => {
@@ -230,7 +228,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
         queueSearchInputRef.current?.select();
       });
       return () => window.cancelAnimationFrame(frame);
-    }, [desktop, queueSearchNonce]);
+    }, [queueSearchNonce]);
 
     useEffect(() => {
       if (!roomId) return;
@@ -241,17 +239,17 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     const trimmedQueueQuery = queueSearchQuery.trim();
     const filteredUpcomingItems = React.useMemo(
       () =>
-        desktop && trimmedQueueQuery
+        trimmedQueueQuery
           ? filterQueueItems(upcomingPlaylistItems, trimmedQueueQuery)
           : upcomingPlaylistItems,
-      [desktop, trimmedQueueQuery, upcomingPlaylistItems],
+      [trimmedQueueQuery, upcomingPlaylistItems],
     );
 
     useEffect(() => {
-      if (desktop && trimmedQueueQuery && queueScrollRef.current) {
+      if (trimmedQueueQuery && queueScrollRef.current) {
         queueScrollRef.current.scrollTop = 0;
       }
-    }, [desktop, trimmedQueueQuery]);
+    }, [trimmedQueueQuery]);
 
     /* 3. Handlers */
     const handleVote = React.useCallback(
@@ -323,7 +321,8 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
           className={classNames(
             'flex min-h-0 min-w-0 flex-1 flex-col',
             desktop && 'h-full',
-            !desktop && 'mt-6 lg:col-span-2 lg:mt-0 lg:h-full',
+            !desktop &&
+              'mt-6 lg:col-span-2 lg:mt-0 lg:h-full lg:rounded-2xl lg:border lg:border-theme lg:bg-theme-surface lg:p-3.5 lg:shadow-xs',
           )}
         >
           <div className="@container relative flex min-h-0 flex-1 flex-col">
@@ -331,7 +330,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
             {!desktop && currentPlaylistItemData && (
               <div className="mb-2 shrink-0">
                 <NowPlayingPlaylistItem
-                  statusClassName="pr-6 pl-4 @md:pr-7 @md:pl-5"
+                  statusClassName="px-1"
                   priority
                   {...(listenerCount != null && {
                     statusAside: (
@@ -344,10 +343,10 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                         aria-label="Show people in this room"
                         {...(membersOpen && { 'aria-current': 'page' })}
                         className={classNames(
-                          'inline-flex min-h-11 cursor-pointer items-center border-b-2 hover:text-theme focus-visible:outline-2 focus-visible:outline-secondary',
+                          'inline-flex min-h-8 cursor-pointer items-center rounded-full px-2 text-xs transition-colors hover:bg-theme-hover hover:text-theme focus-visible:outline-2 focus-visible:outline-secondary',
                           membersOpen
-                            ? 'border-secondary text-theme'
-                            : 'border-transparent text-theme-muted',
+                            ? 'bg-theme-elevated text-theme'
+                            : 'text-theme-muted',
                         )}
                       >
                         {listenerCount}
@@ -487,55 +486,170 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
               {isGenerating && <RoomGenerationStatus roomType={roomType} />}
 
               {!desktop && (
-                <div
-                  className={classNames(
-                    'border-theme mb-3 flex shrink-0 items-center justify-between border-b',
-                    queueContentMargins,
-                  )}
-                >
-                  <h2 className="sr-only">Queue, chat and people</h2>
-                  <Link
-                    {...(!chatOpen &&
-                      !membersOpen && { 'aria-current': 'page' })}
-                    to={href('', false)}
-                    replace
-                    preventScrollReset
-                    prefetch="intent"
-                    prefetchData
-                    className={classNames(
-                      'inline-flex min-h-12 cursor-pointer items-center border-b-2 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
-                      !chatOpen && !membersOpen
-                        ? 'border-secondary text-theme'
-                        : 'border-transparent text-theme-muted',
-                    )}
-                  >
-                    Up next ({queuedPlaylistItemCount})
-                  </Link>
-                  {chatEnabled && (
-                    <Link
-                      {...(chatOpen &&
-                        !membersOpen && { 'aria-current': 'page' })}
-                      to={href('chat')}
-                      replace
-                      preventScrollReset
-                      prefetch="intent"
-                      prefetchData
-                      className={classNames(
-                        'inline-flex min-h-12 cursor-pointer items-center border-b-2 font-display text-2xs tracking-label focus-visible:outline-2 focus-visible:outline-secondary',
-                        chatOpen && !membersOpen
-                          ? 'border-secondary text-theme'
-                          : 'border-transparent text-theme-muted',
-                      )}
+                <div className="mb-3 shrink-0 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <h2 className="sr-only">Queue, chat and people</h2>
+                    <nav
+                      aria-label="Room panel"
+                      className="border-theme bg-theme flex min-w-0 flex-1 items-center gap-1 rounded-xl border p-1"
                     >
-                      {chat.unread > 0 ? `Chat (${chat.unread})` : 'Chat'}
-                    </Link>
+                      <Link
+                        {...(!chatOpen &&
+                          !membersOpen && { 'aria-current': 'page' })}
+                        to={href('', false)}
+                        replace
+                        preventScrollReset
+                        prefetch="intent"
+                        prefetchData
+                        className={classNames(
+                          'flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-secondary',
+                          !chatOpen && !membersOpen
+                            ? 'bg-theme-elevated text-theme shadow-xs'
+                            : 'text-theme-muted hover:text-theme',
+                        )}
+                      >
+                        <span className="truncate">Up next</span>
+                        <span className="text-theme-subtle tabular-nums">
+                          {trimmedQueueQuery
+                            ? `${filteredUpcomingItems.length}/${queuedPlaylistItemCount}`
+                            : queuedPlaylistItemCount}
+                        </span>
+                      </Link>
+                      {chatEnabled && (
+                        <Link
+                          {...(chatOpen &&
+                            !membersOpen && { 'aria-current': 'page' })}
+                          to={href('chat')}
+                          replace
+                          preventScrollReset
+                          prefetch="intent"
+                          prefetchData
+                          className={classNames(
+                            'flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-secondary',
+                            chatOpen && !membersOpen
+                              ? 'bg-theme-elevated text-theme shadow-xs'
+                              : 'text-theme-muted hover:text-theme',
+                          )}
+                        >
+                          <span className="truncate">Chat</span>
+                          {chat.unread > 0 && (
+                            <span className="bg-primary text-on-primary rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold tabular-nums">
+                              {chat.unread}
+                            </span>
+                          )}
+                        </Link>
+                      )}
+                      <Link
+                        {...(membersOpen && { 'aria-current': 'page' })}
+                        to={href('people')}
+                        replace
+                        preventScrollReset
+                        prefetch="intent"
+                        prefetchData
+                        className={classNames(
+                          'flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-secondary',
+                          membersOpen
+                            ? 'bg-theme-elevated text-theme shadow-xs'
+                            : 'text-theme-muted hover:text-theme',
+                        )}
+                      >
+                        <span className="truncate">People</span>
+                        {usersCount !== null && (
+                          <span className="text-theme-subtle tabular-nums">
+                            {usersCount}
+                          </span>
+                        )}
+                      </Link>
+                    </nav>
+                    {!chatOpen && !membersOpen && (
+                      <button
+                        type="button"
+                        aria-label={
+                          queueSearchOpen
+                            ? 'Close queue search'
+                            : 'Find in queue'
+                        }
+                        aria-pressed={queueSearchOpen}
+                        title="Find in queue (⌘F / Ctrl+F)"
+                        onClick={() => {
+                          if (queueSearchOpen) {
+                            setQueueSearchQuery('');
+                            setQueueSearchOpen(false);
+                            return;
+                          }
+                          setQueueSearchOpen(true);
+                          window.requestAnimationFrame(() => {
+                            queueSearchInputRef.current?.focus();
+                          });
+                        }}
+                        className={classNames(
+                          'border-theme inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-secondary',
+                          queueSearchOpen
+                            ? 'bg-theme-elevated text-theme'
+                            : 'bg-theme text-theme-muted hover:bg-theme-hover hover:text-theme',
+                        )}
+                      >
+                        <SearchIcon className="size-4" />
+                      </button>
+                    )}
+                  </div>
+                  {!chatOpen && !membersOpen && queueSearchOpen && (
+                    <label className="border-theme bg-theme text-theme-muted focus-within:ring-secondary flex h-9 w-full items-center gap-2 rounded-xl border px-3 focus-within:ring-2">
+                      <SearchIcon className="size-3.5 shrink-0" />
+                      <input
+                        ref={queueSearchInputRef}
+                        id="web-queue-search"
+                        type="search"
+                        aria-label={
+                          roomType === 'WATCH'
+                            ? 'Find video in queue'
+                            : 'Find song in queue'
+                        }
+                        placeholder={
+                          roomType === 'WATCH'
+                            ? 'Find video in queue…'
+                            : 'Find song in queue…'
+                        }
+                        value={queueSearchQuery}
+                        onInput={(event) =>
+                          setQueueSearchQuery(event.currentTarget.value)
+                        }
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.preventDefault();
+                            setQueueSearchQuery('');
+                            setQueueSearchOpen(false);
+                          }
+                        }}
+                        className="text-theme placeholder:text-theme-subtle min-w-0 flex-1 bg-transparent text-xs outline-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label={
+                          queueSearchQuery
+                            ? 'Clear queue search'
+                            : 'Close queue search'
+                        }
+                        onClick={() => {
+                          if (queueSearchQuery) {
+                            setQueueSearchQuery('');
+                            queueSearchInputRef.current?.focus();
+                            return;
+                          }
+                          setQueueSearchOpen(false);
+                        }}
+                        className="text-theme-subtle hover:text-theme inline-flex size-5 shrink-0 items-center justify-center rounded"
+                      >
+                        <CloseIcon className="size-3.5" />
+                      </button>
+                    </label>
                   )}
                 </div>
               )}
               <div
                 className={classNames(
                   'relative min-h-0 flex-1 flex flex-col',
-                  !desktop && membersOpen && queueContentMargins,
+                  !desktop && membersOpen && 'overflow-y-auto px-1 py-1',
                   desktop && membersOpen && 'overflow-y-auto px-3 py-2',
                   desktop && chatOpen && !membersOpen && 'p-2',
                   !desktop &&
@@ -616,7 +730,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     layoutScroll
                     ref={queueScrollRef}
                     className={classNames(
-                      'min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-mt-24 scroll-mb-24 [scrollbar-gutter:stable]',
+                      'min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-mt-24 scroll-mb-24 pb-24 [scrollbar-gutter:stable] lg:pb-0',
                       queuedPlaylistItemCount === 0 && 'flex flex-1 flex-col',
                     )}
                   >
@@ -629,15 +743,35 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                           : 'Vote for song'
                       }
                     >
-                      <QueueList
-                        playlistItems={upcomingPlaylistItems}
-                        roomId={roomId}
-                        {...(!label && { onVote: handleVote })}
-                        onRemove={handleRemove}
-                        emptyHref={addPlaylistItemHref}
-                        isAdmin={isAdmin}
-                        votingPlaylistItemId={votingPlaylistItemId}
-                      />
+                      {trimmedQueueQuery &&
+                        filteredUpcomingItems.length === 0 && (
+                          <div className="border-theme bg-theme flex flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-10 text-center">
+                            <p className="text-theme-muted text-sm">
+                              No queued{' '}
+                              {roomType === 'WATCH' ? 'videos' : 'songs'} match
+                              “{trimmedQueueQuery}”.
+                            </p>
+                            <Button
+                              variant="tertiary"
+                              size="small"
+                              onClick={() => setQueueSearchQuery('')}
+                            >
+                              Clear search
+                            </Button>
+                          </div>
+                        )}
+                      {(!trimmedQueueQuery ||
+                        filteredUpcomingItems.length > 0) && (
+                        <QueueList
+                          playlistItems={filteredUpcomingItems}
+                          roomId={roomId}
+                          {...(!label && { onVote: handleVote })}
+                          onRemove={handleRemove}
+                          emptyHref={addPlaylistItemHref}
+                          isAdmin={isAdmin}
+                          votingPlaylistItemId={votingPlaylistItemId}
+                        />
+                      )}
                     </PlaylistItemContextMenus>
 
                     {queuedPlaylistItemCount >

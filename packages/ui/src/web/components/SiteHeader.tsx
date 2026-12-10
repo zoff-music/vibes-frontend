@@ -20,27 +20,29 @@ export function SiteHeader({
   navigationLabel = 'Product navigation',
 }: SiteHeaderProps) {
   return (
-    <header
-      className={classNames(
-        'site-header product-content relative z-10 mx-auto grid w-full max-w-6xl grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-5 py-5 [view-transition-name:site-header] sm:gap-4 sm:px-6 sm:py-7',
-        Boolean(center) && 'lg:grid-cols-[1fr_auto_1fr]',
-      )}
-    >
-      {brand}
-      {center && (
-        <div className="col-span-2 row-start-2 justify-self-center lg:col-span-1 lg:col-start-2 lg:row-start-1">
-          {center}
-        </div>
-      )}
-      <nav
-        aria-label={navigationLabel}
+    <header className="site-header border-theme sticky top-0 z-30 w-full border-b bg-[color-mix(in_srgb,var(--theme-bg)_88%,transparent)] backdrop-blur-md [view-transition-name:site-header]">
+      <div
         className={classNames(
-          'col-start-2 row-start-1 flex min-w-0 flex-wrap items-center justify-end gap-1 justify-self-end [view-transition-name:site-navigation] sm:gap-2',
-          Boolean(center) && 'lg:col-start-3',
+          'product-content mx-auto grid min-h-14 w-full max-w-6xl grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-5 py-2 sm:gap-4 sm:px-6',
+          Boolean(center) && 'lg:grid-cols-[1fr_auto_1fr]',
         )}
       >
-        {navigation}
-      </nav>
+        {brand}
+        {center && (
+          <div className="col-span-2 row-start-2 justify-self-center pt-1 pb-1 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:py-0">
+            {center}
+          </div>
+        )}
+        <nav
+          aria-label={navigationLabel}
+          className={classNames(
+            'col-start-2 row-start-1 flex min-w-0 flex-wrap items-center justify-end gap-1 justify-self-end [view-transition-name:site-navigation]',
+            Boolean(center) && 'lg:col-start-3',
+          )}
+        >
+          {navigation}
+        </nav>
+      </div>
     </header>
   );
 }
@@ -51,7 +53,7 @@ export function SiteBrand() {
       <picture className="block shrink-0">
         <source
           type="image/webp"
-          sizes="(min-width: 640px) 64px, 48px"
+          sizes="32px"
           srcSet={`${headerLogo48} 48w, ${headerLogo96} 96w, ${headerLogo128} 128w, ${headerLogo} 256w`}
         />
         <img
@@ -59,26 +61,18 @@ export function SiteBrand() {
           alt=""
           width={256}
           height={256}
-          className="h-12 w-12 rounded-full transition-transform duration-500 motion-safe:group-hover:rotate-12 sm:h-16 sm:w-16"
+          className="border-theme size-8 rounded-lg border transition-transform duration-200 motion-safe:group-hover:scale-103"
         />
       </picture>
-      <span className="hidden sm:block">
-        <span
-          aria-hidden="true"
-          className="glow-text font-wide block text-4xl leading-none"
-        >
-          ゾフ
-        </span>
-        <span className="text-theme-muted mt-2 block text-xs">
-          Shared rooms
-        </span>
+      <span className="font-pixel text-theme text-base leading-none tracking-tight normal-case">
+        Zoff
       </span>
     </>
   );
 }
 
 export const siteBrandLinkClassName =
-  'group flex w-fit shrink-0 cursor-pointer items-center justify-self-start gap-3 rounded-xl transition-opacity [view-transition-name:site-brand] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary';
+  'group flex w-fit shrink-0 cursor-pointer items-center justify-self-start gap-2.5 rounded-lg py-1 transition-opacity [view-transition-name:site-brand] hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary';
 
 export const siteNavigationClassName =
-  'inline-flex min-h-11 cursor-pointer items-center rounded-full px-2 text-sm text-theme-muted transition-colors hover:bg-theme-surface hover:text-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary aria-[current=page]:text-cyan-800 dark:aria-[current=page]:text-secondary sm:px-4';
+  'inline-flex h-8 cursor-pointer items-center rounded-lg px-3 text-sm font-medium text-theme-muted transition-colors duration-150 hover:bg-theme-hover hover:text-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary aria-[current=page]:bg-theme-elevated aria-[current=page]:text-theme';

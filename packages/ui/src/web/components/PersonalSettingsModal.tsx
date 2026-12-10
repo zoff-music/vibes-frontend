@@ -24,6 +24,8 @@ interface PersonalSettingsModalProps {
   onPersistentPlayerChange?: (enabled: boolean) => void;
   themeId: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
+  matchCoverColor?: boolean;
+  onMatchCoverColorChange?: (enabled: boolean) => void;
 }
 
 export function PersonalSettingsModal({
@@ -43,6 +45,8 @@ export function PersonalSettingsModal({
   onPersistentPlayerChange,
   themeId,
   onThemeChange,
+  matchCoverColor = false,
+  onMatchCoverColorChange,
 }: PersonalSettingsModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -54,125 +58,143 @@ export function PersonalSettingsModal({
       onClose={onClose}
       size="sm"
     >
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h2 id="personal-settings-title" className="text-theme text-base">
-            Personal settings
-          </h2>
-        </div>
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <h2
+          id="personal-settings-title"
+          className="text-theme font-sans text-base font-semibold tracking-normal normal-case"
+        >
+          Settings
+        </h2>
         <Button
           aria-label="Close personal settings"
           onClick={onClose}
           size="icon"
-          variant="tertiary"
+          variant="ghost"
         >
-          <CloseIcon className="h-5 w-5" />
+          <CloseIcon className="h-4 w-4" />
         </Button>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-5">
         <section aria-labelledby="profile-display-name-title">
-          <form className="space-y-4" onSubmit={onSubmit}>
+          <form className="space-y-3" onSubmit={onSubmit}>
             <label
-              className="font-pixel text-2xs text-theme-muted tracking-label block"
+              className="text-theme-muted block text-xs font-semibold tracking-wider uppercase"
               htmlFor="profile-name"
               id="profile-display-name-title"
             >
               Display name
             </label>
-            <input
-              className="border-theme bg-theme-surface text-theme placeholder:text-theme-subtle focus:border-secondary focus:ring-secondary/30 w-full rounded-2xl border px-4 py-4 text-base focus:ring-2 focus:outline-hidden"
-              disabled={isLoading || isSaving}
-              id="profile-name"
-              maxLength={displayNameMaxLength}
-              name="name"
-              onChange={(event) => onNameChange(event.currentTarget.value)}
-              placeholder={isLoading ? 'Loading your profile…' : 'Display name'}
-              ref={inputRef}
-              required
-              value={name}
-            />
+            <div className="flex items-center gap-2">
+              <input
+                className="border-theme bg-theme-surface text-theme placeholder:text-theme-subtle focus:border-secondary focus:ring-secondary/25 h-10 min-w-0 flex-1 rounded-xl border px-3.5 text-sm focus:ring-2 focus:outline-hidden"
+                disabled={isLoading || isSaving}
+                id="profile-name"
+                maxLength={displayNameMaxLength}
+                name="name"
+                onChange={(event) => onNameChange(event.currentTarget.value)}
+                placeholder={
+                  isLoading ? 'Loading your profile…' : 'Display name'
+                }
+                ref={inputRef}
+                required
+                value={name}
+              />
+              <Button
+                className="h-10 shrink-0 px-4"
+                disabled={isLoading || isSaving || !name.trim()}
+                type="submit"
+                variant="primary"
+              >
+                {isSaving ? 'Saving…' : 'Save'}
+              </Button>
+            </div>
             {error && (
-              <p aria-live="polite" className="text-error text-sm" role="alert">
+              <p aria-live="polite" className="text-error text-xs" role="alert">
                 {error}
               </p>
             )}
-            <Button
-              className="w-full"
-              disabled={isLoading || isSaving || !name.trim()}
-              type="submit"
-              variant="primary"
-            >
-              {isSaving ? 'Saving…' : 'Save name'}
-            </Button>
           </form>
         </section>
 
-        <SegmentedToggle
-          label="Chat"
-          variant="plain-full"
-          size="comfortable"
-          checked={chatEnabled}
-          onChange={onChatChange}
-        />
-
-        {onAutoRejoinChange && (
+        <div className="border-theme divide-theme bg-theme-surface divide-y rounded-2xl border px-4 [&>*]:py-3.5">
           <SegmentedToggle
-            label="Auto-rejoin on return"
+            label="Show chat"
+            description="Enable room chat in the sidebar"
             variant="plain-full"
-            size="comfortable"
-            checked={autoRejoin}
-            onChange={onAutoRejoinChange}
+            checked={chatEnabled}
+            onChange={onChatChange}
           />
-        )}
 
-        {onPersistentPlayerChange && (
-          <SegmentedToggle
-            label="Persistent player"
-            variant="plain-full"
-            size="comfortable"
-            checked={persistentPlayer}
-            onChange={onPersistentPlayerChange}
-          />
-        )}
+          {onAutoRejoinChange && (
+            <SegmentedToggle
+              label="Auto-rejoin on return"
+              description="Reopen your last room when returning"
+              variant="plain-full"
+              checked={autoRejoin}
+              onChange={onAutoRejoinChange}
+            />
+          )}
+
+          {onPersistentPlayerChange && (
+            <SegmentedToggle
+              label="Persistent player"
+              description="Keep playback running while browsing"
+              variant="plain-full"
+              checked={persistentPlayer}
+              onChange={onPersistentPlayerChange}
+            />
+          )}
+        </div>
 
         <section
           aria-labelledby="profile-appearance-title"
-          className="border-theme border-t pt-6"
+          className="border-theme border-t pt-5"
         >
           <h3
-            className="font-pixel text-2xs text-theme-muted tracking-label"
+            className="text-theme-muted font-sans text-xs font-semibold tracking-wider uppercase"
             id="profile-appearance-title"
           >
             Appearance
           </h3>
           <div
-            className="border-theme mt-4 grid grid-cols-3 rounded-2xl border bg-black/5 p-1 dark:bg-white/5"
+            className="border-theme bg-theme-surface mt-3 grid grid-cols-3 gap-1 rounded-xl border p-1"
             role="radiogroup"
           >
             <ThemeButton
               active={themeId === 'auto'}
               defaultTheme
-              icon={<CircleHalfIcon className="block h-5 w-5" />}
+              icon={<CircleHalfIcon className="block h-4 w-4" />}
               label="Auto"
               onSelect={() => onThemeChange('auto')}
               value="auto"
             />
             <ThemeButton
               active={themeId === 'light'}
-              icon={<SunIcon className="block h-5 w-5" />}
+              icon={<SunIcon className="block h-4 w-4" />}
               label="Light"
               onSelect={() => onThemeChange('light')}
               value="light"
             />
             <ThemeButton
               active={themeId === 'dark'}
-              icon={<MoonIcon className="block h-5 w-5" />}
+              icon={<MoonIcon className="block h-4 w-4" />}
               label="Dark"
               onSelect={() => onThemeChange('dark')}
               value="dark"
             />
           </div>
+          {onMatchCoverColorChange && (
+            <div className="mt-4">
+              <SegmentedToggle
+                label="Match cover art"
+                description="Tint rooms with the active track artwork"
+                variant="plain-full"
+                checked={matchCoverColor}
+                onChange={onMatchCoverColorChange}
+              />
+            </div>
+          )}
         </section>
       </div>
     </Modal>
@@ -190,7 +212,6 @@ interface ThemeButtonProps {
 
 function ThemeButton({
   active,
-  defaultTheme = false,
   icon,
   label,
   onSelect,
@@ -208,15 +229,13 @@ function ThemeButton({
       />
       <span
         className={classNames(
-          'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 font-pixel text-xs transition-all peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-secondary',
-          active && !defaultTheme
-            ? 'bg-secondary text-on-secondary shadow-secondary-soft'
-            : active
-              ? 'bg-theme-surface text-theme shadow-soft'
-              : 'text-theme-muted hover:bg-theme-surface hover:text-theme',
+          'flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-medium transition-all duration-150 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-secondary',
+          active
+            ? 'border-theme-strong bg-theme-elevated text-theme shadow-xs'
+            : 'border-transparent text-theme-muted hover:text-theme',
         )}
       >
-        <span className="flex h-5 items-center justify-center">{icon}</span>
+        <span className="flex h-4 items-center justify-center">{icon}</span>
         <span className="leading-none">{label}</span>
       </span>
     </label>

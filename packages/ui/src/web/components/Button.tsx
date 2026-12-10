@@ -43,7 +43,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       children,
       variant = 'primary',
       size = 'medium',
-      shape = 'pill',
+      shape = 'rounded',
       loading = false,
       contentAlignment = 'center',
       disabled = false,

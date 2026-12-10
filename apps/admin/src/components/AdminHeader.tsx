@@ -1,6 +1,6 @@
 import { NavLink, useRootData } from '@kasperrt/smolter/preact';
 import {
-  Button,
+  IconButton,
   SettingsIcon,
   SiteBrand,
   SiteHeader,
@@ -69,20 +69,26 @@ export function AdminHeader() {
                 </NavLink>
               </>
             )}
+            {data?.session.authorized && (
+              <span
+                aria-hidden="true"
+                className="bg-theme-border mx-1 hidden h-4 w-px sm:inline-block"
+              />
+            )}
             <Tooltip
               align="end"
               className="inline-flex"
               content="Settings"
               side="bottom"
             >
-              <Button
+              <IconButton
                 aria-label="Open settings"
                 onClick={() => setShowSettings(true)}
-                size="icon"
-                variant="tertiary"
+                className="size-8 border-transparent!"
+                variant="ghost"
               >
-                <SettingsIcon className="h-5 w-5" />
-              </Button>
+                <SettingsIcon className="h-4 w-4" />
+              </IconButton>
             </Tooltip>
           </>
         }

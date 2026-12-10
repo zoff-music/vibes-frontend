@@ -1,6 +1,5 @@
 import { classNames } from '@vibes/shared';
 import { ArrowRightIcon, ExternalLinkIcon, LinkButton } from '@vibes/ui/web';
-import { appStoreUrl, playStoreUrl } from '../../../seo/metadata';
 import {
   type DesktopSystem,
   desktopReleases,
@@ -20,29 +19,49 @@ interface DesktopDownloadsProps {
   version: string | null;
 }
 
-/** Every build, with the visitor's own system marked. */
+const desktopHighlights = [
+  {
+    title: 'Pinned room sidebar',
+    body: 'Jump between favourite and recent rooms without losing your place.',
+  },
+  {
+    title: 'Hardware media keys',
+    body: 'Play, pause, and skip from your keyboard even while working in other apps.',
+  },
+  {
+    title: 'Floating mini-player',
+    body: 'Pop the video player out into an always-on-top window while you browse.',
+  },
+  {
+    title: 'Cover-art adaptive theme',
+    body: 'Subtle background tinting that shifts smoothly with the track artwork.',
+  },
+];
+
+/** Every desktop build, with the visitor's own system marked. */
 export function DesktopDownloads({
   system,
   appleSilicon,
   version,
 }: DesktopDownloadsProps) {
-  const phone = system === 'ios' || system === 'android';
-
   return (
     <section
       id="desktop-downloads"
       aria-labelledby="desktop-downloads-heading"
-      className="border-theme scroll-mt-8 border-t py-16 sm:py-20"
+      className="border-theme scroll-mt-16 border-t py-14 sm:py-18"
     >
-      <div className="grid gap-6 lg:grid-cols-5 lg:items-end lg:gap-14">
+      <div className="grid gap-6 lg:grid-cols-5 lg:items-end lg:gap-12">
         <div className="lg:col-span-3">
+          <p className="font-pixel text-2xs tracking-label dark:text-secondary mb-2.5 text-cyan-800">
+            DESKTOP APP
+          </p>
           <h2
             id="desktop-downloads-heading"
             className="font-pixel text-3xl leading-tight tracking-tight normal-case sm:text-4xl"
           >
-            Download Zoff
+            Built for your desktop.
           </h2>
-          <p className="text-theme-muted mt-5 max-w-xl leading-relaxed sm:text-lg">
+          <p className="text-theme-muted mt-4 max-w-xl leading-relaxed sm:text-lg">
             Keep your favourite rooms in a sidebar, control playback from your
             keyboard and media keys, and pop the player out while you work.
           </p>
@@ -51,6 +70,22 @@ export function DesktopDownloads({
           {updateNote(version)}
         </p>
       </div>
+
+      <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {desktopHighlights.map((item) => (
+          <li
+            key={item.title}
+            className="border-theme bg-theme-surface rounded-2xl border p-4"
+          >
+            <h3 className="text-theme font-sans text-sm font-medium tracking-normal normal-case">
+              {item.title}
+            </h3>
+            <p className="text-theme-muted mt-1.5 text-xs leading-relaxed">
+              {item.body}
+            </p>
+          </li>
+        ))}
+      </ul>
 
       <DesktopScreenshots />
 
@@ -66,47 +101,12 @@ export function DesktopDownloads({
         ))}
       </ul>
 
-      <div className="border-theme bg-theme-surface mt-4 grid gap-6 rounded-2xl border p-6 sm:grid-cols-[1fr_auto] sm:items-center">
-        <div className="flex items-start gap-4">
-          <SystemIcon
-            system="ios"
-            className="text-theme-muted mt-1 size-6 shrink-0"
-          />
-          <div>
-            <h3 className="font-pixel text-lg normal-case">On your phone</h3>
-            <p className="text-theme-muted mt-1 text-sm">
-              Join rooms, add songs and use your phone as a remote.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <LinkButton
-            to={appStoreUrl}
-            variant={phone && system === 'ios' ? 'primary' : 'tertiary'}
-            contentAlignment="between"
-            className="min-h-11 flex-1 gap-3 sm:flex-none"
-          >
-            App Store
-            <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-          </LinkButton>
-          <LinkButton
-            to={playStoreUrl}
-            variant={phone && system === 'android' ? 'primary' : 'tertiary'}
-            contentAlignment="between"
-            className="min-h-11 flex-1 gap-3 sm:flex-none"
-          >
-            Google Play
-            <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-          </LinkButton>
-        </div>
-      </div>
-
       <LinkButton
         to={releaseNotesUrl}
         variant="ghost"
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 min-h-11 gap-2"
+        className="mt-6 min-h-11 gap-2 rounded-xl"
       >
         Release notes
         <ExternalLinkIcon aria-hidden="true" className="size-4" />

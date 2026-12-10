@@ -43,14 +43,14 @@ function StatsSummary({ stats }: CommunityStatsProps) {
   return (
     <section
       aria-label={isWatch ? 'Zoff Watch statistics' : 'Zoff Music statistics'}
-      className="border-theme mt-6 mb-4 border-y py-8 sm:mt-10 sm:mb-8 sm:py-10"
+      className="border-theme bg-theme-surface mt-8 mb-6 rounded-2xl border px-4 py-6 sm:mt-10 sm:mb-8 sm:px-8 sm:py-8"
     >
       <dl className="grid grid-cols-3 items-start text-center">
         <div className="pr-3 sm:pr-6">
           <dt className="text-theme-muted flex min-h-8 items-center justify-center text-xs sm:min-h-4">
             Rooms
           </dt>
-          <dd className="font-pixel text-theme mt-1 text-2xl tabular-nums sm:text-5xl">
+          <dd className="font-pixel text-theme mt-1.5 text-2xl tabular-nums sm:text-4xl">
             {stats && <AnimatedNumber value={stats.totalRooms} />}
             {!stats && <UnavailableCount />}
           </dd>
@@ -59,7 +59,7 @@ function StatsSummary({ stats }: CommunityStatsProps) {
           <dt className="text-theme-muted flex min-h-8 items-center justify-center text-xs sm:min-h-4">
             {isWatch ? 'Videos in queues' : 'Songs in queues'}
           </dt>
-          <dd className="font-pixel text-theme mt-1 text-2xl tabular-nums sm:text-5xl">
+          <dd className="font-pixel text-theme mt-1.5 text-2xl tabular-nums sm:text-4xl">
             {stats && <AnimatedNumber value={stats.totalPlaylistItems} />}
             {!stats && <UnavailableCount />}
           </dd>
@@ -72,7 +72,7 @@ function StatsSummary({ stats }: CommunityStatsProps) {
             />
             {isWatch ? 'Watchers' : 'Listeners'}
           </dt>
-          <dd className="font-pixel text-theme mt-1 text-2xl tabular-nums sm:text-5xl">
+          <dd className="font-pixel text-theme mt-1.5 text-2xl tabular-nums sm:text-4xl">
             {stats && <AnimatedNumber value={stats.totalListeners} />}
             {!stats && <UnavailableCount />}
           </dd>

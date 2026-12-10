@@ -8,9 +8,12 @@ import {
   SparklesIcon,
 } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
-import { lazy, Suspense } from 'preact/compat';
+import { lazy, Suspense, useEffect } from 'preact/compat';
+import { useArtworkPalette } from '../../../components/desktop/useArtworkPalette';
 import type { RootLoaderData } from '../../../root/loader';
 import { useCastStore } from '../../../stores/castStore';
+import { useDesktopUiStore } from '../../../stores/desktopUiStore';
+import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import { DeferredModalLoading } from '../components/DeferredModalLoading';
 import { DeferredRoomGenerationProgress as RoomGenerationProgress } from '../components/DeferredRoomGenerationProgress';
 import { RoomConnections } from '../components/RoomConnections';
@@ -153,6 +156,43 @@ function WebRoomView({
     displayRoom.roomType,
   );
 
+  useEffect(() => {
+    useDesktopUiStore.getState().hydrate();
+  }, []);
+
+  useEffect(() => {
+    if (!displayRoom?.id) return;
+    useRoomLibraryStore.getState().remember(
+      {
+        id: displayRoom.id,
+        name: displayRoom.name,
+        roomType: displayRoom.roomType,
+      },
+      isAdmin,
+    );
+  }, [displayRoom?.id, displayRoom?.name, displayRoom?.roomType, isAdmin]);
+
+  useArtworkPalette();
+
+  useEffect(() => {
+    if (minimized) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'f'
+      ) {
+        event.preventDefault();
+        useDesktopUiStore.getState().requestQueueSearch();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [minimized]);
+
   return (
     <PersistentPlayerFrame
       minimized={minimized}
@@ -240,8 +280,8 @@ function WebRoomView({
                 )}
                 <div
                   className={classNames(
-                    'mx-auto w-full min-w-0 items-start gap-8 px-4 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)]',
-                    !isPartyScreen && 'max-w-7xl pt-4 pb-8 sm:pt-3 lg:pb-6',
+                    'mx-auto w-full min-w-0 items-start gap-6 px-3 sm:px-5 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)]',
+                    !isPartyScreen && 'max-w-7xl pt-4 pb-8 lg:py-5',
                     fillAvailableHeight &&
                       !isPartyScreen &&
                       'max-lg:flex max-lg:h-full max-lg:flex-col max-lg:items-stretch max-lg:gap-0',
@@ -384,6 +424,7 @@ function WebRoomView({
             preventScrollReset
             prefetch="intent"
             prefetchData
+            shape="pill"
             size="none"
             title={addLabel}
             variant="primary"

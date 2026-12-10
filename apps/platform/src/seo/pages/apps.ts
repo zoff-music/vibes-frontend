@@ -9,16 +9,16 @@ export const page: ProductPage = {
   heading: 'Zoff on every screen.',
   accent: 'Same room. Any device.',
   introduction:
-    'Join from your Mac, Windows or Linux desktop, iOS and Android apps, any browser, Android TV or Chromecast. Let the big screen play and use your phone as the remote.',
+    'One synced queue across macOS, Windows, Linux, iPhone, iPad, Android, Android TV, Samsung TV, Chromecast, and any browser.',
   actionLabel: 'Start a room',
   sections: [
     {
       title: 'Listen on your own device.',
-      body: 'iPhone, iPad, Android or a browser. Open the same room and listen together. Search, add and vote from whichever screen you have.',
+      body: 'Desktop, iPhone, iPad, Android or a browser. Open the same room and listen together. Search, add and vote from whichever screen you have.',
     },
     {
       title: 'Fill the room, not every speaker.',
-      body: 'Play on a computer, Android TV or Chromecast. Your friends can still add songs. Pair your phone as a remote when you want to control that specific player.',
+      body: 'Play on Zoff Desktop, Android TV, Samsung TV or Chromecast. Your friends can still add songs. Pair your phone as a remote when you want to control that specific player.',
     },
     {
       title: 'How do I pair a remote?',
@@ -26,11 +26,11 @@ export const page: ProductPage = {
     },
     {
       title: 'How do I listen on TV?',
-      body: 'Open Zoff on Android TV and enter your room name, or choose a Chromecast with the Cast button in a supported browser or app. Use your phone to add songs and vote.',
+      body: 'Open Zoff on Android TV, Google TV, or Samsung Tizen TV and enter your room name, or choose a Chromecast with the Cast button in a supported browser or app. Use your phone to add songs and vote.',
     },
     {
       title: 'Do my friends need the same app?',
-      body: 'No. iOS, Android and browser sessions can all join the same room. Everyone gets the same queue. No account is required.',
+      body: 'No. Desktop, iOS, iPadOS, Android, TV, and browser sessions can all join the same room. Everyone gets the same queue. No account is required.',
     },
     {
       title: 'Does pairing give me admin access?',

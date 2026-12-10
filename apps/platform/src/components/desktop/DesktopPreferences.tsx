@@ -206,8 +206,12 @@ function useDesktopSystemSettings() {
   return [mounted ? settings : null, update] as const;
 }
 
+interface SettingsVariantProps {
+  web?: boolean;
+}
+
 /** Settings › General: your profile name, desktop integration, and library summary. */
-export function GeneralSettings() {
+export function GeneralSettings({ web = false }: SettingsVariantProps) {
   const rootData = useRouteLoaderData<RootLoaderData>('root');
   const initialProfile = rootData?.sessionProfile ?? null;
   const fetcher = useFetcher<ProfileRouteData>();
@@ -316,7 +320,11 @@ export function GeneralSettings() {
       >
         <FormRow
           label="Recent rooms"
-          description="Rooms you have visited from Zoff Desktop."
+          description={
+            web
+              ? 'Rooms you have visited in this browser.'
+              : 'Rooms you have visited from Zoff Desktop.'
+          }
         >
           <span className="text-theme-muted text-ui tabular-nums">
             {recentCount}
@@ -324,7 +332,11 @@ export function GeneralSettings() {
         </FormRow>
         <FormRow
           label="Favourite rooms"
-          description="Pinned in your sidebar for one-click access."
+          description={
+            web
+              ? 'Pinned in your Favourites tab for one-click access.'
+              : 'Pinned in your sidebar for one-click access.'
+          }
         >
           <span className="text-theme-muted text-ui tabular-nums">
             {favouriteCount}
@@ -344,7 +356,7 @@ export function GeneralSettings() {
 }
 
 /** Settings › Appearance: theme cards and desktop workspace panels. */
-export function AppearanceSettings() {
+export function AppearanceSettings({ web = false }: SettingsVariantProps) {
   const matchCoverColor = useDesktopUiStore((state) => state.matchCoverColor);
   const setMatchCoverColor = useDesktopUiStore(
     (state) => state.setMatchCoverColor,
@@ -436,30 +448,38 @@ export function AppearanceSettings() {
 
       <FormSection
         title="Workspace"
-        description="Control which panels stay visible around the stage."
+        description={
+          web
+            ? 'Control room interface preferences.'
+            : 'Control which panels stay visible around the stage.'
+        }
       >
-        <FormRow
-          id="setting-sidebar"
-          label="Show sidebar"
-          description="Keep Discover, Recent, Favourites, and My Rooms pinned on the left."
-        >
-          <Switch
+        {!web && (
+          <FormRow
+            id="setting-sidebar"
             label="Show sidebar"
-            checked={sidebarOpen}
-            onChange={setSidebarOpen}
-          />
-        </FormRow>
-        <FormRow
-          id="setting-inspector"
-          label="Show inspector"
-          description="Display Up Next, Chat, and People alongside the player."
-        >
-          <Switch
+            description="Keep Discover, Recent, Favourites, and My Rooms pinned on the left."
+          >
+            <Switch
+              label="Show sidebar"
+              checked={sidebarOpen}
+              onChange={setSidebarOpen}
+            />
+          </FormRow>
+        )}
+        {!web && (
+          <FormRow
+            id="setting-inspector"
             label="Show inspector"
-            checked={inspectorOpen}
-            onChange={setInspectorOpen}
-          />
-        </FormRow>
+            description="Display Up Next, Chat, and People alongside the player."
+          >
+            <Switch
+              label="Show inspector"
+              checked={inspectorOpen}
+              onChange={setInspectorOpen}
+            />
+          </FormRow>
+        )}
         <FormRow
           id="setting-show-chat"
           label="Show chat"

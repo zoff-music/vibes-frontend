@@ -24,8 +24,10 @@ export function AdminUsers() {
   return (
     <main className="space-y-6">
       <header>
-        <h1 className="text-3xl font-black tracking-tight">Admin Users</h1>
-        <p className="text-theme-muted text-sm">
+        <h1 className="font-pixel text-3xl tracking-tight normal-case">
+          Admin users
+        </h1>
+        <p className="text-theme-muted mt-1 text-sm">
           Create accounts, reset another admin&apos;s password, or revoke their
           access.
         </p>
@@ -50,9 +52,11 @@ export function AdminUsers() {
         </p>
       )}
 
-      <section className="panel-surface border-theme rounded-2xl border p-5">
-        <h2 className="text-xl font-black tracking-tight">Create admin user</h2>
-        <p className="text-theme-muted mt-1 text-sm">
+      <section className="border-theme bg-theme-surface rounded-2xl border p-5 shadow-xs">
+        <h2 className="text-theme font-sans text-base font-semibold tracking-normal normal-case">
+          Create admin user
+        </h2>
+        <p className="text-theme-muted mt-1 text-xs sm:text-sm">
           Usernames are lowercase. Passwords must contain at least 16
           characters.
         </p>

@@ -1,12 +1,5 @@
-import {
-  useURLLocation as useLocation,
-  useNavigationType,
-} from '@kasperrt/smolter/preact';
-import { usePageVisibility } from '@vibes/shared';
-import { useInView } from 'framer-motion';
-import { type ReactNode, type RefObject, useRef } from 'preact/compat';
-import { RetroSun } from '../../../components/layout/RetroSun';
-import { SiteHero } from '../../../components/layout/SiteHero';
+import { classNames } from '@vibes/shared';
+import type { ReactNode, RefObject } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { useExperience } from '../../../hooks/useExperience';
 import type { HomeLoaderData } from '../loader';
@@ -30,94 +23,87 @@ export function HomeLanding({
   onJoinRoom,
   onGeneratePlaylist,
 }: HomeLandingProps) {
-  const sunRef = useRef<HTMLDivElement>(null);
-  const sunVisible = useInView(sunRef);
-  const pageVisible = usePageVisibility();
   const watch = useExperience() === 'WATCH';
-  const location = useLocation();
-  const navigationType = useNavigationType();
-  const navigationState: unknown = location.state;
-  const animateExperience =
-    navigationType !== 'POP' &&
-    typeof navigationState === 'object' &&
-    navigationState !== null &&
-    'experienceTransition' in navigationState &&
-    navigationState.experienceTransition === true;
 
   return (
     <SitePage>
-      <div
+      <section
         ref={heroRef}
+        aria-labelledby="home-heading"
         data-experience={watch ? 'watch' : 'music'}
-        className="flex flex-col gap-8 pt-24 pb-8 sm:gap-10 sm:pt-32 sm:pb-10"
+        className="experience-hero mx-auto flex max-w-3xl flex-col items-center pt-10 pb-8 text-center sm:pt-16 sm:pb-12"
       >
-        <div className="relative">
-          <div
-            ref={sunRef}
+        <p className="border-theme bg-theme-surface text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
+          <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-24 left-1/2 w-screen -translate-x-1/2 overflow-x-clip sm:-top-32"
+            className={classNames(
+              'size-1.5 rounded-full',
+              watch ? 'bg-secondary' : 'bg-primary',
+            )}
+          />
+          {watch ? 'Synced watch rooms' : 'Shared music rooms'}
+        </p>
+
+        <h1
+          id="home-heading"
+          className="font-pixel text-theme mt-5 text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl lg:text-[3.5rem]"
+        >
+          <span
+            data-sizer={watch ? 'Listen to music' : ''}
+            className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
           >
-            <div className="experience-orbit isolate mx-auto w-72 max-w-full sm:w-96">
-              <RetroSun
-                key={watch ? 'watch' : 'music'}
-                watch={watch}
-                animate={animateExperience}
-                paused={!pageVisible || !sunVisible}
-              />
-            </div>
-          </div>
-          <div className="experience-hero relative z-10">
-            <SiteHero
-              id="home-heading"
-              layout="centered"
-              prominent
-              title={
-                <>
-                  <span
-                    data-sizer={watch ? 'Listen to music' : ''}
-                    className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
-                  >
-                    <span className="col-start-1 row-start-1 self-end">
-                      {watch ? 'Watch YouTube' : 'Listen to music'}
-                    </span>
-                  </span>{' '}
-                  <span className="dark:text-primary block text-pink-800">
-                    together.
-                  </span>
-                </>
-              }
-              description={
-                <span
-                  data-sizer={watch ? musicDescription : ''}
-                  className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
-                >
-                  <span className="col-start-1 row-start-1">
-                    {watch
-                      ? 'Watch videos in sync with friends. Share a free room, build a YouTube queue and chat together. No extension needed.'
-                      : musicDescription}
-                  </span>
-                </span>
-              }
-              aside={
-                <div className="min-h-36 md:min-h-28">
-                  {children}
-                  <p className="text-theme-muted mt-3 text-xs md:text-center">
-                    Always free. No account needed.
-                  </p>
-                </div>
-              }
-              footer={
-                <div className="flex w-full min-w-0 flex-col items-center gap-2 md:flex-row md:justify-center md:gap-6">
-                  <ProviderAttribution
-                    providers={watch ? ['youtube'] : (data.providers ?? [])}
-                  />
-                  <LegalAcknowledgement />
-                </div>
-              }
-            />
-          </div>
+            <span className="col-start-1 row-start-1 self-end">
+              {watch ? 'Watch YouTube' : 'Listen to music'}
+            </span>
+          </span>{' '}
+          <span
+            className={classNames(
+              'block',
+              watch
+                ? 'text-cyan-700 dark:text-secondary'
+                : 'text-pink-700 dark:text-primary',
+            )}
+          >
+            together.
+          </span>
+        </h1>
+
+        <p className="text-theme-muted mx-auto mt-4 max-w-xl text-base leading-relaxed sm:text-lg">
+          <span
+            data-sizer={watch ? musicDescription : ''}
+            className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
+          >
+            <span className="col-start-1 row-start-1">
+              {watch
+                ? 'Watch videos in sync with friends. Share a free room, build a YouTube queue and chat together. No extension needed.'
+                : musicDescription}
+            </span>
+          </span>
+        </p>
+
+        <div className="mt-7 w-full max-w-xl text-left">{children}</div>
+
+        <div className="text-theme-muted mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+          <ProviderAttribution
+            providers={watch ? ['youtube'] : (data.providers ?? [])}
+          />
+          <span
+            aria-hidden="true"
+            className="text-theme-subtle hidden sm:inline"
+          >
+            ·
+          </span>
+          <span>Always free · No account needed</span>
+          <span
+            aria-hidden="true"
+            className="text-theme-subtle hidden md:inline"
+          >
+            ·
+          </span>
+          <LegalAcknowledgement />
         </div>
-      </div>
+      </section>
+
       <RoomDiscovery
         key={watch ? 'watch' : 'music'}
         initial={data.roomDiscovery}
@@ -127,7 +113,7 @@ export function HomeLanding({
         <ProductIntroduction onGeneratePlaylist={onGeneratePlaylist} />
       )}
       {watch && <WatchIntroduction />}
-      <p lang="ja" className="jp-art text-theme-muted mt-6 text-center text-xs">
+      <p lang="ja" className="jp-art text-theme-muted mt-8 text-center text-xs">
         {watch ? '同じ瞬間を、一緒に。' : '音楽は共有するもの'}
       </p>
     </SitePage>

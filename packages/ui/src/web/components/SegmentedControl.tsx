@@ -31,7 +31,7 @@ export function SegmentedControl({
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="sr-only">{label}</legend>
-      <div className="border-theme bg-theme-surface grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border p-1">
+      <div className="border-theme bg-theme-surface grid auto-cols-fr grid-flow-col gap-1 rounded-xl border p-1">
         {options.map((option) => (
           <label key={option.value} className="relative min-w-0">
             <input
@@ -44,12 +44,12 @@ export function SegmentedControl({
             />
             <span
               className={classNames(
-                'flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-4 py-2 text-center text-sm transition-colors',
+                'flex min-h-9 cursor-pointer items-center justify-center rounded-lg px-3.5 py-1.5 text-center text-xs font-medium transition-all duration-150',
                 'peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-secondary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-theme',
                 'peer-disabled:cursor-wait peer-disabled:opacity-60',
                 value === option.value
-                  ? 'bg-secondary text-on-secondary shadow-secondary-soft'
-                  : 'text-theme-muted hover:bg-theme-hover hover:text-theme',
+                  ? 'border border-theme-strong bg-theme-elevated text-theme shadow-xs'
+                  : 'border border-transparent text-theme-muted hover:text-theme',
               )}
             >
               {option.label}

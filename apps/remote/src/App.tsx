@@ -1,8 +1,7 @@
 import { Outlet, useRootData } from '@kasperrt/smolter/preact';
 import {
-  LinkButton,
+  IconLinkButton,
   SettingsIcon,
-  SiteBackground,
   SiteBrand,
   SiteFooter,
   SiteHeader,
@@ -32,7 +31,13 @@ export function App() {
 
   return (
     <div className="bg-theme text-theme relative min-h-screen overflow-x-clip">
-      <SiteBackground variant="landing" showGrid />
+      <div
+        aria-hidden="true"
+        className="bg-theme pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <div className="absolute -top-40 left-1/2 h-[32rem] w-[64rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,46,151,0.09),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(255,46,151,0.14),transparent_70%)]" />
+        <div className="absolute -right-32 bottom-0 h-[28rem] w-[48rem] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,217,255,0.06),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(0,217,255,0.08),transparent_70%)]" />
+      </div>
       <ToastViewport />
       <SiteLayout
         header={
@@ -61,24 +66,28 @@ export function App() {
                 >
                   Remote
                 </a>
+                <span
+                  aria-hidden="true"
+                  className="bg-theme-border mx-1 hidden h-4 w-px sm:inline-block"
+                />
                 <Tooltip
                   align="end"
                   className="inline-flex"
                   content="Settings"
                   side="bottom"
                 >
-                  <LinkButton
+                  <IconLinkButton
                     aria-label="Open settings"
                     to={settingsHref}
                     replace
                     preventScrollReset
                     prefetch="intent"
                     prefetchData
-                    size="icon"
-                    variant="tertiary"
+                    className="size-8 border-transparent!"
+                    variant="ghost"
                   >
-                    <SettingsIcon className="h-5 w-5" />
-                  </LinkButton>
+                    <SettingsIcon className="h-4 w-4" />
+                  </IconLinkButton>
                 </Tooltip>
               </>
             }

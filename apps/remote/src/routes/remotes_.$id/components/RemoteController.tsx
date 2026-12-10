@@ -43,15 +43,15 @@ export function RemoteController() {
   if (loaderData.error || !loaderData.remote) {
     return (
       <main className="relative z-10 flex min-h-screen items-center justify-center p-4">
-        <section className="panel-strong w-full max-w-md rounded-4xl p-8 text-center">
-          <RemoteIcon className="text-theme-muted mx-auto h-12 w-12" />
-          <h1 className="font-display text-theme mt-5 text-xl">
+        <section className="border-theme bg-theme-surface w-full max-w-md rounded-2xl border p-8 text-center shadow-sm">
+          <RemoteIcon className="text-theme-muted mx-auto h-10 w-10" />
+          <h1 className="font-pixel text-theme mt-4 text-xl normal-case">
             Remote unavailable
           </h1>
-          <p className="text-theme-muted mt-3 text-sm">{loaderData.error}</p>
+          <p className="text-theme-muted mt-2 text-sm">{loaderData.error}</p>
           <Link
             to="/remotes/join"
-            className="bg-secondary text-text-inverse mt-6 inline-flex w-full items-center justify-center rounded-xl px-5 py-2.5 transition-opacity hover:opacity-90"
+            className="bg-primary text-on-primary mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl px-5 text-sm font-medium transition-all hover:brightness-108"
           >
             Pair another machine
           </Link>
@@ -61,17 +61,17 @@ export function RemoteController() {
   }
 
   return (
-    <main className="relative z-10 mx-auto min-h-screen max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
-      <header className="panel-strong flex items-center justify-between gap-4 rounded-3xl px-5 py-4">
+    <main className="relative z-10 mx-auto min-h-screen max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <header className="border-theme bg-theme-surface flex items-center justify-between gap-4 rounded-2xl border px-5 py-4 shadow-xs">
         <div className="min-w-0">
-          <p className="font-pixel text-2xs text-secondary tracking-label">
-            Controlling machine
+          <p className="text-theme-muted text-xs font-medium">
+            Controlling player
           </p>
-          <h1 className="font-display text-theme mt-1 truncate text-lg">
+          <h1 className="text-theme mt-0.5 truncate font-sans text-lg font-semibold tracking-normal normal-case">
             {room?.name ?? 'No room selected'}
           </h1>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {room && remoteStatus?.currentRoomId === room.id && (
             <actionFetcher.Form method="post">
               <input type="hidden" name="intent" value="partyMode" />
@@ -88,7 +88,7 @@ export function RemoteController() {
                 <Button
                   type="submit"
                   size="icon"
-                  variant="tertiary"
+                  variant={remoteStatus.partyMode ? 'tertiary-active' : 'ghost'}
                   aria-label={`${remoteStatus.partyMode ? 'Hide' : 'Show'} ${getRoomLabels(room.roomType).presentation}`}
                   aria-pressed={remoteStatus.partyMode}
                   disabled={
@@ -108,7 +108,7 @@ export function RemoteController() {
             <Button
               type="button"
               onClick={() => setShowSettings(true)}
-              variant="tertiary"
+              variant="ghost"
               size="icon"
               aria-label="Room settings"
             >
@@ -121,7 +121,7 @@ export function RemoteController() {
                 aria-label="Disconnect remote"
                 size="icon"
                 type="submit"
-                variant="tertiary"
+                variant="ghost"
               >
                 <CloseIcon className="h-5 w-5" />
               </Button>
@@ -132,7 +132,7 @@ export function RemoteController() {
 
       <roomFetcher.Form
         method="post"
-        className="panel-surface mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3"
+        className="border-theme bg-theme-surface mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border p-2.5 shadow-xs"
       >
         <input type="hidden" name="intent" value="changeRoom" />
         <div className="min-w-0">
@@ -141,25 +141,21 @@ export function RemoteController() {
             containerClassName="mb-0!"
             name="nextRoomId"
             onChange={handleRoomInputChange}
-            placeholder="Change room"
+            placeholder="Switch room…"
             maxLength={roomNameMaxLength}
             required
             value={roomInput}
           />
         </div>
-        <Button
-          type="submit"
-          className="border border-transparent py-3"
-          variant="secondary"
-        >
+        <Button type="submit" size="field" variant="tertiary">
           Go
         </Button>
       </roomFetcher.Form>
 
       {!room && (
-        <section className="panel-surface mt-4 rounded-3xl p-8 text-center">
+        <section className="border-theme bg-theme-surface mt-4 rounded-2xl border p-8 text-center">
           <p className="text-theme-muted text-sm">
-            Enter a room name to move the controlled machine.
+            Enter a room name to move the controlled player.
           </p>
         </section>
       )}
@@ -178,8 +174,8 @@ export function RemoteController() {
             room={room}
           />
 
-          <section className="panel-strong min-w-0 rounded-3xl p-4 sm:p-5">
-            <h2 className="font-display text-2xs text-theme-muted tracking-label mb-4">
+          <section className="border-theme bg-theme-surface min-w-0 rounded-2xl border p-4 shadow-xs sm:p-5">
+            <h2 className="text-theme-muted mb-3 font-sans text-xs font-semibold tracking-wider uppercase">
               Up next ({queuedPlaylistItems.length})
             </h2>
             <QueueList

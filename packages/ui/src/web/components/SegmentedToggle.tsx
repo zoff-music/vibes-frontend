@@ -51,30 +51,22 @@ export function SegmentedToggle({
       <span
         aria-hidden="true"
         className={classNames(
-          'grid grid-cols-2 rounded-xl border border-theme bg-black/5 p-1 font-pixel tracking-label transition-colors peer-focus-visible:outline-hidden peer-focus-visible:ring-2 peer-focus-visible:ring-secondary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-theme dark:bg-white/5',
-          size === 'comfortable' ? 'h-12 w-36 text-xs' : 'h-9 w-28 text-2xs',
+          'relative inline-flex shrink-0 items-center rounded-full border p-0.5 transition-colors duration-150 peer-focus-visible:outline-hidden peer-focus-visible:ring-2 peer-focus-visible:ring-secondary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-theme',
+          size === 'comfortable' ? 'h-7 w-12' : 'h-6 w-11',
+          checked ? 'border-primary bg-primary' : 'border-theme bg-theme-hover',
         )}
       >
         <span
           className={classNames(
-            'flex items-center justify-center rounded-lg transition-all',
-            !checked
-              ? 'bg-ink text-text-inverse shadow-soft'
-              : 'text-theme-muted',
-          )}
-        >
-          OFF
-        </span>
-        <span
-          className={classNames(
-            'flex items-center justify-center rounded-lg transition-all',
+            'block rounded-full bg-white shadow-xs transition-transform duration-150',
+            size === 'comfortable' ? 'size-5.5' : 'size-4.5',
             checked
-              ? 'bg-secondary text-ink shadow-neon-cyan'
-              : 'text-theme-muted',
+              ? size === 'comfortable'
+                ? 'translate-x-5'
+                : 'translate-x-5'
+              : 'translate-x-0',
           )}
-        >
-          ON
-        </span>
+        />
       </span>
     </div>
   );
@@ -99,7 +91,7 @@ export function SegmentedToggle({
           {label && (
             <div
               id={`${inputId}-label`}
-              className="font-pixel text-theme tracking-display text-xs"
+              className="text-theme text-sm font-medium"
             >
               {label}
             </div>
@@ -107,7 +99,7 @@ export function SegmentedToggle({
           {description && (
             <div
               id={`${inputId}-description`}
-              className="text-theme-muted mt-1 text-xs"
+              className="text-theme-muted mt-0.5 text-xs"
             >
               {description}
             </div>

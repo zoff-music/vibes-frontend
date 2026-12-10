@@ -72,7 +72,7 @@ export function GenerativeInput({
       </div>
       <div
         className={classNames(
-          'generative-field relative isolate flex h-14 min-w-0 items-center rounded-full border bg-theme-surface transition-[box-shadow,border-color] duration-500 focus-within:ring-2 focus-within:ring-secondary/30 motion-reduce:transition-none',
+          'generative-field relative isolate flex h-12 min-w-0 items-center rounded-xl border bg-theme transition-[box-shadow,border-color] duration-300 focus-within:ring-2 focus-within:ring-secondary/25 motion-reduce:transition-none',
           active
             ? 'border-primary shadow-generative-field motion-safe:animate-generative-ignition'
             : 'border-theme',
@@ -83,10 +83,10 @@ export function GenerativeInput({
         {active && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full"
+            className="pointer-events-none absolute inset-0 rounded-xl"
           >
-            <span className="from-secondary/45 via-primary/20 motion-safe:animate-generative-charge absolute -inset-2 origin-right rounded-full bg-radial-[at_100%_50%] to-transparent opacity-0 blur-lg" />
-            <span className="absolute inset-0 overflow-hidden rounded-full">
+            <span className="from-secondary/45 via-primary/20 motion-safe:animate-generative-charge absolute -inset-2 origin-right rounded-xl bg-radial-[at_100%_50%] to-transparent opacity-0 blur-lg" />
+            <span className="absolute inset-0 overflow-hidden rounded-xl">
               <span className="from-secondary/35 via-primary/15 motion-safe:animate-generative-charge absolute inset-0 origin-right bg-radial-[at_100%_50%] to-transparent [mask-image:linear-gradient(to_left,black_40%,transparent)] opacity-0" />
               <span className="from-secondary to-primary shadow-secondary-strong motion-safe:animate-generative-rail absolute inset-x-0 top-0 h-px origin-right bg-linear-to-l via-white opacity-0" />
               <span className="from-secondary to-primary shadow-secondary-strong motion-safe:animate-generative-rail absolute inset-x-0 bottom-0 h-px origin-right bg-linear-to-l via-white opacity-0" />
@@ -97,7 +97,7 @@ export function GenerativeInput({
         <span
           aria-hidden="true"
           hidden={active}
-          className="text-theme-muted shrink-0 pl-6 text-sm"
+          className="text-theme-subtle shrink-0 pl-4 text-sm select-none"
         >
           {prefix}
         </span>
@@ -122,8 +122,8 @@ export function GenerativeInput({
             onSubmit();
           }}
           className={classNames(
-            'relative z-10 h-full min-w-0 flex-1 bg-transparent font-mono text-base text-theme placeholder:text-theme-subtle focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
-            active ? 'pr-1 pl-6' : 'px-1',
+            'relative z-10 h-full min-w-0 flex-1 bg-transparent font-sans text-sm text-theme placeholder:text-theme-subtle focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+            active ? 'pr-1 pl-4' : 'px-1',
           )}
         />
         {trailingContent}
@@ -186,14 +186,14 @@ export function GenerativeInput({
           <rect
             width="100%"
             height="100%"
-            rx="28"
+            rx="12"
             pathLength="100"
             className={classNames(orbitClass, 'stroke-secondary')}
           />
           <rect
             width="100%"
             height="100%"
-            rx="28"
+            rx="12"
             pathLength="100"
             className={classNames(
               orbitClass,

@@ -27,74 +27,84 @@ export function PairRemote() {
   } = usePairRemote();
 
   return (
-    <main className="relative z-10 mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 lg:py-20">
+    <main className="relative z-10 mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 lg:py-16">
       <section
-        className="grid items-center gap-8 lg:grid-cols-2 lg:gap-20"
+        className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
         aria-labelledby="pair-heading"
       >
-        <div className="text-center lg:text-left">
-          <p className="font-pixel text-secondary tracking-label text-xs">
-            YOUR PLAYER. YOUR CONTROLS.
+        <div className="text-center lg:col-span-6 lg:text-left">
+          <p className="border-theme bg-theme-surface text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
+            <span
+              aria-hidden="true"
+              className="bg-secondary size-1.5 rounded-full"
+            />
+            Remote control
           </p>
           <h1
             id="pair-heading"
-            className="font-display text-theme mt-4 text-3xl sm:text-4xl lg:max-w-sm lg:text-5xl lg:leading-tight"
+            className="font-pixel text-theme mt-4 text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl"
           >
             Pair a remote.
           </h1>
-          <p className="text-theme-muted mx-auto mt-5 max-w-md text-sm leading-relaxed lg:mx-0 lg:text-base">
-            Open Remote control on the player, then scan its QR code or enter
-            the pairing details here.
+          <p className="text-theme-muted mx-auto mt-4 max-w-md text-sm leading-relaxed sm:text-base lg:mx-0">
+            Open Remote control on your TV, desktop, or browser player, then
+            scan its QR code or enter the pairing code here.
           </p>
-          <ol className="mt-10 hidden space-y-6 lg:block">
-            <li className="flex items-start gap-4">
-              <span className="border-secondary/30 bg-secondary/10 text-secondary flex size-9 shrink-0 items-center justify-center rounded-xl border">
+          <ol className="mt-8 hidden space-y-3 lg:block">
+            <li className="border-theme bg-theme-surface flex items-start gap-3.5 rounded-2xl border p-4">
+              <span className="border-theme bg-theme-elevated text-theme-muted flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold">
                 1
               </span>
               <div>
-                <p className="text-theme">Open your player</p>
-                <p className="text-theme-muted mt-1 text-sm">
+                <p className="text-theme text-sm font-medium">
+                  Open your player
+                </p>
+                <p className="text-theme-muted mt-0.5 text-xs leading-relaxed">
                   On the screen you want to control, open Remote control.
                 </p>
               </div>
             </li>
-            <li className="flex items-start gap-4">
-              <span className="border-secondary/30 bg-secondary/10 text-secondary flex size-9 shrink-0 items-center justify-center rounded-xl border">
+            <li className="border-theme bg-theme-surface flex items-start gap-3.5 rounded-2xl border p-4">
+              <span className="border-theme bg-theme-elevated text-theme-muted flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold">
                 2
               </span>
               <div>
-                <p className="text-theme">Connect this device</p>
-                <p className="text-theme-muted mt-1 text-sm">
+                <p className="text-theme text-sm font-medium">
+                  Connect this device
+                </p>
+                <p className="text-theme-muted mt-0.5 text-xs leading-relaxed">
                   Enter its Remote ID and pairing code, or scan the QR code.
                 </p>
               </div>
             </li>
-            <li className="flex items-start gap-4">
-              <span className="border-primary/30 bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl border">
+            <li className="border-theme bg-theme-surface flex items-start gap-3.5 rounded-2xl border p-4">
+              <span className="border-theme bg-theme-elevated text-theme-muted flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold">
                 3
               </span>
               <div>
-                <p className="text-theme">You're in control</p>
-                <p className="text-theme-muted mt-1 text-sm">
-                  Manage playback while the music stays on your player.
+                <p className="text-theme text-sm font-medium">
+                  You&apos;re in control
+                </p>
+                <p className="text-theme-muted mt-0.5 text-xs leading-relaxed">
+                  Play, pause, skip, and queue while audio stays on the player.
                 </p>
               </div>
             </li>
           </ol>
         </div>
 
-        <div className="panel-strong border-theme shadow-primary-panel w-full rounded-4xl border p-6 sm:p-8">
-          <h2 className="font-display text-theme hidden text-xl lg:block">
+        <div className="border-theme bg-theme-surface w-full rounded-2xl border p-6 shadow-sm sm:p-8 lg:col-span-6">
+          <h2 className="text-theme hidden font-sans text-lg font-semibold tracking-normal normal-case lg:block">
             Connect to a player
           </h2>
 
           {hasPairingLink && (
-            <fetcher.Form ref={autoPairFormRef} method="post" className="mt-7">
+            <fetcher.Form ref={autoPairFormRef} method="post" className="mt-6">
               <input type="hidden" name="remoteId" value={scannedRemoteId} />
               <input type="hidden" name="pairingToken" value={pairingToken} />
-              <div className="border-theme bg-theme-surface rounded-2xl border p-5 text-center">
+              <div className="border-theme bg-theme rounded-xl border p-5 text-center">
                 {!fetcher.data?.error && (
-                  <div className="border-theme border-t-secondary mx-auto h-6 w-6 animate-spin rounded-full border-2" />
+                  <div className="border-theme border-t-primary mx-auto h-6 w-6 animate-spin rounded-full border-2" />
                 )}
                 <p role="status" className="text-theme mt-3 text-sm">
                   {fetcher.data?.error
@@ -105,7 +115,7 @@ export function PairRemote() {
                   <Link
                     to="/remotes/join"
                     replace
-                    className="text-theme focus-visible:ring-secondary mt-4 inline-flex min-h-11 items-center rounded-xl px-4 underline focus-visible:ring-2"
+                    className="text-theme focus-visible:ring-secondary mt-4 inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium underline focus-visible:ring-2"
                   >
                     Scan a new code
                   </Link>
@@ -115,10 +125,7 @@ export function PairRemote() {
           )}
 
           {incompletePairingLink && (
-            <p
-              role="alert"
-              className="text-destructive mt-5 text-center text-sm"
-            >
+            <p role="alert" className="text-error mt-4 text-center text-sm">
               This pairing link is incomplete. Scan a new QR code or enter the
               details below.
             </p>
@@ -128,14 +135,15 @@ export function PairRemote() {
             <>
               <Button
                 type="button"
-                className="w-full lg:mt-6"
+                size="field"
+                className="w-full lg:mt-5"
                 onClick={() => setScanning((value) => !value)}
-                variant="secondary"
+                variant="tertiary"
               >
                 {scanning ? 'Stop scanning' : 'Scan QR code'}
               </Button>
 
-              <div className="text-theme-muted my-6 flex items-center gap-3 text-xs">
+              <div className="text-theme-subtle my-5 flex items-center gap-3 text-xs">
                 <span className="border-theme flex-1 border-t" />
                 or enter the details
                 <span className="border-theme flex-1 border-t" />
@@ -144,7 +152,7 @@ export function PairRemote() {
               {scanning && (
                 <div className="mt-4 space-y-3">
                   <div
-                    className="aspect-square w-full touch-none overflow-hidden rounded-2xl bg-black"
+                    className="border-theme aspect-square w-full touch-none overflow-hidden rounded-xl border bg-black"
                     onTouchStart={startPinch}
                     onTouchMove={movePinch}
                     onTouchEnd={endPinch}
@@ -158,22 +166,24 @@ export function PairRemote() {
                       playsInline
                     />
                   </div>
-                  <div className="flex items-center justify-center gap-4">
+                  <div className="flex items-center justify-center gap-3">
                     <Button
                       type="button"
                       variant="tertiary"
+                      size="small"
                       aria-label="Zoom out"
                       disabled={zoom <= 1}
                       onClick={() => changeZoom(zoom - 0.5)}
                     >
                       −
                     </Button>
-                    <span className="text-theme-muted text-sm">
+                    <span className="text-theme-muted text-xs">
                       {zoom.toFixed(1)}× · Pinch to zoom
                     </span>
                     <Button
                       type="button"
                       variant="tertiary"
+                      size="small"
                       aria-label="Zoom in"
                       disabled={zoom >= 4}
                       onClick={() => changeZoom(zoom + 0.5)}
@@ -186,7 +196,7 @@ export function PairRemote() {
 
               <fetcher.Form
                 method="post"
-                className="mt-6 space-y-4"
+                className="mt-5 space-y-4"
                 aria-busy={busy}
               >
                 <Input
@@ -198,6 +208,7 @@ export function PairRemote() {
                   onChange={handleRemoteIdChange}
                   required
                   value={remoteId}
+                  containerClassName="mb-0"
                 />
                 <Input
                   label="Pairing code"
@@ -208,9 +219,11 @@ export function PairRemote() {
                   onChange={handlePairingCodeChange}
                   required
                   value={pairingCode}
+                  containerClassName="mb-0"
                 />
                 <Button
                   type="submit"
+                  size="field"
                   className="w-full"
                   disabled={busy || !remoteId.trim() || !pairingCode.trim()}
                   variant="primary"
@@ -224,7 +237,7 @@ export function PairRemote() {
           {(fetcher.data?.error || scanError) && (
             <p
               aria-live="polite"
-              className="text-destructive mt-4 text-center text-sm"
+              className="text-error mt-4 text-center text-sm"
               role="alert"
             >
               {fetcher.data?.error ?? scanError}

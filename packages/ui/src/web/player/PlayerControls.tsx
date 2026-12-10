@@ -148,7 +148,7 @@ const PlayerControlsComponent: React.FC<Props> = ({
 
   return (
     <div className={classNames('w-full shrink-0', compact && 'pt-2')}>
-      <div className="flex flex-wrap items-center justify-start gap-1.5 sm:flex-nowrap sm:items-stretch sm:gap-4">
+      <div className="flex flex-wrap items-center justify-start gap-1.5 sm:flex-nowrap sm:items-stretch sm:gap-2.5">
         <ControlGroup aria-label="Playback controls" className="min-w-0 flex-1">
           <Tooltip className="inline-flex" content={playbackLabel}>
             <IconButton
@@ -222,25 +222,24 @@ const PlayerControlsComponent: React.FC<Props> = ({
 
         <div
           className={classNames(
-            'hidden min-w-0 items-stretch gap-4',
+            'hidden min-w-0 items-stretch',
             !compact && 'sm:ml-auto sm:flex sm:w-auto',
           )}
         >
-          <div className="hidden sm:flex">
-            <LinkButton
-              to={addPlaylistItemHref}
-              replace
-              preventScrollReset
-              prefetch="intent"
-              prefetchData
-              variant="primary"
-              className="min-w-0 gap-3 px-4 sm:px-6"
-              title={labels.add}
-            >
-              <PlusIcon className="h-5 w-5 shrink-0" />
-              <span className="whitespace-nowrap">{labels.add}</span>
-            </LinkButton>
-          </div>
+          <LinkButton
+            to={addPlaylistItemHref}
+            replace
+            preventScrollReset
+            prefetch="intent"
+            prefetchData
+            variant="primary"
+            size="none"
+            className="min-w-0 gap-2 self-stretch px-4 sm:px-5"
+            title={labels.add}
+          >
+            <PlusIcon className="h-4 w-4 shrink-0" />
+            <span className="whitespace-nowrap">{labels.add}</span>
+          </LinkButton>
         </div>
       </div>
     </div>

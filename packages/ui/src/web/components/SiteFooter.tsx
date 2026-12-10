@@ -1,5 +1,4 @@
-import { classNames } from '@vibes/shared';
-import { Fragment, type ReactNode } from 'preact/compat';
+import type { ReactNode } from 'preact/compat';
 
 export interface SiteFooterLink {
   href: string;
@@ -17,29 +16,27 @@ export function SiteFooter({
   links = siteFooterLinks,
 }: SiteFooterProps) {
   return (
-    <footer className="site-footer relative z-10 mx-auto w-full max-w-6xl shrink-0 px-5 pt-8 pb-4 [view-transition-name:site-footer] sm:px-6 sm:pb-6">
-      <nav
-        aria-label="Site links"
-        className={classNames(
-          'panel-surface border-theme mx-auto flex max-w-full items-center rounded-2xl border p-1 sm:w-fit sm:flex-nowrap sm:px-2',
-          links.length === 7
-            ? 'w-80 flex-wrap justify-center max-sm:[&>a]:basis-1/4'
-            : 'w-fit max-sm:grid max-sm:grid-cols-3',
-        )}
-      >
-        {links.map((link, index) => (
-          <Fragment key={link.href}>
-            {index > 0 && (
-              <span
-                aria-hidden="true"
-                className="border-theme hidden h-4 shrink-0 border-l sm:block"
-              />
-            )}
-            {renderLocalLink &&
-              link.href.startsWith('/') &&
-              renderLocalLink(link, footerLinkClassName)}
-            {(!renderLocalLink || !link.href.startsWith('/')) && (
+    <footer className="site-footer border-theme relative z-10 mx-auto mt-12 w-full max-w-6xl shrink-0 border-t px-5 py-6 [view-transition-name:site-footer] sm:px-6">
+      <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <p className="text-theme-subtle text-xs">
+          Zoff · Shared music &amp; watch rooms
+        </p>
+        <nav
+          aria-label="Site links"
+          className="flex flex-wrap items-center justify-center gap-1"
+        >
+          {links.map((link) => {
+            if (renderLocalLink && link.href.startsWith('/')) {
+              return (
+                <span key={link.href}>
+                  {renderLocalLink(link, footerLinkClassName)}
+                </span>
+              );
+            }
+
+            return (
               <a
+                key={link.href}
                 className={footerLinkClassName}
                 href={link.href}
                 {...(link.external
@@ -48,10 +45,10 @@ export function SiteFooter({
               >
                 {link.label}
               </a>
-            )}
-          </Fragment>
-        ))}
-      </nav>
+            );
+          })}
+        </nav>
+      </div>
     </footer>
   );
 }
@@ -66,4 +63,4 @@ export const siteFooterLinks: SiteFooterLink[] = [
 ];
 
 const footerLinkClassName =
-  'flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2 font-pixel text-xs text-theme-muted transition-colors hover:bg-theme-surface hover:text-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary aria-[current=page]:text-theme sm:px-3 sm:text-sm lg:px-5';
+  'inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3 text-xs text-theme-muted transition-colors hover:bg-theme-surface hover:text-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary aria-[current=page]:text-theme';

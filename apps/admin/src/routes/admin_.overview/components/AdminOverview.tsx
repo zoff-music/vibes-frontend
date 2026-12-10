@@ -14,8 +14,10 @@ export function AdminOverview() {
   return (
     <main className="space-y-8">
       <header>
-        <h1 className="text-3xl font-black tracking-tight">Overview</h1>
-        <p className="text-theme-muted text-sm">
+        <h1 className="font-pixel text-3xl tracking-tight normal-case">
+          Overview
+        </h1>
+        <p className="text-theme-muted mt-1 text-sm">
           Music and Watch rooms, with chat, search and audience activity.
         </p>
       </header>
@@ -40,9 +42,11 @@ export function AdminOverview() {
         ].map((type) => (
           <article
             key={type.label}
-            className="panel-surface border-theme rounded-2xl border p-5"
+            className="border-theme bg-theme-surface rounded-2xl border p-5 shadow-xs"
           >
-            <h2 className="text-theme text-xl font-bold">{type.label} rooms</h2>
+            <h2 className="text-theme font-sans text-base font-semibold tracking-normal normal-case">
+              {type.label} rooms
+            </h2>
             <dl className="mt-4 grid grid-cols-3 gap-3">
               {[
                 { label: 'Rooms', value: type.stats.totalRooms },
@@ -50,8 +54,8 @@ export function AdminOverview() {
                 { label: type.audience, value: type.stats.totalListeners },
               ].map((metric) => (
                 <div key={metric.label}>
-                  <dt className="text-theme-muted text-sm">{metric.label}</dt>
-                  <dd className="text-theme mt-2 text-2xl font-black">
+                  <dt className="text-theme-muted text-xs">{metric.label}</dt>
+                  <dd className="font-pixel text-theme mt-1.5 text-2xl tabular-nums">
                     {metric.value.toLocaleString()}
                   </dd>
                 </div>
@@ -64,7 +68,7 @@ export function AdminOverview() {
       <section aria-labelledby="chat-usage-title">
         <h2
           id="chat-usage-title"
-          className="text-2xl font-black tracking-tight"
+          className="text-theme font-sans text-xl font-semibold tracking-normal normal-case"
         >
           Chat messages
         </h2>
@@ -76,10 +80,10 @@ export function AdminOverview() {
 
       <section>
         <div className="mb-4">
-          <h2 className="text-2xl font-black tracking-tight">
+          <h2 className="text-theme font-sans text-xl font-semibold tracking-normal normal-case">
             Audience activity
           </h2>
-          <p className="text-theme-muted text-sm">
+          <p className="text-theme-muted mt-1 text-sm">
             Concurrent listeners and watchers sampled once per minute.
           </p>
           {listenerUsage.generatedAt && (
@@ -103,8 +107,10 @@ export function AdminOverview() {
 
       <section>
         <div className="mb-4">
-          <h2 className="text-2xl font-black tracking-tight">Search Usage</h2>
-          <p className="text-theme-muted text-sm">
+          <h2 className="text-theme font-sans text-xl font-semibold tracking-normal normal-case">
+            Search usage
+          </h2>
+          <p className="text-theme-muted mt-1 text-sm">
             Provider searches, including AI playlist fallback searches. Direct
             track links use metadata lookup and are not counted.
           </p>

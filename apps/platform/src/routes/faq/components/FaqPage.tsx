@@ -44,19 +44,22 @@ export function FaqPage() {
 
   return (
     <SitePage>
-      <header className="mx-auto max-w-3xl pt-12 pb-10 text-center sm:pt-20 sm:pb-14">
+      <header className="mx-auto max-w-3xl pt-8 pb-8 text-center sm:pt-12 sm:pb-10">
+        <p className="font-pixel text-2xs tracking-label dark:text-primary mb-3 text-pink-700">
+          HELP &amp; FAQ
+        </p>
         <h1 className="font-pixel text-4xl leading-tight tracking-tight normal-case sm:text-5xl">
           Questions, answered
         </h1>
-        <p className="text-theme-muted mx-auto mt-5 max-w-xl leading-relaxed sm:text-lg">
+        <p className="text-theme-muted mx-auto mt-4 max-w-xl leading-relaxed sm:text-lg">
           Everything about listening and watching together on Zoff: rooms, the
           shared queue, settings and devices.
         </p>
-        <search className="mx-auto mt-8 block max-w-xl">
+        <search className="mx-auto mt-7 block max-w-xl">
           <label htmlFor="faq-search" className="sr-only">
             Search questions
           </label>
-          <div className="border-theme bg-theme-surface focus-within:border-secondary focus-within:ring-secondary/30 flex h-14 items-center gap-3 rounded-full border px-5 transition-shadow focus-within:ring-2">
+          <div className="border-theme bg-theme-surface focus-within:border-secondary focus-within:ring-secondary/30 flex h-12 items-center gap-3 rounded-xl border px-4 shadow-xs transition-shadow focus-within:ring-2">
             <SearchIcon
               aria-hidden="true"
               className="text-theme-muted size-5 shrink-0"
@@ -83,7 +86,7 @@ export function FaqPage() {
         <TableOfContents
           items={links}
           label="FAQ topics"
-          className="lg:sticky lg:top-6 lg:self-start"
+          className="lg:sticky lg:top-20 lg:self-start"
         />
 
         <div className="min-w-0 space-y-14">

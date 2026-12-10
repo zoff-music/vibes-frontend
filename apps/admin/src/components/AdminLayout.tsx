@@ -24,26 +24,29 @@ export function AdminLayout({ children }: LayoutProps) {
   if (!session.authorized || !session.user) return <>{children}</>;
 
   return (
-    <div className="text-theme relative mx-auto w-full max-w-6xl px-5 py-6 sm:px-6">
+    <div className="text-theme relative mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
       <div className="space-y-8">
-        <div className="border-theme border-b pb-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-theme-subtle text-xs tracking-widest uppercase">
-                Zoff administration
-              </p>
-              <p className="text-2xl font-black tracking-tight">
-                {session.user.username}
-              </p>
-            </div>
-
-            <fetcher.Form action="/admin/login" method="post">
-              <input name="intent" type="hidden" value="logout" />
-              <Button disabled={isSubmitting} type="submit" variant="secondary">
-                Sign Out
-              </Button>
-            </fetcher.Form>
+        <div className="border-theme flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+          <div>
+            <p className="text-theme-subtle text-xs font-medium tracking-wider uppercase">
+              Zoff administration
+            </p>
+            <p className="text-theme mt-0.5 text-lg font-semibold">
+              {session.user.username}
+            </p>
           </div>
+
+          <fetcher.Form action="/admin/login" method="post">
+            <input name="intent" type="hidden" value="logout" />
+            <Button
+              disabled={isSubmitting}
+              size="small"
+              type="submit"
+              variant="tertiary"
+            >
+              Sign out
+            </Button>
+          </fetcher.Form>
         </div>
 
         {children}

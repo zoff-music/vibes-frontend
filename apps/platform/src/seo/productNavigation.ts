@@ -17,7 +17,7 @@ export const productNavigation = [
   {
     slug: 'apps',
     label: 'Apps & devices',
-    caption: 'Mobile apps, TV, casting and remotes.',
+    caption: 'Desktop, mobile, iPad, TV, casting and remotes.',
   },
 ];
 

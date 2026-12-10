@@ -48,8 +48,11 @@ export function EmbedQueuePlaylistItem({
           </span>
         </span>
       </span>
-      <span className="border-secondary/20 bg-secondary/10 text-theme relative flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs">
-        <VoteIcon aria-hidden="true" className="text-secondary h-3.5 w-3.5" />
+      <span className="border-theme bg-theme text-theme-muted relative flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-xs tabular-nums">
+        <VoteIcon
+          aria-hidden="true"
+          className="dark:text-secondary h-3.5 w-3.5 text-cyan-700"
+        />
         {voteCount}
         <span className="sr-only"> votes</span>
       </span>
@@ -58,7 +61,7 @@ export function EmbedQueuePlaylistItem({
 
   if (!votingEnabled) {
     return (
-      <div className="border-theme bg-theme-surface flex items-center gap-3 rounded-2xl border p-3">
+      <div className="border-theme bg-theme flex items-center gap-3 rounded-xl border p-2.5">
         {content}
       </div>
     );
@@ -69,7 +72,7 @@ export function EmbedQueuePlaylistItem({
       variant="tertiary"
       size="none"
       shape="rounded"
-      className="hover:shadow-primary-soft w-full justify-start gap-3 p-3 text-left transition-shadow"
+      className="bg-theme hover:bg-theme-elevated w-full justify-start gap-3 p-2.5 text-left"
       onClick={() => onVote(playlistItem.id)}
       aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
       title={`Vote for ${playlistItem.title} (${voteCount} votes)`}

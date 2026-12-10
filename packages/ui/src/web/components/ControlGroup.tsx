@@ -13,7 +13,7 @@ export const ControlGroup = forwardRef<HTMLFieldSetElement, ControlGroupProps>(
       {...props}
       ref={ref}
       className={classNames(
-        'flex min-w-0 items-center gap-1 rounded-full border border-theme bg-theme-surface p-1',
+        'flex min-w-0 items-center gap-1 rounded-xl border border-theme bg-theme-surface p-1 shadow-xs',
         String(className ?? ''),
       )}
     >

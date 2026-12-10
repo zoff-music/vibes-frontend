@@ -432,7 +432,8 @@
 /* Section headings inside the desktop app inherit the Zoff body font without
    uppercase or wide tracking. Page titles (h1) keep the display face. */
 @layer base {
-  .desktop-shell :is(h2, h3, h4, h5, h6) {
+  .desktop-shell :is(h2, h3, h4, h5, h6),
+  .desktop-settings-modal :is(h2, h3, h4, h5, h6) {
     font-family: inherit;
     text-transform: none;
     letter-spacing: normal;

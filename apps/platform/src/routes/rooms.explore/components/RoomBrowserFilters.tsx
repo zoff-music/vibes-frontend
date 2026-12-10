@@ -41,11 +41,11 @@ export function RoomBrowserFilters({
       preventScrollReset
       role="search"
       aria-label="Find public rooms"
-      className="border-theme grid items-end gap-5 border-b pb-7 md:grid-cols-2 md:gap-10"
+      className="border-theme bg-theme-surface grid items-end gap-4 rounded-2xl border p-4 shadow-xs sm:p-5 md:grid-cols-2 md:gap-8"
     >
       <input type="hidden" name="type" value={search.roomType.toLowerCase()} />
       <div>
-        <p className="text-theme-muted mb-2 text-sm">Show rooms</p>
+        <p className="text-theme-muted mb-2 text-xs font-medium">Show rooms</p>
         <SegmentedControl
           label="Room activity"
           name="live"
@@ -69,7 +69,8 @@ export function RoomBrowserFilters({
           type="submit"
           disabled={pending}
           variant="tertiary"
-          className="min-h-12 shrink-0 px-4"
+          size="field"
+          className="shrink-0"
         >
           Search
         </Button>
