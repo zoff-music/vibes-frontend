@@ -15,7 +15,9 @@ import {
 import React, {
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'preact/compat';
 import {
@@ -114,6 +116,8 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
     () => playlistItems.slice(start, end),
     [playlistItems, start, end],
   );
+  const listRef = useRef<HTMLOListElement>(null);
+  useVoteReorder(listRef, visibleItems);
   const topSpacer = start * QUEUE_ROW_HEIGHT;
   const bottomSpacer = Math.max(0, (total - end) * QUEUE_ROW_HEIGHT);
 
@@ -165,6 +169,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 
   return (
     <ol
+      ref={listRef}
       className="relative"
       aria-label={`Up next, ${total} ${itemLabel}s`}
       style={{
@@ -232,6 +237,7 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
     readingTitle &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const voteCount = item.voteCount || 0;
+  const bump = useVoteBump(voteCount);
   const providerUrl = getProviderItemUrl(
     item.sourceType,
     item.sourceId,
@@ -367,8 +373,31 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
             isVoting && 'motion-safe:animate-pulse',
           )}
         >
-          <VoteIcon className="size-3" />
-          {voteCount > 0 && voteCount}
+          <span className="relative inline-flex items-center gap-1">
+            <span
+              key={`icon-${bump}`}
+              className={classNames(bump > 0 && 'desktop-vote-hop')}
+            >
+              <VoteIcon className="size-3" />
+            </span>
+            {voteCount > 0 && (
+              <span
+                key={`count-${bump}`}
+                className={classNames(bump > 0 && 'desktop-vote-pop')}
+              >
+                {voteCount}
+              </span>
+            )}
+            {bump > 0 && (
+              <span
+                key={`plus-${bump}`}
+                aria-hidden="true"
+                className="desktop-vote-float text-teal-800 dark:text-secondary"
+              >
+                +1
+              </span>
+            )}
+          </span>
         </button>
         {isAdmin && (
           <button
@@ -388,3 +417,65 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
     </li>
   );
 });
+
+/** Increments whenever the row gains votes, to replay the vote animation. */
+function useVoteBump(voteCount: number) {
+  const previous = useRef(voteCount);
+  const [bump, setBump] = useState(0);
+
+  useEffect(() => {
+    if (voteCount > previous.current) setBump((current) => current + 1);
+    previous.current = voteCount;
+  }, [voteCount]);
+
+  return bump;
+}
+
+/**
+ * Slides rows to their new places when votes reorder the queue. Only a pure
+ * reorder of the same rows animates; advancing, adding and scrolling change
+ * the set of rows and are left to their own motion.
+ */
+function useVoteReorder(
+  listRef: RefObject<HTMLOListElement | null>,
+  items: PlaylistItem[],
+) {
+  const positions = useRef(new Map<string, number>());
+  const order = items.map((item) => item.id).join('|');
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || !order) return;
+
+    const rows = Array.from(
+      list.querySelectorAll<HTMLLIElement>('li[data-queue-row]:not([inert])'),
+    );
+    const next = new Map(
+      rows.map((row) => [row.dataset.queueRow ?? '', row.offsetTop]),
+    );
+    const previous = positions.current;
+    positions.current = next;
+
+    const sameRows =
+      previous.size === next.size &&
+      [...next.keys()].every((id) => previous.has(id));
+    if (
+      !sameRows ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+
+    for (const row of rows) {
+      const id = row.dataset.queueRow ?? '';
+      const delta = (previous.get(id) ?? 0) - (next.get(id) ?? 0);
+      if (!delta) continue;
+      row.animate(
+        [
+          { transform: `translate3d(0, ${delta}px, 0)` },
+          { transform: 'translate3d(0, 0, 0)' },
+        ],
+        { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      );
+    }
+  }, [listRef, order]);
+}

@@ -12,7 +12,6 @@ import {
   ShareIcon,
 } from '@vibes/ui/web';
 import { useEffect, useRef, useState } from 'preact/compat';
-import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
 import {
   type LibrarySearch,
@@ -58,9 +57,6 @@ export function DesktopToolbar({
 }: DesktopToolbarProps) {
   const location = useURLLocation();
   const room = useRoomStore((state) => state.room);
-  const usersCount = useRoomStore((state) => state.usersCount);
-  const hasLiveUsersCount = useRoomStore((state) => state.hasLiveUsersCount);
-  const inspectorOpen = useDesktopUiStore((state) => state.inspectorOpen);
   const rooms = useRoomLibraryStore((state) => state.rooms);
   const toggleFavourite = useRoomLibraryStore((state) => state.toggleFavourite);
 
@@ -86,12 +82,6 @@ export function DesktopToolbar({
   const settingsOpen = inRoom && pathname.endsWith('/settings');
   const addOpen = inRoom && pathname.endsWith('/add');
   const roomLabels = room ? getRoomLabels(room.roomType) : null;
-  const listenerCount =
-    hasLiveUsersCount || usersCount > 0
-      ? usersCount
-      : typeof room?.userCount === 'number'
-        ? room.userCount
-        : null;
 
   const preserveInspectorPrefix = () => {
     if (!room) return '';
@@ -103,9 +93,6 @@ export function DesktopToolbar({
     if (rest === 'people' || rest.startsWith('people/')) return '/people';
     return '';
   };
-
-  const peopleOpen =
-    inRoom && inspectorOpen && preserveInspectorPrefix() === '/people';
 
   const roomPanelHref = (panel: string) => {
     const prefix = preserveInspectorPrefix();
@@ -207,39 +194,6 @@ export function DesktopToolbar({
           >
             <LibraryIcon name={favourite ? 'favouriteFilled' : 'favourite'} />
           </button>
-          {roomLabels && listenerCount !== null && (
-            <button
-              type="button"
-              aria-label={`${listenerCount} ${listenerCount === 1 ? roomLabels.participant : roomLabels.participants} — show People`}
-              aria-pressed={peopleOpen}
-              title="People in room (⌥⌘3)"
-              onClick={() =>
-                window.dispatchEvent(
-                  new CustomEvent('zoff-command', {
-                    detail: 'inspector-people',
-                  }),
-                )
-              }
-              className={classNames(
-                'border-theme inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border px-2 text-caption tabular-nums transition-colors',
-                focusRing,
-                peopleOpen && 'bg-theme-hover text-theme dark:bg-white/10',
-                !peopleOpen &&
-                  'bg-theme-surface text-theme-muted hover:bg-theme-hover hover:text-theme',
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className="bg-secondary size-1.5 shrink-0 rounded-full"
-              />
-              <span>{listenerCount}</span>
-              <span className="hidden sm:inline">
-                {listenerCount === 1
-                  ? roomLabels.participant
-                  : roomLabels.participants}
-              </span>
-            </button>
-          )}
         </div>
       )}
 

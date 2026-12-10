@@ -1,6 +1,7 @@
 import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, safeWrap, useRoomStore } from '@vibes/shared';
 import { type ReactNode, useEffect } from 'preact/compat';
+import { useDesktopRejoin } from '../../hooks/useDesktopRejoin';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
@@ -38,6 +39,7 @@ export function DesktopShell({ children }: DesktopShellProps) {
   const room = useRoomStore((state) => state.room);
   const isAdmin = useRoomStore((state) => state.isAdmin);
   const { tab } = readLibrarySearch(location.href);
+  useDesktopRejoin(location.pathname);
 
   useEffect(() => {
     hydrate();

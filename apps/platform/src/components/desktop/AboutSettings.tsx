@@ -1,5 +1,5 @@
 import { classNames } from '@vibes/shared';
-import { ExternalLinkIcon } from '@vibes/ui/web';
+import { ExternalLinkIcon, ProviderMark } from '@vibes/ui/web';
 import { useEffect, useState } from 'preact/compat';
 import zoffLogo from '../../assets/logo-header-128.webp';
 import youtubeDark from '../../assets/providers/developed-with-youtube-dark.png';
@@ -8,6 +8,9 @@ import { desktopBridge } from '../../utils/desktopBridge';
 import { FormSection } from './controls';
 import { DesktopUpdateSettings } from './DesktopUpdateSettings';
 import { focusRing } from './desktopStyles';
+
+const providerTile =
+  'border-theme bg-theme hover:bg-theme-hover flex flex-col items-center gap-2 rounded-lg border px-3 pt-2 pb-3 text-center transition-colors';
 
 const links = [
   {
@@ -100,43 +103,47 @@ export function AboutSettings() {
         title="Playback Services"
         footer="Zoff is an independent app and is not endorsed by YouTube or SoundCloud."
       >
-        <div className="flex flex-col gap-3 px-4 py-4">
+        <div className="grid grid-cols-2 gap-3 p-3">
           <a
             href="https://www.youtube.com/"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Developed with YouTube — visit YouTube"
-            className={classNames('w-fit max-w-full rounded-md', focusRing)}
+            className={classNames(providerTile, focusRing)}
           >
-            <img
-              src={youtubeDark}
-              alt="Developed with YouTube"
-              width={280}
-              height={100}
-              className="block h-auto w-70 max-w-full dark:hidden"
-            />
-            <img
-              src={youtubeLight}
-              alt="Developed with YouTube"
-              width={280}
-              height={100}
-              className="hidden h-auto w-70 max-w-full dark:block"
-            />
+            <span className="flex h-14 items-center">
+              <img
+                src={youtubeDark}
+                alt="Developed with YouTube"
+                width={280}
+                height={100}
+                className="block h-14 w-auto max-w-full dark:hidden"
+              />
+              <img
+                src={youtubeLight}
+                alt="Developed with YouTube"
+                width={280}
+                height={100}
+                className="hidden h-14 w-auto max-w-full dark:block"
+              />
+            </span>
+            <span className="text-theme-muted text-caption leading-snug">
+              Video search and playback in Music and Watch rooms.
+            </span>
           </a>
-          <p className="text-theme-muted text-ui leading-relaxed">
-            YouTube powers video search and playback in Music and Watch rooms.
-            Music rooms also support SoundCloud through its official player.
-          </p>
           <a
             href="https://soundcloud.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className={classNames(
-              'text-theme hover:text-primary inline-flex min-h-7 w-fit items-center gap-2 rounded text-ui font-medium',
-              focusRing,
-            )}
+            aria-label="SoundCloud — visit SoundCloud"
+            className={classNames(providerTile, focusRing)}
           >
-            Visit SoundCloud <ExternalLinkIcon className="size-3.5" />
+            <span className="flex h-14 items-center">
+              <ProviderMark provider="soundcloud" className="h-7 w-auto" />
+            </span>
+            <span className="text-theme-muted text-caption leading-snug">
+              Tracks through SoundCloud’s official player in Music rooms.
+            </span>
           </a>
         </div>
       </FormSection>

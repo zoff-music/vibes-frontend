@@ -1,4 +1,8 @@
-import { TOAST_EVENT_NAME, type ToastEventDetail } from '@vibes/shared';
+import {
+  classNames,
+  TOAST_EVENT_NAME,
+  type ToastEventDetail,
+} from '@vibes/shared';
 import { useEffect, useRef, useState } from 'preact/compat';
 import { Toast } from './Toast';
 
@@ -6,7 +10,12 @@ interface ActiveToast extends ToastEventDetail {
   id: number;
 }
 
-export function ToastViewport() {
+interface ToastViewportProps {
+  /** Desktop app: smaller toasts above the transport bar. */
+  compact?: boolean;
+}
+
+export function ToastViewport({ compact = false }: ToastViewportProps) {
   const [toasts, setToasts] = useState<ActiveToast[]>([]);
   const nextId = useRef(0);
 
@@ -66,13 +75,21 @@ export function ToastViewport() {
   }, []);
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-6 z-100 flex flex-col items-center gap-3 sm:inset-x-auto sm:right-8 sm:bottom-8 sm:items-end">
+    <div
+      className={classNames(
+        'pointer-events-none fixed z-100 flex flex-col',
+        compact
+          ? 'right-5 bottom-24 items-end gap-2'
+          : 'inset-x-4 bottom-6 items-center gap-3 sm:inset-x-auto sm:right-8 sm:bottom-8 sm:items-end',
+      )}
+    >
       {toasts.map((toast) => (
         <Toast
           key={toast.id}
           message={toast.message}
           type={toast.type}
           standalone={false}
+          compact={compact}
           {...(toast.duration && { duration: toast.duration })}
           onClose={() =>
             setToasts((currentToasts) =>

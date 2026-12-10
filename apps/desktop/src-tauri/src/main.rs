@@ -467,7 +467,24 @@ fn cast_disconnect(
     Ok(())
 }
 
+/// Creates a window on the main thread. Async commands (the floating player)
+/// and the single-instance callback run on worker threads, where AppKit and
+/// WebKit must not be touched; building there aborted the whole app.
 fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Result<WebviewWindow> {
+    #[cfg(target_os = "macos")]
+    if objc2::MainThreadMarker::new().is_none() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let handle = app.clone();
+        let (label, route) = (label.to_owned(), route.to_owned());
+        app.run_on_main_thread(move || {
+            let _ = tx.send(build_window(&handle, &label, &route));
+        })?;
+        return rx.recv().map_err(|_| tauri::Error::FailedToReceiveMessage)?;
+    }
+    build_window(app, label, route)
+}
+
+fn build_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Result<WebviewWindow> {
     let floating = label == "floating";
     let url = format!("{ORIGIN}{route}").parse().expect("valid local URL");
     let external = app.clone();
