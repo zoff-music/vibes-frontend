@@ -20,6 +20,7 @@ interface RoomDiscoveryProps {
 
 export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   const roomType = useExperience();
+  const [typeFilter, setTypeFilter] = useState('all');
   const [selected, setSelected] = useState<LibraryView>(initial.tab);
   const [mounted, setMounted] = useState(false);
   const fetcher = useFetcher<typeof clientLoader>();
@@ -66,11 +67,8 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   );
 
   const scopedLibrary = useMemo(
-    () =>
-      mounted
-        ? libraryRooms.filter((entry) => entry.roomType === roomType)
-        : [],
-    [libraryRooms, mounted, roomType],
+    () => (mounted ? libraryRooms : []),
+    [libraryRooms, mounted],
   );
 
   const favouriteRooms = useMemo(
@@ -112,7 +110,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
     }
     for (const room of data.history) {
       if (!merged.has(room.id)) {
-        merged.set(room.id, { ...room, roomType });
+        merged.set(room.id, { ...room, roomType: room.roomType ?? roomType });
       }
     }
     return Array.from(merged.values());
@@ -133,6 +131,10 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         : selected === 'favourites'
           ? favouriteRooms
           : myRooms;
+
+  const filteredRooms = visibleRooms.filter(
+    (room) => typeFilter === 'all' || room.roomType === typeFilter,
+  );
 
   const tabs: { id: LibraryView; label: string; count?: number }[] = [
     { id: 'public', label: 'Public' },
@@ -165,7 +167,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
       : selected === 'mine'
         ? 'Rooms you create or sign into as admin appear here automatically.'
         : selected === 'recent'
-          ? `Join a ${roomType === 'WATCH' ? 'Watch' : 'Music'} room to see it here.`
+          ? 'Join a room to see it here.'
           : 'No public rooms are available right now. Start your own room above.';
 
   return (
@@ -212,23 +214,35 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
           })}
         </div>
 
-        <LinkButton
-          prefetch="intent"
-          to={
-            roomType === 'WATCH'
-              ? '/rooms/explore?live=false&type=watch'
-              : '/rooms/explore?live=false'
-          }
-          variant="ghost"
-          size="small"
-          className="group gap-1.5"
-        >
-          Browse all rooms
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
-          />
-        </LinkButton>
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Room type"
+            value={typeFilter}
+            onChange={(event) => setTypeFilter(event.currentTarget.value)}
+            className="border-theme bg-theme text-theme focus-visible:ring-secondary h-9 rounded-lg border px-2 text-xs focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <option value="all">All rooms</option>
+            <option value="MUSIC">Music</option>
+            <option value="WATCH">Watch</option>
+          </select>
+          <LinkButton
+            prefetch="intent"
+            to={
+              typeFilter === 'all'
+                ? '/rooms/explore?live=false'
+                : `/rooms/explore?live=false&type=${typeFilter.toLowerCase()}`
+            }
+            variant="ghost"
+            size="small"
+            className="group gap-1.5"
+          >
+            Browse all rooms
+            <ArrowRightIcon
+              aria-hidden="true"
+              className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+            />
+          </LinkButton>
+        </div>
       </div>
 
       <section
@@ -236,12 +250,12 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         aria-busy={fetcher.state !== 'idle'}
         className="min-h-20"
       >
-        {visibleRooms.length > 0 && (
+        {filteredRooms.length > 0 && (
           <div
             key={selected}
             className="stagger-in grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {visibleRooms.map((room) => (
+            {filteredRooms.map((room) => (
               <div key={room.id} className="min-w-0">
                 <PublicRoomTile
                   room={room}
@@ -261,7 +275,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
             ))}
           </div>
         )}
-        {visibleRooms.length === 0 && !unavailable && (
+        {filteredRooms.length === 0 && !unavailable && (
           <div className="border-theme bg-theme-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-6 text-sm">
             <p className="text-theme-muted">{emptyMessage}</p>
             {selected === 'mine' && (
@@ -279,7 +293,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
             )}
           </div>
         )}
-        {visibleRooms.length === 0 && unavailable && (
+        {filteredRooms.length === 0 && unavailable && (
           <div className="border-theme bg-theme-surface rounded-2xl border px-5 py-6 text-sm">
             <p className="text-theme-muted">
               Public rooms are temporarily unavailable.

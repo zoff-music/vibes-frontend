@@ -5,6 +5,11 @@ const BLOCK_SAMPLES = SAMPLE_RATE * 8;
 // silence (or element volume <= 1e-7) is ineligible for Gecko media control.
 const BRIDGE_VOLUME = 0.0000005;
 
+interface MediaSessionBridgeOptions {
+  duration?: number;
+  gecko?: boolean;
+}
+
 function bridgeWave(samples: number, gecko: boolean) {
   const header = new ArrayBuffer(44);
   const view = new DataView(header);
@@ -48,13 +53,11 @@ export class MediaSessionBridge {
   private readonly refresher?: HTMLAudioElement;
   private readonly mirrorsTrack: boolean;
 
-  constructor(geckoTrackDuration?: number) {
-    const gecko = geckoTrackDuration !== undefined;
+  constructor({ duration, gecko = false }: MediaSessionBridgeOptions = {}) {
     // Keep 8-bit PCM word-aligned for the RIFF data chunk.
-    const samples =
-      Math.round(((geckoTrackDuration ?? 0) * SAMPLE_RATE) / 2) * 2;
+    const samples = Math.round(((duration ?? 0) * SAMPLE_RATE) / 2) * 2;
     // RIFF encodes its byte length in an unsigned 32-bit field.
-    this.mirrorsTrack = gecko && samples > 0 && samples <= 0xffffffff - 36;
+    this.mirrorsTrack = samples > 0 && samples <= 0xffffffff - 36;
     this.url = URL.createObjectURL(
       bridgeWave(this.mirrorsTrack ? samples : BLOCK_SAMPLES, gecko),
     );
@@ -98,8 +101,8 @@ export class MediaSessionBridge {
   }
 
   syncPosition(position: number) {
-    // Zen also publishes the element's native timeline, even when the
-    // document has explicitly supplied a Media Session position.
+    // Zen and macOS Touch Bar publish the element's native timeline, even
+    // when the document has explicitly supplied a Media Session position.
     if (!this.mirrorsTrack) return;
     for (const audio of [this.anchor, this.refresher]) {
       if (audio && Math.abs(audio.currentTime - position) > 0.75) {

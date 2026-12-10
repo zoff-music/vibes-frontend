@@ -17,23 +17,29 @@ export async function clientLoader({
       ? 'WATCH'
       : 'MUSIC';
   const cookie = document.cookie;
-  const history = readRecentRooms(cookie, roomType);
+  const history = [
+    ...readRecentRooms(cookie, 'MUSIC').map((room) => ({
+      ...room,
+      roomType: 'MUSIC' as const,
+    })),
+    ...readRecentRooms(cookie, 'WATCH').map((room) => ({
+      ...room,
+      roomType: 'WATCH' as const,
+    })),
+  ];
   const options = { retry: 0, signal: request.signal };
   const publicRequest =
     selected !== 'recent'
       ? api.v3
           .get(
             '/rooms/public',
-            { $search: { live: false, from: 0, to: 5, roomType } },
+            { $search: { live: false, from: 0, to: 5 } },
             options,
           )
           .then(([error, result]) =>
             error
               ? null
-              : result.rooms.filter(
-                  (room) =>
-                    room.roomType === roomType && room.playlistItemCount > 0,
-                ),
+              : result.rooms.filter((room) => room.playlistItemCount > 0),
           )
       : Promise.resolve(null);
   const recentRequest =
@@ -45,16 +51,12 @@ export async function clientLoader({
               $search: {
                 ids: history.map((room) => room.id).join(','),
                 from: 0,
-                to: 2,
+                to: 5,
               },
             },
             options,
           )
-          .then(([error, result]) =>
-            error
-              ? null
-              : result.rooms.filter((room) => room.roomType === roomType),
-          )
+          .then(([error, result]) => (error ? null : result.rooms))
       : Promise.resolve([]);
   const [publicRooms, recentRooms] = await Promise.all([
     publicRequest,

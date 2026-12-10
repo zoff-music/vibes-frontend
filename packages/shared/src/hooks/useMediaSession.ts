@@ -33,10 +33,10 @@ export function useMediaSession({
   const playlistItemId = currentPlaylistItem?.id;
   const hasPlaylistItem = Boolean(playlistItemId);
   const duration = currentPlaylistItem?.duration ?? 0;
-  const geckoTrackDuration =
-    typeof navigator !== 'undefined' && navigator.userAgent.includes('Firefox/')
-      ? duration
-      : undefined;
+  const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const gecko = userAgent.includes('Firefox/');
+  const bridgeDuration =
+    gecko || userAgent.includes('ZoffDesktop/') ? duration : undefined;
   const title = currentPlaylistItem?.title;
   const publisher = currentPlaylistItem?.publisher;
   const thumbnailUrl = currentPlaylistItem?.thumbnailUrl;
@@ -49,7 +49,7 @@ export function useMediaSession({
 
   useEffect(() => {
     if (!hasPlaylistItem || !('mediaSession' in navigator)) return;
-    const bridge = new MediaSessionBridge(geckoTrackDuration);
+    const bridge = new MediaSessionBridge({ duration: bridgeDuration, gecko });
     bridgeRef.current = bridge;
     if (playingRef.current) void safeWrapAsync(bridge.play());
     const resume = () => {
@@ -69,7 +69,7 @@ export function useMediaSession({
       bridgeRef.current = null;
       bridge.dispose();
     };
-  }, [hasPlaylistItem, geckoTrackDuration]);
+  }, [hasPlaylistItem, bridgeDuration, gecko]);
 
   useEffect(() => {
     const bridge = bridgeRef.current;

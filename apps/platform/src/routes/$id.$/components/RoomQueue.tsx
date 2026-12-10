@@ -383,7 +383,16 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                             : queuedPlaylistItemCount)}
                       </span>
                     </h2>
-                    {!chatOpen && !membersOpen && (
+                    <div
+                      className={classNames(
+                        'shrink-0',
+                        (chatOpen || membersOpen) && 'invisible',
+                      )}
+                      {...((chatOpen || membersOpen) && {
+                        inert: true,
+                        'aria-hidden': true,
+                      })}
+                    >
                       <button
                         type="button"
                         aria-label={
@@ -414,7 +423,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       >
                         <SearchIcon className="size-3.5" />
                       </button>
-                    )}
+                    </div>
                     <button
                       type="button"
                       aria-label="Hide inspector"
@@ -561,7 +570,16 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                         )}
                       </Link>
                     </nav>
-                    {!chatOpen && !membersOpen && (
+                    <div
+                      className={classNames(
+                        'shrink-0',
+                        (chatOpen || membersOpen) && 'invisible',
+                      )}
+                      {...((chatOpen || membersOpen) && {
+                        inert: true,
+                        'aria-hidden': true,
+                      })}
+                    >
                       <button
                         type="button"
                         aria-label={
@@ -591,7 +609,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       >
                         <SearchIcon className="size-4" />
                       </button>
-                    )}
+                    </div>
                   </div>
                   {!chatOpen && !membersOpen && queueSearchOpen && (
                     <label className="border-theme bg-theme text-theme-muted focus-within:ring-secondary flex h-9 w-full items-center gap-2 rounded-xl border px-3 focus-within:ring-2">

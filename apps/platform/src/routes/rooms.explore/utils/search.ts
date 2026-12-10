@@ -4,7 +4,7 @@ import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared';
 export const publicRoomPageSize = PUBLIC_ROOM_PAGE_SIZE;
 
 export interface RoomBrowserSearch {
-  roomType: RoomType;
+  roomType: RoomType | undefined;
   q: string;
   live: boolean;
   from: number;
@@ -24,7 +24,12 @@ export function readRoomBrowserSearch(request: Request): RoomBrowserSearch {
     parsedFrom <= 2_147_483_638;
 
   return {
-    roomType: url.searchParams.get('type') === 'watch' ? 'WATCH' : 'MUSIC',
+    roomType:
+      url.searchParams.get('type') === 'watch'
+        ? 'WATCH'
+        : url.searchParams.get('type') === 'music'
+          ? 'MUSIC'
+          : undefined,
     q: (url.searchParams.get('q') ?? '').trim().slice(0, 100),
     live: url.searchParams.get('live') !== 'false',
     from: validFrom
@@ -50,7 +55,7 @@ export function roomBrowserRedirect(
 export function roomBrowserUrl({ q, live, from, roomType }: RoomBrowserSearch) {
   const params = new URLSearchParams();
 
-  if (roomType === 'WATCH') params.set('type', 'watch');
+  if (roomType) params.set('type', roomType.toLowerCase());
 
   if (q) params.set('q', q);
 

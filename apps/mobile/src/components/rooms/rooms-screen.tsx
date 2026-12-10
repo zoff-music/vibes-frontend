@@ -1176,7 +1176,6 @@ export function RoomsScreen() {
                     </View>
                   )}
 
-                  {browsing && <Copy muted>Loading rooms…</Copy>}
                   {Boolean(browseError) && <Copy muted>{browseError}</Copy>}
 
                   {featuredLive.length > 0 && (
@@ -1227,11 +1226,14 @@ export function RoomsScreen() {
                               ? 'Favourite Rooms'
                               : 'My Rooms'}
                       </Text>
-                      {activeTab === 'discover' && publicTotal > 0 && (
-                        <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                          {rows.length} of {publicTotal} public
-                        </Text>
-                      )}
+                      {activeTab === 'discover' &&
+                        (browsing || publicTotal > 0) && (
+                          <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
+                            {browsing
+                              ? 'Loading rooms…'
+                              : `${rows.length} of ${publicTotal} public`}
+                          </Text>
+                        )}
                       {activeTab !== 'discover' && rows.length > 0 && (
                         <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
                           {rows.length} saved

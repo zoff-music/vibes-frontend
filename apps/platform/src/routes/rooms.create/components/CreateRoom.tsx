@@ -1,4 +1,4 @@
-import { Link, useNavigate } from '@kasperrt/smolter/preact';
+import { Link, useNavigate, useSearchParams } from '@kasperrt/smolter/preact';
 import { roomNameMaxLength, type SourceType } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import {
@@ -59,6 +59,7 @@ export function CreateRoom() {
     publicRoomDescription,
   } = useCreateRoom();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const suggestions = useRoomSuggestions({
     value: name,
     enabled: !isWaitingToCreate,
@@ -108,16 +109,22 @@ export function CreateRoom() {
             <ArrowLeftIcon className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
             <span>Back</span>
           </Link>
-          <span
-            className={classNames(
-              'rounded-full px-2.5 py-1 text-xs font-medium',
-              roomType === 'WATCH'
-                ? 'bg-secondary/15 text-cyan-800 dark:text-secondary'
-                : 'bg-primary/15 text-pink-800 dark:text-primary-light',
-            )}
+          <select
+            aria-label="Room type"
+            value={roomType}
+            disabled={isCreating || isWaitingToCreate}
+            onChange={(event) => {
+              const next = new URLSearchParams(searchParams);
+              if (event.currentTarget.value === 'WATCH')
+                next.set('type', 'watch');
+              else next.delete('type');
+              setSearchParams(next, { replace: true });
+            }}
+            className="border-theme bg-theme text-theme focus-visible:ring-secondary h-9 rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
           >
-            {roomType === 'WATCH' ? 'New Watch room' : 'New Music room'}
-          </span>
+            <option value="MUSIC">Music room</option>
+            <option value="WATCH">Watch room</option>
+          </select>
         </div>
 
         <header className="mb-8">

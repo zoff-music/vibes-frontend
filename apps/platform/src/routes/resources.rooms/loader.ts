@@ -17,25 +17,29 @@ export async function loader({
   const api = getServerApiV3(request);
   const cookie = request.headers.get('cookie') ?? '';
   const roomType = params.experience === 'watch' ? 'WATCH' : 'MUSIC';
-  const history = readRecentRooms(cookie, roomType);
+  const history = [
+    ...readRecentRooms(cookie, 'MUSIC').map((room) => ({
+      ...room,
+      roomType: 'MUSIC' as const,
+    })),
+    ...readRecentRooms(cookie, 'WATCH').map((room) => ({
+      ...room,
+      roomType: 'WATCH' as const,
+    })),
+  ];
   const options = { retry: 0, signal: request.signal };
   const apiOrigin =
     process.env.VITE_API_URL_INTERNAL || new URL(request.url).origin;
   const publicRequest = readPublicRooms(
-    `${apiOrigin}:${roomType}`,
+    `${apiOrigin}:all`,
     async (signal) => {
       const [error, result] = await api.get(
         '/rooms/public',
-        { $search: { live: false, from: 0, to: 5, roomType } },
+        { $search: { live: false, from: 0, to: 5 } },
         { retry: 0, signal },
       );
       if (error) return [error, null];
-      return [
-        null,
-        result.rooms.filter(
-          (room) => room.roomType === roomType && room.playlistItemCount > 0,
-        ),
-      ];
+      return [null, result.rooms.filter((room) => room.playlistItemCount > 0)];
     },
     request.signal,
   ).then(([error, rooms]) => (error ? null : rooms));
@@ -47,16 +51,12 @@ export async function loader({
             $search: {
               ids: history.map((room) => room.id).join(','),
               from: 0,
-              to: 2,
+              to: 5,
             },
           },
           options,
         )
-        .then(([error, result]) =>
-          error
-            ? null
-            : result.rooms.filter((room) => room.roomType === roomType),
-        )
+        .then(([error, result]) => (error ? null : result.rooms))
     : Promise.resolve([]);
   const [publicRooms, recentRooms] = await Promise.all([
     publicRequest,

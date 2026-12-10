@@ -137,7 +137,7 @@ export function Tooltip({
             ref={tooltipRef}
             aria-hidden="true"
             className={classNames(
-              'tooltip-content pointer-events-none fixed z-100 max-w-[calc(100vw-1rem)] rounded-lg border border-theme bg-theme-surface px-2.5 py-1.5 font-pixel text-3xs text-theme shadow-xl',
+              'tooltip-content pointer-events-none fixed z-100 max-w-[calc(100vw-1rem)] rounded-lg border border-theme bg-theme-surface px-2.5 py-1.5 font-sans text-xs leading-snug text-theme shadow-xl',
               !position && 'invisible',
             )}
             {...(position ? { style: position } : {})}

@@ -7,7 +7,7 @@ export type RoomDiscoveryTab = 'public' | 'recent';
 
 export interface RoomDiscoveryData {
   tab: RoomDiscoveryTab;
-  history: RecentRoom[];
+  history: (RecentRoom & { roomType?: PublicRoomV3['roomType'] })[];
   publicRooms: PublicRoomV3[] | null;
   recentRooms: PublicRoomV3[] | null;
 }

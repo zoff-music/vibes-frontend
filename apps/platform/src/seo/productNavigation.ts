@@ -24,7 +24,7 @@ export const productNavigation = [
 export const watchNavigation = [
   {
     slug: 'watching',
-    label: 'Watch YouTube together',
+    label: 'Watch Videos together',
     caption: 'Create a room, invite friends and watch in sync.',
   },
   {

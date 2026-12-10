@@ -59,7 +59,7 @@ export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
                   className={classNames(
                     'shrink-0',
                     member.isModerator
-                      ? 'text-amber-300 [.theme-light_&]:text-amber-700'
+                      ? 'text-amber-700 dark:text-amber-300'
                       : 'text-primary',
                   )}
                 >
@@ -70,7 +70,10 @@ export function RoomMembers({ roomId, now, onName }: RoomMembersProps) {
                 </span>
               )}
               {member.isHost && (
-                <span title="Room host" className="text-secondary shrink-0">
+                <span
+                  title="Room host"
+                  className="dark:text-secondary shrink-0 text-cyan-700"
+                >
                   <RemoteIcon aria-hidden="true" className="h-4 w-4" />
                   <span className="sr-only">Room host</span>
                 </span>

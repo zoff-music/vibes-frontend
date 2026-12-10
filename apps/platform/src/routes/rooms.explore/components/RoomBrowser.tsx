@@ -69,7 +69,9 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
   const scopedLibrary = useMemo(
     () =>
       mounted
-        ? libraryRooms.filter((entry) => entry.roomType === search.roomType)
+        ? libraryRooms.filter(
+            (entry) => !search.roomType || entry.roomType === search.roomType,
+          )
         : [],
     [libraryRooms, mounted, search.roomType],
   );
@@ -127,7 +129,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
           <div>
             <p className="text-theme-muted mb-2 text-xs font-medium tracking-wide uppercase">
-              {search.roomType === 'WATCH' ? 'Watch library' : 'Music library'}
+              Room library
             </p>
             <h1 className="font-pixel text-theme text-3xl leading-tight tracking-normal normal-case sm:text-4xl">
               {exploreTab === 'discover' && 'Find a room.'}
@@ -136,9 +138,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
             </h1>
             <p className="text-theme-muted mt-2 max-w-2xl text-sm leading-relaxed">
               {exploreTab === 'discover' &&
-                (search.roomType === 'WATCH'
-                  ? 'Join people watching now, or explore public watch rooms.'
-                  : 'Join people listening now, or explore public music rooms.')}
+                'Listen or watch together. Find a room, then make it yours.'}
               {exploreTab === 'favourites' &&
                 'Rooms you have pinned on this browser for quick access.'}
               {exploreTab === 'mine' &&
@@ -193,11 +193,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
                 <p role="status" aria-live="polite" aria-atomic="true">
                   {summary}
                 </p>
-                <p>
-                  {search.roomType === 'WATCH'
-                    ? 'Most watchers first'
-                    : 'Most listeners first'}
-                </p>
+                <p>Most people first</p>
               </div>
               <div aria-busy={pending}>
                 {result && result.count > 0 && (

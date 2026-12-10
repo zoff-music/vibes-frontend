@@ -16,7 +16,7 @@ export function SiteFooter({
   links = siteFooterLinks,
 }: SiteFooterProps) {
   return (
-    <footer className="site-footer border-theme relative z-10 mx-auto mt-12 w-full max-w-6xl shrink-0 border-t px-5 py-6 [view-transition-name:site-footer] sm:px-6">
+    <footer className="site-footer border-theme relative z-10 mx-auto mt-12 w-full max-w-7xl shrink-0 border-t px-3 py-6 [view-transition-name:site-footer] sm:px-5">
       <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
         <p className="text-theme-subtle text-xs">
           Zoff · Shared music &amp; watch rooms

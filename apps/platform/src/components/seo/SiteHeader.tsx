@@ -11,9 +11,7 @@ import {
 } from '@vibes/ui/web';
 import { lazy, Suspense, useRef } from 'preact/compat';
 import { useDeviceSettings } from '../../hooks/useDeviceSettings';
-import { useExperience } from '../../hooks/useExperience';
 import { loadDeviceSettings } from '../../utils/homePanel';
-import { ExperienceSwitch } from '../layout/ExperienceSwitch';
 
 const LazyProfileSettingsModal = lazy(async () => {
   const module = await loadDeviceSettings();
@@ -21,11 +19,7 @@ const LazyProfileSettingsModal = lazy(async () => {
   return { default: module.ProfileSettingsModal };
 });
 
-interface SiteHeaderProps {
-  showExperienceSwitch: boolean;
-}
-
-export function SiteHeader({ showExperienceSwitch }: SiteHeaderProps) {
+export function SiteHeader() {
   const {
     isOpen: showSettings,
     setOpen: setShowSettings,
@@ -33,14 +27,13 @@ export function SiteHeader({ showExperienceSwitch }: SiteHeaderProps) {
   } = useDeviceSettings();
   const settingsLoaded = useRef(showSettings);
   if (showSettings) settingsLoaded.current = true;
-  const watch = useExperience() === 'WATCH';
 
   return (
     <>
       <SharedSiteHeader
         brand={
           <Link
-            to={watch ? '/features/watch' : '/'}
+            to="/"
             aria-label="Zoff home — ゾフ Shared rooms"
             prefetch="intent"
             className={siteBrandLinkClassName}
@@ -48,12 +41,11 @@ export function SiteHeader({ showExperienceSwitch }: SiteHeaderProps) {
             <SiteBrand />
           </Link>
         }
-        {...(showExperienceSwitch && { center: <ExperienceSwitch /> })}
         navigation={
           <>
             <NavLink
               prefetch="intent"
-              to={watch ? '/rooms/explore?type=watch' : '/rooms/explore'}
+              to="/rooms/explore"
               className={siteNavigationClassName}
             >
               Rooms
@@ -86,20 +78,20 @@ export function SiteHeader({ showExperienceSwitch }: SiteHeaderProps) {
                   preventScrollReset
                   prefetch="intent"
                   prefetchData
-                  className="size-8 border-transparent!"
+                  className="size-10 border-transparent!"
                   variant="ghost"
                 >
-                  <SettingsIcon className="h-4 w-4" />
+                  <SettingsIcon className="h-5 w-5" />
                 </IconLinkButton>
               )}
               {!settingsHref && (
                 <IconButton
                   aria-label="Open settings"
                   onClick={() => setShowSettings(true)}
-                  className="size-8 border-transparent!"
+                  className="size-10 border-transparent!"
                   variant="ghost"
                 >
-                  <SettingsIcon className="h-4 w-4" />
+                  <SettingsIcon className="h-5 w-5" />
                 </IconButton>
               )}
             </Tooltip>
