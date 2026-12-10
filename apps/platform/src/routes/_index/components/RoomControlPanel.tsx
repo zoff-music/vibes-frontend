@@ -19,22 +19,22 @@ const rules: RuleRow[] = [
   {
     id: 'adding',
     key: 'onlyAdminAddPlaylistItems',
-    label: 'Admins Only Add',
-    description: 'Only admins add songs',
+    label: 'Only admins can add',
+    description: 'Listeners can vote but can’t add songs.',
     inverted: false,
   },
   {
     id: 'skipping',
     key: 'skipAllowed',
-    label: 'Admins Only Skip',
-    description: 'Only room admins can skip songs',
+    label: 'Only admins can skip',
+    description: 'Listeners can’t skip songs.',
     inverted: true,
   },
   {
     id: 'repeating',
     key: 'removeOnPlay',
-    label: 'Remove Played',
-    description: 'Removed after play',
+    label: 'Remove after playing',
+    description: 'Played songs leave the queue.',
     inverted: false,
   },
 ];
@@ -61,8 +61,8 @@ export function RoomControlPanel() {
             aria-label="Room settings preview"
             className="border-theme bg-theme-surface/60 min-w-0 border-b p-4 sm:p-5"
           >
-            <p className="border-theme font-pixel text-2xs text-theme-muted tracking-label mb-2 border-b pb-2">
-              Room Control
+            <p className="text-theme-muted mb-2 text-xs font-medium">
+              Room settings
             </p>
             <div className="grid gap-1 @2xl:grid-cols-3 @2xl:gap-3">
               {rules.map((rule) => {
@@ -73,7 +73,7 @@ export function RoomControlPanel() {
                   <div
                     key={rule.id}
                     className={classNames(
-                      '-mx-2 rounded-2xl px-2 py-1 transition-colors duration-300',
+                      '-mx-2 rounded-xl px-2 py-1 transition-colors duration-300',
                       state.setupId === rule.id
                         ? 'bg-secondary/10'
                         : 'bg-transparent',
@@ -104,7 +104,7 @@ export function RoomControlPanel() {
             <p className="text-theme-muted mb-3 flex items-center gap-2 text-xs">
               <span
                 aria-hidden="true"
-                className="bg-secondary/10 font-pixel dark:text-secondary flex size-6 items-center justify-center rounded-full text-cyan-800"
+                className="bg-secondary/12 dark:text-secondary flex size-6 items-center justify-center rounded-full text-[11px] font-semibold text-cyan-800"
               >
                 M
               </span>

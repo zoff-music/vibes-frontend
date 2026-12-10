@@ -74,8 +74,8 @@ export function MobileShowcase({ system }: MobileShowcaseProps) {
     >
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div className="max-w-2xl min-w-0">
-          <p className="font-pixel text-2xs tracking-label dark:text-primary mb-2.5 text-pink-700">
-            IPHONE, IPAD &amp; ANDROID
+          <p className="dark:text-primary mb-2 text-sm font-medium text-pink-700">
+            iPhone, iPad &amp; Android
           </p>
           <h2
             id="mobile-apps-heading"

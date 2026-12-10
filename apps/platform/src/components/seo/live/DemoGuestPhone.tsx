@@ -2,6 +2,7 @@ import type { PlaylistItem } from '@vibes/models';
 import { ListenerCount, PlaybackProgress, QueueItem } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import type { DemoGuest } from '../hooks/useLiveRoomDemo';
+import { DemoRoomHeader, DemoTabs } from './DemoChrome';
 
 interface DemoGuestPhoneProps {
   guest: DemoGuest | null;
@@ -43,17 +44,13 @@ export function DemoGuestPhone({
           transition={{ duration: 0.5, ease }}
           className="absolute bottom-4 left-4 z-30 w-80 max-w-[calc(100%-2rem)] origin-bottom-left sm:bottom-6 sm:left-6"
         >
-          <p className="bg-primary font-display text-2xs tracking-label mb-2 inline-flex rounded-full px-3 py-1 text-pink-950 shadow-lg">
+          <p className="bg-primary mb-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium text-pink-950 shadow-lg">
             Mira’s phone
           </p>
-          <div className="bg-theme relative rounded-[2rem] border-4 border-[#302139] p-2 pt-5 shadow-xl">
+          <div className="bg-theme relative overflow-hidden rounded-[2rem] border-4 border-[#302139] pt-4 shadow-2xl">
             <span className="absolute top-1.5 left-1/2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-[#302139]" />
-            <div className="border-theme bg-theme-surface flex h-8 items-center justify-center rounded-full border">
-              <span className="font-heading text-theme text-2xs tracking-[0.15em] uppercase">
-                {roomName}
-              </span>
-            </div>
-            <div className="relative h-80 overflow-hidden">
+            <DemoRoomHeader name={roomName} watch={watch} compact />
+            <div className="relative h-80 overflow-hidden px-2.5">
               <AnimatePresence initial={false} mode="wait">
                 {guest === 'link' && (
                   <motion.div
@@ -81,7 +78,7 @@ export function DemoGuestPhone({
                     transition={{ duration: 0.45, ease }}
                     className="h-full"
                   >
-                    <div className="mt-2 flex items-center gap-2 px-1">
+                    <div className="mt-3 flex items-center gap-2 px-1">
                       <img
                         src={current.thumbnailUrl}
                         alt=""
@@ -90,7 +87,7 @@ export function DemoGuestPhone({
                         className="border-theme size-10 shrink-0 rounded-lg border object-cover"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="font-display text-theme text-2xs truncate uppercase">
+                        <p className="text-theme truncate text-xs font-semibold">
                           {current.title}
                         </p>
                         <ListenerCount
@@ -107,11 +104,14 @@ export function DemoGuestPhone({
                         showTimes={false}
                       />
                     </div>
-                    <div className="border-theme mt-2 mb-2 flex border-b">
-                      <span className="border-secondary font-display text-2xs text-theme tracking-label border-b-2 px-1 py-2">
-                        Up next ({queue.length})
-                      </span>
-                    </div>
+                    <DemoTabs
+                      className="my-2.5"
+                      active={0}
+                      tabs={[
+                        { label: 'Up next', count: queue.length },
+                        { label: 'Chat' },
+                      ]}
+                    />
                     <ol className="flex flex-col gap-1.5">
                       {queue.slice(0, 3).map((item, index) => (
                         <motion.li

@@ -31,8 +31,8 @@ export function ProductIntroduction({
           />
           <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="font-pixel text-2xs tracking-label dark:text-primary mb-2 text-pink-700">
-                AI PLAYLIST STARTER
+              <p className="dark:text-primary mb-2 text-sm font-medium text-pink-700">
+                AI playlist starter
               </p>
               <h2
                 id="home-generation-heading"

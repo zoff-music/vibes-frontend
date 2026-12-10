@@ -1,12 +1,10 @@
 import type { PlaylistItem } from '@vibes/models';
-import { classNames } from '@vibes/shared';
 import {
   Button,
   CheckIcon,
   CloseIcon,
-  IconButton,
   PlaylistItemSearchResult,
-  ProviderMark,
+  ProviderIcon,
   SearchIcon,
 } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
@@ -46,95 +44,89 @@ export function DemoAddModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="absolute inset-0 z-20 flex items-start justify-center bg-black/70 px-3 pt-3 backdrop-blur-md sm:px-6 sm:pt-6"
+          className="absolute inset-0 z-20 flex items-start justify-center bg-black/50 px-3 pt-3 backdrop-blur-[2px] sm:px-6 sm:pt-10"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 28 }}
+            initial={{ opacity: 0, scale: 0.98, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 16 }}
+            exit={{ opacity: 0, scale: 0.985, y: 6 }}
             transition={{
               type: 'spring',
-              stiffness: 420,
-              damping: 32,
-              mass: 0.8,
+              stiffness: 640,
+              damping: 42,
+              mass: 0.7,
             }}
-            className="panel-strong shadow-primary-panel relative w-full max-w-2xl rounded-4xl p-5 sm:p-7"
+            className="border-theme bg-theme relative w-full max-w-xl rounded-2xl border p-4 shadow-2xl sm:p-5"
           >
             <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-theme text-base">
-                  {watch ? 'Add video' : 'Add song'}
+              <div className="min-w-0">
+                <p className="text-theme flex items-center gap-2 text-base font-semibold">
+                  <span>{watch ? 'Add video' : 'Add song'}</span>
+                  {watch && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="text-theme-subtle font-normal"
+                      >
+                        /
+                      </span>
+                      <span className="text-theme-muted font-medium">
+                        YouTube
+                      </span>
+                    </>
+                  )}
                 </p>
                 <p className="text-theme-muted mt-1 text-xs">
                   Search by title, or paste a {label} or playlist link
                 </p>
               </div>
-              <IconButton variant="ghost" aria-label="Close" tabIndex={-1}>
-                <CloseIcon className="h-5 w-5" />
-              </IconButton>
+              <span className="text-theme-muted -mt-1 -mr-1 inline-flex size-9 shrink-0 items-center justify-center">
+                <CloseIcon className="size-4" />
+              </span>
             </div>
-            <div
-              className={classNames(
-                'mb-4 grid grid-cols-1 gap-2',
-                !watch && 'min-[360px]:grid-cols-2',
-              )}
-            >
-              <Button
-                variant="tertiary-active"
-                size="none"
-                aria-pressed
-                className="ring-secondary/40 h-14 min-w-0 px-2 py-0 ring-1"
-                tabIndex={-1}
-              >
-                <ProviderMark provider="youtube" />
-              </Button>
-              {!watch && (
-                <Button
-                  variant="tertiary"
-                  size="none"
-                  className="h-14 min-w-0 px-2 py-0"
-                  tabIndex={-1}
-                >
-                  <ProviderMark provider="soundcloud" />
-                </Button>
-              )}
-            </div>
+            {!watch && (
+              <div className="border-theme bg-theme-surface mb-3 inline-grid auto-cols-fr grid-flow-col rounded-xl border p-0.5">
+                <span className="border-theme-strong bg-theme-elevated text-theme inline-flex h-8 items-center justify-center gap-2 rounded-[10px] border px-3.5 text-xs font-medium shadow-xs">
+                  <ProviderIcon provider="youtube" className="size-3.5" />
+                  YouTube
+                </span>
+                <span className="text-theme-muted inline-flex h-8 items-center justify-center gap-2 rounded-[10px] border border-transparent px-3.5 text-xs font-medium">
+                  <ProviderIcon provider="soundcloud" className="size-3.5" />
+                  SoundCloud
+                </span>
+              </div>
+            )}
 
             {modal !== 'added' && (
               <div className="flex gap-2">
                 <div
                   data-demo-target="search"
-                  className="border-secondary/60 bg-theme-surface ring-secondary/30 flex h-14 min-w-0 flex-1 items-center rounded-full border ring-2"
+                  className="border-secondary bg-theme ring-secondary/25 flex h-12 min-w-0 flex-1 items-center rounded-xl border ring-2"
                 >
-                  <span className="text-theme-muted shrink-0 pl-6 text-sm">
-                    <SearchIcon className="size-5" />
+                  <span className="text-theme-subtle shrink-0 pl-4">
+                    <SearchIcon className="size-4" />
                   </span>
-                  <span className="text-theme min-w-0 truncate px-1 font-mono text-base">
+                  <span className="text-theme min-w-0 truncate px-2 text-sm">
                     {text}
                   </span>
                   {!text && (
-                    <span className="text-theme-subtle truncate px-1 font-mono text-base">
-                      Search YouTube...
+                    <span className="text-theme-subtle truncate px-2 text-sm">
+                      Search YouTube…
                     </span>
                   )}
                   {text && (
-                    <IconButton
-                      variant="ghost"
-                      aria-label="Clear search"
-                      className="mr-1 ml-auto"
-                      tabIndex={-1}
-                    >
-                      <CloseIcon className="h-5 w-5" strokeWidth={2} />
-                    </IconButton>
+                    <span className="text-theme-muted mr-2 ml-auto inline-flex size-8 items-center justify-center">
+                      <CloseIcon className="size-4" strokeWidth={2} />
+                    </span>
                   )}
                 </div>
                 <Button
                   data-demo-target="submit"
                   variant="primary"
-                  className="h-14 w-14 shrink-0 gap-2 px-0! sm:w-40 sm:px-5!"
+                  className="h-12 w-12 shrink-0 gap-2 rounded-xl px-0! sm:w-auto sm:min-w-28 sm:px-5!"
                   tabIndex={-1}
                 >
-                  <SearchIcon className="h-5 w-5" />
+                  <SearchIcon className="size-4" />
                   <span className="sr-only whitespace-nowrap sm:not-sr-only">
                     Search
                   </span>
@@ -143,7 +135,7 @@ export function DemoAddModal({
             )}
 
             {modal === 'results' && (
-              <div className="animate-scale-in border-theme bg-theme-surface shadow-primary-popover mt-2 overflow-hidden rounded-2xl border">
+              <div className="animate-scale-in border-theme bg-theme-surface mt-3 overflow-hidden rounded-xl border">
                 {[result, ...alternatives].map((item, index) => (
                   <div
                     key={item.id}
@@ -162,17 +154,18 @@ export function DemoAddModal({
             )}
 
             {modal === 'added' && (
-              <div className="animate-scale-in border-secondary/40 bg-secondary/10 rounded-2xl border p-6 text-center sm:p-8">
-                <div className="border-secondary/40 bg-secondary/20 mb-3 inline-flex size-16 items-center justify-center rounded-2xl border">
-                  <CheckIcon className="text-secondary size-8" />
+              <div className="animate-scale-in border-secondary/30 bg-secondary/8 flex items-center gap-4 rounded-xl border p-4">
+                <div className="bg-secondary/15 inline-flex size-11 shrink-0 items-center justify-center rounded-full">
+                  <CheckIcon className="dark:text-secondary size-5 text-cyan-700" />
                 </div>
-                <p className="text-theme mb-2 text-base">Added to Queue!</p>
-                <p className="text-theme-muted mb-1 text-sm">
-                  Everyone will {watch ? 'see' : 'hear'} it soon
-                </p>
-                <p className="jp-art text-theme-subtle text-xs">
-                  追加されました
-                </p>
+                <div className="min-w-0">
+                  <p className="text-theme text-sm font-semibold">
+                    Added to the queue
+                  </p>
+                  <p className="text-theme-muted mt-0.5 text-xs">
+                    Everyone will {watch ? 'see' : 'hear'} it soon
+                  </p>
+                </div>
               </div>
             )}
           </motion.div>

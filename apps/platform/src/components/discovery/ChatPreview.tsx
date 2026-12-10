@@ -7,6 +7,7 @@ import {
 } from '@vibes/ui/web';
 import { AnimatePresence, MotionConfig, m as motion } from 'framer-motion';
 import { useChatPreview } from '../../hooks/discovery/useChatPreview';
+import { DemoTabs } from '../seo/live/DemoChrome';
 import { MusicDemo } from '../seo/MusicDemo';
 import { queueDemoPlaylistItems, watchDemoPlaylistItems } from '../seo/preview';
 
@@ -49,22 +50,18 @@ export function ChatPreview({
           />
         </div>
         <div aria-hidden="true" inert className="px-4 pt-2 pb-4 sm:px-5">
-          <div className="border-theme mb-3 flex items-center justify-between border-b">
-            <span
-              className={
-                state.chatEnabled
-                  ? 'font-display text-2xs tracking-label text-theme-muted inline-flex min-h-12 items-center border-b-2 border-transparent px-1'
-                  : 'font-display text-2xs tracking-label text-theme border-secondary inline-flex min-h-12 items-center border-b-2 px-1'
-              }
-            >
-              Up next ({playlistItems.length})
-            </span>
-            {state.chatEnabled && (
-              <span className="font-display text-2xs tracking-label text-theme border-secondary inline-flex min-h-12 items-center border-b-2 px-1">
-                Chat
-              </span>
-            )}
-          </div>
+          <DemoTabs
+            className="mb-3"
+            active={state.chatEnabled ? 1 : 0}
+            tabs={
+              state.chatEnabled
+                ? [
+                    { label: 'Up next', count: playlistItems.length },
+                    { label: 'Chat' },
+                  ]
+                : [{ label: 'Up next', count: playlistItems.length }]
+            }
+          />
           <div className="relative h-72 overflow-hidden">
             <AnimatePresence initial={false} mode="wait">
               {state.chatEnabled && (

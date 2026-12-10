@@ -100,7 +100,7 @@ export default function Guide() {
           className="border-theme grid gap-8 border-t py-14 sm:py-18 lg:grid-cols-5 lg:gap-12"
         >
           <div className="lg:col-span-2">
-            <p className="text-theme-muted mb-2 text-xs font-semibold tracking-wider uppercase">
+            <p className="text-theme-muted mb-2 text-sm font-medium">
               Questions
             </p>
             <h2

@@ -90,7 +90,7 @@ function getNavGroups(
   return groups;
 }
 
-function scrollAndPulseSettingTarget(targetId: string) {
+export function scrollAndPulseSettingTarget(targetId: string) {
   const target = document.getElementById(targetId);
   if (!target) return false;
   const reducedMotion = window.matchMedia(
@@ -619,12 +619,12 @@ export function DesktopSettings({
   );
 }
 
-interface SettingsSectionIconProps {
+export interface SettingsSectionIconProps {
   tab: SettingsTab;
   room: SettingsRoom | null;
 }
 
-function SettingsSectionIcon({ tab, room }: SettingsSectionIconProps) {
+export function SettingsSectionIcon({ tab, room }: SettingsSectionIconProps) {
   if (tab === 'general') {
     return <SettingsIcon className="size-4 shrink-0" />;
   }

@@ -134,11 +134,11 @@ export function Modal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.14 }}
           className={classNames(
-            'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4 backdrop-blur-md',
+            'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-3 backdrop-blur-[2px] sm:px-4',
             alignment === 'center' && 'py-4',
-            alignment === 'top' && 'items-start pt-4 pb-safe',
+            alignment === 'top' && 'items-start pt-3 pb-safe sm:pt-[8vh]',
           )}
           role="dialog"
           aria-modal="true"
@@ -155,24 +155,24 @@ export function Modal({
             initial={
               shouldReduceMotion
                 ? { opacity: 1 }
-                : { opacity: 0, scale: 0.94, y: 28 }
+                : { opacity: 0, scale: 0.98, y: 10 }
             }
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={
               shouldReduceMotion
                 ? { opacity: 0 }
-                : { opacity: 0, scale: 0.96, y: 16 }
+                : { opacity: 0, scale: 0.985, y: 6 }
             }
             transition={{
               type: 'spring',
-              stiffness: 420,
-              damping: 32,
-              mass: 0.8,
+              stiffness: 640,
+              damping: 42,
+              mass: 0.7,
             }}
             ref={setPanelRef}
             tabIndex={-1}
             className={classNames(
-              'panel-strong relative w-full rounded-4xl p-7 shadow-primary-panel',
+              'modal-surface border-theme bg-theme text-theme relative w-full rounded-2xl border p-5 shadow-2xl sm:p-6',
               alignment === 'center' && 'my-auto',
               size === 'sm' && 'max-w-sm',
               size === 'md' && 'max-w-2xl',

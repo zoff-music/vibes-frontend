@@ -1,4 +1,5 @@
-import { Button, ContentTransition } from '@vibes/ui/web';
+import { classNames } from '@vibes/shared';
+import { ContentTransition } from '@vibes/ui/web';
 import { useState } from 'preact/compat';
 import { MusicDemo } from '../seo/MusicDemo';
 import { useShowcaseMotion } from '../seo/useShowcaseMotion';
@@ -32,43 +33,48 @@ export function RoomModePreview({
       }
     >
       <div className="p-4 sm:p-5">
-        <p className="font-pixel text-2xs text-theme-muted tracking-label mb-3">
-          Room Mode
-        </p>
+        <p className="text-theme-muted mb-2.5 text-xs font-medium">Room mode</p>
         <fieldset
-          className="grid grid-cols-2 gap-2"
+          className="border-theme bg-theme grid grid-cols-2 gap-1 rounded-xl border p-1"
           aria-label="Compare playback modes"
         >
-          <Button
-            onClick={() => setHostMode(false)}
-            shape="rounded"
-            className="min-h-22 w-full flex-col items-start gap-1 px-4 py-3 text-left"
-            variant={hostMode ? 'tertiary' : 'cyan'}
-            aria-pressed={!hostMode}
-          >
-            <span className="w-full text-left leading-snug text-current">
-              Server Mode
-            </span>
-            <span className="font-pixel text-caption w-full text-left leading-relaxed tracking-normal text-current opacity-75">
-              {watch
-                ? 'Keep videos playing together.'
-                : 'Auto-play music 24/7.'}
-            </span>
-          </Button>
-          <Button
-            onClick={() => setHostMode(true)}
-            shape="rounded"
-            className="min-h-22 w-full flex-col items-start gap-1 px-4 py-3 text-left"
-            variant={hostMode ? 'magenta' : 'tertiary'}
-            aria-pressed={hostMode}
-          >
-            <span className="w-full text-left leading-snug text-current">
-              Host Mode
-            </span>
-            <span className="font-pixel text-caption w-full text-left leading-relaxed tracking-normal text-current opacity-75">
-              Host controls playback.
-            </span>
-          </Button>
+          {modes.map((mode) => {
+            const selected = mode.host === hostMode;
+            return (
+              <button
+                key={mode.label}
+                type="button"
+                onClick={() => setHostMode(mode.host)}
+                aria-pressed={selected}
+                className={classNames(
+                  'focus-visible:ring-secondary flex min-h-16 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-lg px-3.5 py-2.5 text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
+                  selected
+                    ? 'bg-theme-elevated text-theme shadow-xs'
+                    : 'text-theme-muted hover:text-theme',
+                )}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-medium">
+                  <span
+                    aria-hidden="true"
+                    className={classNames(
+                      'size-1.5 rounded-full transition-colors',
+                      selected && !mode.host && 'bg-secondary',
+                      selected && mode.host && 'bg-primary',
+                      !selected && 'bg-theme-muted/35',
+                    )}
+                  />
+                  {mode.label}
+                </span>
+                <span className="text-theme-muted text-xs leading-snug">
+                  {mode.host
+                    ? 'The host’s player leads.'
+                    : watch
+                      ? 'Keeps videos playing together.'
+                      : 'Plays music around the clock.'}
+                </span>
+              </button>
+            );
+          })}
         </fieldset>
         <div className="border-theme mt-5 border-t pt-5">
           <ContentTransition transitionKey={String(hostMode)}>
@@ -83,3 +89,8 @@ export function RoomModePreview({
     </MusicDemo>
   );
 }
+
+const modes = [
+  { host: false, label: 'Server mode' },
+  { host: true, label: 'Host mode' },
+] as const;

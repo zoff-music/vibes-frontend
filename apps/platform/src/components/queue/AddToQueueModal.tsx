@@ -24,7 +24,7 @@ import {
   PlaylistItemSearchResult,
   PlusIcon,
   ProviderAttributionMark,
-  ProviderMark,
+  ProviderIcon,
   SearchIcon,
   SparklesIcon,
   Tooltip,
@@ -128,73 +128,90 @@ export const AddToQueueModal: React.FC<Props> = ({
     <Modal
       alignment="top"
       ariaLabelledBy="add-song-title"
-      className="px-3! sm:px-7!"
       initialFocusRef={searchInputRef}
       isOpen={isVisible}
       onClose={onClose}
       size="lg"
     >
       {/* Header */}
-      <div className="mb-4">
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2 id="add-song-title" className="text-theme text-base">
-              {isAIMode ? 'Fill Playlist' : labels.add}
-            </h2>
-            <p className="text-theme-muted mt-1 text-xs">
-              {isAIMode
-                ? 'Describe the playlist you want AI to build'
-                : room.settings.playlistImport
-                  ? `Search by title, or paste a ${labels.item} or playlist link`
-                  : `Search by title, or paste a ${labels.item} link`}
-            </p>
-          </div>
-          <IconButton
-            onClick={onClose}
-            variant="ghost"
-            aria-label={
-              isAIMode ? 'Close playlist fill' : `Close ${labels.item} search`
-            }
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2
+            id="add-song-title"
+            className="text-theme flex min-w-0 items-center gap-2 text-base font-semibold"
           >
-            <CloseIcon className="h-5 w-5" />
-          </IconButton>
+            <span>{isAIMode ? 'Fill playlist' : labels.add}</span>
+            {!isAIMode && providerList.length === 1 && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="text-theme-subtle font-normal"
+                >
+                  /
+                </span>
+                <span className="text-theme-muted truncate font-medium">
+                  {providerNames[selectedProvider]}
+                </span>
+              </>
+            )}
+          </h2>
+          <p className="text-theme-muted mt-1 text-xs">
+            {isAIMode
+              ? 'Describe the playlist you want AI to build'
+              : room.settings.playlistImport
+                ? `Search by title, or paste a ${labels.item} or playlist link`
+                : `Search by title, or paste a ${labels.item} link`}
+          </p>
         </div>
-
-        {/* Provider Tabs */}
-        <div
-          className={classNames(
-            'grid grid-cols-1 gap-2',
-            providerList.length > 1 && 'min-[360px]:grid-cols-2',
-          )}
+        <IconButton
+          onClick={onClose}
+          variant="ghost"
+          className="-mt-1 -mr-1 size-9"
+          aria-label={
+            isAIMode ? 'Close playlist fill' : `Close ${labels.item} search`
+          }
         >
-          {providerList.map((p) => (
-            <Button
-              key={p}
-              disabled={isAIMode}
-              size="none"
-              className={classNames(
-                'h-14 min-w-0 px-2 py-0 disabled:opacity-100',
-                selectedProvider === p && 'ring-1 ring-secondary/40',
-              )}
-              aria-pressed={selectedProvider === p}
-              onClick={() => {
-                setSelectedProvider(p);
-                setSearchResults([]);
-                setSearchQuery('');
-                setPreviewItem(null);
-                setPreviewPlaylist(null);
-              }}
-              variant={selectedProvider === p ? 'tertiary-active' : 'tertiary'}
-            >
-              <ProviderMark provider={p} />
-            </Button>
-          ))}
-        </div>
+          <CloseIcon className="size-4" />
+        </IconButton>
       </div>
-
+      {/* Source switch */}
+      {providerList.length > 1 && (
+        <fieldset
+          aria-label="Search source"
+          className="border-theme bg-theme-surface mb-3 inline-grid min-w-0 auto-cols-fr grid-flow-col rounded-xl border p-0.5"
+        >
+          {providerList.map((p) => {
+            const selected = selectedProvider === p;
+            return (
+              <button
+                key={p}
+                type="button"
+                disabled={isAIMode}
+                aria-pressed={selected}
+                onClick={() => {
+                  setSelectedProvider(p);
+                  setSearchResults([]);
+                  setSearchQuery('');
+                  setPreviewItem(null);
+                  setPreviewPlaylist(null);
+                }}
+                className={classNames(
+                  'focus-visible:ring-secondary inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-[10px] border px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                  selected
+                    ? 'border-theme-strong bg-theme-elevated text-theme shadow-xs'
+                    : 'text-theme-muted hover:text-theme border-transparent',
+                )}
+              >
+                <ProviderIcon provider={p} className="size-3.5" />
+                {providerNames[p]}
+              </button>
+            );
+          })}
+        </fieldset>
+      )}
       {/* Search Input */}
-      <div className="relative mb-6">
-        <div className="flex gap-2">
+      <div className="relative mb-4">
+        <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <GenerativeInput
               active={isAIMode}
@@ -207,7 +224,7 @@ export const AddToQueueModal: React.FC<Props> = ({
                   ? 'Playlist description'
                   : `Search ${providerNames[selectedProvider]}`
               }
-              prefix={<SearchIcon className="h-5 w-5" />}
+              prefix={<SearchIcon className="size-4" />}
               inputRef={searchInputRef}
               value={searchQuery}
               placeholder={
@@ -229,21 +246,21 @@ export const AddToQueueModal: React.FC<Props> = ({
                     aria-label="Clear search"
                     className="relative z-20 mr-1"
                   >
-                    <CloseIcon className="h-5 w-5" strokeWidth={2} />
+                    <CloseIcon className="size-4" strokeWidth={2} />
                   </IconButton>
                 )
               }
             />
           </div>
           <Button
-            className="h-14 w-14 shrink-0 gap-2 px-0! sm:w-48 sm:px-5!"
+            className="h-12 w-12 shrink-0 gap-2 rounded-xl px-0! sm:w-auto sm:min-w-28 sm:px-5!"
             aria-busy={isPrimaryActionBusy}
             disabled={!canSubmitPrimaryAction || isPrimaryActionBusy}
             onClick={handlePrimaryAction}
             variant="primary"
           >
             {!isPrimaryActionBusy && !isAIMode && (
-              <SearchIcon className="h-5 w-5" />
+              <SearchIcon className="size-4" />
             )}
             {!isPrimaryActionBusy && isAIMode && (
               <SparklesIcon className="h-5 w-5" />
@@ -277,17 +294,12 @@ export const AddToQueueModal: React.FC<Props> = ({
 
         {/* SoundCloud Disclaimer */}
         {selectedProvider === 'soundcloud' && (
-          <div className="motion-safe:animate-slide-down mt-3 rounded-2xl border border-orange-400/30 bg-orange-400/10 p-4">
-            <div className="flex gap-3">
-              <div className="mt-0.5 text-orange-400">
-                <InfoIcon className="h-5 w-5" />
-              </div>
-              <p className="text-theme-muted text-sm leading-relaxed">
-                <span className="text-2xs text-orange-400">Note:</span> Some
-                SoundCloud searches may return empty results due to rights or
-                copyright restrictions on certain items.
-              </p>
-            </div>
+          <div className="motion-safe:animate-slide-down mt-3 flex gap-2.5 rounded-xl border border-orange-400/25 bg-orange-400/8 px-3 py-2.5">
+            <InfoIcon className="mt-0.5 size-4 shrink-0 text-orange-500 dark:text-orange-400" />
+            <p className="text-theme-muted text-xs leading-relaxed">
+              Some SoundCloud searches come back empty because of rights or
+              copyright restrictions on certain tracks.
+            </p>
           </div>
         )}
 
@@ -359,7 +371,7 @@ export const AddToQueueModal: React.FC<Props> = ({
           searchResults.length > 0 &&
           !isLoading &&
           !justAdded && (
-            <div className="animate-scale-in border-theme bg-theme-surface shadow-primary-popover mt-2 max-h-128 w-full overflow-hidden overflow-y-auto rounded-2xl border">
+            <div className="animate-scale-in border-theme bg-theme-surface mt-3 max-h-[min(32rem,60dvh)] w-full overflow-hidden overflow-y-auto overscroll-contain rounded-xl border">
               <PlaylistItemContextMenus action="add" label={labels.add}>
                 {searchResults.slice(0, visibleResultCount).map((result) => (
                   <PlaylistItemSearchResult
@@ -388,23 +400,19 @@ export const AddToQueueModal: React.FC<Props> = ({
             </div>
           )}
       </div>
-
       {/* Loading State */}
       {isSearching &&
         !previewItem &&
         !previewPlaylist &&
         (providerTrackLink || providerPlaylistLink) && (
-          <div className="animate-scale-in border-theme bg-theme-surface rounded-2xl border p-8 text-center">
-            <div className="border-theme bg-theme mb-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl border">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            </div>
-            <p className="text-theme-muted text-sm">Loading preview...</p>
+          <div className="animate-scale-in border-theme bg-theme-surface text-theme-muted flex items-center justify-center gap-3 rounded-xl border p-6 text-sm">
+            <div className="border-theme border-t-secondary size-4 animate-spin rounded-full border-2" />
+            Loading preview…
           </div>
         )}
-
       {/* Video Preview */}
       {previewItem && !justAdded && (
-        <div className="animate-scale-in border-theme bg-theme-surface mb-6 rounded-2xl border py-3 pr-2 pl-4">
+        <div className="animate-scale-in border-theme bg-theme-surface mb-4 rounded-xl border py-3 pr-2 pl-3">
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative shrink-0">
               <img
@@ -441,9 +449,8 @@ export const AddToQueueModal: React.FC<Props> = ({
           </div>
         </div>
       )}
-
       {previewPlaylist && !justAdded && (
-        <div className="animate-scale-in border-theme bg-theme-surface mb-6 overflow-hidden rounded-2xl border">
+        <div className="animate-scale-in border-theme bg-theme-surface mb-4 overflow-hidden rounded-xl border">
           <div className="border-theme border-b p-4">
             <h3 className="text-theme text-sm">
               {previewPlaylist.title ?? 'Playlist ready to import'}
@@ -513,30 +520,31 @@ export const AddToQueueModal: React.FC<Props> = ({
           )}
         </div>
       )}
-
       {/* Success State */}
       {justAdded && (
-        <div className="animate-scale-in border-secondary/40 bg-secondary/10 rounded-2xl border p-10 text-center">
-          <div className="border-secondary/40 bg-secondary/20 mb-4 inline-flex h-20 w-20 items-center justify-center rounded-2xl border">
-            <CheckIcon className="text-secondary h-10 w-10" />
+        <div className="animate-scale-in border-secondary/30 bg-secondary/8 flex items-center gap-4 rounded-xl border p-4">
+          <div className="bg-secondary/15 inline-flex size-11 shrink-0 items-center justify-center rounded-full">
+            <CheckIcon className="dark:text-secondary size-5 text-cyan-700" />
           </div>
-          <h3 className="text-theme mb-2 text-base">{successTitle}</h3>
-          <p className="text-theme-muted mb-1 text-sm">{successDescription}</p>
-          <p className="jp-art text-theme-subtle text-xs">追加されました</p>
+          <div className="min-w-0">
+            <h3 className="text-theme text-sm font-semibold">{successTitle}</h3>
+            <p className="text-theme-muted mt-0.5 text-xs">
+              {successDescription}
+            </p>
+          </div>
         </div>
       )}
-
       {/* Action Buttons */}
       {previewItem && !justAdded && (
-        <div className="flex gap-3">
-          <Button onClick={onClose} variant="tertiary" className="flex-1">
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose} variant="ghost">
             Cancel
           </Button>
           <Button
             onClick={handleAdd}
             disabled={isLoading}
             variant="primary"
-            className="flex-1 gap-2"
+            className="gap-2"
           >
             {isLoading && (
               <>
@@ -546,29 +554,28 @@ export const AddToQueueModal: React.FC<Props> = ({
             )}
             {!isLoading && (
               <>
-                <PlusIcon className="h-5 w-5" />
-                <span>Add to Queue</span>
+                <PlusIcon className="size-4" />
+                <span>Add to queue</span>
               </>
             )}
           </Button>
         </div>
       )}
-
       {previewPlaylist && !justAdded && (
-        <div className="flex gap-3">
-          <Button onClick={onClose} variant="tertiary" className="flex-1">
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose} variant="ghost">
             Cancel
           </Button>
           <Button
             onClick={handleAddPlaylist}
             disabled={isLoading || previewPlaylist.items.length === 0}
             variant="primary"
-            className="flex-1 gap-2"
+            className="gap-2"
           >
             {isLoading && (
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
             )}
-            {!isLoading && <PlusIcon className="h-5 w-5" />}
+            {!isLoading && <PlusIcon className="size-4" />}
             <span>
               {isLoading
                 ? 'Adding playlist...'

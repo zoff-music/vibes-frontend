@@ -410,37 +410,41 @@ function WebRoomView({
           </Suspense>
         )}
       </AnimatePresence>
-      {!minimized && !isAddModalVisible && !chatOpen && (
-        <div className="sm:hidden">
-          <LinkButton
-            aria-label={
-              isGenerating
-                ? `${addLabel}, generating ${generationItemsLabel}`
-                : addLabel
-            }
-            className="shadow-primary-popover fixed right-5 bottom-5 z-40 h-14 w-14 p-0"
-            to={panelHref('add')}
-            replace
-            preventScrollReset
-            prefetch="intent"
-            prefetchData
-            shape="pill"
-            size="none"
-            title={addLabel}
-            variant="primary"
-          >
-            <PlusIcon className="h-6 w-6" />
-            {isGenerating && (
-              <span
-                aria-hidden="true"
-                className="border-theme bg-theme dark:text-secondary absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border text-cyan-700 shadow-sm"
-              >
-                <SparklesIcon className="h-3.5 w-3.5 motion-safe:animate-pulse" />
-              </span>
-            )}
-          </LinkButton>
-        </div>
-      )}
+      {!minimized &&
+        !isAddModalVisible &&
+        !chatOpen &&
+        !showSettings &&
+        !showDeviceSelector && (
+          <div className="sm:hidden">
+            <LinkButton
+              aria-label={
+                isGenerating
+                  ? `${addLabel}, generating ${generationItemsLabel}`
+                  : addLabel
+              }
+              className="shadow-primary-popover fixed right-5 bottom-5 z-40 h-14 w-14 p-0"
+              to={panelHref('add')}
+              replace
+              preventScrollReset
+              prefetch="intent"
+              prefetchData
+              shape="pill"
+              size="none"
+              title={addLabel}
+              variant="primary"
+            >
+              <PlusIcon className="h-6 w-6" />
+              {isGenerating && (
+                <span
+                  aria-hidden="true"
+                  className="border-theme bg-theme dark:text-secondary absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border text-cyan-700 shadow-sm"
+                >
+                  <SparklesIcon className="h-3.5 w-3.5 motion-safe:animate-pulse" />
+                </span>
+              )}
+            </LinkButton>
+          </div>
+        )}
     </PersistentPlayerFrame>
   );
 }
