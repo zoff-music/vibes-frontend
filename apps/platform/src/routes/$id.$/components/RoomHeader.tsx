@@ -169,9 +169,7 @@ export const RoomHeader = React.memo(
             <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
               <IconLinkButton
                 className="group shrink-0"
-                to={
-                  roomType === 'WATCH' ? '/features/watch' : '/features/music'
-                }
+                to="/"
                 state={{ fromRoom: true }}
                 prefetch="intent"
                 prefetchData

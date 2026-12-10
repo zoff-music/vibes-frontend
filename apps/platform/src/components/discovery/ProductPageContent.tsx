@@ -53,7 +53,7 @@ export function ProductPageContent({
               </p>
               {!actions && (
                 <LinkButton
-                  to={watch ? '/features/watch' : '/rooms/create'}
+                  to={watch ? '/rooms/create?type=watch' : '/rooms/create'}
                   prefetch="intent"
                   variant="primary"
                   size="large"

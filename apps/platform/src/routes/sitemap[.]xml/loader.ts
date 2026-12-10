@@ -8,7 +8,6 @@ export function loader() {
   // Only stable public product pages belong here, never room/session data.
   const paths = [
     '/',
-    '/features/watch',
     '/rooms/create',
     '/rooms/explore',
     '/faq',

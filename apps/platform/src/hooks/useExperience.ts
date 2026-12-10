@@ -6,12 +6,8 @@ export function useExperience() {
   const path =
     pathname.replace(/\/settings\/device\/?$/, '').replace(/\/+$/, '') || '/';
 
-  if (path === '/' || path === '/features/music') {
-    return 'MUSIC';
-  }
-
+  // Home covers both; `?type=watch` only preselects watch for new rooms.
   const watch =
-    path === '/features/watch' ||
     watchNavigation.some((page) => path === `/discovery/${page.slug}`) ||
     new URLSearchParams(search).get('type') === 'watch';
 

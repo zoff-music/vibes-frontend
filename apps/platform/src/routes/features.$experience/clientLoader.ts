@@ -1,12 +1,6 @@
-import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { clientLoader as homeClientLoader } from '../_index/clientLoader';
+import { redirect } from '@kasperrt/smolter/preact';
 
-export function clientLoader(args: ClientLoaderFunctionArgs) {
-  const { experience } = args.params;
-
-  if (experience !== 'music' && experience !== 'watch') {
-    throw new Response('Not found', { status: 404 });
-  }
-
-  return homeClientLoader(args);
+// The home page now covers music and watch, so old feature links land there.
+export function clientLoader() {
+  throw redirect('/', { status: 301 });
 }

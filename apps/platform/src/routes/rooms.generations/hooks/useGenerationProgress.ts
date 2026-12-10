@@ -65,7 +65,7 @@ export function useGenerationProgress() {
         desktop
           ? `/rooms/create?ai=1${roomType === 'WATCH' ? '&type=watch' : ''}`
           : roomType === 'WATCH'
-            ? '/features/watch?mode=ai'
+            ? '/?type=watch&mode=ai'
             : '/?mode=ai',
         {
           replace: true,

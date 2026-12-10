@@ -80,7 +80,7 @@ test('route transitions hand off documents without starting a same-document capt
     for (const restoring of [false, true]) {
       const result = await page.evaluate((restoring) => {
         const room = 'https://zoff.me/room';
-        const home = 'https://zoff.me/features/music';
+        const home = 'https://zoff.me/';
         window.dispatchEvent(
           new PointerEvent('pointerdown', { clientX: 37, clientY: 53 }),
         );

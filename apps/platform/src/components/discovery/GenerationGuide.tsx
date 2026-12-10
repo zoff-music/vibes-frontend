@@ -29,7 +29,7 @@ export function GenerationGuide({
           : 'Not sure what goes first? Describe a mood or a genre. AI finds a starting queue, then you and your friends take it from there.'
       }
       link={{
-        to: watch ? '/features/watch?mode=ai' : '/?mode=ai',
+        to: watch ? '/?type=watch&mode=ai' : '/?mode=ai',
         label: watch ? 'Try a Watch idea' : 'Generate a playlist',
       }}
       reverse={reverse}

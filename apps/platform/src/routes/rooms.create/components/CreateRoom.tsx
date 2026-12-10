@@ -14,7 +14,6 @@ import {
 } from '@vibes/ui/web';
 import { SitePage } from '../../../components/layout/SitePage';
 import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
-import { RoomTypeLinks } from '../../../components/rooms/RoomTypeLinks';
 import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';
 import { useCreateRoom } from '../hooks/useCreateRoom';
 
@@ -22,6 +21,11 @@ interface ProviderOption {
   id: SourceType;
   label: string;
 }
+
+const roomTypeOptions = [
+  ['MUSIC', 'Music'],
+  ['WATCH', 'Watch'],
+] as const;
 
 const providerOptions: ProviderOption[] = [
   { id: 'youtube', label: 'YouTube' },
@@ -102,7 +106,7 @@ export function CreateRoom() {
           />
         ))}
 
-        <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="mb-6 flex items-center">
           <Link
             to="/"
             className="group text-theme-muted hover:text-theme inline-flex cursor-pointer items-center gap-1.5 rounded-lg py-1 pr-2 text-sm font-medium transition-colors"
@@ -110,17 +114,6 @@ export function CreateRoom() {
             <ArrowLeftIcon className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
             <span>Back</span>
           </Link>
-          <RoomTypeLinks
-            selected={roomType === 'WATCH' ? 'WATCH' : 'MUSIC'}
-            includeAll={false}
-            href={(type) => {
-              const next = new URLSearchParams(searchParams);
-              if (type === 'WATCH') next.set('type', 'watch');
-              else next.delete('type');
-              const query = next.toString();
-              return `/rooms/create${query ? `?${query}` : ''}`;
-            }}
-          />
         </div>
 
         <header className="mb-8">
@@ -140,7 +133,53 @@ export function CreateRoom() {
 
         <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
           <div className="space-y-5">
-            {/* 1. ROOM NAME */}
+            {/* 1. ROOM TYPE */}
+            <section className="border-theme bg-theme-surface rounded-2xl border p-5 sm:p-6">
+              <p
+                id="create-room-type"
+                className="text-theme-muted mb-3 block text-xs font-semibold tracking-wider uppercase"
+              >
+                Room type
+              </p>
+              <nav
+                aria-labelledby="create-room-type"
+                className="border-theme bg-theme grid grid-cols-2 gap-1 rounded-xl border p-1"
+              >
+                {roomTypeOptions.map(([type, label]) => {
+                  const active = roomType === type;
+                  const next = new URLSearchParams(searchParams);
+                  if (type === 'WATCH') next.set('type', 'watch');
+                  else next.delete('type');
+                  const query = next.toString();
+
+                  return (
+                    <Link
+                      key={type}
+                      to={`/rooms/create${query ? `?${query}` : ''}`}
+                      replace
+                      preventScrollReset
+                      aria-current={active ? 'page' : false}
+                      className={classNames(
+                        'focus-visible:ring-secondary flex h-10 items-center justify-center rounded-lg border text-sm font-medium transition-all duration-150 focus-visible:ring-2 focus-visible:outline-none',
+                        active &&
+                          'border-theme-strong bg-theme-elevated text-theme shadow-xs',
+                        !active &&
+                          'text-theme-muted hover:text-theme border-transparent',
+                      )}
+                    >
+                      {label}
+                    </Link>
+                  );
+                })}
+              </nav>
+              <p className="text-theme-subtle mt-2.5 text-xs leading-relaxed">
+                {roomType === 'WATCH'
+                  ? 'Queue YouTube videos and watch them in sync together.'
+                  : 'Queue songs from YouTube and SoundCloud and listen together.'}
+              </p>
+            </section>
+
+            {/* 2. ROOM NAME */}
             <section className="border-theme bg-theme-surface rounded-2xl border p-5 sm:p-6">
               <label
                 htmlFor="create-room-name"
@@ -229,7 +268,7 @@ export function CreateRoom() {
               </div>
             </section>
 
-            {/* 2. ADMIN PASSWORD */}
+            {/* 3. ADMIN PASSWORD */}
             <section
               ref={passwordRef}
               className={classNames(
@@ -278,7 +317,7 @@ export function CreateRoom() {
               </p>
             </section>
 
-            {/* 3. ALLOWED SOURCES */}
+            {/* 4. ALLOWED SOURCES */}
             <section className="border-theme bg-theme-surface rounded-2xl border p-5 sm:p-6">
               <p
                 id="create-room-sources"
@@ -317,7 +356,7 @@ export function CreateRoom() {
               </fieldset>
             </section>
 
-            {/* 4. ROOM MODE */}
+            {/* 5. ROOM MODE */}
             <section className="border-theme bg-theme-surface rounded-2xl border p-5 sm:p-6">
               <p
                 id="create-room-mode"

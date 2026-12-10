@@ -27,7 +27,7 @@ export function ChatGuide({ watch = false, reverse = false }: ChatGuideProps) {
       }
       note="Rather just listen? Turn Chat off for your device in Settings."
       link={{
-        to: watch ? '/features/watch' : '/rooms/create',
+        to: watch ? '/rooms/create?type=watch' : '/rooms/create',
         label: watch ? 'Start a watch party' : 'Bring your people',
       }}
       reverse={reverse}

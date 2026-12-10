@@ -1,12 +1,6 @@
-import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { loader as homeLoader } from '../_index/loader';
+import { redirect } from '@kasperrt/smolter/preact';
 
-export function loader(args: LoaderFunctionArgs) {
-  const { experience } = args.params;
-
-  if (experience !== 'music' && experience !== 'watch') {
-    throw new Response('Not found', { status: 404 });
-  }
-
-  return homeLoader(args);
+// The home page now covers music and watch, so old feature links land there.
+export function loader() {
+  throw redirect('/', 301);
 }
