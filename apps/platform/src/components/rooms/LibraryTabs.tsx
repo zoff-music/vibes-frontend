@@ -14,8 +14,8 @@ interface LibraryTabsProps<T extends string> {
 }
 
 /**
- * Text tabs that sit on their section's rule, like the desktop sidebar's
- * library sections. They scroll sideways on narrow screens instead of wrapping.
+ * The desktop app's library sections (Discover, Recent, Favourites, My Rooms)
+ * in its segmented control, since web has no sidebar to hold them.
  */
 export function LibraryTabs<T extends string>({
   label,
@@ -27,7 +27,7 @@ export function LibraryTabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="-mb-px flex min-w-0 [scrollbar-width:none] gap-5 overflow-x-auto sm:gap-6"
+      className="border-theme bg-theme-surface flex h-10 max-w-full min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-xl border p-1"
     >
       {tabs.map((tab) => {
         const active = tab.id === selected;
@@ -39,14 +39,14 @@ export function LibraryTabs<T extends string>({
             aria-selected={active}
             onClick={() => onSelect(tab.id)}
             className={classNames(
-              'focus-visible:ring-secondary inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-t-md border-b-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
-              active && 'border-primary text-theme',
-              !active && 'text-theme-muted hover:text-theme border-transparent',
+              'focus-visible:ring-secondary flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+              active && 'bg-theme-elevated text-theme shadow-xs',
+              !active && 'text-theme-muted hover:text-theme',
             )}
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span className="text-theme-subtle text-xs tabular-nums">
+              <span className="text-theme-subtle tabular-nums">
                 {tab.count}
               </span>
             )}

@@ -135,7 +135,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
           : myRooms;
 
   const tabs: LibraryTab<LibraryView>[] = [
-    { id: 'public', label: 'Public' },
+    { id: 'public', label: 'Discover' },
     {
       id: 'recent',
       label: 'Recent',
@@ -182,7 +182,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
       <h2 id="home-rooms-heading" className="sr-only">
         Rooms
       </h2>
-      <div className="border-theme mb-3 flex items-center justify-between gap-4 border-b">
+      <div className="mb-3 flex items-center justify-between gap-4">
         <LibraryTabs
           label="Room library views"
           tabs={tabs}

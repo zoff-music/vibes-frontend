@@ -5,7 +5,7 @@ import {
   useRevalidator,
 } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
-import { Button, LinkButton } from '@vibes/ui/web';
+import { Button } from '@vibes/ui/web';
 import {
   useCallback,
   useEffect,
@@ -24,7 +24,33 @@ import { RoomBrowserFilters } from './RoomBrowserFilters';
 import { RoomBrowserPagination } from './RoomBrowserPagination';
 import { RoomBrowserResults } from './RoomBrowserResults';
 
-type ExploreTab = 'discover' | 'favourites' | 'mine';
+type ExploreTab = 'discover' | 'recent' | 'favourites' | 'mine';
+
+// The desktop library's sections, worded for a browser instead of a Mac.
+const emptyMessages: Record<Exclude<ExploreTab, 'discover'>, string> = {
+  recent: 'Rooms you join will appear here.',
+  favourites: 'Use the heart on any room to keep it here.',
+  mine: 'Create a room, or sign in as admin from Room Settings.',
+};
+
+const pages: Record<ExploreTab, { title: string; description: string }> = {
+  discover: {
+    title: 'Discover',
+    description: 'Public rooms listening and watching together right now.',
+  },
+  recent: {
+    title: 'Recent Rooms',
+    description: 'Rooms you have joined in this browser, newest first.',
+  },
+  favourites: {
+    title: 'Favourite Rooms',
+    description: 'Rooms you keep close, saved in this browser.',
+  },
+  mine: {
+    title: 'My Rooms',
+    description: 'Rooms where you are signed in as an administrator.',
+  },
+};
 
 export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
   const navigate = useNavigate();
@@ -93,6 +119,15 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
     [publicRoomMap, scopedLibrary],
   );
 
+  const recentRooms = useMemo(
+    () =>
+      scopedLibrary
+        .filter((entry) => entry.visitedAt > 0)
+        .sort((a, b) => b.visitedAt - a.visitedAt)
+        .map((entry) => publicRoomMap.get(entry.id) ?? entry),
+    [publicRoomMap, scopedLibrary],
+  );
+
   const myRooms = useMemo(
     () =>
       scopedLibrary
@@ -103,6 +138,11 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
 
   const tabs: LibraryTab<ExploreTab>[] = [
     { id: 'discover', label: 'Discover' },
+    {
+      id: 'recent',
+      label: 'Recent',
+      ...(mounted && recentRooms.length > 0 && { count: recentRooms.length }),
+    },
     {
       id: 'favourites',
       label: 'Favourites',
@@ -120,8 +160,13 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
 
   const isDiscover = exploreTab === 'discover';
   const savedQuery = query.trim().toLowerCase();
+  const savedRooms = {
+    recent: recentRooms,
+    favourites: favouriteRooms,
+    mine: myRooms,
+  };
   const savedList = (
-    exploreTab === 'favourites' ? favouriteRooms : myRooms
+    exploreTab === 'discover' ? [] : savedRooms[exploreTab]
   ).filter((room) => room.name.toLowerCase().includes(savedQuery));
 
   let summary = '';
@@ -143,9 +188,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
       <div className="pt-8 pb-12 sm:pt-10 sm:pb-16">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="font-pixel text-theme text-2xl leading-tight text-balance normal-case sm:text-3xl">
-            {exploreTab === 'discover' && 'Explore public rooms'}
-            {exploreTab === 'favourites' && 'Favourite rooms'}
-            {exploreTab === 'mine' && 'My rooms'}
+            {pages[exploreTab].title}
           </h1>
           <p
             role="status"
@@ -157,30 +200,24 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
           </p>
         </div>
         <p className="text-theme-muted mt-1.5 max-w-2xl text-sm leading-relaxed text-pretty">
-          {exploreTab === 'discover' &&
-            'Rooms listening and watching together, most people first.'}
-          {exploreTab === 'favourites' &&
-            'Rooms you keep close, saved in this browser.'}
-          {exploreTab === 'mine' &&
-            'Rooms where this browser has admin access.'}
+          {pages[exploreTab].description}
         </p>
 
-        <div className="border-theme mt-5 border-b">
+        <div className="mt-5 flex flex-col gap-2 md:flex-row md:items-center">
           <LibraryTabs
             label="Room library section"
             tabs={tabs}
             selected={exploreTab}
             onSelect={setExploreTab}
           />
-        </div>
-
-        <div className="mt-4">
-          <RoomBrowserFilters
-            search={search}
-            query={query}
-            local={!isDiscover}
-            onQueryChange={setQuery}
-          />
+          <div className="min-w-0 flex-1">
+            <RoomBrowserFilters
+              search={search}
+              query={query}
+              local={!isDiscover}
+              onQueryChange={setQuery}
+            />
+          </div>
         </div>
 
         {isDiscover && (
@@ -258,49 +295,29 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
         )}
 
         {!isDiscover && (
-          <section
-            aria-label={
-              exploreTab === 'favourites' ? 'Favourite rooms' : 'My rooms'
-            }
-            className="pt-3"
-          >
+          <section aria-label={pages[exploreTab].title} className="pt-3">
             {savedList.length > 0 && (
               <RoomBrowserResults rooms={savedList} onJoin={joinRoom} />
             )}
             {savedList.length === 0 && (
               <div className="px-5 py-14 text-center sm:py-20">
-                <h2 className="font-pixel text-theme text-lg text-balance normal-case">
-                  {savedQuery && 'No matching rooms'}
-                  {!savedQuery &&
-                    (exploreTab === 'favourites'
-                      ? 'No favourite rooms yet'
-                      : 'No admin rooms yet')}
+                <h2 className="font-pixel text-theme text-sm normal-case">
+                  {savedQuery || search.roomType
+                    ? 'No matching rooms'
+                    : 'Nothing here yet'}
                 </h2>
-                <p className="text-theme-muted mx-auto mt-2 max-w-sm text-sm text-pretty">
-                  {savedQuery && 'Try another name or room type.'}
-                  {!savedQuery &&
-                    (exploreTab === 'favourites'
-                      ? 'Use the heart on any room to keep it here.'
-                      : 'Create a room, or sign in as admin from Room Settings.')}
+                <p className="text-theme-muted mx-auto mt-1 max-w-sm text-sm leading-5 text-pretty">
+                  {savedQuery || search.roomType
+                    ? 'Try another name or room type.'
+                    : emptyMessages[exploreTab]}
                 </p>
-                {!savedQuery && exploreTab === 'favourites' && (
-                  <button
-                    type="button"
-                    onClick={() => setExploreTab('discover')}
-                    className="font-pixel focus-visible:ring-secondary dark:text-secondary mt-4 inline-flex cursor-pointer items-center gap-1 rounded text-xs text-cyan-800 focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    Discover rooms <span aria-hidden="true">→</span>
-                  </button>
-                )}
-                {!savedQuery && exploreTab === 'mine' && (
-                  <LinkButton
-                    to={`/rooms/create${search.roomType === 'WATCH' ? '?type=watch' : ''}`}
-                    variant="primary"
-                    className="mt-4"
-                  >
-                    Create a room
-                  </LinkButton>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setExploreTab('discover')}
+                  className="font-pixel focus-visible:ring-secondary dark:text-secondary mt-4 inline-flex cursor-pointer items-center gap-1 rounded text-xs text-cyan-800 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  Discover rooms <span aria-hidden="true">→</span>
+                </button>
               </div>
             )}
           </section>
