@@ -2,12 +2,15 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "tray",
   "description": "The tray popover reads the playing window's state and sends it playback commands. It cannot change settings, windows or updates.",
-  "windows": ["tray"],
+  "windows": [
+    "tray"
+  ],
   "remote": {
-    "urls": ["http://localhost:3018/*"]
+    "urls": [
+      "http://localhost:3018/*"
+    ]
   },
   "permissions": [
-    "core:default",
     "core:window:allow-set-theme",
     "allow-tray-state",
     "allow-tray-command",

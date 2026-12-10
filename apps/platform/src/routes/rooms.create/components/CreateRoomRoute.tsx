@@ -1,10 +1,9 @@
-import { useRouteLoaderData } from '@kasperrt/smolter/preact';
-import type { RootLoaderData } from '../../../root/loader';
+import { useAppRootData } from '../../../root/clientRootData';
 import { CreateRoom } from './CreateRoom';
 import { DesktopCreateRoom } from './DesktopCreateRoom';
 
 export function CreateRoomRoute() {
-  const rootData = useRouteLoaderData<RootLoaderData>('root');
+  const rootData = useAppRootData();
   if (rootData?.desktop) return <DesktopCreateRoom />;
   return <CreateRoom />;
 }

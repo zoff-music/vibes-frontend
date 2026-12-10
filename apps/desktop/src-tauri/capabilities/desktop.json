@@ -12,8 +12,12 @@
     ]
   },
   "permissions": [
-    "core:default",
-    "core:menu:default",
+    "core:menu:allow-new",
+    "core:menu:allow-popup",
+    "core:menu:allow-set-as-app-menu",
+    "core:menu:allow-set-text",
+    "core:menu:allow-set-enabled",
+    "core:resources:allow-close",
     "core:window:allow-start-dragging",
     "core:window:allow-toggle-maximize",
     "core:window:allow-set-theme",

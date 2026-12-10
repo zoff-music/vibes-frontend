@@ -1,5 +1,8 @@
 import { useLoaderData } from '@kasperrt/smolter/preact';
 import { RoomLibrary } from '../../components/desktop/RoomLibrary';
+
+export { RoomLibrarySkeleton as HydrateFallback } from '../../components/desktop/RoomLibrary';
+
 import type { loader } from './loader';
 
 export { clientLoader } from './clientLoader';

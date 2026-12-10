@@ -15,6 +15,9 @@ use tauri::{
 use tauri_plugin_opener::OpenerExt;
 
 pub const LABEL: &str = "tray";
+/// A hidden popover keeps its webview briefly for quick reopening, then
+/// releases it; reopening later reloads it from the embedded UI.
+const RELEASE_AFTER: Duration = Duration::from_secs(45);
 const ID: &str = "zoff";
 const WIDTH: f64 = 340.0;
 const DEFAULT_HEIGHT: f64 = 172.0;
@@ -159,7 +162,15 @@ fn show(app: &AppHandle) {
 pub fn hide(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(LABEL) {
         let _ = window.hide();
+        mark_hidden(app);
     }
+}
+
+fn mark_hidden(app: &AppHandle) {
+    if let Ok(mut at) = app.state::<Tray>().hidden_at.lock() {
+        *at = Some(Instant::now());
+    }
+    schedule_release(app);
 }
 
 fn toggle(app: &AppHandle, anchor: Option<Anchor>) {
@@ -170,6 +181,7 @@ fn toggle(app: &AppHandle, anchor: Option<Anchor>) {
     if let Some(window) = app.get_webview_window(LABEL) {
         if window.is_visible().unwrap_or(false) {
             let _ = window.hide();
+            mark_hidden(app);
             return;
         }
     }
@@ -189,9 +201,27 @@ fn toggle(app: &AppHandle, anchor: Option<Anchor>) {
 /// The popover closes when it loses focus, like a native menu bar extra.
 pub fn blurred(window: &tauri::Window) {
     let _ = window.hide();
-    if let Ok(mut at) = window.app_handle().state::<Tray>().hidden_at.lock() {
-        *at = Some(Instant::now());
-    }
+    mark_hidden(window.app_handle());
+}
+
+fn schedule_release(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(RELEASE_AFTER).await;
+        let Some(window) = app.get_webview_window(LABEL) else {
+            return;
+        };
+        let hidden_long_enough = app
+            .state::<Tray>()
+            .hidden_at
+            .lock()
+            .ok()
+            .and_then(|at| *at)
+            .is_some_and(|at| at.elapsed() >= RELEASE_AFTER);
+        if hidden_long_enough && !window.is_visible().unwrap_or(true) {
+            let _ = window.destroy();
+        }
+    });
 }
 
 /// Sends the playing window's state to the popover and the icon's tooltip.

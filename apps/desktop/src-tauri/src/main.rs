@@ -1,13 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod memory;
+mod server;
 mod sharing;
 mod tray;
 use serde::{Deserialize, Serialize};
-use std::{
-    io::{BufRead, BufReader},
-    process::{Child, Command, Stdio},
-    sync::Mutex,
-    time::Duration,
-};
+use std::sync::Mutex;
 use tauri::{webview::PageLoadEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt as AutostartExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -64,16 +61,6 @@ fn is_allowed_embed_host(host: &str) -> bool {
         .any(|domain| lower == *domain || lower.ends_with(&format!(".{domain}")))
 }
 
-struct Server(Mutex<Child>);
-impl Drop for Server {
-    fn drop(&mut self) {
-        if let Ok(child) = self.0.get_mut() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-}
-
 fn default_true() -> bool {
     true
 }
@@ -123,6 +110,18 @@ fn player_state(app: &tauri::AppHandle) -> Option<serde_json::Value> {
         .get(&label)
         .filter(|state| state.get("roomId").is_some_and(|id| id.is_string()))
         .cloned()
+}
+
+/// Whether any window is playing a room right now.
+fn anything_playing(app: &tauri::AppHandle) -> bool {
+    let states = app.state::<NowPlayingStates>();
+    let Ok(states) = states.0.lock() else {
+        return true;
+    };
+    states.values().any(|state| {
+        state.get("roomId").is_some_and(|id| id.is_string())
+            && state.get("isPlaying").and_then(|playing| playing.as_bool()) == Some(true)
+    })
 }
 
 /// Brings the playing window (floating or main) forward, or opens Zoff.
@@ -601,6 +600,8 @@ async fn floating(
 }
 
 fn main() {
+    let mut context = tauri::generate_context!();
+    let ui = server::take_ui(&mut context);
     tauri::Builder::default()
         // A second launch focuses this one instead of failing on the server port.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -657,51 +658,13 @@ fn main() {
             tray_resize
         ])
         .setup(|app| {
-            let resources = if cfg!(debug_assertions) {
-                std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist")
-            } else {
-                app.path().resource_dir()?
-            };
-            let runtime = resources.join("runtime");
-            let node = runtime.join(if cfg!(target_os = "windows") {
-                "node.exe"
-            } else {
-                "node"
-            });
-            let mut command = Command::new(node);
-            #[cfg(target_os = "windows")]
-            {
-                use std::os::windows::process::CommandExt;
-                command.creation_flags(0x08000000);
-            }
-            let mut child = command
-                // The sidecar only renders pages and proxies the API: a small
-                // young generation and size-optimized code cut its memory by a
-                // third without slowing renders. (Lite mode breaks fetch.)
-                .args([
-                    "--max-semi-space-size=1",
-                    "--max-old-space-size=192",
-                    "--optimize-for-size",
-                ])
-                .arg(resources.join("server.mjs"))
-                .arg(&runtime)
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::inherit())
-                .spawn()?;
-            let stdout = child.stdout.take().ok_or("Missing server stdout")?;
-            let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::spawn(move || {
-                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                    if line.starts_with("ZOFF_READY ") {
-                        let _ = tx.send(());
-                    } else {
-                        eprintln!("{line}");
-                    }
-                }
-            });
-            app.manage(Server(Mutex::new(child)));
-            rx.recv_timeout(Duration::from_secs(30))?;
+            // The UI is embedded in this binary and served from loopback; a
+            // taken port (another copy of Zoff or an unrelated server) fails
+            // startup rather than loading someone else's pages.
+            let listener = server::bind()
+                .map_err(|e| format!("Cannot start Zoff: port {} is in use ({e})", server::PORT))?;
+            server::start(ui, listener)?;
+            memory::watch(app.handle().clone(), anything_playing);
             let file = app.path().app_data_dir()?.join("desktop.json");
             let mut settings: Settings = std::fs::read(file)
                 .ok()
@@ -734,6 +697,11 @@ fn main() {
                 return;
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                // A closed window's webview state is gone; return its memory.
+                tauri::async_runtime::spawn(async {
+                    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                    server::relieve_memory();
+                });
                 if let Ok(mut playback) = window.app_handle().state::<Playback>().0.lock() {
                     playback.remove(window.label());
                 }
@@ -748,7 +716,7 @@ fn main() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("Unable to start Zoff")
         .run(|app, event| match event {
             // Closing the last window keeps Zoff running in the menu bar or

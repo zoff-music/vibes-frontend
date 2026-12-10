@@ -109,30 +109,6 @@ RUN plugin="$HOME/.cache/tauri/NSIS-plugins/nsis_tauri_utils-0.6.1" \
     && echo "fc918620b9b0cf5166bf2d341e961c60a10b27161f668225e6bff41e5371a8b9  $plugin/Plugins/x86-unicode/nsis_tauri_utils.dll" | sha256sum -c - \
     && rm /tmp/nsis_tauri_utils.zip
 
-# Pre-fetch all four bundled Node runtimes (Linux, Windows, macOS arm64 & x64)
-# before copying source so code changes reuse this layer from BuildKit cache.
-COPY --chown=builder:builder apps/desktop/resources/node-runtime.json apps/desktop/resources/
-RUN node --input-type=module <<'JS'
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-
-const pin = JSON.parse(readFileSync('apps/desktop/resources/node-runtime.json', 'utf8'));
-const cache = path.resolve('apps/desktop/.cache/node', pin.version);
-mkdirSync(cache, { recursive: true });
-for (const [filename, expected] of Object.entries(pin.artifacts)) {
-  const dest = path.join(cache, path.basename(filename));
-  execFileSync(
-    'curl',
-    ['--fail', '--silent', '--show-error', '--location', '--retry', '3', '--proto', '=https', '--output', dest, `https://nodejs.org/dist/v${pin.version}/${filename}`],
-    { stdio: 'inherit' },
-  );
-  const actual = createHash('sha256').update(readFileSync(dest)).digest('hex');
-  if (actual !== expected) throw new Error(`Node runtime checksum mismatch for ${filename}`);
-}
-JS
-
 # Fetch all Cargo crates into /opt/cargo before copying the full repository.
 COPY --chown=builder:builder apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/Cargo.lock apps/desktop/src-tauri/
 RUN mkdir -p apps/desktop/src-tauri/src \
@@ -142,7 +118,7 @@ RUN mkdir -p apps/desktop/src-tauri/src \
 
 COPY --chown=builder:builder . .
 
-# JavaScript dependencies and the Platform SSR/client bundle are built here.
+# JavaScript dependencies and the Platform client bundle are built here.
 RUN --mount=type=cache,id=zoff-pnpm-store,target=/home/builder/.local/share/pnpm/store,uid=10001,gid=10001 \
     pnpm install --frozen-lockfile --filter '@vibes/desktop...' --filter '@vibes/platform...' \
     && pnpm --filter @vibes/platform build

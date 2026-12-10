@@ -1,9 +1,8 @@
-import { useRouteLoaderData } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
 import { CloseIcon, ResetIcon, SearchIcon } from '@vibes/ui/web';
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/compat';
-import type { RootLoaderData } from '../../root';
+import { useAppRootData } from '../../root/clientRootData';
 import {
   SETTINGS_TAB_LABELS,
   type SettingsSearchItem,
@@ -91,7 +90,7 @@ export function WebSettings({
     isWebSection(tab) && sections.includes(tab)
       ? tab
       : (sections[0] ?? 'general');
-  const rootData = useRouteLoaderData<RootLoaderData>('root');
+  const rootData = useAppRootData();
   const displayName = rootData?.sessionProfile?.name?.trim() || null;
   const { hasChanges, restore } = useDesktopDefaultsRestore();
 

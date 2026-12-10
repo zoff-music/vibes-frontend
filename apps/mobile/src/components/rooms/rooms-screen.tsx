@@ -51,6 +51,7 @@ import { mobileRoomPageSize } from '@/constants/public-rooms';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useGenerativeMotion } from '@/hooks/use-generative-motion';
 import { useLandingPlaceholder } from '@/hooks/use-landing-placeholder';
+import { useRoomNameSuggestions } from '@/hooks/use-room-name-suggestions';
 import { useRoomPlaybacks } from '@/hooks/use-room-playbacks';
 import { useTabletLandscapeLayout } from '@/hooks/use-tablet-landscape-layout';
 import { useRoomActions, useRoomSession } from '@/providers/app-provider';
@@ -67,6 +68,7 @@ import {
 } from '@/utils/room-library';
 import { CreateRoomSheet } from './create-room-sheet';
 import { RoomScreen } from './room-screen';
+import { RoomSuggestions } from './room-suggestions';
 
 interface LibraryRow {
   id: string;
@@ -150,6 +152,10 @@ export function RoomsScreen() {
   const [generationDiscovered, setGenerationDiscovered] = useState(false);
   const generativeMotion = useGenerativeMotion();
   const [inputFocused, setInputFocused] = useState(false);
+  const suggestions = useRoomNameSuggestions(
+    value,
+    inputFocused && !isAIMode && !loading,
+  );
   const placeholder = useLandingPlaceholder(
     isAIMode,
     !inputFocused && !value && !room && !loading && activeTab === 'discover',
@@ -373,6 +379,11 @@ export function RoomsScreen() {
 
     Keyboard.dismiss();
     await startGeneratedRoom(result.data.roomId);
+  };
+
+  const selectSuggestion = (suggestion: PublicRoomV3) => {
+    setValue(suggestion.id);
+    void joinRoom(suggestion.id);
   };
 
   const submitRoom = () => {
@@ -922,7 +933,11 @@ export function RoomsScreen() {
                 )}
                 style={landingPosition}
               >
-                <View className="gap-5">
+                <View
+                  ref={suggestions.containerRef}
+                  collapsable={false}
+                  className="gap-5"
+                >
                   <View className="flex-row items-center justify-between gap-3">
                     <View className="flex-row items-center gap-3">
                       <Image
@@ -1042,81 +1057,87 @@ export function RoomsScreen() {
                       </View>
                     </View>
 
-                    <NativeGenerativeFrame
-                      shape="pill"
-                      active={isAIMode}
-                      animate={generativeMotion}
+                    <View
+                      ref={suggestions.fieldRef}
+                      collapsable={false}
+                      onLayout={suggestions.measure}
                     >
-                      <Field
-                        inputClassName="min-h-12 pl-5 pr-32 pt-2 pb-3.5 text-base"
-                        accessibilityLabel={
-                          isAIMode ? 'What’s the vibe?' : 'Room name'
-                        }
-                        autoCapitalize="none"
-                        onFocus={() => setInputFocused(true)}
-                        onBlur={() => setInputFocused(false)}
-                        value={value}
-                        onChangeText={(nextValue) => {
-                          setValue(nextValue);
-                          setError('');
-                        }}
-                        onSubmitEditing={submitRoom}
-                        maxLength={
-                          isAIMode
-                            ? generatedPlaylistPromptMaxLength
-                            : roomNameMaxLength
-                        }
-                        placeholder={placeholder}
-                        trailingAction={
-                          <View className="flex-row items-center gap-1.5">
-                            <NativeGenerativeInvitation
-                              active={isAIMode}
-                              animate={
-                                generativeMotion &&
-                                (isAIMode || !generationDiscovered)
-                              }
-                            >
-                              <Pressable
-                                accessibilityLabel={
-                                  isAIMode
-                                    ? 'Turn off AI mode'
-                                    : 'Generate with AI'
+                      <NativeGenerativeFrame
+                        shape="pill"
+                        active={isAIMode}
+                        animate={generativeMotion}
+                      >
+                        <Field
+                          inputClassName="min-h-12 pl-5 pr-32 pt-2 pb-3.5 text-base"
+                          accessibilityLabel={
+                            isAIMode ? 'What’s the vibe?' : 'Room name'
+                          }
+                          autoCapitalize="none"
+                          onFocus={() => setInputFocused(true)}
+                          onBlur={() => setInputFocused(false)}
+                          value={value}
+                          onChangeText={(nextValue) => {
+                            setValue(nextValue);
+                            setError('');
+                          }}
+                          onSubmitEditing={submitRoom}
+                          maxLength={
+                            isAIMode
+                              ? generatedPlaylistPromptMaxLength
+                              : roomNameMaxLength
+                          }
+                          placeholder={placeholder}
+                          trailingAction={
+                            <View className="flex-row items-center gap-1.5">
+                              <NativeGenerativeInvitation
+                                active={isAIMode}
+                                animate={
+                                  generativeMotion &&
+                                  (isAIMode || !generationDiscovered)
                                 }
-                                accessibilityRole="switch"
-                                accessibilityState={{ checked: isAIMode }}
-                                className={classNames(
-                                  'size-9 items-center justify-center rounded-full border active:opacity-70',
-                                  isAIMode && 'border-accent bg-accent',
-                                  !isAIMode &&
-                                    'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
-                                )}
-                                onPress={() => {
-                                  setGenerationDiscovered(true);
-                                  toggleAIMode();
-                                }}
                               >
-                                <ZoffIcon
-                                  color={isAIMode ? '#ffffff' : theme.text}
-                                  name="sparkles"
-                                  size={18}
-                                />
+                                <Pressable
+                                  accessibilityLabel={
+                                    isAIMode
+                                      ? 'Turn off AI mode'
+                                      : 'Generate with AI'
+                                  }
+                                  accessibilityRole="switch"
+                                  accessibilityState={{ checked: isAIMode }}
+                                  className={classNames(
+                                    'size-9 items-center justify-center rounded-full border active:opacity-70',
+                                    isAIMode && 'border-accent bg-accent',
+                                    !isAIMode &&
+                                      'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
+                                  )}
+                                  onPress={() => {
+                                    setGenerationDiscovered(true);
+                                    toggleAIMode();
+                                  }}
+                                >
+                                  <ZoffIcon
+                                    color={isAIMode ? '#ffffff' : theme.text}
+                                    name="sparkles"
+                                    size={18}
+                                  />
+                                </Pressable>
+                              </NativeGenerativeInvitation>
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={submitLabel}
+                                disabled={loading || generationLoading}
+                                onPress={submitRoom}
+                                className="bg-primary min-h-9 items-center justify-center rounded-full px-4 active:opacity-80"
+                              >
+                                <Text className="font-heading text-xs font-bold text-white">
+                                  {submitLabel}
+                                </Text>
                               </Pressable>
-                            </NativeGenerativeInvitation>
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={submitLabel}
-                              disabled={loading || generationLoading}
-                              onPress={submitRoom}
-                              className="bg-primary min-h-9 items-center justify-center rounded-full px-4 active:opacity-80"
-                            >
-                              <Text className="font-heading text-xs font-bold text-white">
-                                {submitLabel}
-                              </Text>
-                            </Pressable>
-                          </View>
-                        }
-                      />
-                    </NativeGenerativeFrame>
+                            </View>
+                          }
+                        />
+                      </NativeGenerativeFrame>
+                    </View>
                   </View>
 
                   {searchOpen && (
@@ -1309,6 +1330,13 @@ export function RoomsScreen() {
                         </View>
                       )}
                   </View>
+                  {suggestions.anchor && (
+                    <RoomSuggestions
+                      rooms={suggestions.rooms}
+                      anchor={suggestions.anchor}
+                      onSelect={selectSuggestion}
+                    />
+                  )}
                 </View>
               </Animated.View>
             </View>

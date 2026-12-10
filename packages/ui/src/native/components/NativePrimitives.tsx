@@ -99,6 +99,8 @@ interface NativeButtonProps extends PropsWithChildren {
   accessibilityLabel?: string;
   className?: string;
   disabled?: boolean;
+  /** Leaves the button out of directional focus, e.g. while covered. */
+  focusable?: boolean;
   icon?: ZoffIconName;
   iconColor?: string;
   label?: string;
@@ -117,6 +119,7 @@ export function NativeButton({
   children,
   className,
   disabled = false,
+  focusable = true,
   icon,
   iconColor,
   label,
@@ -175,6 +178,7 @@ export function NativeButton({
         className,
       )}
       disabled={disabled}
+      {...(!focusable && { focusable: false })}
       hasTVPreferredFocus={preferred}
       onBlur={() => setFocused(false)}
       onFocus={() => setFocused(true)}

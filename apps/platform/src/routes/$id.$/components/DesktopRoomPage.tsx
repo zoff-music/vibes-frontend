@@ -1,7 +1,6 @@
-import { useRouteLoaderData } from '@kasperrt/smolter/preact';
 import type { RoomV2 } from '@vibes/models';
 import { lazy, Suspense, useEffect, useRef } from 'preact/compat';
-import type { RootLoaderData } from '../../../root/loader';
+import { useAppRootData } from '../../../root/clientRootData';
 
 const LazySharePage = lazy(async () => {
   const module = await import('./DesktopSharePage');
@@ -36,7 +35,7 @@ export function DesktopRoomPage({
   onOpenPartyScreen,
   onClose,
 }: DesktopRoomPageProps) {
-  const root = useRouteLoaderData<RootLoaderData>('root');
+  const root = useAppRootData();
   const backdropPressRef = useRef(false);
 
   useEffect(() => {

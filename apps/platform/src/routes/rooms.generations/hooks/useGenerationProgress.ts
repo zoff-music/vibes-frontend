@@ -1,11 +1,10 @@
 import {
   useFetcher,
   useNavigate,
-  useRootData,
   useSearchParams,
 } from '@kasperrt/smolter/preact';
 import { useEffect, useRef } from 'preact/hooks';
-import type { RootLoaderData } from '../../../root/loader';
+import { useAppRootData } from '../../../root/clientRootData';
 import {
   clearPendingGeneration,
   readPendingGeneration,
@@ -19,7 +18,7 @@ export function useGenerationProgress() {
   const valid = /^[1-9]\d*$/.test(id);
   const status = useFetcher<typeof clientLoader>();
   const navigate = useNavigate();
-  const desktop = (useRootData() as RootLoaderData | undefined)?.desktop;
+  const desktop = useAppRootData()?.desktop;
   const handled = useRef('');
   const result = status.data?.id === id ? status.data : null;
   const failed =

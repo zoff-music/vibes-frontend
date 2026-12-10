@@ -1,4 +1,3 @@
-import { useRouteLoaderData } from '@kasperrt/smolter/preact';
 import { classNames, usePlaybackStore } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
@@ -10,7 +9,7 @@ import {
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'preact/compat';
 import { useArtworkPalette } from '../../../components/desktop/useArtworkPalette';
-import type { RootLoaderData } from '../../../root/loader';
+import { useAppRootData } from '../../../root/clientRootData';
 import { useCastStore } from '../../../stores/castStore';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
@@ -66,7 +65,7 @@ export function RoomView({
   onClose,
   onPopOut,
 }: RoomViewProps) {
-  const desktop = Boolean(useRouteLoaderData<RootLoaderData>('root')?.desktop);
+  const desktop = Boolean(useAppRootData()?.desktop);
 
   if (desktop) {
     return (

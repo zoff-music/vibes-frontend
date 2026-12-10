@@ -1,4 +1,4 @@
-import { Link } from '@kasperrt/smolter/preact';
+import { Link, useNavigate } from '@kasperrt/smolter/preact';
 import { roomNameMaxLength, type SourceType } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import {
@@ -13,6 +13,8 @@ import {
   SegmentedToggle,
 } from '@vibes/ui/web';
 import { SitePage } from '../../../components/layout/SitePage';
+import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
+import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';
 import { useCreateRoom } from '../hooks/useCreateRoom';
 
 interface ProviderOption {
@@ -56,6 +58,12 @@ export function CreateRoom() {
     handlePublicRoomChange,
     publicRoomDescription,
   } = useCreateRoom();
+  const navigate = useNavigate();
+  const suggestions = useRoomSuggestions({
+    value: name,
+    enabled: !isWaitingToCreate,
+    onSelect: (room) => void navigate(`/${encodeURIComponent(room.id)}`),
+  });
 
   const availableProviders = providerOptions.filter(({ id }) =>
     loaderData.providers?.includes(id),
@@ -137,7 +145,11 @@ export function CreateRoom() {
               >
                 Room name
               </label>
-              <div className="relative">
+              <div
+                className="relative"
+                onFocusIn={suggestions.onFocusIn}
+                onFocusOut={suggestions.onFocusOut}
+              >
                 <input
                   id="create-room-name"
                   name="name"
@@ -145,6 +157,17 @@ export function CreateRoom() {
                   type="text"
                   placeholder="Friday Night Vibes"
                   value={name}
+                  autoComplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-controls={suggestions.listId}
+                  aria-expanded={suggestions.expanded}
+                  {...(suggestions.activeId && {
+                    'aria-activedescendant': suggestions.activeId,
+                  })}
+                  onKeyDown={(event) => {
+                    if (suggestions.onKeyDown(event)) event.preventDefault();
+                  }}
                   onChange={(e) => setName(e.currentTarget.value)}
                   className="border-theme bg-theme text-theme placeholder:text-theme-subtle focus:border-secondary focus:ring-secondary/25 h-11 w-full rounded-xl border pr-20 pl-3.5 text-sm focus:ring-2 focus:outline-hidden"
                   autoFocus
@@ -174,6 +197,7 @@ export function CreateRoom() {
                   )}
                   {!isGeneratingName && <DiceIcon className="h-4 w-4" />}
                 </Button>
+                <RoomSuggestionList suggestions={suggestions} variant="web" />
               </div>
               <p className="text-theme-subtle mt-2 text-xs">
                 Use the dice for an available name that is easy to share.

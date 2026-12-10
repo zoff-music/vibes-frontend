@@ -13,6 +13,7 @@ export * from './utils/classNames';
 export * from './utils/debug';
 export * from './utils/paint';
 export * from './utils/provider';
+export * from './utils/roomSuggestions';
 export * from './utils/serverClock';
 export * from './utils/theme';
 export * from './utils/time';

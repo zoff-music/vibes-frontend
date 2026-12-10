@@ -1,7 +1,6 @@
 import {
   Outlet,
   useURLLocation as useLocation,
-  useRouteLoaderData,
 } from '@kasperrt/smolter/preact';
 import { isBrowserDebugEnabled, safeWrapAsync } from '@vibes/shared';
 import { useThemeStore } from '@vibes/shared/themeStore';
@@ -19,6 +18,7 @@ import { Background } from './components/layout/Background';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { RoomSession } from './components/player/RoomSession';
 import { RemoteControlProvider } from './components/remote/RemoteControlProvider';
+import { useAppRootData } from './root/clientRootData';
 import type { RootLoaderData } from './root/loader';
 import { updateNavigationHistory } from './utils/navigationHistory';
 
@@ -64,7 +64,7 @@ function DebugConsoleLoader() {
 }
 
 export function App() {
-  const rootData = useRouteLoaderData<RootLoaderData>('root') ?? null;
+  const rootData = useAppRootData() ?? null;
 
   return <AppContent rootData={rootData} />;
 }

@@ -1,4 +1,3 @@
-import { useRootData } from '@kasperrt/smolter/preact';
 import type { Providers, RoomV2 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import {
@@ -22,7 +21,7 @@ import React, {
 import { LibraryIcon } from '../../../components/desktop/LibraryIcon';
 import { roomTone } from '../../../components/desktop/roomTone';
 import { RemoteControlButton } from '../../../components/remote/RemoteControlProvider';
-import type { RootLoaderData } from '../../../root/loader';
+import { useAppRootData } from '../../../root/clientRootData';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import type { SettingsTab } from '../../../utils/desktopSettings';
 import { useRoomPanel } from '../hooks/useRoomPanel';
@@ -116,7 +115,7 @@ export const RoomHeader = React.memo(
     providers,
   }: RoomHeaderProps) => {
     const { href } = useRoomPanel();
-    const rootData = useRootData() as RootLoaderData | undefined;
+    const rootData = useAppRootData();
     const castCapable = rootData?.castCapable === true;
     const isAdmin = Boolean(displayRoom?.hasPassword && displayRoom.isAdmin);
     const settingsTab: SettingsTab = 'room';

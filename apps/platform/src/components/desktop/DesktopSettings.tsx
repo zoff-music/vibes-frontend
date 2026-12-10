@@ -1,4 +1,3 @@
-import { useRouteLoaderData } from '@kasperrt/smolter/preact';
 import type { RoomType } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import {
@@ -12,7 +11,7 @@ import {
 } from '@vibes/ui/web';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/compat';
-import type { RootLoaderData } from '../../root';
+import { useAppRootData } from '../../root/clientRootData';
 import {
   readSettingsTab,
   SETTINGS_TAB_LABELS,
@@ -133,7 +132,7 @@ export function DesktopSettings({
       : tab;
   const active: SettingsTab =
     fallbackTab === 'room' && !room ? 'general' : fallbackTab;
-  const rootData = useRouteLoaderData<RootLoaderData>('root');
+  const rootData = useAppRootData();
   const displayName = rootData?.sessionProfile?.name ?? null;
   const { hasChanges, restore } = useDesktopDefaultsRestore();
 

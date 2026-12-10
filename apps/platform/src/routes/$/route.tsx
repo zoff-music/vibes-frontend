@@ -7,4 +7,5 @@ export default function NotFound() {
 }
 
 export { viewTransition } from '../../utils/viewTransition';
+export { clientLoader } from './clientLoader';
 export { loader } from './loader';

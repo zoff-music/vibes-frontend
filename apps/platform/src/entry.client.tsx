@@ -11,32 +11,35 @@ import { safeWrapAsync } from '@vibes/shared/wrap';
 import { render } from 'preact';
 import { StartupError } from './components/errors/StartupError';
 import * as root from './root';
+import {
+  isDesktopShell,
+  provisionalClientRootData,
+  setClientRootData,
+} from './root/clientRootData';
 import { waitForCriticalStylesheet } from './root/criticalStylesheet';
-import { desktopBridge } from './utils/desktopBridge';
+import { DesktopDocument } from './root/DesktopDocument';
+import { loadClientRootData } from './routes/resources.root/clientLoader';
 
 configureApplication(applicationEnvironment);
-const desktop = desktopBridge();
-initializeBrowserAnalytics({
-  desktop: desktop
-    ? {
-        platform: desktop.platform,
-        version: desktop.version,
-        windowKind: navigator.userAgent.includes('ZoffTray')
-          ? 'tray'
-          : navigator.userAgent.includes('ZoffFloating')
-            ? 'floating'
-            : 'main',
-      }
-    : null,
-});
+initializeBrowserAnalytics();
 
-await waitForCriticalStylesheet();
+const desktopShell = isDesktopShell();
+
+if (desktopShell) {
+  // No server renderer runs in the desktop app. Its chrome renders at once
+  // from what is known locally; the session and remote status follow.
+  setClientRootData(provisionalClientRootData());
+  void loadClientRootData().then(setClientRootData);
+} else {
+  await waitForCriticalStylesheet();
+}
 
 const [startupError] = await safeWrapAsync(
   mountApplication(
     routes,
     {
       ...root,
+      ...(desktopShell && { default: DesktopDocument }),
       loaderPath: '/resources/root',
     } as RootModule,
     { deployment },
