@@ -15,18 +15,18 @@ export function CastRecoveryView() {
       <section className="border-cast-border-strong bg-cast-panel-surface shadow-cast dark:border-cast-border-strong-dark dark:bg-cast-panel-surface-dark dark:shadow-cast-dark flex max-w-2xl flex-col items-center gap-6 rounded-2xl border px-10 py-12 text-center">
         <AlertCircleIcon aria-hidden className="text-primary size-14" />
         <div>
-          <p className="font-display text-shadow-cast-readable text-text dark:text-dark-text text-5xl">
-            ゾフ
+          <p className="font-pixel text-text dark:text-dark-text text-4xl">
+            Zoff
           </p>
-          <h1 className="font-display text-shadow-cast-readable text-text dark:text-dark-text mt-5 text-3xl">
+          <h1 className="text-text dark:text-dark-text mt-4 font-sans text-2xl font-semibold tracking-normal normal-case">
             The receiver needs to restart
           </h1>
-          <p className="text-text-muted dark:text-dark-text-muted mt-3 text-lg">
+          <p className="text-text-muted dark:text-dark-text-muted mt-2.5 text-base">
             Reload this screen, then reconnect from your casting device.
           </p>
         </div>
         <button
-          className="border-secondary/50 bg-secondary font-display text-shadow-cast-readable rounded-xl border px-6 py-3 text-lg text-black focus:ring-2 focus:ring-white focus:outline-none"
+          className="border-primary/40 bg-primary rounded-xl border px-6 py-3 font-sans text-base font-medium text-white focus:ring-2 focus:ring-white focus:outline-none"
           onClick={() => window.location.reload()}
           type="button"
         >

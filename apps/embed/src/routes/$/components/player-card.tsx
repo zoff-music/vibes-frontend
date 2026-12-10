@@ -38,8 +38,8 @@ export function EmbedPlayerCard({
   );
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <div className="relative min-h-[200px] min-w-[200px] flex-1 overflow-hidden rounded-2xl bg-black">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden">
+      <div className="border-theme relative min-h-[200px] min-w-[200px] flex-1 overflow-hidden rounded-xl border bg-black">
         {currentPlaylistItem && (
           <img
             src={resolvePlaylistItemThumbnail(currentPlaylistItem.thumbnailUrl)}
@@ -64,13 +64,13 @@ export function EmbedPlayerCard({
         />
       </div>
 
-      <div className="mt-3 min-w-0 shrink-0">
-        <div className="flex items-center gap-2">
+      <div className="border-theme bg-theme-surface min-w-0 shrink-0 rounded-xl border p-3">
+        <div className="flex items-center gap-2.5">
           <div className="min-w-0 flex-1">
-            <h1 className="font-pixel text-theme truncate text-sm">
+            <h2 className="text-theme truncate font-sans text-sm font-semibold tracking-normal normal-case">
               {currentPlaylistItem?.title ?? 'Waiting for music'}
-            </h1>
-            <p className="text-theme-muted mt-1 truncate text-xs">
+            </h2>
+            <p className="text-theme-muted mt-0.5 truncate text-xs">
               {currentPlaylistItem?.publisher ?? 'The room queue is ready'}
             </p>
           </div>
@@ -78,11 +78,11 @@ export function EmbedPlayerCard({
         </div>
         <progress
           aria-label="Playback progress"
-          className="progress-bar mt-3 h-1 w-full"
+          className="progress-bar mt-2.5 h-1 w-full"
           max={1}
           value={Math.min(progress, 1)}
         />
-        <div className="text-2xs text-theme-subtle mt-1 flex justify-between font-mono">
+        <div className="text-2xs text-theme-subtle mt-1 flex justify-between font-mono tabular-nums">
           <span>{formatPlaybackMilliseconds(boundedPositionMs)}</span>
           <span>{formatPlaybackMilliseconds(durationMs)}</span>
         </div>

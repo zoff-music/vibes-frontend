@@ -63,9 +63,9 @@ export function CastQueue({ playlistItems }: Props) {
             {visiblePlaylistItems.map((playlistItem, index) => (
               <div
                 key={playlistItem.id}
-                className="cast-compact:gap-3 border-cast-border bg-surface cast-compact:px-3 dark:border-cast-border-dark dark:bg-cast-surface-dark flex h-(--cast-queue-track-height) items-center gap-4 rounded-2xl border px-4 max-sm:gap-2 max-sm:px-2"
+                className="cast-compact:gap-3 border-cast-border bg-surface cast-compact:px-3 dark:border-cast-border-dark dark:bg-cast-surface-dark flex h-(--cast-queue-track-height) items-center gap-3.5 rounded-xl border px-3.5 max-sm:gap-2 max-sm:px-2"
               >
-                <span className="text-text-subtle dark:text-dark-text-subtle w-7 shrink-0 text-center text-xs">
+                <span className="text-text-subtle dark:text-dark-text-subtle w-6 shrink-0 text-center text-xs tabular-nums">
                   {index + 1}
                 </span>
                 <img
@@ -73,13 +73,13 @@ export function CastQueue({ playlistItems }: Props) {
                   alt=""
                   decoding="async"
                   loading="lazy"
-                  className="cast-compact:h-12 cast-compact:w-12 border-cast-border bg-surface dark:border-cast-border-dark dark:bg-cast-surface-dark h-16 w-16 shrink-0 rounded-lg border object-cover max-sm:h-10 max-sm:w-10"
+                  className="cast-compact:h-12 cast-compact:w-12 border-cast-border bg-surface dark:border-cast-border-dark dark:bg-cast-surface-dark h-14 w-14 shrink-0 rounded-lg border object-cover max-sm:h-10 max-sm:w-10"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-text dark:text-dark-text truncate text-xs">
+                  <p className="text-text dark:text-dark-text truncate text-sm font-medium max-sm:text-xs">
                     {playlistItem.title}
                   </p>
-                  <div className="text-text-muted dark:text-dark-text-muted mt-1 flex min-w-0 items-center gap-1.5 text-xs">
+                  <div className="text-text-muted dark:text-dark-text-muted mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
                     <span className="min-w-0 truncate">
                       {playlistItem.publisher || 'Unknown Artist'}
                     </span>
@@ -106,9 +106,9 @@ export function CastQueue({ playlistItems }: Props) {
                     />
                   </div>
                 </div>
-                <div className="text-secondary flex shrink-0 items-center gap-1">
-                  <VoteIcon className="h-4 w-4" />
-                  <span className="min-w-4 text-right text-xs tabular-nums">
+                <div className="border-cast-border text-text-muted dark:border-cast-border-dark dark:bg-cast-panel-dark dark:text-dark-text-muted flex shrink-0 items-center gap-1.5 rounded-lg border bg-white px-2.5 py-1">
+                  <VoteIcon className="dark:text-secondary h-3.5 w-3.5 text-cyan-700" />
+                  <span className="min-w-3 text-right text-xs font-medium tabular-nums">
                     {playlistItem.voteCount ?? 0}
                   </span>
                 </div>

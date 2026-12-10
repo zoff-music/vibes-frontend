@@ -1,5 +1,5 @@
 import type { RoomV2 } from '@vibes/models';
-import { useRoomStore } from '@vibes/shared';
+import { classNames, useRoomStore } from '@vibes/shared';
 import {
   Button,
   ExternalLinkIcon,
@@ -40,26 +40,38 @@ export function EmbedRoomHeader({
 }: Props) {
   const roomUrl = `/${encodeURIComponent(roomId)}`;
   const usersCount = useRoomStore((state) => state.usersCount);
+  const isWatch = room.roomType === 'WATCH';
 
   return (
-    <header className="border-theme bg-theme-elevated flex items-center justify-between border-b px-4 py-3">
+    <header className="border-theme bg-theme-surface flex h-13 shrink-0 items-center justify-between gap-2 border-b px-3.5">
       <div className="flex min-w-0 items-center gap-2">
-        <h1 className="font-pixel text-theme min-w-0 truncate text-sm">
+        <h1 className="text-theme min-w-0 truncate font-sans text-sm font-semibold tracking-normal normal-case">
           {room.name}
         </h1>
+        <span
+          className={classNames(
+            'hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium sm:inline-flex',
+            isWatch
+              ? 'bg-secondary/15 text-cyan-800 dark:text-secondary'
+              : 'bg-primary/15 text-pink-800 dark:text-primary-light',
+          )}
+        >
+          {isWatch ? 'Watch' : 'Music'}
+        </span>
         {showReset && (
           <Button
             onClick={onReset}
             title="Reset playback"
             aria-label="Reset playback"
-            variant="tertiary"
+            variant="ghost"
             size="icon"
+            className="size-8"
           >
-            <ResetIcon className="h-5 w-5" />
+            <ResetIcon className="h-4 w-4" />
           </Button>
         )}
       </div>
-      <div className="ml-3 flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
         <ListenerCount count={usersCount} roomType={room.roomType} />
         {showPlaybackControls && (
           <Button
@@ -79,11 +91,12 @@ export function EmbedRoomHeader({
                   : 'Play'
                 : 'Nothing is playing'
             }
-            variant="tertiary"
+            variant="ghost"
             size="icon"
+            className="size-8"
           >
-            {isPlaying && <PauseIcon className="h-5 w-5" />}
-            {!isPlaying && <PlayIcon className="h-5 w-5" />}
+            {isPlaying && <PauseIcon className="h-4 w-4" />}
+            {!isPlaying && <PlayIcon className="h-4 w-4" />}
           </Button>
         )}
         {showSkip && (
@@ -92,28 +105,29 @@ export function EmbedRoomHeader({
             onClick={onSkip}
             title={canSkip ? 'Skip' : 'Skipping is unavailable'}
             aria-label={canSkip ? 'Skip' : 'Skipping is unavailable'}
-            variant="tertiary"
+            variant="ghost"
             size="icon"
+            className="size-8"
           >
-            <SkipIcon className="h-5 w-5" />
+            <SkipIcon className="h-4 w-4" />
           </Button>
         )}
         <a
           href={roomUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="border-theme bg-theme-surface text-theme hover:border-theme-strong inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border p-1.5 pr-2.5 transition-colors"
+          className="border-theme bg-theme text-theme-muted hover:border-theme-strong hover:bg-theme-hover hover:text-theme inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border pr-2 pl-1.5 text-xs font-medium transition-colors"
           title="Open room on Zoff in a new tab"
           aria-label="Open room on Zoff in a new tab"
         >
           <img
-            className="h-7 w-7 rounded-full"
+            className="h-5 w-5 rounded-md"
             src={logoUrl}
             alt=""
-            width={28}
-            height={28}
+            width={20}
+            height={20}
           />
-          <ExternalLinkIcon className="h-4 w-4" />
+          <ExternalLinkIcon className="h-3.5 w-3.5" />
         </a>
       </div>
     </header>
