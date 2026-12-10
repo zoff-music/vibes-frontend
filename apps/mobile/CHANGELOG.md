@@ -11,7 +11,7 @@ for people using the app.
 
 - zoff.me links to pages that aren't rooms, like Apps, FAQ or Discovery, now
   open the page in a browser instead of showing "Unmatched Route".
-- zoff.me/rooms/<name> links open that room in the app.
+- Room links like zoff.me/yourroom still open straight into the room in the app.
 
 ## 0.10.0 - 2026-12-10
 

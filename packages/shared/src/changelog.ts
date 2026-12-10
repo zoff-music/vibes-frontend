@@ -143,6 +143,13 @@ export function changelogProblems(markdown: string, currentVersion: string) {
         `${entry.version} needs at least one Features or Fixes bullet.`,
       );
     }
+    for (const bullet of [...entry.features, ...entry.fixes]) {
+      if (/[<>]/.test(bullet)) {
+        problems.push(
+          `${entry.version}: "${bullet}" uses < or >. The App Store rejects What's New text that looks like markup.`,
+        );
+      }
+    }
     const older = entries[index + 1];
     if (older && compareVersions(entry.version, older.version) <= 0) {
       problems.push(

@@ -11,6 +11,23 @@ What’s New, so bullets are written for people using the app.
 - Cast a room to a Chromecast or Google TV on your network from the Cast
   button in the player. Zoff opens on the TV the same way it does when casting
   from Chrome or the phone app, and stays in sync with the room.
+- Votes bounce, show a quick +1, and songs glide to their new place in the
+  queue.
+- With Rejoin on, reopening Zoff takes you straight back to the room you
+  were in.
+- Settings › About shows YouTube and SoundCloud side by side under Playback
+  Services.
+
+### Fixes
+
+- Zoff no longer quits when you open the floating player, leave a room for
+  Discovery, or use shortcuts like ⌘L.
+- The ⏭ and ⏮ keys on Mac keyboards skip songs when media keys are allowed
+  in Privacy & Security.
+- Saving room settings shows a small floating "Saving…" instead of pushing
+  the page around.
+- Notifications are smaller and match the rest of the app.
+- The listener count appears once, at the bottom of the room.
 
 ## 0.0.15 - 2026-12-10
 

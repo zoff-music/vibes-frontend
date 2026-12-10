@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{webview::PageLoadEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt as AutostartExt;
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
 const ORIGIN: &str = "http://localhost:3018";
@@ -221,8 +221,18 @@ fn sync_media_shortcuts(app: &tauri::AppHandle, enabled: bool) -> Result<bool, S
     if !trusted_now {
         return Ok(false);
     }
-    for key in ["MediaPlayPause", "MediaTrackNext", "MediaTrackPrevious"] {
-        let _ = app.global_shortcut().register(key);
+    // Apple keyboards send fast-forward/rewind from the F9/F7 track keys,
+    // while headphones and other keyboards send next/previous. Without the
+    // first pair, skipping fell through to WebKit's Now Playing session,
+    // which belongs to the YouTube embed and has no next-track handler.
+    for code in [
+        Code::MediaPlayPause,
+        Code::MediaTrackNext,
+        Code::MediaTrackPrevious,
+        Code::MediaFastForward,
+        Code::MediaRewind,
+    ] {
+        let _ = app.global_shortcut().register(Shortcut::new(None, code));
     }
     Ok(true)
 }
@@ -479,7 +489,9 @@ fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Res
         app.run_on_main_thread(move || {
             let _ = tx.send(build_window(&handle, &label, &route));
         })?;
-        return rx.recv().map_err(|_| tauri::Error::FailedToReceiveMessage)?;
+        return rx
+            .recv()
+            .map_err(|_| tauri::Error::FailedToReceiveMessage)?;
     }
     build_window(app, label, route)
 }
@@ -714,13 +726,10 @@ fn main() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
-                        let key = shortcut.to_string();
-                        let command = if key.contains("Next") {
-                            "next"
-                        } else if key.contains("Previous") {
-                            "previous"
-                        } else {
-                            "play-pause"
+                        let command = match shortcut.key {
+                            Code::MediaTrackNext | Code::MediaFastForward => "next",
+                            Code::MediaTrackPrevious | Code::MediaRewind => "previous",
+                            _ => "play-pause",
                         };
                         let _ = run_playback_command(app, command);
                     }

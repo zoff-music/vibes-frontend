@@ -116,6 +116,19 @@ describe('changelog validation', () => {
       '1.1.0 needs at least one Features or Fixes bullet.',
     ]);
   });
+
+  it('rejects bullets that the App Store would read as markup', () => {
+    const markup = `## 1.0.0 - 2026-12-01
+
+### Fixes
+
+- zoff.me/rooms/<name> links open the room.
+`;
+
+    expect(changelogProblems(markup, '1.0.0')).toEqual([
+      `1.0.0: "zoff.me/rooms/<name> links open the room." uses < or >. The App Store rejects What's New text that looks like markup.`,
+    ]);
+  });
 });
 
 describe('store notes', () => {

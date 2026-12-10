@@ -64,6 +64,13 @@ export function useDesktopPlaybackCommands(
         else current.play();
       }
       if (command === 'next' && current.canSkip) current.skip();
+      if (
+        command === 'next' &&
+        !current.canSkip &&
+        current.currentPlaylistItem
+      ) {
+        showToast('Skipping is turned off for you in this room.', 'info');
+      }
       if (command === 'previous') {
         showToast('No rewinds here. The next banger awaits.', 'info');
       }

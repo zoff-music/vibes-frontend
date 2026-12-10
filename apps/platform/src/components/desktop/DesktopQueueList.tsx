@@ -392,7 +392,7 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
               <span
                 key={`plus-${bump}`}
                 aria-hidden="true"
-                className="desktop-vote-float text-teal-800 dark:text-secondary"
+                className="desktop-vote-float dark:text-secondary text-teal-800"
               >
                 +1
               </span>
