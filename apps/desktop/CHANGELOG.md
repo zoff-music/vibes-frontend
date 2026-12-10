@@ -4,6 +4,22 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.17 - 2026-12-10
+
+### Fixes
+
+- Clicking a room in your library while another room plays in the floating
+  player joins it properly, instead of opening a preview that stalled both
+  players.
+- Switching between rooms quickly no longer leaves the queue of one room on
+  screen while another room's song keeps playing.
+- Scroll to bottom in Up Next now reaches the last song, even in rooms with
+  thousands of songs.
+- The window title always names the room or page you are on, instead of
+  sometimes showing an old web page title after you come back to a room.
+- Buttons, highlighted text and the Scroll to top and Scroll to bottom
+  buttons stay readable on every artwork colour, in light and dark mode.
+
 ## 0.0.16 - 2026-12-10
 
 ### Features

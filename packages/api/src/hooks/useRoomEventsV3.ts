@@ -6,6 +6,8 @@ import {
   subscribeRoomUpdatesV3,
 } from '../roomEvents';
 
+const CLOSED: RoomEventV3Callbacks = {};
+
 export function useRoomEventsV3(
   roomId: string | undefined,
   callbacks: RoomEventV3Callbacks,
@@ -21,30 +23,27 @@ export function useRoomEventsV3(
 
     let active = true;
     let unsubscribe: (() => void) | null = null;
+    // A closed stream can still deliver buffered events. Once this room is
+    // left they must not reach the next room's callbacks.
+    const live = (): RoomEventV3Callbacks =>
+      active ? callbacksRef.current : CLOSED;
     void afterFirstPaint().then(() => {
       if (!active) return;
 
       return subscribeRoomUpdatesV3(client, roomId, {
-        onConnected: (value) => callbacksRef.current.onConnected?.(value),
-        onGenerationUpdate: (value) =>
-          callbacksRef.current.onGenerationUpdate?.(value),
-        onHostUpdate: (value) => callbacksRef.current.onHostUpdate?.(value),
-        onPlaybackUpdate: (value) =>
-          callbacksRef.current.onPlaybackUpdate?.(value),
-        onReconnect: () => callbacksRef.current.onReconnect?.(),
-        onRoomUpdate: (value) => callbacksRef.current.onRoomUpdate?.(value),
-        onSkipVote: (value) => callbacksRef.current.onSkipVote?.(value),
-        onPlaylistItemAdded: (value) =>
-          callbacksRef.current.onPlaylistItemAdded?.(value),
-        onPlaylistItemRemoved: (value) =>
-          callbacksRef.current.onPlaylistItemRemoved?.(value),
-        onPlaylistItemUpdated: (value) =>
-          callbacksRef.current.onPlaylistItemUpdated?.(value),
-        onPlaylistItemsUpdate: (value) =>
-          callbacksRef.current.onPlaylistItemsUpdate?.(value),
-        onUsersUpdate: (value) => callbacksRef.current.onUsersUpdate?.(value),
-        onMembersUpdate: (value) =>
-          callbacksRef.current.onMembersUpdate?.(value),
+        onConnected: (value) => live().onConnected?.(value),
+        onGenerationUpdate: (value) => live().onGenerationUpdate?.(value),
+        onHostUpdate: (value) => live().onHostUpdate?.(value),
+        onPlaybackUpdate: (value) => live().onPlaybackUpdate?.(value),
+        onReconnect: () => live().onReconnect?.(),
+        onRoomUpdate: (value) => live().onRoomUpdate?.(value),
+        onSkipVote: (value) => live().onSkipVote?.(value),
+        onPlaylistItemAdded: (value) => live().onPlaylistItemAdded?.(value),
+        onPlaylistItemRemoved: (value) => live().onPlaylistItemRemoved?.(value),
+        onPlaylistItemUpdated: (value) => live().onPlaylistItemUpdated?.(value),
+        onPlaylistItemsUpdate: (value) => live().onPlaylistItemsUpdate?.(value),
+        onUsersUpdate: (value) => live().onUsersUpdate?.(value),
+        onMembersUpdate: (value) => live().onMembersUpdate?.(value),
       }).then(([error, stop]) => {
         if (!active) {
           stop?.();

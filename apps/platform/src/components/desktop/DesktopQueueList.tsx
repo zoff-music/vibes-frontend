@@ -120,6 +120,9 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
   useVoteReorder(listRef, visibleItems);
   const topSpacer = start * QUEUE_ROW_HEIGHT;
   const bottomSpacer = Math.max(0, (total - end) * QUEUE_ROW_HEIGHT);
+  // The departing row is absolutely positioned and takes no space.
+  const listHeight =
+    topSpacer + visibleItems.length * QUEUE_ROW_HEIGHT + bottomSpacer;
 
   if (total === 0 && !outgoing) {
     if (filtered) {
@@ -175,7 +178,10 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
       style={{
         '--queue-row-height': `${QUEUE_ROW_HEIGHT}px`,
         paddingTop: `${topSpacer}px`,
-        paddingBottom: `${bottomSpacer}px`,
+        // An explicit height (not bottom padding) keeps the scroll height
+        // fixed while rows are swapped, so WebKit never clamps the scroll
+        // position mid-render and scrolling reaches the real bottom.
+        height: `${listHeight}px`,
       }}
     >
       {outgoing && (

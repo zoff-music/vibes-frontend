@@ -45,25 +45,30 @@ export function DesktopShell({ children }: DesktopShellProps) {
     hydrate();
   }, [hydrate]);
 
+  const windowTitle =
+    location.pathname === '/library'
+      ? (librarySections.find(([value]) => value === tab)?.[1] ?? 'Zoff')
+      : location.pathname === '/rooms/create'
+        ? 'New Room · Zoff'
+        : location.pathname === '/preferences'
+          ? 'Settings'
+          : (room?.name ?? 'Zoff');
+
+  // Route metadata writes web page titles on every navigation; the desktop
+  // window keeps its own title whichever of them runs last.
   useEffect(() => {
-    if (location.pathname === '/library') {
-      document.title =
-        librarySections.find(([value]) => value === tab)?.[1] ?? 'Zoff';
-      return;
-    }
-
-    if (location.pathname === '/rooms/create') {
-      document.title = 'New Room · Zoff';
-      return;
-    }
-
-    if (location.pathname === '/preferences') {
-      document.title = 'Settings';
-      return;
-    }
-
-    document.title = room?.name ?? 'Zoff';
-  }, [location.pathname, room?.name, tab]);
+    const apply = () => {
+      if (document.title !== windowTitle) document.title = windowTitle;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => observer.disconnect();
+  }, [windowTitle]);
 
   useEffect(() => {
     if (room?.userId) {

@@ -26,10 +26,16 @@ export function useRemoteEvents(options: RemoteEventSubscriptionOptions) {
         ...(client ? { client } : {}),
         controller,
         remoteId,
-        onRoomUpdate: (event) => callbacksRef.current.onRoomUpdate(event),
-        onStateUpdate: (event) => callbacksRef.current.onStateUpdate?.(event),
-        onPresentationUpdate: (event) =>
-          callbacksRef.current.onPresentationUpdate?.(event),
+        // A closed stream can still deliver buffered events; drop them.
+        onRoomUpdate: (event) => {
+          if (active) callbacksRef.current.onRoomUpdate(event);
+        },
+        onStateUpdate: (event) => {
+          if (active) callbacksRef.current.onStateUpdate?.(event);
+        },
+        onPresentationUpdate: (event) => {
+          if (active) callbacksRef.current.onPresentationUpdate?.(event);
+        },
       });
 
       if (!active) {
