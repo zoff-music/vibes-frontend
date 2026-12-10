@@ -14,15 +14,15 @@ export function HomeFeatures({ watch = false, features }: HomeFeaturesProps) {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="border-theme scroll-mt-8 border-t py-16 sm:py-20"
+      className="border-theme scroll-mt-8 border-t py-12 sm:py-20"
     >
       <h2
         id="features-heading"
-        className="font-pixel text-3xl tracking-tight normal-case sm:text-4xl"
+        className="font-pixel text-2xl leading-tight tracking-tight text-balance normal-case sm:text-4xl"
       >
         {watch ? 'Everything a watch room can do' : 'Everything a room can do'}
       </h2>
-      <p className="text-theme-muted mt-4 max-w-2xl leading-relaxed sm:text-lg">
+      <p className="text-theme-muted mt-3 max-w-2xl leading-relaxed text-pretty sm:mt-4 sm:text-lg">
         {watch
           ? 'Zoff is a free way to watch YouTube with friends in sync, from anywhere.'
           : 'Zoff is a free shared music room for friends, parties and online hangouts.'}

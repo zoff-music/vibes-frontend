@@ -31,7 +31,8 @@ export function readRoomBrowserSearch(request: Request): RoomBrowserSearch {
           ? 'MUSIC'
           : undefined,
     q: (url.searchParams.get('q') ?? '').trim().slice(0, 100),
-    live: url.searchParams.get('live') !== 'false',
+    // Every public room, most people first. `live=true` keeps old links working.
+    live: url.searchParams.get('live') === 'true',
     from: validFrom
       ? Math.floor(parsedFrom / publicRoomPageSize) * publicRoomPageSize
       : 0,
@@ -59,7 +60,7 @@ export function roomBrowserUrl({ q, live, from, roomType }: RoomBrowserSearch) {
 
   if (q) params.set('q', q);
 
-  if (!live) params.set('live', 'false');
+  if (live) params.set('live', 'true');
 
   if (from > 0) params.set('from', String(from));
 

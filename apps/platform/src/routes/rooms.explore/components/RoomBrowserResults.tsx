@@ -52,7 +52,7 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
   );
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
       {rooms.map((room) => (
         <li key={room.id} className="min-w-0">
           <PublicRoomTile
@@ -67,7 +67,7 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
                 roomType: room.roomType,
               })
             }
-            detailsPlaceholder="Saved on this browser"
+            variant="row"
           />
         </li>
       ))}

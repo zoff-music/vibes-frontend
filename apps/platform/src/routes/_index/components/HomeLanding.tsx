@@ -87,7 +87,7 @@ export function HomeLanding({
 
         <p
           className={classNames(
-            'text-theme-muted mx-auto mt-4 max-w-xl text-base leading-relaxed sm:text-lg',
+            'text-theme-muted mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
             intro(2),
           )}
         >
@@ -118,7 +118,7 @@ export function HomeLanding({
 
         <div
           className={classNames(
-            'text-theme-muted mt-5 flex flex-col items-center gap-2 text-xs',
+            'text-theme-muted mt-4 flex flex-col items-center gap-1 text-xs',
             intro(4),
           )}
         >

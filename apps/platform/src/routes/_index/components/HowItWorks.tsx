@@ -25,25 +25,22 @@ export function HowItWorks({ watch = false }: HowItWorksProps) {
       aria-label={
         watch ? 'Start watching together' : 'Start listening together'
       }
-      className="py-4 sm:py-6"
+      className="py-6 sm:py-8"
     >
-      <ol className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+      <ol className="grid gap-5 sm:grid-cols-3 sm:gap-8">
         {steps.map((step, index) => (
-          <li
-            key={step.title}
-            className="border-theme bg-theme-surface flex flex-col gap-3 rounded-2xl border p-5 sm:p-6"
-          >
+          <li key={step.title} className="flex items-start gap-3.5">
             <span
               aria-hidden="true"
-              className="border-theme bg-theme-elevated font-pixel dark:text-secondary inline-flex size-7 items-center justify-center rounded-lg border text-xs text-cyan-800"
+              className="border-theme bg-theme-surface font-pixel dark:text-secondary inline-flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs text-cyan-800"
             >
               {index + 1}
             </span>
             <div>
-              <h2 className="font-pixel text-theme text-lg normal-case">
+              <h2 className="font-pixel text-theme text-base normal-case sm:text-lg">
                 {step.title}
               </h2>
-              <p className="text-theme-muted mt-1.5 text-sm leading-relaxed">
+              <p className="text-theme-muted mt-1 text-sm leading-relaxed">
                 {step.body}
               </p>
             </div>

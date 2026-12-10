@@ -13,7 +13,7 @@ export function ProductIntroduction({
   onGeneratePlaylist,
 }: ProductIntroductionProps) {
   return (
-    <div className="product-content text-theme mx-auto w-full max-w-6xl">
+    <div className="product-content text-theme w-full">
       <CommunityStats />
       <HowItWorks />
       {/* Below the fold everywhere; first paint does not need its styles. */}
@@ -36,7 +36,7 @@ export function ProductIntroduction({
               </p>
               <h2
                 id="home-generation-heading"
-                className="font-pixel text-2xl tracking-tight normal-case sm:text-3xl"
+                className="font-pixel text-2xl leading-tight tracking-tight text-balance normal-case sm:text-3xl"
               >
                 Have a mood, not a playlist?
               </h2>
