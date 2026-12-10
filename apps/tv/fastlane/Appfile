@@ -1,0 +1,5 @@
+# Google Play Console (Android TV / Google TV)
+# Provide a Play Developer API service account via GOOGLE_PLAY_JSON_KEY_FILE
+# or GOOGLE_PLAY_JSON_KEY_DATA (delivered from OpenBao in CI).
+package_name("me.zoff.tv")
+json_key_file(ENV["GOOGLE_PLAY_JSON_KEY_FILE"]) if ENV["GOOGLE_PLAY_JSON_KEY_FILE"] && !ENV["GOOGLE_PLAY_JSON_KEY_FILE"].empty?

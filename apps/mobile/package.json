@@ -77,7 +77,10 @@
     "lint": "biome check --error-on-warnings src tests app.json eas.json",
     "typecheck": "tsc --noEmit",
     "validate": "expo config --type public && tsc --noEmit",
-    "test": "pnpm --workspace-root exec vitest run --project mobile"
+    "test": "pnpm --workspace-root exec vitest run --project mobile",
+    "store:validate": "fastlane validate",
+    "store:sync:ios": "fastlane ios sync_store",
+    "store:sync:android": "fastlane android sync_store"
   },
   "private": true
 }

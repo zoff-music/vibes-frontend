@@ -1,0 +1,5 @@
+Zoff TV brings shared music rooms to Android TV and Google TV. Join an existing room, create a new room, browse active public rooms, or describe a playlist and let Zoff generate it for you.
+
+The television keeps the current provider player, upcoming songs, listener count, and a scannable room QR code visible. Guests use their phones to add songs and vote, so the remote can stay on the table.
+
+Zoff uses the official embedded players and APIs for enabled third-party music providers. No Zoff account is required.

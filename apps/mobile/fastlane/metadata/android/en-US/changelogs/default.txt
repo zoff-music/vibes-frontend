@@ -1,0 +1,5 @@
+A major redesign inspired by Zoff Desktop:
+• New Discover, Recent, Favourites, and My Rooms library with live cover art and big artwork cards on tablets
+• Decluttered room player with a unified Up next / Chat / People bar, quick queue filter, and instant black player loading
+• Opt-in Match cover tint color in Settings adapting the palette to the current track's artwork
+• Cleaner theme swatches, Server/Host mode toggle, provider indicator in Add Song, and a calmer grid-free canvas

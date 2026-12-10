@@ -37,6 +37,8 @@ ios/
 android/
 **/ios/
 **/android/
+!**/fastlane/metadata/android/
+!**/fastlane/metadata/android/**
 *.jks
 *.pem
 *.p8
@@ -75,3 +77,9 @@ ITERATIONS.md
 
 # Unsigned macOS bundles staged for the desktop builder image
 apps/desktop/release/macos/
+
+# Fastlane generated output
+**/fastlane/report.xml
+**/fastlane/Preview.html
+**/fastlane/screenshots/
+**/fastlane/test_output/
