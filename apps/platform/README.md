@@ -280,7 +280,7 @@ and replayed updates do not produce duplicate addition notifications.
 
 ## Missing pages
 
-![Zoff 404 page with the Repeat the Beat mini-game](./docs/screenshots/not-found.jpg)
+![Zoff 404 page with the 404 beat club pads](./docs/screenshots/not-found.jpg)
 
 Unmatched paths and unknown discovery guides return a real HTTP 404 with
 `noindex` metadata. The shared `NotFoundView` keeps the page on brand; the
