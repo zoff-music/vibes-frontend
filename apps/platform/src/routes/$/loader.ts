@@ -4,5 +4,3 @@ export function loader() {
     statusText: 'Not Found',
   });
 }
-
-export { loader as notFoundLoader };

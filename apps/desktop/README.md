@@ -6,6 +6,10 @@ API/SSE clients, and official YouTube and SoundCloud players. Desktop-only Rust
 owns windows, macOS sharing, login items, media shortcuts and persistent native
 settings. A small typed bridge exposes those operations to the shared UI.
 
+![Zoff Desktop Discover library with live rooms and the public room table](./docs/discover.png)
+
+![Zoff Desktop New Room with AI start, name and playback settings](./docs/new-room.png)
+
 ## Local development
 
 Install Rust (stable), Xcode Command Line Tools, Node and pnpm. From the workspace:

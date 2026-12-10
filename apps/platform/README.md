@@ -280,19 +280,15 @@ and replayed updates do not produce duplicate addition notifications.
 
 ## Missing pages
 
-![Zoff 404 page with the Repeat the Beat mini-game](./docs/screenshots/not-found.jpg)
+![Zoff 404 page with the lost track card](./docs/screenshots/not-found.jpg)
 
 Unmatched paths and unknown discovery guides return a real HTTP 404 with
 `noindex` metadata. The shared `NotFoundView` keeps the page on brand; the
-platform adds a small, local-only memory game using shared buttons. It starts
-on demand, supports touch and number keys 1–4, and pauses offscreen or in hidden
-tabs. Reduced motion shows the pattern without flashing and lets the player
-choose when to continue. Single-segment room names keep their existing room
-creation flow. Other failures retain their retry screen.
-
-The shared not-found entry lazily imports its presentation, which separately
-loads BeatGame. Server rendering and client hydration use the same Suspense
-boundaries; do not switch markup based on whether `window` exists.
+platform adds a "lost track" card. Nothing loads until the visitor presses
+play, which swaps the vinyl for the official YouTube player (privacy-enhanced
+`youtube-nocookie.com` embed) and reveals the track. Single-segment room names
+keep their existing room creation flow. Other failures retain their retry
+screen.
 
 ## 🧩 Technical Stack
 

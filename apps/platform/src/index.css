@@ -45,27 +45,6 @@
   animation: dice-roll 600ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-@keyframes ai-sparkles {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 1px currentColor);
-    opacity: 0.35;
-    transform: scale(0.72);
-  }
-
-  35% {
-    filter: drop-shadow(0 0 5px currentColor);
-    opacity: 1;
-    transform: scale(1.18);
-  }
-
-  60% {
-    filter: drop-shadow(0 0 2px currentColor);
-    opacity: 0.55;
-    transform: scale(0.9);
-  }
-}
-
 @keyframes ai-button-shimmer {
   from {
     transform: translateX(-250%);
@@ -85,20 +64,6 @@
   50% {
     box-shadow: 0 0 38px rgb(0 217 255 / 65%);
   }
-}
-
-.animate-ai-sparkles path {
-  animation: ai-sparkles 1.8s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.animate-ai-sparkles path:nth-child(2) {
-  animation-delay: -600ms;
-}
-
-.animate-ai-sparkles path:nth-child(3) {
-  animation-delay: -1.2s;
 }
 
 .animate-ai-button-shimmer {
@@ -186,63 +151,11 @@
   }
 }
 
-@property --experience-eclipse-radius {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-/* Hold the animated SVG mask and glow while the navigation circle is moving. */
-.scene-player .experience-orbit * {
-  animation-play-state: paused;
-}
-
-.experience-orbit-outgoing {
-  animation: eclipse-cover 600ms cubic-bezier(0.2, 0.6, 0.35, 1) both;
-  mask-image: radial-gradient(
-    circle at 50% 0%,
-    transparent var(--experience-eclipse-radius),
-    #000 var(--experience-eclipse-radius)
-  );
-}
-
-.experience-orbit-incoming {
-  animation: eclipse-cover 600ms cubic-bezier(0.2, 0.6, 0.35, 1) both;
-  mask-image: radial-gradient(
-    circle at 50% 0%,
-    #000 var(--experience-eclipse-radius),
-    transparent var(--experience-eclipse-radius)
-  );
-}
-
-@keyframes eclipse-cover {
-  from {
-    --experience-eclipse-radius: 0%;
-  }
-  to {
-    --experience-eclipse-radius: 100%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-dice-roll,
-  .animate-ai-sparkles path,
   .animate-ai-button-shimmer,
   .animate-ai-button-glow {
     animation: none;
-  }
-
-  .experience-orbit-outgoing,
-  .experience-orbit-incoming {
-    animation: none;
-  }
-
-  .experience-orbit-outgoing {
-    display: none;
-  }
-
-  .experience-orbit-incoming {
-    mask-image: none;
   }
 }
 
@@ -423,35 +336,6 @@
   color: var(--theme-text);
   background-color: var(--theme-bg-hover);
 }
-.desktop-stage-page {
-  background-color: var(--theme-bg);
-}
-/* Leaves room under the content for the picture-in-picture player. */
-.desktop-page-body {
-  padding-bottom: 17rem;
-}
-/* With the inspector open, the player docks at the top of it as a Now Playing
-   card instead of covering the page. 12.5rem keeps it above 200px tall. */
-.desktop-room-grid-inspector.desktop-room-grid-pip .desktop-pip {
-  top: 0.75rem;
-  right: 0.75rem;
-  bottom: auto;
-  width: calc(var(--desktop-inspector-width) - 1.5rem);
-  box-shadow: 0 6px 18px var(--theme-shadow);
-}
-.desktop-room-grid-inspector.desktop-room-grid-pip
-  .desktop-pip
-  [data-player-viewport] {
-  height: 12.5rem;
-  aspect-ratio: auto;
-}
-.desktop-room-grid-pip .desktop-inspector {
-  padding-top: 15.75rem;
-}
-.desktop-room-grid-inspector.desktop-room-grid-pip .desktop-page-body {
-  padding-bottom: 2rem;
-}
-
 /* Keep row geometry in sync with the virtualized desktop queue. */
 .desktop-queue-row {
   display: flex;

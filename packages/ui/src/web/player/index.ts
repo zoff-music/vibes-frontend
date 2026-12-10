@@ -1,4 +1,3 @@
-export * from './AuthOverlay';
 export * from './ClickToPlayOverlay';
 export * from './PlayerControls';
 export * from './PreviewPlayer';

@@ -34,5 +34,3 @@ export async function loader({
     providers,
   };
 }
-
-export { loader as termsOfServiceLoader };

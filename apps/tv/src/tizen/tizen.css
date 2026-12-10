@@ -102,16 +102,8 @@ a[href]:focus,
   margin-top: 0.75rem;
 }
 
-.tv-space-y-5 > * + * {
-  margin-top: 1.25rem;
-}
-
 .tv-space-y-6 > * + * {
   margin-top: 1.5rem;
-}
-
-.tv-space-y-10 > * + * {
-  margin-top: 2.5rem;
 }
 
 .provider-mark-light {

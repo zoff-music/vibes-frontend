@@ -10,7 +10,6 @@ import {
   createRequestHandler,
   type ServerBuild,
 } from '@kasperrt/smolter/utils/http';
-import { isRouteErrorResponse } from '@kasperrt/smolter/utils/responses';
 import { safeWrapAsync } from '@vibes/shared/wrap';
 import compression from 'compression';
 import express, { type Request, type Response } from 'express';
@@ -36,10 +35,6 @@ import {
 import { getThemeFromCookies } from './theme.ts';
 import { initTracing } from './tracing.ts';
 
-interface ServerErrorContext {
-  request: globalThis.Request;
-}
-
 interface ApplicationBuild extends ServerBuild {
   clientAssetBase: string;
   documentPreloads?: string[];
@@ -48,21 +43,6 @@ interface ApplicationBuild extends ServerBuild {
 export type ServerRequest = Request;
 
 const defaultBodySizeLimitBytes = 1024 * 1024;
-
-export const handleServerError = (
-  error: unknown,
-  { request }: ServerErrorContext,
-) => {
-  if (request.signal.aborted) {
-    return;
-  }
-
-  if (isRouteErrorResponse(error) && error.status === 404) {
-    return;
-  }
-
-  console.error(error);
-};
 
 export interface PrerenderVariant {
   /** Picks the prerendered variant, e.g. the visitor's OS; undefined skips variants. */
