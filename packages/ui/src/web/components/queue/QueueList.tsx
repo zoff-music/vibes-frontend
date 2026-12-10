@@ -22,7 +22,9 @@ const EmptyQueueContent = () => (
     <div className="border-theme bg-theme-surface mb-5 inline-flex h-20 w-20 items-center justify-center rounded-2xl border">
       <QueueEmptyIcon className="text-theme-muted h-10 w-10" />
     </div>
-    <h3 className="font-display text-theme mb-2 text-base">Queue is Empty</h3>
+    <h3 className="text-theme mb-1.5 text-base font-semibold">
+      Queue is empty
+    </h3>
     <p className="text-theme-muted mb-2 text-sm">
       Add some songs to get the party started
     </p>

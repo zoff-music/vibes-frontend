@@ -24,7 +24,7 @@ test('shared headers stay painted while page content transitions', () => {
   );
   assert.match(
     styles,
-    /::view-transition-new\(page-content\)[^{]*\{[^}]*page-fade-in/,
+    /::view-transition-new\(page-content\)[^{]*\{[^}]*page-rise-in/,
   );
 });
 

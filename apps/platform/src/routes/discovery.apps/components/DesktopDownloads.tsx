@@ -52,8 +52,8 @@ export function DesktopDownloads({
     >
       <div className="grid gap-6 lg:grid-cols-5 lg:items-end lg:gap-12">
         <div className="lg:col-span-3">
-          <p className="font-pixel text-2xs tracking-label dark:text-secondary mb-2.5 text-cyan-800">
-            DESKTOP APP
+          <p className="dark:text-secondary mb-2 text-sm font-medium text-cyan-800">
+            Desktop app
           </p>
           <h2
             id="desktop-downloads-heading"

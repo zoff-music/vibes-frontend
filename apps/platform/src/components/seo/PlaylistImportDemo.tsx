@@ -10,6 +10,7 @@ import {
 } from '@vibes/ui/web';
 import { AnimatePresence, MotionConfig, m as motion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
+import { DemoTabs } from './live/DemoChrome';
 import { MusicDemo } from './MusicDemo';
 import { queueDemoOpeningArtwork, queueDemoPlaylistItems } from './preview';
 import { useShowcaseMotion } from './useShowcaseMotion';
@@ -102,26 +103,28 @@ export function PlaylistImportDemo() {
               >
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-theme text-base">Add song</p>
+                    <p className="text-theme text-base font-semibold">
+                      Add song
+                    </p>
                     <p className="text-theme-muted mt-1 text-xs">
                       Search by title, or paste a song or playlist link
                     </p>
                   </div>
-                  <CloseIcon className="text-theme size-5" />
+                  <CloseIcon className="text-theme-muted size-4" />
                 </div>
                 <div className="flex gap-2">
                   <div
                     className={classNames(
-                      'flex h-14 min-w-0 flex-1 items-center gap-2 rounded-full border bg-theme-surface pl-5 transition-colors duration-500',
+                      'flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-theme pl-4 transition-colors duration-500',
                       step === 'pasted'
                         ? 'border-secondary ring-2 ring-secondary/30'
                         : 'border-theme',
                     )}
                   >
-                    <SearchIcon className="text-theme-muted size-5 shrink-0" />
+                    <SearchIcon className="text-theme-subtle size-4 shrink-0" />
                     {step === 'empty' && (
-                      <span className="text-theme-subtle truncate font-mono text-sm">
-                        Search YouTube...
+                      <span className="text-theme-subtle truncate text-sm">
+                        Search YouTube…
                       </span>
                     )}
                     {step !== 'empty' && (
@@ -129,33 +132,32 @@ export function PlaylistImportDemo() {
                         initial={{ backgroundColor: 'rgba(0, 217, 255, 0.35)' }}
                         animate={{ backgroundColor: 'rgba(0, 217, 255, 0)' }}
                         transition={{ duration: 0.8 }}
-                        className="text-theme truncate rounded font-mono text-sm"
+                        className="text-theme truncate rounded text-sm"
                       >
                         {playlistLink}
                       </motion.span>
                     )}
                   </div>
-                  <span className="bg-primary flex size-14 shrink-0 items-center justify-center rounded-full text-pink-950">
-                    <SearchIcon className="size-5" />
+                  <span className="bg-primary flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium text-pink-950">
+                    <SearchIcon className="size-4" />
+                    <span className="hidden sm:inline">Search</span>
                   </span>
                 </div>
 
                 <div className="mt-4">
                   {step === 'pasted' && (
-                    <div className="animate-scale-in border-theme bg-theme-surface rounded-2xl border p-8 text-center">
-                      <div className="border-theme bg-theme mb-3 inline-flex size-14 items-center justify-center rounded-2xl border">
-                        <div className="size-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                      </div>
-                      <p className="text-theme-muted text-sm">
-                        Loading preview...
-                      </p>
+                    <div className="animate-scale-in border-theme bg-theme-surface text-theme-muted flex items-center justify-center gap-3 rounded-xl border p-6 text-sm">
+                      <div className="border-theme border-t-secondary size-4 animate-spin rounded-full border-2" />
+                      Loading preview…
                     </div>
                   )}
                   {(step === 'preview' || step === 'adding') && (
                     <div className="animate-scale-in">
-                      <div className="border-theme bg-theme-surface overflow-hidden rounded-2xl border">
+                      <div className="border-theme bg-theme-surface overflow-hidden rounded-xl border">
                         <div className="border-theme border-b px-4 py-3">
-                          <p className="text-theme text-sm">Late night drive</p>
+                          <p className="text-theme text-sm font-semibold">
+                            Late night drive
+                          </p>
                           <p className="text-theme-muted mt-1 text-xs">
                             {total} songs found
                           </p>
@@ -195,23 +197,21 @@ export function PlaylistImportDemo() {
                           ))}
                         </div>
                       </div>
-                      <div className="mt-3 flex gap-3">
-                        <Button variant="tertiary" className="flex-1">
-                          Cancel
-                        </Button>
+                      <div className="mt-3 flex justify-end gap-2">
+                        <Button variant="ghost">Cancel</Button>
                         <motion.span
                           animate={{ scale: step === 'adding' ? 0.96 : 1 }}
-                          className="flex flex-1"
+                          className="flex"
                         >
-                          <Button variant="primary" className="flex-1 gap-2">
+                          <Button variant="primary" className="gap-2">
                             {step === 'adding' && (
                               <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                             )}
                             {step !== 'adding' && (
-                              <PlusIcon className="size-5" />
+                              <PlusIcon className="size-4" />
                             )}
                             {step === 'adding'
-                              ? 'Adding playlist...'
+                              ? 'Adding playlist…'
                               : `Add all ${total}`}
                           </Button>
                         </motion.span>
@@ -219,19 +219,18 @@ export function PlaylistImportDemo() {
                     </div>
                   )}
                   {step === 'queued' && (
-                    <div className="animate-scale-in border-secondary/40 bg-secondary/10 rounded-2xl border p-8 text-center">
-                      <div className="border-secondary/40 bg-secondary/20 mb-4 inline-flex size-16 items-center justify-center rounded-2xl border">
-                        <CheckIcon className="text-secondary size-8" />
+                    <div className="animate-scale-in border-secondary/30 bg-secondary/8 flex items-center gap-4 rounded-xl border p-4">
+                      <div className="bg-secondary/15 inline-flex size-11 shrink-0 items-center justify-center rounded-full">
+                        <CheckIcon className="dark:text-secondary size-5 text-cyan-700" />
                       </div>
-                      <p className="text-theme mb-2 text-base">
-                        Queued {total} songs
-                      </p>
-                      <p className="text-theme-muted mb-1 text-sm">
-                        Items will appear as the playlist is imported
-                      </p>
-                      <p className="jp-art text-theme-muted text-xs">
-                        追加されました
-                      </p>
+                      <div className="min-w-0">
+                        <p className="text-theme text-sm font-semibold">
+                          Queued {total} songs
+                        </p>
+                        <p className="text-theme-muted mt-0.5 text-xs">
+                          Items appear as the playlist is imported
+                        </p>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -264,14 +263,17 @@ function QueueFilling() {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <div className="border-theme mb-3 flex items-center justify-between border-b">
-        <span className="border-secondary font-display text-2xs text-theme tracking-label inline-flex min-h-12 items-center border-b-2 px-1">
-          Up next ({2 + Math.round((count / imported.length) * total)})
-        </span>
-        <span className="font-display text-2xs text-theme-muted tracking-label px-1">
-          Chat
-        </span>
-      </div>
+      <DemoTabs
+        className="mb-3"
+        active={0}
+        tabs={[
+          {
+            label: 'Up next',
+            count: 2 + Math.round((count / imported.length) * total),
+          },
+          { label: 'Chat' },
+        ]}
+      />
       <ol className="flex h-96 flex-col gap-2 overflow-hidden [mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
         {queueDemoPlaylistItems.slice(0, 2).map((item, index) => (
           <li key={item.id}>

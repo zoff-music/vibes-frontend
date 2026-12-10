@@ -27,9 +27,9 @@ import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import type { SettingsTab } from '../../../utils/desktopSettings';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 
-const LazyDesktopSettings = lazy(async () => {
-  const module = await import('../../../components/desktop/DesktopSettings');
-  return { default: module.DesktopSettings };
+const LazyWebSettings = lazy(async () => {
+  const module = await import('../../../components/desktop/WebSettings');
+  return { default: module.WebSettings };
 });
 
 const LazyDesktopRoomSettings = lazy(async () => {
@@ -119,7 +119,7 @@ export const RoomHeader = React.memo(
     const rootData = useRootData() as RootLoaderData | undefined;
     const castCapable = rootData?.castCapable === true;
     const isAdmin = Boolean(displayRoom?.hasPassword && displayRoom.isAdmin);
-    const [settingsTab, setSettingsTab] = useState<SettingsTab>('room');
+    const settingsTab: SettingsTab = 'room';
     const [mounted, setMounted] = useState(false);
     const libraryRooms = useRoomLibraryStore((state) => state.rooms);
     const toggleFavourite = useRoomLibraryStore(
@@ -129,12 +129,6 @@ export const RoomHeader = React.memo(
     useEffect(() => {
       setMounted(true);
     }, []);
-
-    useEffect(() => {
-      if (showSettings) {
-        setSettingsTab('room');
-      }
-    }, [showSettings]);
 
     useEffect(() => {
       const header = headerRef.current;
@@ -198,7 +192,7 @@ export const RoomHeader = React.memo(
                 </h1>
                 <span
                   className={classNames(
-                    'hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium sm:inline-flex',
+                    'inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium',
                     roomTone(roomType),
                   )}
                 >
@@ -389,8 +383,7 @@ export const RoomHeader = React.memo(
               </div>
             }
           >
-            <LazyDesktopSettings
-              web
+            <LazyWebSettings
               tab={settingsTab}
               room={
                 displayRoom
@@ -401,7 +394,6 @@ export const RoomHeader = React.memo(
                     }
                   : null
               }
-              onSelect={setSettingsTab}
               onClose={onCloseSettings}
             >
               {displayRoom && (
@@ -417,7 +409,7 @@ export const RoomHeader = React.memo(
                   onJoinAdmin={onJoinAdmin}
                 />
               )}
-            </LazyDesktopSettings>
+            </LazyWebSettings>
           </Suspense>
         )}
       </>

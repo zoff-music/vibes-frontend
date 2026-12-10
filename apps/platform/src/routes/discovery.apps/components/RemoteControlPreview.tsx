@@ -31,9 +31,7 @@ export function RemoteControlPreview({
 }: RemoteControlPreviewProps) {
   return (
     <div className="flex h-full flex-col justify-center">
-      <p className="font-pixel text-2xs text-theme-muted tracking-label">
-        Now playing
-      </p>
+      <p className="text-theme-muted text-xs font-medium">Now playing</p>
       <div className="mt-4 flex items-center gap-3">
         <img
           src={playlistItem.thumbnailUrl}
@@ -44,7 +42,7 @@ export function RemoteControlPreview({
           className="border-theme bg-theme-surface size-16 shrink-0 rounded-xl border object-cover"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-theme line-clamp-2 text-base">
+          <h3 className="text-theme line-clamp-2 text-base font-semibold">
             {playlistItem.title}
           </h3>
           <p className="text-theme-muted mt-1 truncate text-sm">

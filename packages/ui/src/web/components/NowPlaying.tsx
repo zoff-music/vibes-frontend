@@ -60,15 +60,13 @@ export function NowPlayingPlaylistItem({
         >
           <div
             className={classNames(
-              'h-2 w-2 rounded-full',
-              isPlaying
-                ? 'bg-secondary shadow-secondary-strong'
-                : 'bg-white/30',
+              'size-1.5 rounded-full',
+              isPlaying ? 'bg-secondary' : 'bg-theme-muted/40',
               isPlaying && animate && 'motion-safe:animate-pulse',
             )}
           />
-          <span className="font-display text-2xs text-theme-muted tracking-label">
-            {isPlaying ? 'Now Playing' : 'Paused'}
+          <span className="text-theme-muted text-xs font-medium">
+            {isPlaying ? 'Now playing' : 'Paused'}
           </span>
           {isHost && (
             <span className="text-secondary ml-auto inline-flex items-center gap-1 text-xs">

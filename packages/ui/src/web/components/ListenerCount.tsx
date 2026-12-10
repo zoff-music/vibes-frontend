@@ -28,9 +28,9 @@ export function ListenerCount({
       )}
     >
       {variant === 'pill' && (
-        <div className="bg-secondary h-2 w-2 animate-pulse rounded-full" />
+        <div className="bg-secondary size-1.5 rounded-full" />
       )}
-      <span className="text-2xs tracking-display">
+      <span className="text-xs tabular-nums">
         <span
           className={classNames(variant === 'inline' ? 'hidden' : 'sm:hidden')}
         >

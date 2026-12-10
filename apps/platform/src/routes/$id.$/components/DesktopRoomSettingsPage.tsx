@@ -119,12 +119,78 @@ export function DesktopRoomSettings({
   };
   const saving = fetcher.state !== 'idle';
 
+  const adminSection = (
+    <FormSection
+      id="setting-room-admin"
+      title={
+        isAdmin ? 'Admin' : locked ? 'Unlock room settings' : 'Claim this room'
+      }
+      footer={
+        isAdmin
+          ? 'Admin sessions are remembered on this device until the room’s password changes.'
+          : room.hasPassword
+            ? 'Enter the room’s admin password to change settings and manage the queue.'
+            : 'Set a password to claim this room. Anyone with it can manage the room.'
+      }
+    >
+      {isAdmin && (
+        <FormRow label="You’re an admin of this room">
+          <CheckIcon className="text-secondary size-4" />
+        </FormRow>
+      )}
+      {!isAdmin && (
+        <form
+          className="flex flex-col gap-2 px-3 py-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onJoinAdmin();
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <input
+              ref={adminPasswordRef}
+              type="password"
+              autoComplete={
+                room.hasPassword ? 'current-password' : 'new-password'
+              }
+              aria-label={
+                room.hasPassword ? 'Admin password' : 'New admin password'
+              }
+              placeholder={
+                room.hasPassword ? 'Admin password' : 'New admin password'
+              }
+              value={adminPassword}
+              onInput={(event) =>
+                onAdminPasswordChange(event.currentTarget.value)
+              }
+              className={textField}
+            />
+            <PushButton
+              type="submit"
+              variant="primary"
+              disabled={isAuthenticating || !adminPassword}
+            >
+              {isAuthenticating && 'Checking…'}
+              {!isAuthenticating &&
+                (room.hasPassword ? 'Log In' : 'Set Password')}
+            </PushButton>
+          </div>
+          {adminError && (
+            <p role="alert" className="text-error text-xs">
+              {adminError}
+            </p>
+          )}
+        </form>
+      )}
+    </FormSection>
+  );
+
   return (
     <>
-      {(saving || locked) && (
-        <p role="status" className="text-theme-muted -mt-2 px-1 text-xs">
-          {saving && 'Saving…'}
-          {!saving && locked && 'Log in as admin below to make changes.'}
+      {!isAdmin && adminSection}
+      {saving && (
+        <p role="status" className="text-theme-muted -mt-4 px-1 text-xs">
+          Saving…
         </p>
       )}
       <FormSection
@@ -272,67 +338,7 @@ export function DesktopRoomSettings({
         </FormRow>
       </FormSection>
 
-      <FormSection
-        id="setting-room-admin"
-        title="Admin"
-        footer={
-          isAdmin
-            ? 'Admin sessions are remembered on this Mac until the room’s password changes.'
-            : room.hasPassword
-              ? 'Enter the room’s admin password to change settings and manage the queue.'
-              : 'Set a password to claim this room. Anyone with it can manage the room.'
-        }
-      >
-        {isAdmin && (
-          <FormRow label="You’re an admin of this room">
-            <CheckIcon className="text-secondary size-4" />
-          </FormRow>
-        )}
-        {!isAdmin && (
-          <form
-            className="flex flex-col gap-2 px-3 py-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onJoinAdmin();
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <input
-                ref={adminPasswordRef}
-                type="password"
-                autoComplete={
-                  room.hasPassword ? 'current-password' : 'new-password'
-                }
-                aria-label={
-                  room.hasPassword ? 'Admin password' : 'New admin password'
-                }
-                placeholder={
-                  room.hasPassword ? 'Admin password' : 'New admin password'
-                }
-                value={adminPassword}
-                onInput={(event) =>
-                  onAdminPasswordChange(event.currentTarget.value)
-                }
-                className={textField}
-              />
-              <PushButton
-                type="submit"
-                variant="primary"
-                disabled={isAuthenticating || !adminPassword}
-              >
-                {isAuthenticating && 'Checking…'}
-                {!isAuthenticating &&
-                  (room.hasPassword ? 'Log In' : 'Set Password')}
-              </PushButton>
-            </div>
-            {adminError && (
-              <p role="alert" className="text-error text-xs">
-                {adminError}
-              </p>
-            )}
-          </form>
-        )}
-      </FormSection>
+      {isAdmin && adminSection}
     </>
   );
 }

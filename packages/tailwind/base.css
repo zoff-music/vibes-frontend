@@ -44,6 +44,13 @@
     letter-spacing: 0.15em;
   }
 
+  /* Dialog headings read like the desktop app: body face, sentence case. */
+  .modal-surface :is(h1, h2, h3, h4, h5, h6) {
+    font-family: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
   :root {
     --theme-bg: #f6ebff;
     --theme-bg-paper: #fdf7ff;
@@ -224,6 +231,13 @@
 @keyframes page-fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes page-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
   }
 }
 
@@ -414,6 +428,15 @@
     animation: none;
   }
 
+  &::view-transition-old(site-footer) {
+    opacity: 1;
+    animation: page-fade-out 120ms ease-out both;
+  }
+
+  &::view-transition-new(site-footer) {
+    animation: page-fade-in 200ms ease-out 40ms both;
+  }
+
   &::view-transition-old(*) {
     animation: none;
     opacity: 0;
@@ -449,13 +472,15 @@
     object-position: right center;
   }
 
+  /* The outgoing page clears quickly while the next one rises in over it,
+     so there is no blank dip between pages. */
   &::view-transition-old(page-content) {
     opacity: 1;
-    animation: page-fade-out 140ms ease-out both;
+    animation: page-fade-out 120ms ease-out both;
   }
 
   &::view-transition-new(page-content) {
-    animation: page-fade-in 180ms ease-out both;
+    animation: page-rise-in 240ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
   }
 
   &::view-transition-group(persistent-player) {

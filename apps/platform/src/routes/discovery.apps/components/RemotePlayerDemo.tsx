@@ -39,7 +39,7 @@ export function RemotePlayerDemo({ autoplay = true }: RemotePlayerDemoProps) {
               aria-hidden="true"
               className="border-theme bg-theme relative rounded-2xl border p-2 shadow-lg sm:p-3"
             >
-              <div className="crt-frame rounded-player relative aspect-video overflow-hidden bg-black">
+              <div className="relative aspect-video overflow-hidden rounded-2xl bg-black">
                 <LiveRoomStage
                   playlistItem={state.playlistItem}
                   playing={state.playing}
@@ -55,7 +55,7 @@ export function RemotePlayerDemo({ autoplay = true }: RemotePlayerDemoProps) {
                       transition={{ duration: 0.3 }}
                       className="absolute inset-0 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm"
                     >
-                      <div className="panel-strong flex w-full max-w-xs items-center gap-3 rounded-3xl p-3">
+                      <div className="border-theme bg-theme flex w-full max-w-xs items-center gap-3 rounded-2xl border p-3 shadow-xl">
                         <div className="inline-flex shrink-0 rounded-xl bg-white p-1.5">
                           <QRCodeSVG
                             value={pairingUrl}
@@ -66,13 +66,13 @@ export function RemotePlayerDemo({ autoplay = true }: RemotePlayerDemoProps) {
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-display text-theme text-sm">
-                            Remote Control
+                          <p className="text-theme text-sm font-semibold">
+                            Remote control
                           </p>
-                          <p className="font-pixel text-2xs text-theme-muted tracking-label mt-2">
+                          <p className="text-theme-muted mt-2 text-xs font-medium">
                             Manual pairing
                           </p>
-                          <p className="font-display text-secondary mt-1 text-lg tracking-widest">
+                          <p className="dark:text-secondary mt-0.5 font-mono text-lg font-semibold tracking-widest text-cyan-800">
                             Q7 4K
                           </p>
                         </div>
@@ -124,7 +124,7 @@ export function RemotePlayerDemo({ autoplay = true }: RemotePlayerDemoProps) {
               <div className="flex min-h-80 flex-col justify-center">
                 {!state.paired && (
                   <div className="text-center">
-                    <p className="font-display text-theme text-sm">
+                    <p className="text-theme text-sm font-semibold">
                       Connect this device
                     </p>
                     <div

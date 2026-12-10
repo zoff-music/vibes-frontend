@@ -12,8 +12,8 @@ export function ExploreZoff({ watch = false, currentSlug }: ExploreZoffProps) {
       aria-labelledby="explore-zoff-heading"
       className="border-theme scroll-mt-16 border-t py-14 sm:py-18"
     >
-      <p className="font-pixel text-2xs tracking-label text-theme-muted mb-2.5">
-        EXPLORE GUIDES
+      <p className="text-theme-muted mb-2 text-sm font-medium">
+        Explore guides
       </p>
       <h2
         id="explore-zoff-heading"

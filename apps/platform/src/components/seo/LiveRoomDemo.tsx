@@ -1,8 +1,5 @@
 import { classNames } from '@vibes/shared';
 import {
-  ArrowLeftIcon,
-  CastIcon,
-  IconButton,
   ListenerCount,
   loadMotionLayoutFeatures,
   NowPlayingPlaylistItem,
@@ -12,9 +9,6 @@ import {
   PlayIcon,
   PlusIcon,
   QueueItem,
-  RemoteIcon,
-  SettingsIcon,
-  ShareIcon,
   Toast,
 } from '@vibes/ui/web';
 import {
@@ -26,6 +20,7 @@ import {
 import { useEffect, useState } from 'preact/compat';
 import { useLiveRoomDemo } from './hooks/useLiveRoomDemo';
 import { DemoAddModal } from './live/DemoAddModal';
+import { DemoRoomHeader, DemoTabs } from './live/DemoChrome';
 import { DemoGuestPhone } from './live/DemoGuestPhone';
 import { DemoPointer } from './live/DemoPointer';
 import { LiveRoomStage } from './live/LiveRoomStage';
@@ -70,22 +65,27 @@ export function LiveRoomDemo({
             ref={ref}
             data-phase={state.phase}
             className={classNames(
-              '@container relative isolate min-w-0 overflow-hidden rounded-3xl border border-theme bg-theme p-2 shadow-lg sm:p-4',
+              '@container relative isolate min-w-0 overflow-hidden rounded-2xl border border-theme bg-theme shadow-2xl',
             )}
           >
-            {room && <DemoRoomHeader name={watch ? 'afterhours' : 'electro'} />}
+            {room && (
+              <DemoRoomHeader
+                name={watch ? 'afterhours' : 'electro'}
+                watch={watch}
+              />
+            )}
             <motion.div
               initial={false}
               animate={{ opacity: state.resetting ? 0 : 1 }}
               transition={{ duration: 0.4 }}
               className={classNames(
-                'grid min-w-0 gap-4',
-                room && 'mt-3 @3xl:grid-cols-5 @3xl:gap-6 sm:mt-4',
+                'grid min-w-0 gap-4 p-3 sm:p-4',
+                room && '@3xl:grid-cols-5 @3xl:gap-5',
               )}
             >
               {room && (
                 <div className="flex min-w-0 flex-col gap-4 @3xl:col-span-3">
-                  <div className="crt-frame rounded-player relative isolate aspect-video w-full overflow-hidden bg-black @3xl:aspect-[6/5]">
+                  <div className="relative isolate aspect-video w-full overflow-hidden rounded-2xl bg-black @3xl:aspect-[6/5]">
                     <LiveRoomStage
                       playlistItem={state.current}
                       playing={state.playing}
@@ -123,7 +123,7 @@ export function LiveRoomDemo({
               >
                 <div
                   className={classNames(
-                    'flex min-w-0 flex-col',
+                    'border-theme bg-theme-surface flex min-w-0 flex-col rounded-2xl border p-3 shadow-xs',
                     room && '@3xl:absolute @3xl:inset-0',
                   )}
                 >
@@ -181,18 +181,15 @@ export function LiveRoomDemo({
                     </div>
                   </div>
 
-                  <div
-                    inert
-                    aria-hidden="true"
-                    className="border-theme mb-3 flex shrink-0 items-center justify-between border-b"
-                  >
-                    <span className="border-secondary text-theme font-display text-2xs tracking-label inline-flex min-h-12 items-center border-b-2 px-1">
-                      Up next ({state.queue.length})
-                    </span>
-                    <span className="text-theme-muted font-display text-2xs tracking-label inline-flex min-h-12 items-center border-b-2 border-transparent px-1">
-                      {state.unread > 0 ? `Chat (${state.unread})` : 'Chat'}
-                    </span>
-                  </div>
+                  <DemoTabs
+                    className="mb-3 shrink-0"
+                    active={0}
+                    tabs={[
+                      { label: 'Up next', count: state.queue.length },
+                      { label: 'Chat', badge: state.unread },
+                      { label: 'People', count: state.listeners },
+                    ]}
+                  />
 
                   <ol
                     aria-label="Example queue"
@@ -244,7 +241,7 @@ export function LiveRoomDemo({
               data-demo-target="add"
               aria-hidden="true"
               className={classNames(
-                'bg-primary shadow-primary-popover absolute right-4 bottom-4 z-10 flex size-14 items-center justify-center rounded-full text-pink-950',
+                'bg-primary absolute right-4 bottom-4 z-10 flex size-13 items-center justify-center rounded-full text-pink-950 shadow-lg',
                 room && 'sm:hidden',
               )}
             >
@@ -336,53 +333,6 @@ export function LiveRoomDemo({
         </p>
       </LazyMotion>
     </MotionConfig>
-  );
-}
-
-interface DemoRoomHeaderProps {
-  name: string;
-}
-
-function DemoRoomHeader({ name }: DemoRoomHeaderProps) {
-  return (
-    <div
-      inert
-      aria-hidden="true"
-      className="border-theme bg-theme-surface w-full rounded-full border p-1 shadow-lg"
-    >
-      <div className="grid min-w-0 grid-cols-[1fr_minmax(0,1fr)_1fr] items-center gap-1">
-        <IconButton
-          className="justify-self-start"
-          variant="ghost"
-          aria-label="Leave room"
-        >
-          <ArrowLeftIcon className="h-5 w-5" />
-        </IconButton>
-        <p className="font-heading text-theme min-w-0 truncate text-center text-xs tracking-[0.15em] whitespace-nowrap uppercase sm:text-sm">
-          {name}
-        </p>
-        <div className="flex shrink-0 items-center gap-1 justify-self-end">
-          <span className="hidden sm:block">
-            <IconButton variant="ghost" aria-label="Share">
-              <ShareIcon className="h-5 w-5" />
-            </IconButton>
-          </span>
-          <span className="hidden sm:block">
-            <IconButton variant="ghost" aria-label="Remote">
-              <RemoteIcon className="h-5 w-5" />
-            </IconButton>
-          </span>
-          <span className="sm:hidden">
-            <IconButton variant="ghost" aria-label="Cast">
-              <CastIcon className="h-5 w-5" />
-            </IconButton>
-          </span>
-          <IconButton variant="ghost" aria-label="Settings">
-            <SettingsIcon className="h-5 w-5" />
-          </IconButton>
-        </div>
-      </div>
-    </div>
   );
 }
 

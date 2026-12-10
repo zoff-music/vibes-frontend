@@ -48,7 +48,7 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
       >
         <div aria-hidden="true" inert className="px-2 pt-2 pb-4 sm:px-6">
           <div className="rounded-2xl border-8 border-[#1a1226] bg-[#0b0814] p-2 shadow-xl sm:p-3">
-            <div className="crt-frame rounded-player relative aspect-video overflow-hidden bg-black">
+            <div className="relative aspect-video overflow-hidden rounded-2xl bg-black">
               <WatchLandscape
                 palette={watchPalettes[0]}
                 playing={state.playing}
@@ -84,7 +84,7 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
                 </div>
               </div>
             </div>
-            <div className="panel-strong border-primary/30 mt-3 flex items-center gap-4 rounded-3xl border p-3 sm:gap-5 sm:p-4">
+            <div className="border-theme bg-theme-surface mt-3 flex items-center gap-4 rounded-2xl border p-3 sm:gap-5 sm:p-4">
               <div className="relative inline-flex shrink-0 overflow-hidden rounded-2xl bg-white p-2">
                 <QRCodeSVG
                   value="https://zoff.me/afterhours"
@@ -105,10 +105,10 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-pixel text-2xs text-secondary tracking-label">
+                <p className="dark:text-secondary text-xs font-medium text-cyan-800">
                   Scan to join
                 </p>
-                <p className="font-display text-theme mt-2 truncate text-lg">
+                <p className="text-theme mt-1 truncate text-lg font-semibold">
                   afterhours
                 </p>
                 <p className="text-theme-muted mt-1 text-xs">
