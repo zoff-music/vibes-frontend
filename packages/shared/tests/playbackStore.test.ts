@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { PlaylistItem } from '@vibes/models';
 import { afterEach, test, vi } from 'vitest';
 import { usePlaybackStore } from '../src/stores/playbackStore.ts';
+import { synchronizeServerClock } from '../src/utils/serverClock.ts';
 
 afterEach(() => {
   usePlaybackStore.getState().clearPlaybackState();
@@ -39,14 +40,17 @@ test('leaving a room forgets its item and local pause', () => {
 
 test('desktop reads the live server clock without ticking every subscriber', () => {
   vi.useFakeTimers();
+  // Clock calibration outlives the room. Give this client a known offset.
+  const serverTimeMs = Date.now() - 1_000;
+  synchronizeServerClock(serverTimeMs);
   usePlaybackStore.setState({ positionUpdates: 'host-only' });
   const store = usePlaybackStore.getState();
   const playback = {
     currentPlaylistItem: { id: 'track', duration: 120 } as PlaylistItem,
     isPlaying: true,
     positionMs: 42_000,
-    updatedAt: new Date().toISOString(),
-    serverTimeMs: Date.now(),
+    updatedAt: new Date(serverTimeMs).toISOString(),
+    serverTimeMs,
   };
   store.setPlaybackState(playback, 'server');
   assert.equal(usePlaybackStore.getState().autoUpdateInterval, null);
