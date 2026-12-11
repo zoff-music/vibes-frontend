@@ -10,7 +10,7 @@ import { applicationEnvironment } from '@vibes/shared/navigation';
 import * as root from './root';
 
 configureApplication(applicationEnvironment);
-initializeBrowserAnalytics();
+initializeBrowserAnalytics({ surface: 'admin' });
 
 mountApplication(
   routes,

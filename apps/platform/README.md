@@ -750,7 +750,27 @@ Platform and Admin send events to `/api/v1/activities`; the backend forwards
 them to the configured Plausible instance without application cookies or credentials.
 Automatic SPA pageviews, outbound links and tagged events remain enabled.
 Do Not Track, Global Privacy Control and `localStorage.plausible_ignore = 'true'`
-disable browser analytics. Native applications retain their existing direct transport.
+disable browser analytics. Mobile and Android TV send pageviews to the same
+activities endpoint on their configured API origin. Embedded, Cast, remote and
+Tizen pages on other origins use the existing direct collector.
+
+In the Plausible settings for `zoff.me`, add the custom properties below under
+**Custom Properties**. In the dashboard, select a surface first, then use
+**Filter → Property** to narrow it further. For example, select `surface=tv`
+and compare `app_platform=android-tv` with `tizen` across the same room pages.
+
+| Property | Breakdown |
+| --- | --- |
+| `surface` | Web, mobile, TV, Cast, embed, desktop, remote or admin |
+| `app_platform` | `browser`, `ios`, `android`, `android-tv`, `tizen`, `google-cast` or `tauri` |
+| `app_version` | Mobile, TV and desktop release |
+| `device_class` | Mobile phone, tablet or other, TV/Cast receiver, or desktop. For browsers, use Plausible’s built-in Devices report. |
+| `desktop_window` | Main or floating player. Tray opens are excluded. |
+| `embed_context` | Embed rendered in an iframe or opened standalone |
+
+Existing desktop properties `desktop_os` and `desktop_version` are also sent.
+New dimensions populate as updated clients send traffic.
+
 CSS unicode ranges load extended Latin, Greek, Cyrillic, Hebrew, Arabic, Thai
 and symbols independently, and bold weight only when needed. A song name in one
 script must not download every other script. The generated groups preserve the

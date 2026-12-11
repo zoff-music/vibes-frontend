@@ -38,6 +38,7 @@ export function usePairRemote() {
     void plausibleClient.trackPageview({
       path: '/remotes',
       surface: 'remote',
+      app_platform: 'browser',
     });
   }, []);
 

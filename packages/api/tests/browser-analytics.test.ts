@@ -26,6 +26,9 @@ describe('desktop browser analytics', () => {
       }),
       {
         surface: 'desktop',
+        app_platform: 'tauri',
+        app_version: '0.0.11',
+        device_class: 'desktop',
         desktop_os: 'darwin',
         desktop_version: '0.0.11',
         desktop_window: 'main',

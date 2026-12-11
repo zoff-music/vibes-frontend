@@ -19,10 +19,10 @@ import {
 import { waitForCriticalStylesheet } from './root/criticalStylesheet';
 import { DesktopDocument } from './root/DesktopDocument';
 import { loadClientRootData } from './routes/resources.root/clientLoader';
+import { desktopBridge } from './utils/desktopBridge';
 import { startDesktopWindow } from './utils/desktopStart';
 
 configureApplication(applicationEnvironment);
-initializeBrowserAnalytics();
 
 const desktopShell = isDesktopShell();
 
@@ -30,9 +30,25 @@ if (desktopShell) {
   startDesktopWindow();
   // No server renderer runs in the desktop app. Its chrome renders at once
   // from what is known locally; the session and remote status follow.
-  setClientRootData(provisionalClientRootData());
+  const rootData = provisionalClientRootData();
+  const bridge = desktopBridge();
+  if (bridge) {
+    initializeBrowserAnalytics({
+      desktop: {
+        platform: bridge.platform,
+        version: bridge.version,
+        windowKind: rootData.tray
+          ? 'tray'
+          : rootData.floating
+            ? 'floating'
+            : 'main',
+      },
+    });
+  }
+  setClientRootData(rootData);
   void loadClientRootData().then(setClientRootData);
 } else {
+  initializeBrowserAnalytics();
   await waitForCriticalStylesheet();
 }
 

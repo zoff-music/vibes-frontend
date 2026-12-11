@@ -15,6 +15,7 @@ export interface BrowserAnalyticsDesktopContext {
 }
 
 export interface BrowserAnalyticsOptions {
+  surface?: 'web' | 'admin';
   desktop?: BrowserAnalyticsDesktopContext | null;
 }
 
@@ -25,6 +26,9 @@ export function buildDesktopAnalyticsProperties(
 ): Record<string, string> {
   return {
     surface: 'desktop',
+    app_platform: 'tauri',
+    device_class: 'desktop',
+    app_version: desktop.version,
     desktop_os: desktop.platform,
     desktop_version: desktop.version,
     ...(desktop.windowKind && { desktop_window: desktop.windowKind }),
@@ -69,10 +73,10 @@ export function initializeBrowserAnalytics(
         domain: 'zoff.me',
         endpoint: '/api/v1/activities',
         outboundLinks: true,
-        ...(desktop && {
-          captureOnLocalhost: true,
-          customProperties: buildDesktopAnalyticsProperties(desktop),
-        }),
+        customProperties: desktop
+          ? buildDesktopAnalyticsProperties(desktop)
+          : { surface: options.surface ?? 'web', app_platform: 'browser' },
+        captureOnLocalhost: Boolean(desktop),
         transformRequest: (payload) =>
           transformBrowserAnalyticsRequest(payload, desktop),
       }),

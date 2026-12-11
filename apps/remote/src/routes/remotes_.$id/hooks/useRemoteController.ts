@@ -95,7 +95,11 @@ export function useRemoteController() {
 
   useEffect(() => {
     const path = room?.id ? getRoomAnalyticsPath(room.id) : '/remotes';
-    void plausibleClient.trackPageview({ path, surface: 'remote' });
+    void plausibleClient.trackPageview({
+      path,
+      surface: 'remote',
+      app_platform: 'browser',
+    });
   }, [room?.id]);
 
   useEffect(() => {

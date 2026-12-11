@@ -9,11 +9,25 @@ export type PlausibleSurface =
   | 'embed'
   | 'mobile'
   | 'remote'
-  | 'tv';
+  | 'tv'
+  | 'web';
 
-export interface PlausiblePageview {
-  path: string;
+interface PageviewProperties {
   surface: PlausibleSurface;
+  app_platform:
+    | 'browser'
+    | 'ios'
+    | 'android'
+    | 'android-tv'
+    | 'tizen'
+    | 'google-cast';
+  app_version?: string;
+  device_class?: 'phone' | 'tablet' | 'tv' | 'other';
+  embed_context?: 'iframe' | 'standalone';
+}
+
+export interface PlausiblePageview extends PageviewProperties {
+  path: string;
 }
 
 export interface PlausibleClient {
@@ -21,6 +35,7 @@ export interface PlausibleClient {
 }
 
 interface PlausibleClientOptions {
+  apiOrigin?: string;
   fetcher?: ApiFetch;
   userAgent?: string;
 }
@@ -28,12 +43,8 @@ interface PlausibleClientOptions {
 interface PlausibleEventBody {
   d: string;
   n: string;
-  p: PlausibleEventProperties;
+  p: PageviewProperties;
   u: string;
-}
-
-interface PlausibleEventProperties {
-  surface: PlausibleSurface;
 }
 
 export function createPlausibleClient(
@@ -42,12 +53,12 @@ export function createPlausibleClient(
   const fetcher = options.fetcher ?? fetch;
 
   return {
-    trackPageview: async ({ path, surface }) => {
+    trackPageview: async ({ path, ...properties }) => {
       if (analyticsDisabled()) return;
       const body: PlausibleEventBody = {
         d: plausibleDomain,
         n: pageviewEventName,
-        p: { surface },
+        p: properties,
         u: new URL(path, canonicalOrigin).toString(),
       };
       const headers = new Headers({
@@ -57,9 +68,13 @@ export function createPlausibleClient(
       if (options.userAgent) headers.set('User-Agent', options.userAgent);
 
       const endpoint =
-        typeof document !== 'undefined' &&
-        window.location.origin === canonicalOrigin
-          ? new URL('/api/v1/activities', canonicalOrigin).toString()
+        options.apiOrigin ||
+        (typeof document !== 'undefined' &&
+          window.location.origin === canonicalOrigin)
+          ? new URL(
+              '/api/v1/activities',
+              options.apiOrigin ?? canonicalOrigin,
+            ).toString()
           : plausibleEventUrl;
       const [requestError, request] = safeWrap(
         () =>
@@ -67,6 +82,7 @@ export function createPlausibleClient(
             body: JSON.stringify(body),
             headers,
             method: 'POST',
+            credentials: 'omit',
           }),
       );
 
