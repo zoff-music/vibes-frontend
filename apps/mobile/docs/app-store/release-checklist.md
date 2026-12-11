@@ -6,7 +6,7 @@
   SKU `zoff-mobile-ios`.
 - [ ] Add the public Apple ID as `submit.production.ios.ascAppId` in
   `apps/mobile/eas.json`.
-- [ ] Select Music as the primary category and Social Networking as secondary.
+- [ ] Select Entertainment as the primary category and Social Networking as secondary.
 - [ ] Set the app to Free and confirm territory availability.
 - [ ] Complete the content-rights and age-rating questionnaires.
 - [ ] Complete App Privacy using [`metadata/app-privacy.md`](./metadata/app-privacy.md).

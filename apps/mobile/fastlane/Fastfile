@@ -22,7 +22,7 @@ def read_expo_version
 end
 
 def read_apple_store_config
-  JSON.parse(File.read(STORE_CONFIG_PATH)).fetch("apple").fetch("info")
+  JSON.parse(File.read(STORE_CONFIG_PATH)).fetch("apple")
 end
 
 def sorted_screenshots(directory)
@@ -36,7 +36,8 @@ def stage_ios_deliver_bundle(base_dir)
   metadata_dir = File.join(base_dir, "metadata")
   screenshots_dir = File.join(base_dir, "screenshots")
 
-  read_apple_store_config.each do |locale, fields|
+  apple = read_apple_store_config
+  apple.fetch("info").each do |locale, fields|
     locale_meta = File.join(metadata_dir, locale)
     FileUtils.mkdir_p(locale_meta)
 
@@ -64,8 +65,9 @@ def stage_ios_deliver_bundle(base_dir)
   end
 
   File.write(File.join(metadata_dir, "copyright.txt"), "2026 Zoff\n")
-  File.write(File.join(metadata_dir, "primary_category.txt"), "MUSIC\n")
-  File.write(File.join(metadata_dir, "secondary_category.txt"), "SOCIAL_NETWORKING\n")
+  categories = apple.fetch("categories")
+  File.write(File.join(metadata_dir, "primary_category.txt"), "#{categories.fetch(0)}\n")
+  File.write(File.join(metadata_dir, "secondary_category.txt"), "#{categories.fetch(1)}\n")
 
   locale_screenshots = File.join(screenshots_dir, "en-US")
   FileUtils.mkdir_p(locale_screenshots)

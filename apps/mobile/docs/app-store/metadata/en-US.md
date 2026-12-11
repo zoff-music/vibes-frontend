@@ -4,22 +4,22 @@ Copy these values into the English (U.S.) localization in App Store Connect.
 
 ## App information
 
-**Name** — 25 of 30 characters
+**Name** — 19 of 30 characters
 
 ```text
-Zoff - Shared Music Queue
+Zoff - Shared Queue
 ```
 
-**Subtitle** — 18 of 30 characters
+**Subtitle** — 12 of 30 characters
 
 ```text
-Shared music rooms
+Shared rooms
 ```
 
 **Primary category**
 
 ```text
-Music
+Entertainment
 ```
 
 **Secondary category**
@@ -52,19 +52,11 @@ Create a shared room, shape the queue together, cast to a bigger screen, or use 
 **Description**
 
 ```text
-Listen together with Zoff. Create or join a shared music room, add songs from the enabled music providers, and shape the queue together.
+Pick what plays next with friends. Create a Music room to listen together or a Watch room to watch YouTube videos. Share the room name so friends can join, add their picks, and vote on the queue.
 
-With Zoff you can:
-• Create a room in seconds or join one by name
-• Search enabled music providers and add songs or playlists
-• Vote on the shared queue and request the next song
-• Keep playback synchronized in server mode
-• Let a host control playback in host mode
-• Cast a room to a larger screen
-• Pair your phone as a remote for another Zoff player
-• Choose light, dark, or automatic appearance
+In Music rooms, search YouTube or SoundCloud when enabled, or paste a link to add a song or playlist. In Watch rooms, queue up YouTube videos. Songs and videos play through each provider’s official player.
 
-Rooms can be public or private, and optional room-admin passwords protect room settings. Provider availability depends on the Zoff service configuration. Music plays through each provider's official embedded player and controls.
+Browse public rooms or keep yours private. Let playback stay in sync automatically, or have a host control the room. Cast the room to a larger screen, or pair your phone as a remote for another Zoff player.
 ```
 
 **Keywords** — 68 of 100 bytes
