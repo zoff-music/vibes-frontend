@@ -8,6 +8,7 @@ fn main() {
             "share",
             "now_playing",
             "floating",
+            "relaunch",
             "tray_state",
             "tray_command",
             "tray_resize",

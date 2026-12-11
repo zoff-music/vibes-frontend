@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod cast;
 mod memory;
+#[cfg(target_os = "macos")]
+mod relaunch;
 mod server;
 mod sharing;
 mod tray;
@@ -639,6 +641,22 @@ fn show_main(app: &tauri::AppHandle, route: Option<String>) {
     }
 }
 
+/// Restarts into an installed update as the same Dock app, not a second copy.
+#[tauri::command]
+fn relaunch(app: tauri::AppHandle, window: WebviewWindow) -> Result<(), String> {
+    trusted(&window)?;
+    #[cfg(target_os = "macos")]
+    {
+        let binary = tauri::process::current_binary(&app.env()).map_err(|e| e.to_string())?;
+        if let Some(bundle) = relaunch::bundle(&binary) {
+            relaunch::after_exit(bundle).map_err(|e| e.to_string())?;
+            app.exit(0);
+            return Ok(());
+        }
+    }
+    app.restart()
+}
+
 #[tauri::command]
 async fn floating(
     app: tauri::AppHandle,
@@ -707,7 +725,6 @@ fn main() {
         .manage(cast::Cast::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_denylist(&[tray::LABEL])
@@ -744,6 +761,7 @@ fn main() {
             share,
             now_playing,
             floating,
+            relaunch,
             tray_state,
             tray_command,
             tray_resize,

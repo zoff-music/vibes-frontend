@@ -1,4 +1,4 @@
-import { relaunch } from '@tauri-apps/plugin-process';
+import { invoke } from '@tauri-apps/api/core';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { safeWrapAsync } from '@vibes/shared/wrap';
 
@@ -105,7 +105,8 @@ export async function installUpdate() {
     return;
   }
   publish({ status: 'installing', message: 'Restarting…' });
-  const [restartError] = await safeWrapAsync(relaunch());
+  // Reopens after this process exits, so the Dock keeps a single Zoff icon.
+  const [restartError] = await safeWrapAsync(invoke('relaunch'));
   if (restartError)
     publish({
       status: 'error',
