@@ -123,6 +123,5 @@ minimumReleaseAgeExclude:
   - preact-render-to-string@6.8.3
   - glob@14.0.6
 patchedDependencies:
-  framer-motion@14.13.0: patches/framer-motion@14.13.0.patch
   react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch
   react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch

@@ -134,6 +134,37 @@ describe.each([1280, 390])('queue at %ipx with 3,500 songs', (width) => {
   });
 });
 
+it('retains visible exits and cancels an exit if the song returns', async () => {
+  await page.viewport(1280, 800);
+  const queue = items.slice(0, 100);
+  const show = (songs: PlaylistItem[]) =>
+    render(
+      <LazyMotion features={domMax}>
+        <QueueList playlistItems={songs} />
+      </LazyMotion>,
+      root,
+    );
+  const row = (id: string) =>
+    root.querySelector<HTMLElement>(`[data-queue-row="${id}"]`);
+  show(queue);
+  const first = row('0');
+  expect(first).not.toBeNull();
+  expect(row('99')).not.toBeNull();
+
+  show(queue.slice(2, -1));
+  expect(row('0')).toBe(first);
+  expect(row('0')?.inert).toBe(true);
+  expect(row('1')?.inert).toBe(true);
+  expect(row('99')).toBeNull();
+  await new Promise<void>((done) => requestAnimationFrame(() => done()));
+
+  show([queue[0], ...queue.slice(2, -1)]);
+  await expect.poll(() => row('1')).toBeNull();
+  expect(row('0')).toBe(first);
+  expect(row('0')?.inert).toBe(false);
+  await expect.poll(() => first && getComputedStyle(first).opacity).toBe('1');
+});
+
 it('votes from the row while keeping provider and removal actions separate at 320px', async () => {
   await page.viewport(320, 740);
   const onVote = vi.fn();

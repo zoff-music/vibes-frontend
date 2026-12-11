@@ -1,11 +1,11 @@
 import { Link } from '@kasperrt/smolter/preact';
 import { type PlaylistItem, usePageVisibility } from '@vibes/shared';
-import { AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
+import { LayoutGroup, useReducedMotion } from 'framer-motion';
 import React from 'preact/compat';
 import { useQueueWindow } from '../../hooks/useQueueWindow';
 import { QueueEmptyIcon } from '../../icons';
 import { QueueFocus } from './QueueFocus';
-import { QueueRow } from './QueueRow';
+import { QueueRows } from './QueueRows';
 
 interface Props {
   playlistItems: PlaylistItem[];
@@ -70,28 +70,6 @@ const QueueListComponent: React.FC<Props> = ({
     );
   }
 
-  // Only rows with controls need explicit positions and action callbacks.
-  // The ordered list supplies the position of every other searchable row.
-  const rows = playlistItems.map((item, index) => {
-    const visible = index >= range.start && index < range.end;
-    const active = visible || focusedItemId === item.id;
-    return (
-      <QueueRow
-        key={item.id}
-        item={item}
-        position={active ? index + 1 : 0}
-        total={playlistItems.length}
-        visible={visible}
-        focused={focusedItemId === item.id}
-        instant={reducedMotion || !pageVisible}
-        isVoting={votingPlaylistItemId === item.id}
-        {...(active && onRemove && { onRemove })}
-        {...(active && onVote && { onVote })}
-        {...(isAdmin !== undefined && { isAdmin })}
-      />
-    );
-  });
-
   return (
     <QueueFocus items={playlistItems} listRef={ref}>
       <ol
@@ -115,7 +93,16 @@ const QueueListComponent: React.FC<Props> = ({
         {/* Drop stale projections and pending exits on either visibility edge.
           Only queue rows remount; the room session and players stay mounted. */}
         <LayoutGroup key={String(pageVisible)}>
-          <AnimatePresence initial={false}>{rows}</AnimatePresence>
+          <QueueRows
+            items={playlistItems}
+            range={range}
+            focusedItemId={focusedItemId}
+            instant={Boolean(reducedMotion || !pageVisible)}
+            {...(onVote && { onVote })}
+            {...(onRemove && { onRemove })}
+            {...(isAdmin !== undefined && { isAdmin })}
+            {...(votingPlaylistItemId && { votingPlaylistItemId })}
+          />
         </LayoutGroup>
       </ol>
     </QueueFocus>

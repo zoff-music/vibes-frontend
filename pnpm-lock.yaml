@@ -209,7 +209,6 @@ overrides:
   css-what@>=2.0.0 <8.1.0: 8.1.0
 
 patchedDependencies:
-  framer-motion@14.13.0: 827f64a9b960d15905eae6a0801b3c4ea7aa96b4de7dda74d8c9bd476d5dd1ca
   react-native-screens@4.30.1: 0e9b083be98798a379080d0b4b9d9cf847e8070038d7fb8ecf3bf40de54f6b25
   react-native-webview@14.0.1: 4d8feb0be219a14012adbaab4fd6a848ed6f3af5ce663a1dbcac009e64e88207
 
@@ -359,7 +358,7 @@ importers:
         version: link:../../packages/ui
       framer-motion:
         specifier: 14.13.0
-        version: 14.13.0(patch_hash=827f64a9b960d15905eae6a0801b3c4ea7aa96b4de7dda74d8c9bd476d5dd1ca)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 14.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       preact:
         specifier: 11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -457,7 +456,7 @@ importers:
         version: link:../../packages/ui
       framer-motion:
         specifier: 14.13.0
-        version: 14.13.0(patch_hash=827f64a9b960d15905eae6a0801b3c4ea7aa96b4de7dda74d8c9bd476d5dd1ca)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 14.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       preact:
         specifier: 11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -660,7 +659,7 @@ importers:
         version: link:../../packages/ui
       framer-motion:
         specifier: 14.13.0
-        version: 14.13.0(patch_hash=827f64a9b960d15905eae6a0801b3c4ea7aa96b4de7dda74d8c9bd476d5dd1ca)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 14.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       preact:
         specifier: 11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -1035,7 +1034,7 @@ importers:
         version: 1.0.3
       framer-motion:
         specifier: 14.13.0
-        version: 14.13.0(patch_hash=827f64a9b960d15905eae6a0801b3c4ea7aa96b4de7dda74d8c9bd476d5dd1ca)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 14.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       preact:
         specifier: 11.2.0
         version: 11.2.0(preact-render-to-string@6.8.3)
@@ -10817,7 +10816,7 @@ snapshots:
 
   fraction.js@5.3.4: {}
 
-  framer-motion@14.13.0(patch_hash=827f64a9b960d15905eae6a0801b3c4ea7aa96b4de7dda74d8c9bd476d5dd1ca)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  framer-motion@14.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       motion-dom: 14.13.0
       motion-utils: 14.7.0
