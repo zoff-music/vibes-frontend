@@ -4,6 +4,13 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.20 - 2026-12-11
+
+### Fixes
+
+- Desktop usage reports now include the app version and distinguish the main
+  window from the floating player. Opening the tray is excluded.
+
 ## 0.1.19 - 2026-12-11
 
 ### Features

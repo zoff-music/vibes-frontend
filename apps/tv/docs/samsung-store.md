@@ -21,8 +21,9 @@ Generated from `apps/tv/CHANGELOG.md` by
 `pnpm --filter @vibes/tv release-notes`. Do not edit by hand.
 
 ```text
-New
-• Typing a room name suggests matching public rooms. Press Down to move into the suggestions with the remote.
+Fixes
+• TV usage reports now include the app version and distinguish Samsung TVs from Android TV and Google TV devices.
+• When you switch rooms, late playback and queue updates from the previous room are ignored.
 ```
 
 ## Packaging checklist
