@@ -18,7 +18,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "Fixes\n• zoff.me links to pages that aren't rooms, like Apps, FAQ or Discovery, now open the page in a browser instead of showing \"Unmatched Route\".\n• Room links like zoff.me/yourroom still open straight into the room in the app.",
+        "releaseNotes": "New\n• Open What’s New in Settings to read the latest release notes on your phone or tablet.\n• Tap the smiley-plus below the notes to react with an emoji. Tap again to change your reaction.\n\nFixes\n• Switching rooms drops late updates from the room you just left.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",
