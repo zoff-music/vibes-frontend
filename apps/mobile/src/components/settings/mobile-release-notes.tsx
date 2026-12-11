@@ -4,8 +4,19 @@ import { NativePressable as Pressable } from '@vibes/ui/native';
 import { releaseReactionLabel } from '@vibes/ui/shared';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { Copy } from '@/components/native';
+import { ZoffIcon } from '@/components/zoff-icon';
 import release from '@/constants/latest-release.json';
+import { useAppTheme } from '@/hooks/use-app-theme';
+import { useReducedMotionPreference } from '@/hooks/use-reduced-motion-preference';
 import { useReleaseReactions } from '@/hooks/use-release-reactions';
 
 function ReactionRow() {
@@ -13,7 +24,7 @@ function ReactionRow() {
     release.version,
   );
   return (
-    <View className="gap-2">
+    <View className="border-mobile-border dark:border-mobile-dark-border gap-2.5 border-t pt-3">
       <Copy>React to this release</Copy>
       <View className="flex-row flex-wrap gap-2">
         {changelogEmojis.map((emoji) => {
@@ -65,7 +76,27 @@ function ReactionRow() {
 }
 
 export function MobileReleaseNotes() {
-  const [expanded, setExpanded] = useState(false);
+  const [disclosure, setDisclosure] = useState<'unopened' | 'open' | 'closed'>(
+    'unopened',
+  );
+  const expanded = disclosure === 'open';
+  const theme = useAppTheme();
+  const reduceMotion = useReducedMotionPreference();
+  const contentHeight = useSharedValue(0);
+  const progress = useDerivedValue(() =>
+    withTiming(expanded && contentHeight.value > 0 ? 1 : 0, {
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+      reduceMotion: reduceMotion ? ReduceMotion.Always : ReduceMotion.Never,
+    }),
+  );
+  const panelStyle = useAnimatedStyle(() => ({
+    height: progress.value * contentHeight.value,
+    opacity: progress.value,
+  }));
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${progress.value * 45}deg` }],
+  }));
   return (
     <View>
       <Pressable
@@ -73,41 +104,60 @@ export function MobileReleaseNotes() {
         accessibilityState={{ expanded }}
         testID="app-version-card"
         accessibilityLabel={`What’s New in Zoff ${release.version}`}
-        onPress={() => setExpanded(!expanded)}
+        onPress={() =>
+          setDisclosure((current) => (current === 'open' ? 'closed' : 'open'))
+        }
         className="min-h-14 flex-row items-center justify-between gap-4 active:opacity-65"
       >
-        <View className="flex-1">
-          <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-base">
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-base font-bold">
             What’s New
           </Text>
           <Copy muted>Zoff Mobile {release.version}</Copy>
         </View>
-        <Text className="text-accent text-2xl">{expanded ? '⌄' : '›'}</Text>
-      </Pressable>
-      {expanded && (
-        <View className="gap-4 pt-2 pb-1">
-          {(['features', 'fixes'] as const)
-            .filter((section) => release[section].length > 0)
-            .map((section) => (
-              <View className="gap-1.5" key={section}>
-                <Text
-                  accessibilityRole="header"
-                  className="font-heading text-mobile-text dark:text-mobile-dark-text text-base font-bold"
-                >
-                  {section === 'features' ? 'New' : 'Fixes'}
-                </Text>
-                {release[section].map((item) => (
-                  <View key={item} className="flex-row gap-2">
-                    <Copy muted>•</Copy>
-                    <View className="flex-1">
-                      <Copy muted>{item}</Copy>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ))}
-          <ReactionRow />
+        <View className="border-mobile-border dark:border-mobile-dark-border size-8 items-center justify-center rounded-full border">
+          <Animated.View style={indicatorStyle}>
+            <ZoffIcon name="add" size={16} color={theme.muted} />
+          </Animated.View>
         </View>
+      </Pressable>
+      {disclosure !== 'unopened' && (
+        <Animated.View
+          style={panelStyle}
+          className="overflow-hidden"
+          accessibilityElementsHidden={!expanded}
+          importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}
+          pointerEvents={expanded ? 'auto' : 'none'}
+        >
+          <View
+            className="absolute inset-x-0 top-0 gap-4 pt-2 pb-3"
+            onLayout={({ nativeEvent }) => {
+              contentHeight.value = nativeEvent.layout.height;
+            }}
+          >
+            {(['features', 'fixes'] as const)
+              .filter((section) => release[section].length > 0)
+              .map((section) => (
+                <View className="gap-1.5" key={section}>
+                  <Text
+                    accessibilityRole="header"
+                    className="font-heading text-mobile-text dark:text-mobile-dark-text text-base font-bold"
+                  >
+                    {section === 'features' ? 'New' : 'Fixes'}
+                  </Text>
+                  {release[section].map((item) => (
+                    <View key={item} className="flex-row gap-2">
+                      <Copy muted>•</Copy>
+                      <View className="flex-1">
+                        <Copy muted>{item}</Copy>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            <ReactionRow />
+          </View>
+        </Animated.View>
       )}
     </View>
   );

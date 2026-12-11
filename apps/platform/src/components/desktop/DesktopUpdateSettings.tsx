@@ -81,15 +81,11 @@ export function DesktopUpdateSettings() {
         </div>
       )}
       {state.notes && (
-        <ReleaseNotes
-          title={`What’s New in Zoff ${state.version}`}
-          notes={state.notes}
-          open
-        />
+        <ReleaseNotes version={state.version} notes={state.notes} open />
       )}
       {installed?.notes && (
         <ReleaseNotes
-          title={`What’s New in Zoff ${installed.version}`}
+          version={installed.version}
           notes={installed.notes}
           open={!state.notes}
         >
