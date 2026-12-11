@@ -39,6 +39,9 @@ export function DesktopShell({ children }: DesktopShellProps) {
   const room = useRoomStore((state) => state.room);
   const isAdmin = useRoomStore((state) => state.isAdmin);
   const { tab } = readLibrarySearch(location.href);
+  // Cinema mode gives the room the whole (fullscreen) window.
+  const cinema = new URLSearchParams(location.search).get('view') === 'party';
+  const showSidebar = sidebarOpen && !cinema;
   useDesktopRejoin(location.pathname);
 
   useEffect(() => {
@@ -229,21 +232,23 @@ export function DesktopShell({ children }: DesktopShellProps) {
     <div
       className={classNames(
         'desktop-shell bg-theme text-theme min-h-screen font-body',
-        sidebarOpen && 'desktop-sidebar-visible',
+        showSidebar && 'desktop-sidebar-visible',
       )}
     >
-      {sidebarOpen && (
+      {showSidebar && (
         <DesktopSidebar
           hydrated={hydrated}
           onHide={() => setSidebarOpen(false)}
         />
       )}
       <div className="desktop-content flex min-h-dvh min-w-0 flex-col">
-        <DesktopToolbar
-          sidebar={sidebarOpen}
-          hydrated={hydrated}
-          onShowSidebar={() => setSidebarOpen(true)}
-        />
+        {!cinema && (
+          <DesktopToolbar
+            sidebar={sidebarOpen}
+            hydrated={hydrated}
+            onShowSidebar={() => setSidebarOpen(true)}
+          />
+        )}
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
       <RoomPreviewPanel />

@@ -40,6 +40,9 @@ export interface PlayerTest {
   ends: () => number;
   index: () => number;
   changed: () => boolean;
+  playing: () => boolean;
+  systemPlay: () => void;
+  callEnded: () => void;
 }
 
 declare global {

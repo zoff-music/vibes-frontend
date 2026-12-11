@@ -6,6 +6,7 @@ fn main() {
             "update_settings",
             "accessibility",
             "share",
+            "open_external",
             "now_playing",
             "floating",
             "relaunch",

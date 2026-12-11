@@ -1,5 +1,5 @@
 import type { PlaylistItem } from '@vibes/models';
-import { showToast, usePlaybackStore } from '@vibes/shared';
+import { noteCallEnded, showToast, usePlaybackStore } from '@vibes/shared';
 import { useEffect, useRef } from 'preact/hooks';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { desktopBridge } from '../../../utils/desktopBridge';
@@ -58,6 +58,7 @@ export function useDesktopPlaybackCommands(
 
     const run = (command: unknown) => {
       const current = latest.current;
+      if (command === 'call-ended') noteCallEnded();
       if (command === 'play-pause') {
         if (!current.canPlay) return;
         if (current.isPlaying) current.pause();

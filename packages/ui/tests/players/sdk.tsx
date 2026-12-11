@@ -59,6 +59,11 @@ export function sample(provider: Provider) {
 
 let finishSoundCloud = () => {};
 let finishYouTube = () => {};
+let systemPlayYouTube = () => {};
+/** "Play" from outside the page (Now Playing, a headset) reaching the embed. */
+export function systemPlay() {
+  systemPlayYouTube();
+}
 export function finish(provider: Provider) {
   if (provider === 'soundcloud') finishSoundCloud();
   else finishYouTube();
@@ -171,6 +176,11 @@ class YouTubeSdk {
       pause(this.state);
       this.state.ended = true;
       configuration.events.onStateChange({ data: 0 });
+    };
+    systemPlayYouTube = () => {
+      if (this.state.playing) return;
+      play(this.state);
+      this.emit();
     };
   }
 

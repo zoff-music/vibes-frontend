@@ -320,3 +320,45 @@ test.concurrent.for(['youtube', 'soundcloud'] as const)(
     }, provider);
   },
 );
+
+test('a call ending does not resume a paused YouTube room', async ({
+  onTestFinished,
+}) => {
+  const page = await browser.newPage();
+  onTestFinished(() => page.close());
+  await page.route('https://**/*', (route) => route.abort());
+  await page.goto(`${origin}?server&sequence=youtube,youtube`);
+  const prompt = page.getByRole('button', { name: 'Click to play' });
+  await prompt.waitFor();
+  await page.evaluate(() => {
+    window.playerTest.faults.blocked = false;
+  });
+  await prompt.click();
+  await page.waitForFunction(() => window.playerTest.playing());
+  const pause = page.getByRole('button', { name: 'Pause', exact: true });
+  await pause.click();
+  await page.waitForFunction(() => window.playerTest.sample('youtube').paused);
+  // Zoff is in the background while Now Playing or a headset sends "play".
+  await page.evaluate(() => {
+    document.hasFocus = () => false;
+  });
+
+  // A "play" on its own still resumes the room, as a headset press should.
+  await page.evaluate(() => window.playerTest.systemPlay());
+  await page.waitForFunction(() => window.playerTest.playing());
+  await pause.click();
+  await page.waitForFunction(() => window.playerTest.sample('youtube').paused);
+
+  // The "play" a call sends as it ends is turned back.
+  await page.evaluate(() => {
+    window.playerTest.callEnded();
+    window.playerTest.systemPlay();
+  });
+  await page.waitForFunction(() => window.playerTest.sample('youtube').paused);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.playerTest.playing()), false);
+  assert.equal(
+    await page.evaluate(() => window.playerTest.sample('youtube').paused),
+    true,
+  );
+});

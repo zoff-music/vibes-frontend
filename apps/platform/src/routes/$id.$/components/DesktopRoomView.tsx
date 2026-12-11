@@ -1,13 +1,14 @@
 import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
-import { classNames } from '@vibes/shared';
+import { classNames, safeWrapAsync } from '@vibes/shared';
 import { PersistentPlayerFrame } from '@vibes/ui/web';
-import { lazy, Suspense } from 'preact/compat';
+import { lazy, Suspense, useEffect, useRef } from 'preact/compat';
 import {
   DesktopSettings,
   readSettingsTab,
 } from '../../../components/desktop/DesktopSettings';
 import { useCastStore } from '../../../stores/castStore';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
+import { desktopBridge } from '../../../utils/desktopBridge';
 import { DeferredRoomGenerationProgress as RoomGenerationProgress } from '../components/DeferredRoomGenerationProgress';
 import { RoomConnections } from '../components/RoomConnections';
 import { RoomPlayer } from '../components/RoomPlayer';
@@ -93,6 +94,30 @@ export function DesktopRoomView({
     onOpenPartyScreen: view.handleOpenPartyScreen,
   });
 
+  const cinema = isPartyScreen && !floating;
+  const exitCinema = useRef(view.handleExitPartyScreen);
+  exitCinema.current = view.handleExitPartyScreen;
+  useEffect(() => {
+    if (!cinema) return;
+    void safeWrapAsync(desktopBridge()?.cinema(true) ?? Promise.resolve());
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest('input, textarea, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      exitCinema.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      void safeWrapAsync(desktopBridge()?.cinema(false) ?? Promise.resolve());
+    };
+  }, [cinema]);
+
   const shareModalOpen = !minimized && !isPartyScreen && showShare;
   const addModalOpen = !minimized && !isPartyScreen && isAddModalVisible;
   const settingsModalOpen = !minimized && !isPartyScreen && showSettings;
@@ -155,7 +180,8 @@ export function DesktopRoomView({
         aria-label={`Room ${displayRoom.name}`}
         className={classNames(
           'relative flex w-full min-w-0 flex-col',
-          !minimized && 'h-[calc(100dvh-3.25rem)] overflow-hidden',
+          !minimized && 'overflow-hidden',
+          !minimized && (cinema ? 'h-dvh' : 'h-[calc(100dvh-3.25rem)]'),
           isPartyScreen && 'bg-theme',
         )}
       >
@@ -196,8 +222,9 @@ export function DesktopRoomView({
                   {...view.queuePreviewProps}
                 />
                 {isPartyScreen && (
-                  <Suspense fallback={<div className="h-52 shrink-0" />}>
+                  <Suspense fallback={<div className="h-80 shrink-0" />}>
                     <LazyPartyScreenJoinCard
+                      stacked
                       onExit={view.handleExitPartyScreen}
                       roomName={displayRoom.name}
                       roomType={displayRoom.roomType}

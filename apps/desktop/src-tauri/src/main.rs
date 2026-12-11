@@ -1,4 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#[cfg(target_os = "macos")]
+mod calls;
 mod cast;
 mod memory;
 #[cfg(target_os = "macos")]
@@ -214,6 +216,20 @@ fn player(app: &tauri::AppHandle) -> Option<WebviewWindow> {
         .or_else(|| app.get_webview_window("main"))
 }
 
+/// Headsets and call apps send "play" as a call ends; it must not start a
+/// room the listener paused (or reopen Zoff to resume one).
+fn call_resume(app: &tauri::AppHandle, command: &str) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        command == "play-pause" && calls::just_ended() && !anything_playing(app)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, command);
+        false
+    }
+}
+
 fn sync_media_shortcuts(app: &tauri::AppHandle, enabled: bool) -> Result<bool, String> {
     let _ = app.global_shortcut().unregister_all();
     if !enabled {
@@ -360,6 +376,28 @@ fn accessibility(app: tauri::AppHandle, window: WebviewWindow) -> Result<(), Str
             "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
             None::<&str>,
         )
+        .map_err(|e| e.to_string())
+}
+
+/// Web and mail links the user follows in Zoff; the page cannot open them
+/// itself once a native menu or an await has consumed the click.
+fn external_link(raw: &str) -> Result<tauri::Url, String> {
+    let url: tauri::Url = raw.parse().map_err(|_| "Invalid URL")?;
+    if !matches!(url.scheme(), "http" | "https" | "mailto") {
+        return Err("Only web and mail links can be opened".into());
+    }
+    if url.origin().ascii_serialization() == ORIGIN {
+        return Err("Zoff links open in Zoff".into());
+    }
+    Ok(url)
+}
+
+#[tauri::command]
+fn open_external(app: tauri::AppHandle, window: WebviewWindow, url: String) -> Result<(), String> {
+    trusted(&window)?;
+    let url = external_link(&url)?;
+    app.opener()
+        .open_url(url.as_str(), None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -748,6 +786,9 @@ fn main() {
                             Code::MediaTrackPrevious | Code::MediaRewind => "previous",
                             _ => "play-pause",
                         };
+                        if call_resume(app, command) {
+                            return;
+                        }
                         let _ = run_playback_command(app, command);
                     }
                 })
@@ -759,6 +800,7 @@ fn main() {
             update_settings,
             accessibility,
             share,
+            open_external,
             now_playing,
             floating,
             relaunch,
@@ -778,6 +820,17 @@ fn main() {
                 .map_err(|e| format!("Cannot start Zoff: port {} is in use ({e})", server::PORT))?;
             server::start(ui, listener)?;
             memory::watch(app.handle().clone(), anything_playing);
+            #[cfg(target_os = "macos")]
+            {
+                let handle = app.handle().clone();
+                calls::watch(move || {
+                    for label in ["main", "floating"] {
+                        if let Some(window) = handle.get_webview_window(label) {
+                            dispatch(&window, "call-ended");
+                        }
+                    }
+                });
+            }
             let file = app.path().app_data_dir()?.join("desktop.json");
             let mut settings: Settings = std::fs::read(file)
                 .ok()
@@ -863,7 +916,18 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::Settings;
+    use super::{external_link, Settings};
+
+    #[test]
+    fn opens_only_outside_web_and_mail_links() {
+        assert!(external_link("https://zoff.me/faq").is_ok());
+        assert!(external_link("https://www.youtube.com/watch?v=abc").is_ok());
+        assert!(external_link("mailto:hello@example.com").is_ok());
+        assert!(external_link("http://localhost:3018/library").is_err());
+        assert!(external_link("file:///etc/hosts").is_err());
+        assert!(external_link("javascript:alert(1)").is_err());
+        assert!(external_link("not a url").is_err());
+    }
 
     #[test]
     fn tray_icon_defaults_to_platform_controls() {

@@ -6,6 +6,12 @@ What’s New, so bullets are written for people using the app.
 
 ## 0.1.19 - 2026-12-11
 
+### Features
+
+- Cinema mode and Party mode fill the screen. Zoff goes fullscreen and hides
+  the sidebar and toolbar, and the join QR code sits neatly under Up Next.
+  Press Esc to leave.
+
 ### Fixes
 
 - Zoff no longer stops responding after you switch rooms or pop the player
@@ -13,6 +19,11 @@ What’s New, so bullets are written for people using the app.
   a room did nothing until you quit and reopened Zoff.
 - Installing an update reopens Zoff in place, without leaving a second Zoff
   icon in the Dock.
+- Links open in your browser with a normal click, including Open on YouTube
+  and Open in Browser from the menus. Before, some did nothing unless you
+  ⌘-clicked them.
+- A room you paused stays paused when a call ends. Headsets and apps like
+  Teams send play as you leave a call, and that used to start the room again.
 
 ## 0.1.18 - 2026-12-11
 
