@@ -7,7 +7,7 @@ interface AccordionProps {
   children: ReactNode;
   id?: string;
   open?: boolean;
-  variant?: 'card' | 'row';
+  variant?: 'card' | 'row' | 'settings';
 }
 
 export function Accordion({
@@ -22,24 +22,38 @@ export function Accordion({
       {...(id && { id })}
       {...(open && { open: true })}
       className={classNames(
-        'group/accordion border-theme scroll-mt-8 details-content:grid details-content:grid-rows-[0fr] details-content:opacity-0 open:details-content:grid-rows-[1fr] open:details-content:opacity-100',
-        'motion-safe:details-content:transition-[grid-template-rows,opacity,content-visibility] motion-safe:details-content:transition-discrete motion-safe:details-content:duration-300 motion-safe:details-content:ease-out',
-        variant === 'card'
-          ? 'bg-theme-surface open:border-secondary/40 overflow-clip rounded-2xl border'
-          : 'border-b last:border-b-0',
+        'group/accordion border-theme scroll-mt-8 details-content:[content-visibility:visible]',
+        variant === 'card' &&
+          'bg-theme-surface open:border-secondary/40 overflow-clip rounded-2xl border [clip-path:inset(0_round_theme(borderRadius.2xl))]',
+        variant === 'row' && 'border-b last:border-b-0',
       )}
     >
-      <summary className="text-theme hover:bg-theme focus-visible:ring-secondary flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset motion-safe:transition-colors sm:px-6 [&::-webkit-details-marker]:hidden">
+      <summary
+        className={classNames(
+          'text-theme hover:bg-theme focus-visible:ring-secondary flex cursor-pointer list-none items-center justify-between gap-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset motion-safe:transition-colors [&::-webkit-details-marker]:hidden',
+          variant === 'settings'
+            ? 'min-h-12 px-4 py-2.5'
+            : 'min-h-16 px-5 py-4 sm:px-6',
+        )}
+      >
         {title}
         <span
           aria-hidden="true"
-          className="border-theme text-secondary flex size-8 shrink-0 items-center justify-center rounded-full border group-open/accordion:rotate-45 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out"
+          className="border-theme text-secondary flex size-8 shrink-0 items-center justify-center rounded-full border group-open/accordion:rotate-45 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-reduce:transition-none"
         >
           <PlusIcon className="size-4" />
         </span>
       </summary>
-      <div className="min-h-0 overflow-hidden">
-        <div className="px-5 pb-5 sm:px-6">{children}</div>
+      <div className="invisible grid grid-rows-[0fr] opacity-0 group-open/accordion:visible group-open/accordion:grid-rows-[1fr] group-open/accordion:opacity-100 motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 motion-safe:ease-out motion-reduce:transition-none">
+        <div className="min-h-0 overflow-hidden">
+          <div
+            className={
+              variant === 'settings' ? 'px-4 pb-3' : 'px-5 pb-5 sm:px-6'
+            }
+          >
+            {children}
+          </div>
+        </div>
       </div>
     </details>
   );

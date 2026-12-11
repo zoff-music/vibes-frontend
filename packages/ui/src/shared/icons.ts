@@ -6,6 +6,15 @@ export interface IconDefinition {
 
 const squareViewBox = '0 0 24 24';
 
+export const addReactionIcon = {
+  viewBox: squareViewBox,
+  paths: [
+    'M7 3h6v2H7zm-3 2h3v2H4zM2 7h2v3H2zm-1 3h2v6H1zm2 6h2v3H3zm2 3h3v2H5zm3 2h7v2H8zm7-2h3v2h-3zm3-3h2v3h-2zm2-5h2v5h-2z',
+    'M6 9h2v3H6zm7 0h2v3h-2zM6 14h2v2H6zm2 2h5v2H8zm5-2h2v2h-2z',
+    'M18 1h2v3h3v2h-3v3h-2V6h-3V4h3z',
+  ],
+} satisfies IconDefinition;
+
 export const arrowLeftIcon = {
   viewBox: squareViewBox,
   paths: [
@@ -306,6 +315,7 @@ export const chatIcon = {
 
 export const zoffIconDefinitions = {
   add: plusIcon,
+  addReaction: addReactionIcon,
   auto: autoThemeIcon,
   back: arrowLeftIcon,
   caret: caretIcon,

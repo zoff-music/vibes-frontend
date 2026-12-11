@@ -13,6 +13,8 @@ import {
   addPlaylistRequestV2Schema,
   addPlaylistResponseSchema,
   castingTokenResponseSchema,
+  changelogReactionRequestSchema,
+  changelogReactionsSchema,
   connectedSchema,
   createCastingTokenRequestSchema,
   createMessageSchema,
@@ -151,6 +153,13 @@ export const API_BASE_URL = `${API_URL}${API_BASE_PATH}`.replace(
 ); // Remove double slashes except after protocol
 
 const endpoints = {
+  '/changelogs/{platform}/{version}/reactions': {
+    get: { response: changelogReactionsSchema },
+    put: {
+      request: changelogReactionRequestSchema,
+      response: changelogReactionsSchema,
+    },
+  },
   '/generations': {
     post: {
       request: generatedRoomRequestV2Schema,

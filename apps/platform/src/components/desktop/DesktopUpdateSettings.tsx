@@ -10,6 +10,7 @@ import {
 import { FormRow, FormSection, PushButton } from './controls';
 import { focusRing } from './desktopStyles';
 import { ReleaseNotes } from './ReleaseNotes';
+import { ReleaseReactions } from './ReleaseReactions';
 
 interface InstalledRelease {
   version: string;
@@ -80,18 +81,19 @@ export function DesktopUpdateSettings() {
         </div>
       )}
       {state.notes && (
-        <ReleaseNotes
-          title={`What’s New in Zoff ${state.version}`}
-          notes={state.notes}
-          open
-        />
+        <ReleaseNotes version={state.version} notes={state.notes} open />
       )}
       {installed?.notes && (
         <ReleaseNotes
-          title={`What’s New in Zoff ${installed.version}`}
+          version={installed.version}
           notes={installed.notes}
           open={!state.notes}
-        />
+        >
+          <ReleaseReactions
+            key={installed.version}
+            version={installed.version}
+          />
+        </ReleaseNotes>
       )}
       <a
         href={changelogUrl('desktop')}

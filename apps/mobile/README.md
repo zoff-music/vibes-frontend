@@ -212,8 +212,9 @@ This writes the App Store `releaseNotes` in
 `docs/app-store/metadata/store.config.json` (up to 4,000 characters) and the
 Google Play `fastlane/metadata/android/en-US/changelogs/default.txt` (up to 500
 characters; bullets that do not fit become "More improvements and fixes").
-The store metadata sync uploads both files for the new version. The changelog
-test fails if either file is out of date.
+The same command writes the installed version’s notes to
+`src/constants/latest-release.json` for Settings → About → What’s New. The
+notes work offline. The changelog test checks all three generated files.
 
 ## Publish to Apple and Google
 

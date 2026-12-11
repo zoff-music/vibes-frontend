@@ -80,6 +80,10 @@
   },
   "overrides": [
     {
+      "includes": ["apps/mobile/src/constants/latest-release.json"],
+      "json": { "formatter": { "expand": "always" } }
+    },
+    {
       "includes": [
         "apps/admin/**",
         "apps/cast/**",

@@ -2,7 +2,6 @@ import type { SessionProfile } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import { NativePressable as Pressable } from '@vibes/ui/native';
 import { getProviderDisplayName } from '@vibes/ui/shared';
-import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Switch, Text, View } from 'react-native';
 import {
@@ -36,6 +35,7 @@ import { usePhoneNavigationGeometry } from '@/providers/phone-navigation-provide
 import { useRoomLibrary } from '@/providers/room-library-provider';
 import { useThemePreference } from '@/providers/theme-provider';
 import { DeviceRemoteSettings } from './device-remote-settings';
+import { MobileReleaseNotes } from './mobile-release-notes';
 
 type ThemeCardMode = 'auto' | 'light' | 'dark';
 
@@ -99,6 +99,8 @@ export function SettingsScreen() {
       <SafeAreaView edges={['top']} style={safeAreaStyle}>
         <View className="flex-1">
           <ScrollView
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
             automaticallyAdjustContentInsets={false}
             automaticallyAdjustsScrollIndicatorInsets={false}
             contentInsetAdjustmentBehavior="never"
@@ -297,6 +299,8 @@ export function SettingsScreen() {
                       <View className="gap-2">
                         <SectionLabel label="About" />
                         <Card>
+                          <MobileReleaseNotes />
+                          <View className="bg-mobile-border dark:bg-mobile-dark-border h-px" />
                           <SettingsRow
                             description="Playback uses each provider’s official embedded player."
                             label={
@@ -325,15 +329,6 @@ export function SettingsScreen() {
                                 'https://zoff.me/terms-of-service',
                               )
                             }
-                          />
-                          <View className="bg-mobile-border dark:bg-mobile-dark-border h-px" />
-                          <SettingsRow
-                            description={
-                              Constants.expoConfig?.version ?? 'development'
-                            }
-                            label="Zoff Mobile"
-                            showDisclosure={false}
-                            testID="app-version-card"
                           />
                         </Card>
                       </View>

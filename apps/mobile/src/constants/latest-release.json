@@ -1,0 +1,11 @@
+{
+  "version": "0.11.0",
+  "date": "2026-12-11",
+  "features": [
+    "Open What’s New in Settings to read the latest release notes on your phone or tablet.",
+    "Tap the smiley-plus below the notes to react with an emoji. Tap again to change your reaction."
+  ],
+  "fixes": [
+    "Switching rooms drops late updates from the room you just left."
+  ]
+}

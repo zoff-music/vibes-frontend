@@ -17,7 +17,7 @@ describe('mobile changelog', () => {
     ).toEqual([]);
   });
 
-  it('publishes store release notes generated from the changelog', () => {
+  it('keeps the in-app and store release notes in sync with the changelog', () => {
     for (const file of storeReleaseNotes()) {
       expect(
         read(file.path),

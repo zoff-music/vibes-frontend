@@ -27,9 +27,11 @@ test('file routes need no explicit IDs and retain room patterns', () => {
   assert.ok(routes.some((route) => route.path === '/features/:experience'));
 });
 
-test('shared recents and remotes resources are inferred without UI or aliases', () => {
+test('shared resources are inferred without UI or aliases', () => {
   for (const [path, handler] of [
     ['/resources/recents', 'clientLoader'],
+    ['/resources/reactions', 'clientLoader'],
+    ['/resources/reactions', 'clientAction'],
     ['/resources/remotes', 'clientAction'],
   ] as const) {
     const matches = routes.filter((route) => route.path === path);

@@ -5,6 +5,19 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.0 - 2026-12-11
+
+### Features
+
+- Open What’s New in Settings to read the latest release notes on your phone
+  or tablet.
+- Tap the smiley-plus below the notes to react with an emoji. Tap again to
+  change your reaction.
+
+### Fixes
+
+- Switching rooms drops late updates from the room you just left.
+
 ## 0.10.1 - 2026-12-10
 
 ### Fixes

@@ -4,6 +4,13 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.18 - 2026-12-11
+
+### Features
+
+- Add an emoji to the latest release in Settings → About. Pick a different
+  emoji any time to change your reaction.
+
 ## 0.1.17 - 2026-12-10
 
 ### Fixes
