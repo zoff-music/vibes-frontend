@@ -9,6 +9,7 @@ export * from './stores/queueStore';
 export * from './stores/roomStore';
 export * from './toast';
 export * from './types';
+export * from './utils/callResume';
 export * from './utils/classNames';
 export * from './utils/debug';
 export * from './utils/paint';

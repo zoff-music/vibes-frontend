@@ -1,5 +1,5 @@
 import type { PlaybackStateV2, PlaylistItem } from '@vibes/models';
-import { usePlaybackStore } from '@vibes/shared';
+import { noteCallEnded, usePlaybackStore } from '@vibes/shared';
 import { SoundCloudPlayer } from '@vibes/ui/web/player/SoundCloudPlayer';
 import { VideoPlayer } from '@vibes/ui/web/player/VideoPlayer';
 import { render } from 'preact';
@@ -9,6 +9,7 @@ import {
   installSoundCloud,
   installYouTube,
   sample,
+  systemPlay,
 } from './sdk';
 import type { Provider, Track } from './types';
 import './fixture.css';
@@ -68,6 +69,9 @@ if (!__LIVE_PLAYERS__)
     ends: () => ends,
     index: () => index,
     changed: () => usePlaybackStore.getState().hasLocalPlaybackChanges,
+    playing: () => usePlaybackStore.getState().isPlaying,
+    systemPlay,
+    callEnded: () => noteCallEnded(),
   };
 
 function Fixture() {

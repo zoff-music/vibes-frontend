@@ -7,7 +7,10 @@ const provider = vi.hoisted(() => ({
   relaunch: vi.fn(),
 }));
 vi.mock('@tauri-apps/plugin-updater', () => ({ check: provider.check }));
-vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: provider.relaunch }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: (command: string) =>
+    command === 'relaunch' ? provider.relaunch() : Promise.reject(command),
+}));
 
 beforeEach(() => {
   vi.resetModules();

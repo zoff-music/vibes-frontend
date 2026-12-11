@@ -1,6 +1,6 @@
 {
   "name": "@vibes/desktop",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "@vibes/shared": "workspace:*"
   },

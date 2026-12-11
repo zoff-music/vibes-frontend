@@ -1,7 +1,6 @@
 import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, safeWrap, useRoomStore } from '@vibes/shared';
 import { type ReactNode, useEffect } from 'preact/compat';
-import { useDesktopRejoin } from '../../hooks/useDesktopRejoin';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
@@ -10,6 +9,7 @@ import {
   settingsTarget,
 } from '../../utils/desktopSettings';
 import { readLibrarySearch } from '../../utils/librarySearch';
+import { keepWindowTitle } from '../../utils/windowTitle';
 import { DesktopSettingsOverlay } from './DesktopSettingsOverlay';
 import { DesktopSidebar, librarySections } from './DesktopSidebar';
 import {
@@ -39,7 +39,9 @@ export function DesktopShell({ children }: DesktopShellProps) {
   const room = useRoomStore((state) => state.room);
   const isAdmin = useRoomStore((state) => state.isAdmin);
   const { tab } = readLibrarySearch(location.href);
-  useDesktopRejoin(location.pathname);
+  // Cinema mode gives the room the whole (fullscreen) window.
+  const cinema = new URLSearchParams(location.search).get('view') === 'party';
+  const showSidebar = sidebarOpen && !cinema;
 
   useEffect(() => {
     hydrate();
@@ -54,21 +56,7 @@ export function DesktopShell({ children }: DesktopShellProps) {
           ? 'Settings'
           : (room?.name ?? 'Zoff');
 
-  // Route metadata writes web page titles on every navigation; the desktop
-  // window keeps its own title whichever of them runs last.
-  useEffect(() => {
-    const apply = () => {
-      if (document.title !== windowTitle) document.title = windowTitle;
-    };
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(document.head, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-    return () => observer.disconnect();
-  }, [windowTitle]);
+  useEffect(() => keepWindowTitle(windowTitle), [windowTitle]);
 
   useEffect(() => {
     if (room?.userId) {
@@ -229,21 +217,23 @@ export function DesktopShell({ children }: DesktopShellProps) {
     <div
       className={classNames(
         'desktop-shell bg-theme text-theme min-h-screen font-body',
-        sidebarOpen && 'desktop-sidebar-visible',
+        showSidebar && 'desktop-sidebar-visible',
       )}
     >
-      {sidebarOpen && (
+      {showSidebar && (
         <DesktopSidebar
           hydrated={hydrated}
           onHide={() => setSidebarOpen(false)}
         />
       )}
       <div className="desktop-content flex min-h-dvh min-w-0 flex-col">
-        <DesktopToolbar
-          sidebar={sidebarOpen}
-          hydrated={hydrated}
-          onShowSidebar={() => setSidebarOpen(true)}
-        />
+        {!cinema && (
+          <DesktopToolbar
+            sidebar={sidebarOpen}
+            hydrated={hydrated}
+            onShowSidebar={() => setSidebarOpen(true)}
+          />
+        )}
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
       <RoomPreviewPanel />

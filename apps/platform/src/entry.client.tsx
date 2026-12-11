@@ -19,6 +19,7 @@ import {
 import { waitForCriticalStylesheet } from './root/criticalStylesheet';
 import { DesktopDocument } from './root/DesktopDocument';
 import { loadClientRootData } from './routes/resources.root/clientLoader';
+import { startDesktopWindow } from './utils/desktopStart';
 
 configureApplication(applicationEnvironment);
 initializeBrowserAnalytics();
@@ -26,6 +27,7 @@ initializeBrowserAnalytics();
 const desktopShell = isDesktopShell();
 
 if (desktopShell) {
+  startDesktopWindow();
   // No server renderer runs in the desktop app. Its chrome renders at once
   // from what is known locally; the session and remote status follow.
   setClientRootData(provisionalClientRootData());
