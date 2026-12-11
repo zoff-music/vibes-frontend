@@ -38,8 +38,7 @@ function ReactionRow() {
   }
 
   return (
-    <View className="border-mobile-border dark:border-mobile-dark-border gap-2 border-t pt-3">
-      <Copy>React to this release</Copy>
+    <View className="gap-2">
       <View className="flex-row flex-wrap items-center gap-2">
         {counts.map(([emoji, count]) => {
           const selected = reactions?.selected === emoji;

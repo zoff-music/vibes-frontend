@@ -42,10 +42,7 @@ export function ReleaseReactions({ version }: ReleaseReactionsProps) {
   }
 
   return (
-    <fieldset className="border-theme border-t py-3">
-      <legend className="text-theme text-caption pr-2 font-semibold">
-        React to this release
-      </legend>
+    <fieldset aria-label="Release reactions">
       <div className="flex flex-wrap items-center gap-2">
         {releaseReactionCounts(reactions).map(([emoji, count]) => {
           const selected = reactions?.selected === emoji;
