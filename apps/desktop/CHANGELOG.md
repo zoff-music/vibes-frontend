@@ -4,6 +4,16 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.19 - 2026-12-11
+
+### Fixes
+
+- Zoff no longer stops responding after you switch rooms or pop the player
+  out a few times. Before, the floating player could stay black and clicking
+  a room did nothing until you quit and reopened Zoff.
+- Installing an update reopens Zoff in place, without leaving a second Zoff
+  icon in the Dock.
+
 ## 0.1.18 - 2026-12-11
 
 ### Features

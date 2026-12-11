@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { afterEach, test, vi } from 'vitest';
 import { createApiFetchProvider, headApiUrl } from './fetchProvider.ts';
 
@@ -87,6 +89,38 @@ for (const failure of [false, true]) {
     assert.equal(lifecycleCalls, 0);
   });
 }
+
+test('an event stream stays abortable after its caller drops the signal', async () => {
+  setFlagsFromString('--expose-gc');
+  const collectGarbage = runInNewContext('gc') as () => void;
+  const fetched: { signal?: WeakRef<AbortSignal> } = {};
+  const Provider = createApiFetchProvider({}, async (request) => {
+    // A fetch only watches its Request signal; it holds nothing else.
+    fetched.signal = new WeakRef(request.signal);
+    return new Response(new ReadableStream(), {
+      headers: { 'Content-Type': 'text/event-stream' },
+    });
+  });
+  const client = new Provider('https://example.test/api/v3', {});
+  const subscription = new AbortController();
+  const subscribe = async () => {
+    // Like wiretyped: the stream follows a merged signal nobody else keeps.
+    const [error] = await client.get('rooms/example/events', {
+      headers: { Accept: 'text/event-stream' },
+      signal: AbortSignal.any([subscription.signal]),
+    });
+    assert.equal(error, null);
+  };
+  await subscribe();
+
+  for (let pass = 0; pass < 3; pass += 1) {
+    collectGarbage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  subscription.abort();
+
+  assert.equal(fetched.signal?.deref()?.aborted, true);
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
