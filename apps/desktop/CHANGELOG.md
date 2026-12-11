@@ -18,6 +18,7 @@ What’s New, so bullets are written for people using the app.
 
 ### Fixes
 
+- Software Update now labels updates as Releases.
 - Turning on Rejoin when you come back no longer leaves Zoff stuck on
   Loading… the next time it opens.
 - If the window ever stops responding on Mac, Zoff offers to reopen it in

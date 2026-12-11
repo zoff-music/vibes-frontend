@@ -60,7 +60,7 @@ export function DesktopUpdateSettings() {
       footer="Zoff checks for updates automatically. Updating downloads the signed release, installs it and restarts Zoff."
     >
       <FormRow
-        label={state.version ? `Zoff ${state.version}` : 'Stable releases'}
+        label={state.version ? `Zoff ${state.version}` : 'Releases'}
         description={state.message}
       >
         <PushButton
