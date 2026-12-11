@@ -4,6 +4,12 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.20 - 2026-12-11
+
+### Fixes
+
+- Software Update now labels updates as Releases.
+
 ## 0.1.19 - 2026-12-11
 
 ### Features
