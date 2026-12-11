@@ -126,6 +126,11 @@ interface ZoffDesktopBridge {
     action: 'open' | 'close' | 'return',
     roomId?: string,
   ) => Promise<void>;
+  /**
+   * Cinema mode: true takes the window fullscreen; false leaves fullscreen
+   * only if cinema mode entered it.
+   */
+  cinema: (on: boolean) => Promise<void>;
   readonly cast?: DesktopCast;
 }
 

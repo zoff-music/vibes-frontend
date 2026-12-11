@@ -1,6 +1,7 @@
 import type { PlaylistItem } from '@vibes/models';
 import { useCallback, useEffect, useRef } from 'react';
 import { usePlaybackStore } from '../stores/playbackStore';
+import { isCallResume } from '../utils/callResume';
 import { safeWrap, safeWrapAsync } from '../wrap';
 import { configureMediaSessionActions } from './mediaSessionActions';
 import { MediaSessionBridge } from './mediaSessionBridge';
@@ -176,7 +177,11 @@ export function useMediaSession({
         );
       },
       {
-        play: canPlay ? () => playRef.current() : null,
+        play: canPlay
+          ? () => {
+              if (!isCallResume()) playRef.current();
+            }
+          : null,
         pause: canPlay ? () => pauseRef.current() : null,
         next: canSkip ? () => skipRef.current() : null,
         previous: hasPreviousAction ? () => previousRef.current?.() : null,

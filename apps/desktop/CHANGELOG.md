@@ -4,6 +4,36 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.19 - 2026-12-11
+
+### Features
+
+- Cinema mode and Party mode fill the screen. Zoff goes fullscreen and hides
+  the sidebar and toolbar, and the join QR code sits neatly under Up Next.
+  Press Esc to leave.
+- Zoff remembers where you were. Rejoin when you come back is now on by
+  default, so closing and reopening Zoff takes you back to your room.
+- Loading shows a spinner in the middle of the window instead of small text
+  in the corner.
+
+### Fixes
+
+- Turning on Rejoin when you come back no longer leaves Zoff stuck on
+  Loading… the next time it opens.
+- If the window ever stops responding on Mac, Zoff offers to reopen it in
+  your Library or to check for an update, so you are never stuck. If Zoff
+  did not finish opening last time, it starts in your Library.
+- Zoff no longer stops responding after you switch rooms or pop the player
+  out a few times. Before, the floating player could stay black and clicking
+  a room did nothing until you quit and reopened Zoff.
+- Installing an update reopens Zoff in place, without leaving a second Zoff
+  icon in the Dock.
+- Links open in your browser with a normal click, including Open on YouTube
+  and Open in Browser from the menus. Before, some did nothing unless you
+  ⌘-clicked them.
+- A room you paused stays paused when a call ends. Headsets and apps like
+  Teams send play as you leave a call, and that used to start the room again.
+
 ## 0.1.18 - 2026-12-11
 
 ### Features

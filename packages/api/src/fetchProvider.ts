@@ -84,6 +84,25 @@ function createFetchError(method: string, err: Error) {
   );
 }
 
+// An event stream runs until its subscription aborts it. WebKit can collect
+// the merged signal (AbortSignal.any) and the Request signal that follows it
+// while the body is still streaming; the abort then never reaches the fetch
+// and the stream stays open. In the desktop app each leaked stream holds one
+// of WebKit's six connections to the local server, until nothing loads. Keep
+// both reachable until the subscription ends.
+const openEventStreams = new Set<{ request: Request; signal: AbortSignal }>();
+
+function holdUntilAborted(request: Request, signal: AbortSignal | undefined) {
+  if (!signal || signal.aborted) return () => {};
+
+  const stream = { request, signal };
+  const release = () => openEventStreams.delete(stream);
+  openEventStreams.add(stream);
+  signal.addEventListener('abort', release, { once: true });
+
+  return release;
+}
+
 export function createApiFetchProvider(
   lifecycle: ApiFetchLifecycle = {},
   fetcher: ApiFetch = fetch,
@@ -204,8 +223,13 @@ export function createApiFetchProvider(
         });
       const lifecycleRequest =
         requestLifecycle.beforeRequest?.(request, routeTemplate) ?? request;
+      const release = eventStream
+        ? holdUntilAborted(lifecycleRequest, options.signal)
+        : () => {};
 
       const [err, response] = await safeWrapAsync(fetcher(lifecycleRequest));
+
+      if (err || !response?.ok) release();
 
       if (err || !response) {
         const normalizedErr = err ?? new Error('error fetching response');

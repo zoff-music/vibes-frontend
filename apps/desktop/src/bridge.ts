@@ -21,6 +21,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { changelogUrl } from '@vibes/shared/changelog';
 import { safeWrapAsync } from '@vibes/shared/wrap';
 import { version } from '../src-tauri/tauri.conf.json';
+import { externalLink } from './links';
 
 interface NativeMenuItem {
   id?: string;
@@ -369,6 +370,58 @@ const isDragTarget = (target: EventTarget | null) =>
   Boolean(target.closest('.desktop-drag')) &&
   !target.closest('a,button,input,label,nav,[role="menu"]');
 
+const openExternal = (url: URL) =>
+  void safeWrapAsync(invoke('open_external', { url: url.href }));
+
+// WebKit only opens a window for a click it can still trace to the user, so
+// links opened after a native menu or an await did nothing, and plain clicks
+// on a provider link could load the provider inside Zoff. The browser opens
+// every outside link instead, whichever way the page follows it.
+function openLinksInBrowser() {
+  window.addEventListener(
+    'click',
+    (event) => {
+      if (event.button !== 0) return;
+      const anchor =
+        event.target instanceof Element
+          ? event.target.closest('a[href]')
+          : null;
+      if (
+        !(anchor instanceof HTMLAnchorElement) ||
+        anchor.hasAttribute('download')
+      ) {
+        return;
+      }
+      const url = externalLink(anchor.href, location.href);
+      if (!url) return;
+      event.preventDefault();
+      openExternal(url);
+    },
+    true,
+  );
+  const open = window.open.bind(window);
+  window.open = (href, target, features) => {
+    const url = externalLink(href, location.href);
+    if (!url) return open(href, target, features);
+    openExternal(url);
+    return null;
+  };
+}
+
+// Cinema mode fills the screen; it leaves fullscreen only if it entered it.
+let cinemaFullscreen = false;
+async function cinema(on: boolean) {
+  const current = getCurrentWindow();
+  if (!on) {
+    if (cinemaFullscreen) await current.setFullscreen(false);
+    cinemaFullscreen = false;
+    return;
+  }
+  if (await current.isFullscreen()) return;
+  await current.setFullscreen(true);
+  cinemaFullscreen = true;
+}
+
 if (window.top === window && location.origin === 'http://localhost:3018') {
   Object.defineProperty(window, 'zoffDesktop', {
     value: Object.freeze({
@@ -397,6 +450,7 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
       trayResize: (height: number) => invoke('tray_resize', { height }),
       floating: (action: string, roomId?: string) =>
         invoke('floating', { action, roomId: roomId ?? null }),
+      cinema,
       cast: Object.freeze({
         devices: () => invoke('cast_devices'),
         connect: (deviceId: string, onEvent: (event: unknown) => void) => {
@@ -411,6 +465,7 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
   });
   if (getCurrentWindow().label === 'main')
     startUpdates(__ZOFF_UPDATES_ENABLED__);
+  if (getCurrentWindow().label !== 'tray') openLinksInBrowser();
   document.addEventListener('mousedown', (event) => {
     if (event.button !== 0 || event.detail > 1 || !isDragTarget(event.target)) {
       return;

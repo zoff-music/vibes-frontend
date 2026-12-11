@@ -1,6 +1,7 @@
 import {
   classNames,
   isBrowserDebugEnabled,
+  isCallResume,
   type PlaylistItem,
   safeWrap,
   usePlaybackStore,
@@ -1113,6 +1114,15 @@ const VideoPlayerSession = ({
           !usePlaybackStore.getState().isPlaying
         ) {
           if (!isVisible && !isCastReceiver) return;
+
+          // A headset or call app resuming after a call can reach the embed
+          // directly. Nobody pressed play in it from another app.
+          if (!isCastReceiver && isCallResume() && !document.hasFocus()) {
+            expectedPlayingStateRef.current = false;
+            playerRef.current?.pauseVideo();
+
+            return;
+          }
 
           onLocalPlay?.();
         }
