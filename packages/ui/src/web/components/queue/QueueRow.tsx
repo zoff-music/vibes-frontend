@@ -11,10 +11,18 @@ interface QueueRowProps {
   focused: boolean;
   instant: boolean;
   isVoting: boolean;
+  entering: boolean;
+  exiting: boolean;
+  onExitComplete: (id: string) => void;
   onRemove?: (id: string) => void;
   onVote?: (id: string) => void;
   isAdmin?: boolean;
 }
+
+const rowVariants = {
+  present: { opacity: 1, scale: 1, y: 0 },
+  exit: { opacity: 0, scale: 0.96, y: -14, transition: { duration: 0.16 } },
+};
 
 export const QueueRow = React.memo(function QueueRow({
   item,
@@ -24,6 +32,9 @@ export const QueueRow = React.memo(function QueueRow({
   focused,
   instant,
   isVoting,
+  entering,
+  exiting,
+  onExitComplete,
   onVote,
   onRemove,
   isAdmin,
@@ -32,18 +43,21 @@ export const QueueRow = React.memo(function QueueRow({
   return (
     <motion.li
       data-queue-row={item.id}
-      aria-posinset={position}
-      aria-setsize={total}
+      {...(position > 0 && {
+        'aria-posinset': position,
+        'aria-setsize': total,
+      })}
       className="h-[4.875rem] [content-visibility:auto] [&_article]:h-full [&:has(+li:focus-within)_article]:border-b-transparent [&:has(+li:hover)_article]:border-b-transparent [&>div]:h-full"
       layout={animate ? 'position' : false}
-      initial={animate ? { opacity: 0, scale: 0.96, y: 14 } : false}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{
-        opacity: 0,
-        scale: animate ? 0.96 : 1,
-        y: animate ? -14 : 0,
-        transition: { duration: animate ? 0.16 : 0 },
-      }}
+      initial={entering && animate ? { opacity: 0, scale: 0.96, y: 14 } : false}
+      animate={exiting ? 'exit' : 'present'}
+      variants={rowVariants}
+      {...(exiting && {
+        inert: true,
+        onAnimationComplete: (variant) => {
+          if (variant === 'exit') onExitComplete(item.id);
+        },
+      })}
       transition={{
         type: 'spring',
         stiffness: 420,
