@@ -36,7 +36,7 @@ const emptyMessages: Record<Exclude<ExploreTab, 'discover'>, string> = {
 const pages: Record<ExploreTab, { title: string; description: string }> = {
   discover: {
     title: 'Discover',
-    description: 'Public rooms listening and watching together right now.',
+    description: '',
   },
   recent: {
     title: 'Recent Rooms',
@@ -44,7 +44,7 @@ const pages: Record<ExploreTab, { title: string; description: string }> = {
   },
   favourites: {
     title: 'Favourite Rooms',
-    description: 'Rooms you keep close, saved in this browser.',
+    description: 'Rooms you’ve saved with the heart.',
   },
   mine: {
     title: 'My Rooms',
@@ -199,11 +199,13 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
             {summary}
           </p>
         </div>
-        <p className="text-theme-muted mt-1.5 max-w-2xl text-sm leading-relaxed text-pretty">
-          {pages[exploreTab].description}
-        </p>
+        {pages[exploreTab].description && (
+          <p className="text-theme-muted mt-1.5 max-w-2xl text-sm leading-relaxed text-pretty">
+            {pages[exploreTab].description}
+          </p>
+        )}
 
-        <div className="mt-5 flex flex-col gap-2 md:items-start">
+        <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <LibraryTabs
             label="Room library section"
             tabs={tabs}
@@ -225,12 +227,16 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
             aria-label="Public room results"
             aria-busy={pending}
             className={classNames(
-              'scroll-mt-6 pt-3 transition-opacity duration-150 focus:outline-none',
+              'scroll-mt-6 pt-5 transition-opacity duration-150 focus:outline-none',
               pending && 'opacity-60',
             )}
           >
             {result && result.count > 0 && (
-              <RoomBrowserResults rooms={result.rooms} onJoin={joinRoom} />
+              <RoomBrowserResults
+                rooms={result.rooms}
+                onJoin={joinRoom}
+                featureLive={search.from === 0 && !search.q}
+              />
             )}
 
             {result && result.count === 0 && (

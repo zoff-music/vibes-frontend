@@ -212,46 +212,38 @@ export function LandingScreen({
                 compact ? 'size-12' : 'size-14',
               )}
             />
-            <View>
-              <Text
-                className={classNames(
-                  'font-heading text-tv-text font-bold',
-                  compact ? 'text-2xl' : 'text-3xl',
-                )}
-              >
-                Zoff
-              </Text>
-              <Text className="font-heading text-tv-muted text-xs">
-                Living Room Library
-              </Text>
-            </View>
+            <Text
+              className={classNames(
+                'font-heading text-tv-text font-bold',
+                compact ? 'text-2xl' : 'text-3xl',
+              )}
+            >
+              Zoff
+            </Text>
           </View>
 
           <View className="flex-row items-center gap-2.5">
             <NativeButton
-              shape="pill"
               label="Discover"
-              className="min-h-12 px-5"
+              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
               selected={activeTab === 'discover'}
               tone="secondary"
               onPress={() => selectTab('discover')}
             />
             <NativeButton
-              shape="pill"
               label={
                 session.recentRooms.length > 0
                   ? `Recent (${session.recentRooms.length})`
                   : 'Recent'
               }
-              className="min-h-12 px-5"
+              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
               selected={activeTab === 'recent'}
               tone="secondary"
               onPress={() => selectTab('recent')}
             />
             <NativeButton
-              shape="pill"
               label="Browse"
-              className="min-h-12 px-5"
+              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
               selected={activeTab === 'browse'}
               tone="secondary"
               onPress={() => selectTab('browse')}
@@ -260,19 +252,17 @@ export function LandingScreen({
 
           <View className="flex-row items-center gap-2.5">
             <NativeButton
-              shape="pill"
-              label="Join / Create"
+              label="Join or create"
               icon="add"
-              className="min-h-12 px-5"
+              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
               selected={composerOpen && !isAIMode}
               tone="secondary"
               onPress={() => openComposer(false)}
             />
             <NativeButton
-              shape="pill"
-              label="AI Generate"
+              label="Generate with AI"
               icon="sparkles"
-              className="min-h-12 px-5"
+              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
               selected={composerOpen && isAIMode}
               tone={composerOpen && isAIMode ? 'primary' : 'secondary'}
               onPress={() => openComposer(true)}
@@ -349,7 +339,6 @@ export function LandingScreen({
 
         <View className="flex-row items-center justify-between gap-4">
           <View className="flex-row items-center gap-3">
-            <View className="bg-accent size-2.5 rounded-full" />
             <Text
               className={classNames(
                 'font-heading text-tv-text font-bold',
@@ -357,14 +346,16 @@ export function LandingScreen({
               )}
             >
               {activeTab === 'discover'
-                ? 'Live & Public Rooms'
+                ? 'Public rooms'
                 : activeTab === 'recent'
-                  ? 'Recent Rooms'
-                  : 'Browse All Rooms'}
+                  ? 'Recent rooms'
+                  : 'Browse rooms'}
             </Text>
             {totalCount > 0 && (
               <Text className="font-heading text-tv-muted text-sm">
-                {cards.length} of {totalCount}
+                {cards.length < totalCount
+                  ? `${cards.length} of ${totalCount}`
+                  : totalCount}
               </Text>
             )}
           </View>
@@ -414,7 +405,7 @@ export function LandingScreen({
             <Text className="font-heading text-tv-muted text-base">
               {activeTab === 'recent'
                 ? 'Rooms you join on this TV will appear here for one-click access.'
-                : 'Select Join / Create or AI Generate above to start a room.'}
+                : 'Select Join or create or Generate with AI above to start a room.'}
             </Text>
           </View>
         )}
@@ -450,8 +441,8 @@ export function LandingScreen({
                       }
                       onPress={() => void sessionActions.loadRoom(room.id)}
                       className={classNames(
-                        'overflow-hidden rounded-3xl border-2 bg-tv-card',
-                        focused ? 'border-accent' : 'border-tv-border',
+                        'overflow-hidden rounded-2xl border-2 bg-tv-card',
+                        focused ? 'border-[#fff36a]' : 'border-tv-border',
                       )}
                       {...(focused && {
                         style: focusedCardScaleStyle,
@@ -496,44 +487,37 @@ export function LandingScreen({
                             />
                           </View>
                         )}
-                        {room.listenerCount !== undefined && (
-                          <View className="absolute top-3 left-3 flex-row items-center gap-2 rounded-full bg-black/75 px-3 py-1">
-                            <View
-                              className={classNames(
-                                'size-2 rounded-full',
-                                room.listenerCount > 0
-                                  ? 'bg-accent'
-                                  : 'bg-tv-muted',
-                              )}
-                            />
-                            <Text className="font-heading text-xs text-white">
+                        {Boolean(room.listenerCount) && (
+                          <View className="bg-tv-background/90 absolute top-3 left-3 flex-row items-center gap-2 rounded-full px-3 py-1">
+                            <View className="bg-accent size-2 rounded-full" />
+                            <Text className="font-heading text-sm text-white">
                               {room.listenerCount} {labels.activity}
                             </Text>
                           </View>
                         )}
-                        <View
-                          className={classNames(
-                            'absolute top-3 right-3 rounded-full px-2.5 py-1',
-                            room.roomType === 'WATCH'
-                              ? 'bg-accent/90'
-                              : 'bg-primary/90',
-                          )}
-                        >
-                          <Text className="font-heading text-xs text-white">
+                      </View>
+                      <View className={classNames(compact ? 'p-4' : 'p-5')}>
+                        <View className="flex-row items-center justify-between gap-3">
+                          <Text
+                            numberOfLines={1}
+                            className={classNames(
+                              'font-heading text-tv-text min-w-0 flex-1 font-bold',
+                              compact ? 'text-lg' : 'text-xl',
+                            )}
+                          >
+                            {room.name}
+                          </Text>
+                          <Text
+                            className={classNames(
+                              'font-heading shrink-0 text-sm',
+                              room.roomType === 'WATCH'
+                                ? 'text-accent'
+                                : 'text-pink-300',
+                            )}
+                          >
                             {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
                           </Text>
                         </View>
-                      </View>
-                      <View className={classNames(compact ? 'p-4' : 'p-5')}>
-                        <Text
-                          numberOfLines={1}
-                          className={classNames(
-                            'font-heading text-tv-text font-bold',
-                            compact ? 'text-lg' : 'text-xl',
-                          )}
-                        >
-                          {room.name}
-                        </Text>
                         <Text
                           numberOfLines={1}
                           className={classNames(

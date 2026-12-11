@@ -26,6 +26,7 @@
     "@vibes/shared": "workspace:*",
     "@vibes/tailwind": "workspace:*",
     "@vibes/ui": "workspace:*",
+    "@vitest/browser-playwright": "5.1.0",
     "esbuild": "0.28.2",
     "playwright": "1.65.0",
     "tailwindcss": "catalog:",

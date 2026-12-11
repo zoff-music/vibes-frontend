@@ -183,12 +183,11 @@ export function TizenLanding({
         <div className="tv-space-x-4 flex items-center">
           <img
             src={zoffLogo}
-            alt="Zoff"
+            alt=""
             className="size-16 shrink-0 rounded-full"
           />
           <div>
             <h1 className="text-4xl font-bold">Zoff</h1>
-            <p className="text-tv-muted text-lg">Living Room Library</p>
           </div>
         </div>
 
@@ -198,7 +197,7 @@ export function TizenLanding({
             type="button"
             aria-pressed={activeTab === 'discover'}
             onClick={() => setActiveTab('discover')}
-            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
           >
             Discover
           </button>
@@ -206,7 +205,7 @@ export function TizenLanding({
             type="button"
             aria-pressed={activeTab === 'recent'}
             onClick={() => setActiveTab('recent')}
-            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
           >
             {recentRooms.length > 0
               ? `Recent (${recentRooms.length})`
@@ -216,7 +215,7 @@ export function TizenLanding({
             type="button"
             aria-pressed={activeTab === 'browse'}
             onClick={() => loadRooms(0)}
-            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
           >
             Browse
           </button>
@@ -227,22 +226,22 @@ export function TizenLanding({
             type="button"
             aria-pressed={composerOpen && !isAIMode}
             onClick={() => openComposer(false)}
-            className="border-tv-border bg-tv-card rounded-full border-2 px-6 py-3 text-xl"
+            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
           >
-            + Join / Create
+            + Join or create
           </button>
           <button
             type="button"
             aria-pressed={composerOpen && isAIMode}
             onClick={() => openComposer(true)}
             className={classNames(
-              'rounded-full border-2 px-6 py-3 text-xl',
+              'rounded-xl border-2 px-5 py-3 text-xl',
               composerOpen && isAIMode
-                ? 'border-primary bg-primary text-white'
+                ? 'border-primary bg-primary text-tv-background'
                 : 'border-tv-border bg-tv-card',
             )}
           >
-            ✦ AI Generate
+            ✦ Generate with AI
           </button>
         </div>
       </header>
@@ -267,7 +266,7 @@ export function TizenLanding({
               value={value}
             />
             <button
-              className="border-primary bg-primary min-h-16 rounded-full border-2 px-8 text-2xl text-white disabled:opacity-40"
+              className="border-primary bg-primary text-tv-background min-h-16 rounded-full border-2 px-8 text-2xl disabled:opacity-40"
               disabled={loading || !value.trim()}
               type="submit"
             >
@@ -309,7 +308,7 @@ export function TizenLanding({
           <button
             type="submit"
             disabled={browseLoading}
-            className="border-primary bg-primary min-h-16 rounded-full border-2 px-8 text-2xl text-white disabled:opacity-40"
+            className="border-primary bg-primary text-tv-background min-h-16 rounded-full border-2 px-8 text-2xl disabled:opacity-40"
           >
             Search
           </button>
@@ -318,17 +317,18 @@ export function TizenLanding({
 
       <div className="flex items-center justify-between">
         <div className="tv-space-x-3 flex items-center">
-          <span className="bg-accent inline-block size-3 rounded-full" />
           <h2 className="text-2xl font-bold">
             {activeTab === 'discover'
-              ? 'Live & Public Rooms'
+              ? 'Public rooms'
               : activeTab === 'recent'
-                ? 'Recent Rooms'
-                : 'Browse All Rooms'}
+                ? 'Recent rooms'
+                : 'Browse rooms'}
           </h2>
           {totalCount > 0 && (
             <span className="text-tv-muted text-lg">
-              {cards.length} of {totalCount}
+              {cards.length < totalCount
+                ? `${cards.length} of ${totalCount}`
+                : totalCount}
             </span>
           )}
         </div>
@@ -338,7 +338,7 @@ export function TizenLanding({
             to="/"
             prefetch="intent"
             aria-current={roomType === 'ALL' ? 'page' : false}
-            className="border-tv-border bg-tv-card rounded-full border-2 px-5 py-2 text-lg"
+            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-2 text-lg"
           >
             All
           </Link>
@@ -346,7 +346,7 @@ export function TizenLanding({
             to="/?type=music"
             prefetch="intent"
             aria-current={roomType === 'MUSIC' ? 'page' : false}
-            className="border-tv-border bg-tv-card rounded-full border-2 px-5 py-2 text-lg"
+            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-2 text-lg"
           >
             Music
           </Link>
@@ -354,7 +354,7 @@ export function TizenLanding({
             to="/?type=watch"
             prefetch="intent"
             aria-current={roomType === 'WATCH' ? 'page' : false}
-            className="border-tv-border bg-tv-card rounded-full border-2 px-5 py-2 text-lg"
+            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-2 text-lg"
           >
             Watch
           </Link>
@@ -386,7 +386,7 @@ export function TizenLanding({
             <p className="text-tv-muted mt-2 text-lg">
               {activeTab === 'recent'
                 ? 'Rooms you join on this TV will appear here for one-click access.'
-                : 'Select Join / Create or AI Generate above to start a room.'}
+                : 'Select Join or create or Generate with AI above to start a room.'}
             </p>
           </div>
         )}
@@ -407,9 +407,9 @@ export function TizenLanding({
                   key={room.id}
                   type="button"
                   onClick={() => onJoinOrCreateRoom(room.id)}
-                  className="border-tv-border bg-tv-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border-2 p-0 text-left"
+                  className="border-tv-border bg-tv-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-2 p-0 text-left"
                 >
-                  <div className="relative h-48 w-full overflow-hidden bg-black">
+                  <div className="relative h-40 w-full overflow-hidden bg-black 2xl:h-52">
                     {currentItem?.thumbnailUrl && (
                       <img
                         alt=""
@@ -429,36 +429,31 @@ export function TizenLanding({
                         {room.roomType === 'WATCH' ? '▶' : '♪'}
                       </div>
                     )}
-                    {room.listenerCount !== undefined && (
-                      <span className="tv-space-x-2 absolute top-3 left-3 inline-flex items-center rounded-full bg-black/75 px-3.5 py-1 text-sm text-white">
-                        <span
-                          className={classNames(
-                            'inline-block size-2 rounded-full',
-                            room.listenerCount > 0
-                              ? 'bg-accent'
-                              : 'bg-tv-muted',
-                          )}
-                        />
+                    {Boolean(room.listenerCount) && (
+                      <span className="tv-space-x-2 absolute top-3 left-3 inline-flex items-center rounded-full bg-black/80 px-3.5 py-1 text-base text-white">
+                        <span className="bg-accent size-2 rounded-full" />
                         <span>
                           {room.listenerCount} {labels.activity}
                         </span>
                       </span>
                     )}
-                    <span
-                      className={classNames(
-                        'absolute top-3 right-3 rounded-full px-3 py-1 text-sm text-white',
-                        room.roomType === 'WATCH'
-                          ? 'bg-accent/90'
-                          : 'bg-primary/90',
-                      )}
-                    >
-                      {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
-                    </span>
                   </div>
-                  <div className="w-full p-5">
-                    <strong className="block truncate text-2xl">
-                      {room.name}
-                    </strong>
+                  <div className="w-full px-5 py-4">
+                    <div className="tv-space-x-3 flex items-center justify-between">
+                      <strong className="min-w-0 truncate text-2xl">
+                        {room.name}
+                      </strong>
+                      <span
+                        className={classNames(
+                          'shrink-0 text-base',
+                          room.roomType === 'WATCH'
+                            ? 'text-accent'
+                            : 'text-pink-300',
+                        )}
+                      >
+                        {room.roomType === 'WATCH' ? 'Watch' : 'Music'}
+                      </span>
+                    </div>
                     <span className="text-tv-muted mt-1 block truncate text-lg">
                       {formatTvNowPlaying(
                         currentItem,

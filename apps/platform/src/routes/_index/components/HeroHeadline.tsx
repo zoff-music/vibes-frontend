@@ -16,6 +16,7 @@ export function HeroHeadline({
   className,
 }: HeroHeadlineProps) {
   const { text, index, typing } = useHeadlineCycle(watch);
+  const remainingText = HEADLINE_PHRASES[index].slice(text.length);
   const watchShown = index === 1;
   const show = useHeroShowcaseStore((state) => state.show);
   const cycled = useRef(false);
@@ -53,6 +54,8 @@ export function HeroHeadline({
         >
           <span className="relative">
             {text}
+            {/* Keep the heading complete between keystrokes without moving the caret. */}
+            {remainingText && <span className="sr-only">{remainingText}</span>}
             <span
               aria-hidden="true"
               className={classNames(

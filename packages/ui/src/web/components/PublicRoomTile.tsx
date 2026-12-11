@@ -1,8 +1,8 @@
 import { Link } from '@kasperrt/smolter/preact';
 import type { PublicRoomV3 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import type { MouseEvent } from 'preact/compat';
-import { getRoomLabels } from '../../shared/room';
+import type { MouseEvent, ReactNode } from 'preact/compat';
+import { formatRoomQueueCount, getRoomLabels } from '../../shared/room';
 import { ChevronRightIcon, PlayIcon } from '../icons';
 import { PlaylistItemArtwork } from './PlaylistItemArtwork';
 
@@ -27,11 +27,9 @@ interface PublicRoomTileProps {
   favourite?: boolean;
   onToggleFavourite?: () => void;
   adminBadge?: boolean;
-  /**
-   * `row` is the quiet list style used by the web room library, matching the
-   * desktop app: no card chrome, and the room type reads from the meta line.
-   */
-  variant?: 'card' | 'row';
+  variant?: 'card' | 'row' | 'featured';
+  previewControl?: ReactNode;
+  onPreview?: () => void;
 }
 
 export function PublicRoomTile({
@@ -42,15 +40,19 @@ export function PublicRoomTile({
   onToggleFavourite,
   adminBadge = false,
   variant = 'card',
+  previewControl,
+  onPreview,
 }: PublicRoomTileProps) {
   const row = variant === 'row';
+  const featured = variant === 'featured';
+  const { playlistItemCount } = room;
   const hasDetails =
-    room.listenerCount !== undefined && room.playlistItemCount !== undefined;
+    room.listenerCount !== undefined && playlistItemCount !== undefined;
   const isWatch = room.roomType === 'WATCH';
   const isLive = (room.listenerCount ?? 0) > 0;
   const labels = getRoomLabels(room.roomType);
   const currentItem = room.currentPlaylistItem ?? null;
-  const hasArtwork = Boolean(currentItem?.thumbnailUrl);
+  const typeLabel = isWatch ? 'Watch' : 'Music';
   const nowPlayingSubtitle = currentItem
     ? currentItem.publisher
       ? `${currentItem.title} · ${currentItem.publisher}`
@@ -76,118 +78,133 @@ export function PublicRoomTile({
   return (
     <div
       className={classNames(
-        'group relative flex h-full w-full items-center transition-all duration-150',
-        row &&
-          'hover:bg-theme-hover focus-within:bg-theme-hover min-h-16 rounded-xl',
+        'group relative flex h-full w-full min-w-0 items-center rounded-xl transition-colors',
+        row && 'hover:bg-theme-hover focus-within:bg-theme-hover min-h-16',
         !row &&
-          'border-theme bg-theme-surface hover:border-theme-strong hover:bg-theme-elevated min-h-20 rounded-2xl border shadow-xs hover:-translate-y-0.5 motion-reduce:transform-none',
+          'border-theme bg-theme-surface hover:border-theme-strong hover:bg-theme-elevated border',
       )}
     >
       <Link
         to={`/${encodeURIComponent(room.id)}`}
         prefetch="intent"
         onClick={handleClick}
+        onKeyDown={(event) => {
+          if (event.key !== ' ' || !onPreview) return;
+          event.preventDefault();
+          onPreview();
+        }}
         className={classNames(
-          'focus-visible:ring-secondary focus-visible:ring-offset-theme flex h-full min-w-0 flex-1 items-center text-left focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
-          row ? 'gap-3 rounded-xl p-2' : 'gap-3.5 rounded-2xl p-3',
+          'focus-visible:ring-secondary flex h-full min-w-0 flex-1 rounded-xl text-left focus-visible:ring-2 focus-visible:outline-none',
+          featured &&
+            'flex-col overflow-hidden focus-visible:ring-offset-2 focus-visible:ring-offset-theme',
+          row && 'items-center gap-3 p-2',
+          variant === 'card' && 'items-center gap-3.5 p-3',
         )}
       >
         <span
           className={classNames(
-            'relative flex shrink-0 items-center justify-center overflow-hidden border',
-            row ? 'size-12 rounded-lg' : 'size-14 rounded-xl',
+            'relative flex shrink-0 items-center justify-center overflow-hidden',
+            featured &&
+              'aspect-[2/1] w-full rounded-t-xl [&_picture]:size-full',
+            row && 'size-13 rounded-lg',
+            variant === 'card' && 'size-14 rounded-lg',
             isWatch
-              ? 'border-secondary/25 bg-secondary/10 text-secondary'
-              : 'border-primary/25 bg-primary/10 text-primary',
+              ? 'bg-secondary/10 text-cyan-800 dark:text-secondary'
+              : 'bg-primary/10 text-pink-700 dark:text-primary-light',
           )}
         >
-          {hasArtwork && currentItem?.thumbnailUrl && (
+          {currentItem?.thumbnailUrl && (
             <PlaylistItemArtwork
               thumbnailUrl={currentItem.thumbnailUrl}
-              width={56}
-              height={56}
+              width={featured ? 400 : 56}
+              height={featured ? 200 : 56}
               loading="lazy"
               className={classNames(
-                'object-cover transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none',
-                row ? 'size-12' : 'size-14',
+                'object-cover transition-transform duration-200 motion-safe:group-hover:scale-105',
+                featured ? 'size-full' : 'size-14',
               )}
             />
           )}
-          {!hasArtwork && (
+          {!currentItem?.thumbnailUrl && (
             <PlayIcon aria-hidden="true" className="size-5 opacity-75" />
           )}
-          {room.isPlaying && isLive && (
-            <span
-              aria-hidden="true"
-              className={classNames(
-                'absolute right-1 bottom-1 size-2 rounded-full ring-2 ring-theme-surface',
-                isWatch ? 'bg-secondary' : 'bg-primary',
-              )}
-            />
+          {featured && isLive && (
+            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-1 text-xs text-white tabular-nums">
+              <span
+                aria-hidden="true"
+                className="bg-secondary size-1.5 rounded-full"
+              />
+              {room.listenerCount} {labels.activity}
+            </span>
           )}
         </span>
 
-        <span className="min-w-0 flex-1">
+        <span className={classNames('min-w-0 flex-1', featured && 'p-3 pr-14')}>
           <span className="flex items-center gap-1.5">
-            <span className="text-theme truncate text-sm font-medium">
+            <span className="text-theme truncate text-sm font-bold">
               {room.name}
             </span>
-            {!row && (
-              <span
-                className={classNames(
-                  'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
-                  isWatch
-                    ? 'bg-secondary/12 text-cyan-800 dark:text-secondary'
-                    : 'bg-primary/12 text-pink-800 dark:text-primary',
-                )}
-              >
-                {isWatch ? 'Watch' : 'Music'}
-              </span>
-            )}
             {adminBadge && (
-              <span className="border-theme bg-theme-elevated text-theme-muted shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium">
-                Admin
-              </span>
+              <span className="text-theme-muted shrink-0 text-xs">Admin</span>
             )}
           </span>
-
           {nowPlayingSubtitle && (
-            <span className="text-theme-muted mt-0.5 block truncate text-xs">
+            <span
+              className="text-theme-muted mt-0.5 block truncate text-xs"
+              title={nowPlayingSubtitle}
+            >
               {nowPlayingSubtitle}
             </span>
           )}
-
-          <span className="text-theme-subtle mt-1 flex items-center gap-1.5 truncate text-xs tabular-nums">
+          {featured && !nowPlayingSubtitle && (
+            <span className="text-theme-muted mt-0.5 block text-xs">
+              Nothing playing
+            </span>
+          )}
+          <span className="text-theme-muted mt-1 flex items-center gap-1.5 text-xs tabular-nums">
             {hasDetails && (
               <>
-                {isLive && (
+                {!featured && isLive && (
                   <span
                     aria-hidden="true"
-                    className={classNames(
-                      'size-1.5 shrink-0 rounded-full',
-                      isWatch ? 'bg-secondary' : 'bg-primary',
-                    )}
+                    className="bg-secondary size-1.5 shrink-0 rounded-full"
                   />
                 )}
                 <span className="truncate">
-                  {room.listenerCount} {labels.activity} ·{' '}
-                  {room.playlistItemCount}{' '}
-                  {room.playlistItemCount === 1 ? labels.item : labels.items}
+                  {!featured && isLive && (
+                    <>
+                      {room.listenerCount} {labels.activity}
+                    </>
+                  )}
+                  {(featured || !isLive) && (
+                    <span
+                      className={
+                        isWatch
+                          ? 'dark:text-secondary text-cyan-800'
+                          : 'dark:text-primary-light text-pink-700'
+                      }
+                    >
+                      {typeLabel}
+                    </span>
+                  )}
+                  {' · '}
+                  {formatRoomQueueCount(room.roomType, playlistItemCount)}
                 </span>
               </>
             )}
             {!hasDetails && !row && detailsPlaceholder}
-            {!hasDetails && row && (isWatch ? 'Watch room' : 'Music room')}
+            {!hasDetails && row && `${typeLabel} room`}
           </span>
         </span>
 
-        {!onToggleFavourite && !row && (
+        {!onToggleFavourite && variant === 'card' && (
           <ChevronRightIcon
             aria-hidden="true"
-            className="text-theme-subtle group-hover:text-theme size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+            className="text-theme-subtle group-hover:text-theme size-4 shrink-0"
           />
         )}
       </Link>
+      {previewControl}
 
       {onToggleFavourite && (
         <button
@@ -205,7 +222,8 @@ export function PublicRoomTile({
             onToggleFavourite();
           }}
           className={classNames(
-            'mr-2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
+            'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
+            featured ? 'absolute right-1 bottom-5' : 'mr-1',
             favourite
               ? 'text-pink-700 hover:bg-theme-hover dark:text-primary-light'
               : 'text-theme-subtle hover:bg-theme-hover hover:text-theme',

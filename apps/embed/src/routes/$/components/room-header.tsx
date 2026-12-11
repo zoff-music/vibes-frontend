@@ -43,9 +43,9 @@ export function EmbedRoomHeader({
   const isWatch = room.roomType === 'WATCH';
 
   return (
-    <header className="border-theme bg-theme-surface flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3">
+    <header className="border-theme bg-theme-surface flex h-14 shrink-0 items-center justify-between gap-1 border-b px-2 sm:gap-2 sm:px-3 [@media(height<26rem)]:h-11">
       <div className="flex min-w-0 items-center gap-2">
-        <h1 className="text-theme min-w-0 truncate font-sans text-sm font-semibold tracking-normal normal-case">
+        <h1 className="text-theme min-w-0 truncate font-sans text-base font-semibold tracking-normal normal-case">
           {room.name}
         </h1>
         <span
@@ -65,17 +65,21 @@ export function EmbedRoomHeader({
             aria-label="Reset playback"
             variant="ghost"
             size="icon"
-            className="size-8"
+            className="size-10"
           >
             <ResetIcon className="h-4 w-4" />
           </Button>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         <ListenerCount
           count={usersCount}
           roomType={room.roomType}
           variant="inline"
+          className={classNames(
+            'mr-1',
+            showPlaybackControls && 'max-[360px]:sr-only',
+          )}
         />
         {showPlaybackControls && (
           <Button
@@ -97,7 +101,7 @@ export function EmbedRoomHeader({
             }
             variant="ghost"
             size="icon"
-            className="size-8"
+            className="size-10"
           >
             {isPlaying && <PauseIcon className="h-4 w-4" />}
             {!isPlaying && <PlayIcon className="h-4 w-4" />}
@@ -111,7 +115,7 @@ export function EmbedRoomHeader({
             aria-label={canSkip ? 'Skip' : 'Skipping is unavailable'}
             variant="ghost"
             size="icon"
-            className="size-8"
+            className="size-10"
           >
             <SkipIcon className="h-4 w-4" />
           </Button>
@@ -120,12 +124,12 @@ export function EmbedRoomHeader({
           href={roomUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="border-theme bg-theme text-theme-muted hover:border-theme-strong hover:bg-theme-hover hover:text-theme focus-visible:ring-secondary inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border pr-2 pl-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="border-theme bg-theme text-theme-muted hover:border-theme-strong hover:bg-theme-hover hover:text-theme focus-visible:ring-secondary inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
           title="Open room on Zoff in a new tab"
           aria-label="Open room on Zoff in a new tab"
         >
           <img
-            className="h-5 w-5 rounded-md"
+            className="size-5 rounded-full max-[360px]:hidden"
             src={logoUrl}
             alt=""
             width={20}

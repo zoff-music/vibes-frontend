@@ -7,6 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 3006",
     "build": "vite build --outDir dist/client && vite build --ssr src/entry.server.tsx --outDir dist/server",
     "start": "node server/index.ts",
+    "test": "pnpm --workspace-root exec vitest run --project embed --project embed-browser",
     "typecheck": "tsc --noEmit",
     "lint": "biome check --error-on-warnings src server",
     "preview": "node server/index.ts"

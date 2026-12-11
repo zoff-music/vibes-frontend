@@ -1,5 +1,5 @@
 import type { PlaylistItem } from '@vibes/models';
-import { resolvePlaylistItemThumbnail } from '@vibes/shared';
+import { classNames, resolvePlaylistItemThumbnail } from '@vibes/shared';
 import { formatPlaybackSeconds, getProviderDisplayName } from '../../../shared';
 import { VoteIcon } from '../../icons';
 import { Button } from '../Button';
@@ -16,6 +16,9 @@ export function EmbedQueuePlaylistItem({
   onVote,
 }: Props) {
   const voteCount = playlistItem.voteCount ?? 0;
+  const rowClass =
+    'flex w-full min-w-0 items-center gap-2.5 border-transparent! bg-theme-surface px-2 py-2 text-left';
+  const voteLabel = `${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`;
   const content = (
     <>
       <img
@@ -27,7 +30,7 @@ export function EmbedQueuePlaylistItem({
         loading="lazy"
       />
       <span className="min-w-0 flex-1 text-left">
-        <span className="text-theme block truncate text-xs">
+        <span className="text-theme block truncate text-sm font-medium">
           {playlistItem.title}
         </span>
         <span className="text-theme-muted mt-0.5 flex min-w-0 items-center gap-1 text-xs">
@@ -43,27 +46,29 @@ export function EmbedQueuePlaylistItem({
           <span aria-hidden="true" className="text-theme-subtle shrink-0">
             ·
           </span>
-          <span className="text-2xs text-theme-subtle shrink-0 leading-none font-normal whitespace-nowrap">
+          <span className="text-theme-muted shrink-0 whitespace-nowrap">
             {getProviderDisplayName(playlistItem.sourceType)}
           </span>
         </span>
       </span>
-      <span className="border-theme bg-theme text-theme-muted relative flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-xs tabular-nums">
-        <VoteIcon
-          aria-hidden="true"
-          className="dark:text-secondary h-3.5 w-3.5 text-cyan-700"
-        />
+      <span
+        className={classNames(
+          'relative flex min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-xs tabular-nums',
+          votingEnabled
+            ? 'bg-secondary/10 text-cyan-800 dark:text-secondary'
+            : 'text-theme-muted',
+        )}
+      >
+        <VoteIcon aria-hidden="true" className="size-3.5" />
         {voteCount}
-        <span className="sr-only"> votes</span>
+        <span className="sr-only">{voteCount === 1 ? ' vote' : ' votes'}</span>
       </span>
     </>
   );
 
   if (!votingEnabled) {
     return (
-      <div className="border-theme bg-theme flex items-center gap-3 rounded-xl border p-2.5">
-        {content}
-      </div>
+      <div className={classNames(rowClass, 'rounded-xl border')}>{content}</div>
     );
   }
 
@@ -72,10 +77,13 @@ export function EmbedQueuePlaylistItem({
       variant="tertiary"
       size="none"
       shape="rounded"
-      className="bg-theme hover:bg-theme-elevated w-full justify-start gap-3 p-2.5 text-left"
+      className={classNames(
+        rowClass,
+        'hover:bg-theme-elevated focus-visible:ring-inset focus-visible:ring-offset-0!',
+      )}
       onClick={() => onVote(playlistItem.id)}
-      aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown Artist'}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`}
-      title={`Vote for ${playlistItem.title} (${voteCount} votes)`}
+      aria-label={`Vote for ${playlistItem.title} by ${playlistItem.publisher || 'Unknown artist'}, ${voteLabel}`}
+      title={`Vote for ${playlistItem.title} (${voteLabel})`}
     >
       {content}
     </Button>

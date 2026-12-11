@@ -294,18 +294,20 @@ export function RoomScreen() {
             </View>
           )}
           <View className="min-w-0 flex-1 gap-0.5">
-            <View className="flex-row items-center gap-2">
-              <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-[11px] uppercase">
-                Now Playing
-              </Text>
-              {room.mode === 'host' && room.hostId === room.userId && (
-                <View className="bg-primary/15 rounded-full px-2 py-0.5">
-                  <Text className="font-heading text-primary text-[10px]">
-                    Host
-                  </Text>
-                </View>
-              )}
-            </View>
+            {current && (
+              <View className="flex-row items-center gap-2">
+                <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
+                  {playback?.isPlaying ? 'Now playing' : 'Paused'}
+                </Text>
+                {room.mode === 'host' && room.hostId === room.userId && (
+                  <View className="bg-primary/15 rounded-full px-2 py-0.5">
+                    <Text className="font-heading text-primary text-[10px]">
+                      Host
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
             <Text
               numberOfLines={1}
               className={classNames(

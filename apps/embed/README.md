@@ -11,19 +11,23 @@ the visitor's color-scheme preference. The root loader sets the theme before
 the page renders, using the shared `@vibes/tailwind` palette.
 
 The iframe owns an opaque `bg-theme` canvas. Its compact header uses
-`bg-theme-surface`, and queue cards use `bg-theme-surface` whether voting is
+`bg-theme-surface`, and queue rows use `bg-theme-surface` whether voting is
 enabled or disabled. Do not wrap the whole player in `panel-strong`: its
 near-white translucent surface hides the light theme's lavender canvas.
 
-Interactive queue cards use the shared button's `tertiary` variant. Avoid
+Interactive queue rows use the shared button's `tertiary` variant. Avoid
 combining `ghost` with a background utility: `ghost` adds `bg-transparent`,
 which can override the intended surface in the generated stylesheet.
 
-Queue cards use `EmbedQueuePlaylistItem` from `@vibes/ui/web`, shared with the
-platform homepage preview. Every queue card shows its vote icon and count, including zero votes. Disabling
-voting removes the action and invitation to vote, not the existing vote totals.
+Queue rows use `EmbedQueuePlaylistItem` from `@vibes/ui/web`, shared with the
+platform homepage preview. Every row shows the vote total, including zero.
+Voting adds a tinted vote control and a single instruction in the queue header.
 
-Track details sit directly below the player with consistent 12px outer padding.
+Track details sit below the player. Short landscape embeds such as 560 × 315
+put the queue beside the video. At smaller heights, the progress bar and
+then the track details collapse to keep the provider's 200 × 200 minimum.
+Allow at least 258px in height for a player-only iframe. A narrow embed
+with a queue needs more height to show both without scrolling.
 Include the shared Tooltip source in the embed stylesheet so its portal keeps
 its typography, padding and viewport positioning.
 
@@ -77,11 +81,12 @@ the original playback request. Both the overlay and header Play control must
 unlock playback when the visitor clicks them.
 
 Check light, dark, and automatic themes with player and playlist together,
-player only, playlist only, and voting disabled. Queue cards should retain
+player only, playlist only, and voting disabled. Queue rows should retain
 their surface and geometry when voting is disabled. Keep the official provider
 player's own canvas and controls unchanged.
 
-Before publishing, run `pnpm lint`, `pnpm typecheck`, and the embed build.
+Before publishing, run `pnpm lint`, `pnpm typecheck`,
+`pnpm --filter @vibes/embed test` and the embed build.
 
 ## Loading and compilation
 

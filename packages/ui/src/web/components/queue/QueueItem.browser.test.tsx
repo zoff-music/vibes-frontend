@@ -4,6 +4,7 @@ import '@vibes/tailwind/styles.css';
 import { render } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page, server } from 'vitest/browser';
+import { EmbedQueuePlaylistItem } from './EmbedItem';
 import { QueueItem } from './QueueItem';
 
 const item: PlaylistItem = {
@@ -25,6 +26,35 @@ beforeEach(() => {
 afterEach(() => {
   render(null, root);
   root.remove();
+});
+
+it('keeps embed votes readable without leaving a disabled action or moving rows', async () => {
+  await page.viewport(340, 545);
+  const onVote = vi.fn();
+  const showRow = (votingEnabled: boolean, voteCount: number) => {
+    render(
+      <EmbedQueuePlaylistItem
+        playlistItem={{ ...item, voteCount }}
+        votingEnabled={votingEnabled}
+        onVote={onVote}
+      />,
+      root,
+    );
+  };
+
+  showRow(true, 0);
+  const vote = page.getByRole('button', {
+    name: 'Vote for Track 0 by Artist 0, 0 votes',
+  });
+  await vote.click();
+  expect(onVote).toHaveBeenCalledExactlyOnceWith(item.id);
+  const height = root.offsetHeight;
+  expect(height).toBeGreaterThanOrEqual(44);
+  showRow(false, 1);
+  expect(root.querySelector('button')).toBeNull();
+  expect(root.textContent).toContain('1 vote');
+  expect(root.offsetHeight).toBe(height);
+  expect(root.scrollWidth).toBe(root.clientWidth);
 });
 
 it('keeps removal reachable and orders delete before vote', async () => {

@@ -12,3 +12,8 @@
 @source "../../../packages/ui/src/web/components/queue/EmbedItem.tsx";
 @source "../../../packages/ui/src/web/icons";
 @source "../../../packages/ui/src/web/player";
+
+/* A short landscape iframe has room beside the video, but not below it. */
+@custom-variant embed-columns (
+  @media (width >= 48rem) or ((width >= 32rem) and (height < 32rem))
+);

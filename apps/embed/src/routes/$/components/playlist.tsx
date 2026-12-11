@@ -13,23 +13,23 @@ export function EmbedPlaylist({ playlistItems, votingEnabled, onVote }: Props) {
   const visiblePlaylistItems = playlistItems.slice(0, visibleCount);
 
   return (
-    <section className="border-theme bg-theme-surface flex h-full min-h-0 min-w-0 flex-col rounded-2xl border p-3">
-      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2 px-1">
-        <h2 className="text-theme font-sans text-xs font-semibold tracking-normal normal-case">
+    <section className="bg-theme-surface flex h-full min-h-0 min-w-0 flex-col rounded-xl px-1.5 pb-1.5">
+      <div className="border-theme flex min-h-11 shrink-0 items-center justify-between gap-2 border-b px-2">
+        <h2 className="text-theme font-sans text-sm font-semibold tracking-normal normal-case">
           Up next
           <span className="text-theme-subtle ml-1.5 font-normal tabular-nums">
-            {playlistItems.length}
+            · {playlistItems.length}
           </span>
         </h2>
-        {votingEnabled && (
-          <span className="text-theme-subtle text-xs">Tap to vote</span>
+        {votingEnabled && playlistItems.length > 0 && (
+          <span className="text-theme-muted text-xs">Tap to vote</span>
         )}
       </div>
       <div
         className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none pr-0.5"
         data-embed-scroll
       >
-        <div className="space-y-1.5">
+        <div className="divide-y divide-(--theme-border)">
           <AnimatePresence initial={false} mode="popLayout">
             {visiblePlaylistItems.map((playlistItem) => (
               <motion.div
@@ -59,7 +59,7 @@ export function EmbedPlaylist({ playlistItems, votingEnabled, onVote }: Props) {
             <div aria-hidden="true" className="h-10" ref={sentinelRef} />
           )}
           {playlistItems.length === 0 && (
-            <div className="border-theme bg-theme text-theme-muted rounded-xl border p-6 text-center text-xs">
+            <div className="text-theme-muted p-6 text-center text-sm">
               The queue is empty
             </div>
           )}

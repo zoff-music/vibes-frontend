@@ -35,6 +35,7 @@ export function getQueueRemainderLabel(
   const remainder = Math.max(totalCount - visibleCount, 0);
 
   if (remainder === 0) return null;
+  if (visibleCount === 0) return `${remainder} queued`;
 
   return `and ${remainder} more`;
 }
@@ -94,3 +95,17 @@ export const playlistGenerationMessageIntervalMs = 1_800;
 const millisecondsPerSecond = 1_000;
 
 const secondsPerMinute = 60;
+
+// Leave space for the remaining count only when the queue needs it.
+// TV and Cast show complete rows, with the QR and controls outside this area.
+export function getScreenQueueCount(
+  height: number,
+  rowHeight: number,
+  total: number,
+) {
+  if (height <= 0 || rowHeight <= 0 || total <= 0) return 0;
+  const limit = 5;
+  const available = Math.min(limit, Math.floor(height / rowHeight));
+  if (total <= available) return total;
+  return Math.min(limit, Math.max(0, Math.floor((height - 28) / rowHeight)));
+}
