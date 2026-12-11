@@ -58,7 +58,7 @@ export function CastProvider({ children, loaderData }: CastProviderProps) {
   const [roomInfo, setRoomInfo] = useState<RoomInfo | null>(null);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [statusText, setStatusText] = useState('Ready for Casting');
+  const [statusText, setStatusText] = useState('Ready to cast');
   const [roomMode, setRoomMode] = useState<string | null>(null);
   const [enabledProviders, setEnabledProviders] = useState<string[]>([]);
   const [colorScheme, setColorScheme] = useState<ResolvedColorScheme>(

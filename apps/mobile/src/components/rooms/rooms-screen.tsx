@@ -1,7 +1,6 @@
 import {
   generatedPlaylistPromptMaxLength,
   limitRoomEntry,
-  type PlaylistItem,
   type PublicRoomResultV3,
   type PublicRoomV3,
   type RoomType,
@@ -14,8 +13,7 @@ import {
   NativeGenerativeInvitation,
   NativePressable as Pressable,
 } from '@vibes/ui/native';
-import { getRoomLabels } from '@vibes/ui/shared';
-import { Image as ExpoImage } from 'expo-image';
+import { splitRoomSections } from '@vibes/ui/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -46,7 +44,7 @@ import {
   ScrollEdgeFades,
   useScrollEdgeFades,
 } from '@/components/scroll-edge-fades';
-import { ZoffIcon, type ZoffIconName } from '@/components/zoff-icon';
+import { ZoffIcon } from '@/components/zoff-icon';
 import { mobileRoomPageSize } from '@/constants/public-rooms';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useGenerativeMotion } from '@/hooks/use-generative-motion';
@@ -67,30 +65,15 @@ import {
   type RoomTypeFilter,
 } from '@/utils/room-library';
 import { CreateRoomSheet } from './create-room-sheet';
+import { type LibraryRow, RoomLibraryItem } from './room-library-item';
 import { RoomScreen } from './room-screen';
 import { RoomSuggestions } from './room-suggestions';
 
-interface LibraryRow {
-  id: string;
-  name: string;
-  roomType: RoomType;
-  listenerCount?: number;
-  playlistItemCount?: number;
-  currentPlaylistItem?: PlaylistItem | null;
-  hasInlinePlayback?: boolean;
-  visitedText?: string;
-  admin: boolean;
-}
-
-const libraryTabs: readonly {
-  id: LibraryTab;
-  label: string;
-  icon: ZoffIconName;
-}[] = [
-  { id: 'discover', label: 'Discover', icon: 'discover' },
-  { id: 'recent', label: 'Recent', icon: 'recent' },
-  { id: 'favourites', label: 'Favourites', icon: 'favourite' },
-  { id: 'mine', label: 'My Rooms', icon: 'mine' },
+const libraryTabs: readonly { id: LibraryTab; label: string }[] = [
+  { id: 'discover', label: 'Discover' },
+  { id: 'recent', label: 'Recent' },
+  { id: 'favourites', label: 'Favourites' },
+  { id: 'mine', label: 'My Rooms' },
 ];
 
 const roomTypeFilters: readonly { id: RoomTypeFilter; label: string }[] = [
@@ -154,11 +137,16 @@ export function RoomsScreen() {
   const [inputFocused, setInputFocused] = useState(false);
   const suggestions = useRoomNameSuggestions(
     value,
-    inputFocused && !isAIMode && !loading,
+    inputFocused && !searchOpen && !isAIMode && !loading,
   );
   const placeholder = useLandingPlaceholder(
     isAIMode,
-    !inputFocused && !value && !room && !loading && activeTab === 'discover',
+    !searchOpen &&
+      !inputFocused &&
+      !value &&
+      !room &&
+      !loading &&
+      activeTab === 'discover',
     watch,
   );
   const [generationLoading, setGenerationLoading] = useState(false);
@@ -501,16 +489,11 @@ export function RoomsScreen() {
       ? (row.currentPlaylistItem ?? null)
       : (playbacks[row.id]?.playback.currentPlaylistItem ?? null);
 
-  const featuredLive = useMemo(() => {
-    if (activeTab !== 'discover' || appliedSearchQuery) return [];
-    return rows.filter((row) => (row.listenerCount ?? 0) > 0).slice(0, 3);
-  }, [activeTab, appliedSearchQuery, rows]);
-
-  const listRows = useMemo(() => {
-    if (featuredLive.length === 0) return rows;
-    const featuredIds = new Set(featuredLive.map((row) => row.id));
-    return rows.filter((row) => !featuredIds.has(row.id));
-  }, [featuredLive, rows]);
+  const { featured: featuredLive, remaining: listRows } = useMemo(
+    () =>
+      splitRoomSections(rows, activeTab === 'discover' && !appliedSearchQuery),
+    [activeTab, appliedSearchQuery, rows],
+  );
 
   if (room && roomId) {
     return <RoomScreen />;
@@ -525,363 +508,47 @@ export function RoomsScreen() {
     submitLabel = 'Joining…';
   }
 
-  const renderLiveCard = (row: LibraryRow) => {
-    const item = getRowPlaybackItem(row);
-    const labels = getRoomLabels(row.roomType);
-    const fav = isFavourite(row.id);
-
-    return (
-      <View
-        key={row.id}
-        className={classNames(
-          'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card overflow-hidden rounded-3xl border',
-          featuredLive.length === 1
-            ? 'w-full'
-            : isWideGrid
-              ? gridCardWidthClass
-              : 'w-72',
-        )}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Join ${row.name}`}
-          onPress={() => {
-            setValue(row.id);
-            void joinRoom(row.id);
-          }}
-          className="active:opacity-85"
-        >
-          <View
-            className={classNames(
-              'relative w-full overflow-hidden bg-black',
-              isWideGrid ? 'h-52' : 'h-40',
-            )}
-          >
-            {item?.thumbnailUrl && (
-              <ExpoImage
-                cachePolicy="memory-disk"
-                contentFit="cover"
-                recyclingKey={item.id}
-                source={item.thumbnailUrl}
-                style={coverImageStyle}
-              />
-            )}
-            {!item?.thumbnailUrl && (
-              <View
-                className={classNames(
-                  'size-full items-center justify-center',
-                  row.roomType === 'WATCH' ? 'bg-accent/20' : 'bg-primary/20',
-                )}
-              >
-                <ZoffIcon
-                  color={row.roomType === 'WATCH' ? theme.accent : theme.pink}
-                  name={row.roomType === 'WATCH' ? 'watch' : 'music'}
-                  size={40}
-                />
-              </View>
-            )}
-            <View className="bg-mobile-dark-background/85 absolute top-3 left-3 flex-row items-center gap-1.5 rounded-full px-3 py-1">
-              <View className="bg-accent size-2 rounded-full" />
-              <Text className="font-heading text-xs text-white">
-                {row.listenerCount ?? 0} {labels.activity}
-              </Text>
-            </View>
-            <View
-              className={classNames(
-                'absolute top-3 right-3 rounded-full px-2.5 py-1',
-                row.roomType === 'WATCH' ? 'bg-accent/90' : 'bg-primary/90',
-              )}
-            >
-              <Text className="font-heading text-xs text-white">
-                {row.roomType === 'WATCH' ? 'Watch' : 'Music'}
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row items-center gap-3 px-4 py-3.5">
-            <View className="min-w-0 flex-1 gap-0.5">
-              <Text
-                numberOfLines={1}
-                className="font-heading text-mobile-text dark:text-mobile-dark-text text-lg font-bold"
-              >
-                {row.name}
-              </Text>
-              <Text
-                numberOfLines={1}
-                className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs"
-              >
-                {formatNowPlayingLine(item, row)}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${fav ? 'Remove' : 'Add'} ${row.name} ${fav ? 'from' : 'to'} favourites`}
-              accessibilityState={{ selected: fav }}
-              onPress={() =>
-                toggleFavourite({
-                  id: row.id,
-                  name: row.name,
-                  roomType: row.roomType,
-                })
-              }
-              className={classNames(
-                'size-10 items-center justify-center rounded-full border active:opacity-70',
-                fav && 'border-primary/40 bg-primary/15',
-                !fav &&
-                  'border-mobile-border bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-surface',
-              )}
-            >
-              <ZoffIcon
-                color={fav ? theme.pink : theme.muted}
-                name={fav ? 'favouriteFilled' : 'favourite'}
-                size={18}
-              />
-            </Pressable>
-          </View>
-        </Pressable>
-      </View>
-    );
-  };
-
-  const renderLibraryRow = (row: LibraryRow) => {
-    const item = getRowPlaybackItem(row);
-    const labels = getRoomLabels(row.roomType);
-    const fav = isFavourite(row.id);
-    const isLive = row.listenerCount !== undefined && row.listenerCount > 0;
-
-    if (isWideGrid) {
-      return (
-        <View
-          key={row.id}
-          className={classNames(
-            'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card min-w-0 overflow-hidden rounded-3xl border',
-            gridCardWidthClass,
-          )}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Join ${row.name}`}
-            onPress={() => {
-              setValue(row.id);
-              void joinRoom(row.id);
-            }}
-            className="active:opacity-85"
-          >
-            <View className="relative h-44 w-full overflow-hidden bg-black">
-              {item?.thumbnailUrl && (
-                <ExpoImage
-                  cachePolicy="memory-disk"
-                  contentFit="cover"
-                  recyclingKey={item.id}
-                  source={item.thumbnailUrl}
-                  style={coverImageStyle}
-                />
-              )}
-              {!item?.thumbnailUrl && (
-                <View
-                  className={classNames(
-                    'size-full items-center justify-center',
-                    row.roomType === 'WATCH' ? 'bg-accent/20' : 'bg-primary/20',
-                  )}
-                >
-                  <ZoffIcon
-                    color={row.roomType === 'WATCH' ? theme.accent : theme.pink}
-                    name={row.roomType === 'WATCH' ? 'watch' : 'music'}
-                    size={40}
-                  />
-                </View>
-              )}
-              <View className="bg-mobile-dark-background/85 absolute top-3 left-3 flex-row items-center gap-1.5 rounded-full px-3 py-1">
-                {isLive && <View className="bg-accent size-2 rounded-full" />}
-                <Text className="font-heading text-xs text-white">
-                  {isLive
-                    ? `${row.listenerCount} ${labels.activity}`
-                    : row.listenerCount === undefined && row.visitedText
-                      ? row.visitedText
-                      : `${row.playlistItemCount ?? 0} ${labels.items}`}
-                </Text>
-              </View>
-              <View
-                className={classNames(
-                  'absolute top-3 right-3 rounded-full px-2.5 py-1',
-                  row.roomType === 'WATCH' ? 'bg-accent/90' : 'bg-primary/90',
-                )}
-              >
-                <Text className="font-heading text-xs text-white">
-                  {row.roomType === 'WATCH' ? 'Watch' : 'Music'}
-                </Text>
-              </View>
-            </View>
-            <View className="flex-row items-center gap-3 px-4 py-3.5">
-              <View className="min-w-0 flex-1 gap-1">
-                <View className="flex-row items-center gap-2">
-                  <Text
-                    numberOfLines={1}
-                    className="font-heading text-mobile-text dark:text-mobile-dark-text min-w-0 shrink text-lg font-bold"
-                  >
-                    {row.name}
-                  </Text>
-                  {row.admin && (
-                    <View className="bg-mobile-surface dark:bg-mobile-dark-surface shrink-0 rounded-full px-2 py-0.5">
-                      <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-[10px]">
-                        Admin
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <Text
-                  numberOfLines={1}
-                  className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs"
-                >
-                  {formatNowPlayingLine(item, row)}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${fav ? 'Remove' : 'Add'} ${row.name} ${fav ? 'from' : 'to'} favourites`}
-                accessibilityState={{ selected: fav }}
-                onPress={() =>
-                  toggleFavourite({
-                    id: row.id,
-                    name: row.name,
-                    roomType: row.roomType,
-                  })
-                }
-                className={classNames(
-                  'size-10 shrink-0 items-center justify-center rounded-full border active:opacity-70',
-                  fav && 'border-primary/40 bg-primary/15',
-                  !fav &&
-                    'border-mobile-border bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-surface',
-                )}
-              >
-                <ZoffIcon
-                  color={fav ? theme.pink : theme.muted}
-                  name={fav ? 'favouriteFilled' : 'favourite'}
-                  size={18}
-                />
-              </Pressable>
-            </View>
-          </Pressable>
-        </View>
-      );
+  const submitSearch = () => {
+    if (activeTab === 'discover') {
+      void runPublicSearch();
+      return;
     }
-
-    return (
-      <View key={row.id} className="w-full min-w-0">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Join ${row.name}`}
-          className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card w-full flex-row items-center gap-3 rounded-3xl border px-3.5 py-3 active:opacity-75"
-          onPress={() => {
-            setValue(row.id);
-            void joinRoom(row.id);
-          }}
-        >
-          <View className="size-12 shrink-0 overflow-hidden rounded-lg bg-black">
-            {item?.thumbnailUrl && (
-              <ExpoImage
-                cachePolicy="memory-disk"
-                contentFit="cover"
-                recyclingKey={item.id}
-                source={item.thumbnailUrl}
-                style={coverImageStyle}
-              />
-            )}
-            {!item?.thumbnailUrl && (
-              <View
-                className={classNames(
-                  'size-full items-center justify-center',
-                  row.roomType === 'WATCH' ? 'bg-accent/20' : 'bg-primary/20',
-                )}
-              >
-                <ZoffIcon
-                  color={row.roomType === 'WATCH' ? theme.accent : theme.pink}
-                  name={row.roomType === 'WATCH' ? 'watch' : 'music'}
-                  size={20}
-                />
-              </View>
-            )}
-          </View>
-          <View className="min-w-0 flex-1 gap-0.5">
-            <View className="flex-row items-center gap-2">
-              <Text
-                numberOfLines={1}
-                className="font-heading text-mobile-text dark:text-mobile-dark-text min-w-0 shrink text-base font-bold"
-              >
-                {row.name}
-              </Text>
-              <View
-                className={classNames(
-                  'shrink-0 rounded-full px-2 py-0.5',
-                  row.roomType === 'WATCH' ? 'bg-accent/15' : 'bg-primary/15',
-                )}
-              >
-                <Text
-                  className={classNames(
-                    'font-heading text-[10px]',
-                    row.roomType === 'WATCH' ? 'text-accent' : 'text-primary',
-                  )}
-                >
-                  {row.roomType === 'WATCH' ? 'Watch' : 'Music'}
-                </Text>
-              </View>
-              {row.admin && (
-                <View className="bg-mobile-surface dark:bg-mobile-dark-surface shrink-0 rounded-full px-2 py-0.5">
-                  <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-[10px]">
-                    Admin
-                  </Text>
-                </View>
-              )}
-            </View>
-            <Text
-              numberOfLines={1}
-              className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs"
-            >
-              {formatNowPlayingLine(item, row)}
-            </Text>
-          </View>
-          <View className="shrink-0 flex-row items-center gap-2">
-            {row.listenerCount !== undefined && row.listenerCount > 0 && (
-              <View className="bg-accent/15 flex-row items-center gap-1 rounded-full px-2.5 py-1">
-                <View className="bg-accent size-1.5 rounded-full" />
-                <Text className="font-heading text-accent text-xs">
-                  {row.listenerCount}
-                </Text>
-              </View>
-            )}
-            {row.listenerCount === undefined && Boolean(row.visitedText) && (
-              <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                {row.visitedText}
-              </Text>
-            )}
-            {row.listenerCount === 0 && (
-              <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                {row.playlistItemCount ?? 0} {labels.items}
-              </Text>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${fav ? 'Remove' : 'Add'} ${row.name} ${fav ? 'from' : 'to'} favourites`}
-              accessibilityState={{ selected: fav }}
-              onPress={() =>
-                toggleFavourite({
-                  id: row.id,
-                  name: row.name,
-                  roomType: row.roomType,
-                })
-              }
-              className="size-9 items-center justify-center rounded-full active:opacity-60"
-            >
-              <ZoffIcon
-                color={fav ? theme.pink : theme.muted}
-                name={fav ? 'favouriteFilled' : 'favourite'}
-                size={16}
-              />
-            </Pressable>
-          </View>
-        </Pressable>
-      </View>
-    );
+    Keyboard.dismiss();
+    setAppliedSearchQuery(searchQuery.trim());
   };
+
+  const selectLibraryTab = (tab: LibraryTab) => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    if (tab === 'discover' && appliedSearchQuery) {
+      void runPublicSearch(0, appliedSearchQuery);
+    }
+  };
+
+  const renderLibraryRow = (row: LibraryRow, featured: boolean) => (
+    <RoomLibraryItem
+      key={row.id}
+      room={row}
+      item={getRowPlaybackItem(row)}
+      favourite={isFavourite(row.id)}
+      featured={featured}
+      wide={isWideGrid}
+      widthClass={
+        isWideGrid
+          ? gridCardWidthClass
+          : featured && featuredLive.length > 1
+            ? 'w-[264px]'
+            : 'w-full'
+      }
+      onJoin={() => {
+        setValue(row.id);
+        void joinRoom(row.id);
+      }}
+      onToggleFavourite={() =>
+        toggleFavourite({ id: row.id, name: row.name, roomType: row.roomType })
+      }
+    />
+  );
 
   return (
     <Screen>
@@ -945,22 +612,25 @@ export function RoomsScreen() {
                         accessibilityLabel="Zoff"
                         className="size-10 rounded-full"
                       />
-                      <View>
-                        <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-2xl font-bold">
-                          Zoff
-                        </Text>
-                        <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                          Library &amp; Live Rooms
-                        </Text>
-                      </View>
+                      <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-2xl font-bold">
+                        Zoff
+                      </Text>
                     </View>
                     <View className="flex-row items-center gap-2">
                       <IconButton
                         accessibilityLabel={
                           searchOpen ? 'Close room search' : 'Search rooms'
                         }
-                        icon="search"
-                        onPress={() => setSearchOpen((open) => !open)}
+                        icon={searchOpen ? 'close' : 'search'}
+                        disabled={generationLoading || loading}
+                        onPress={() => {
+                          setInputFocused(false);
+                          if (searchOpen) {
+                            setSearchQuery('');
+                            if (appliedSearchQuery) void runPublicSearch(0, '');
+                          }
+                          setSearchOpen(!searchOpen);
+                        }}
                       />
                       <IconButton
                         accessibilityLabel="Create room"
@@ -970,60 +640,21 @@ export function RoomsScreen() {
                     </View>
                   </View>
 
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerClassName="gap-2 py-0.5"
-                  >
-                    {libraryTabs.map((tab) => {
-                      const selected = activeTab === tab.id;
-                      const badge =
-                        tab.id === 'discover' ? undefined : tabCounts[tab.id];
-                      return (
-                        <Pressable
-                          key={tab.id}
-                          accessibilityRole="tab"
-                          accessibilityState={{ selected }}
-                          onPress={() => setActiveTab(tab.id)}
-                          className={classNames(
-                            'min-h-10 flex-row items-center gap-2 rounded-full border px-4 py-2 active:opacity-75',
-                            selected &&
-                              'border-accent bg-accent/15 dark:bg-accent/20',
-                            !selected &&
-                              'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
-                          )}
-                        >
-                          <ZoffIcon
-                            color={selected ? theme.accent : theme.muted}
-                            name={tab.icon}
-                            size={15}
-                          />
-                          <Text
-                            className={classNames(
-                              'font-heading text-sm',
-                              selected
-                                ? 'text-mobile-text dark:text-mobile-dark-text font-bold'
-                                : 'text-mobile-muted dark:text-mobile-dark-muted',
-                            )}
-                          >
-                            {tab.label}
-                          </Text>
-                          {badge !== undefined && badge > 0 && (
-                            <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                              {badge}
-                            </Text>
-                          )}
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-
-                  <View className="gap-2.5">
+                  <View className="gap-0.5">
                     <View className="flex-row items-center justify-between gap-2">
-                      <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted px-1 text-xs uppercase">
-                        {isAIMode ? 'Generate with AI' : 'Join or create'}
+                      <Text className="font-heading text-mobile-text dark:text-mobile-dark-text min-w-0 shrink text-base font-bold">
+                        {searchOpen
+                          ? 'Find a room'
+                          : isAIMode
+                            ? 'Generate with AI'
+                            : 'Join or create'}
                       </Text>
-                      <View className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card flex-row rounded-full border p-0.5">
+                      {/* The compact track sits inside the full-height touch targets. */}
+                      <View className="relative flex-row px-[3px]">
+                        <View
+                          pointerEvents="none"
+                          className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card absolute inset-x-0 inset-y-[8px] rounded-full border"
+                        />
                         {roomTypeFilters.map((filter) => {
                           const selected = roomTypeFilter === filter.id;
                           return (
@@ -1035,12 +666,14 @@ export function RoomsScreen() {
                               onPress={() =>
                                 void changeRoomTypeFilter(filter.id)
                               }
-                              className={classNames(
-                                'rounded-full px-3 py-1',
-                                selected &&
-                                  'bg-mobile-surface dark:bg-mobile-dark-surface',
-                              )}
+                              className="relative min-h-[44px] min-w-[44px] items-center justify-center px-3 py-[15px] active:opacity-70"
                             >
+                              {selected && (
+                                <View
+                                  pointerEvents="none"
+                                  className="bg-mobile-surface dark:bg-primary/25 absolute inset-x-0 inset-y-[11px] rounded-full"
+                                />
+                              )}
                               <Text
                                 className={classNames(
                                   'font-heading text-xs',
@@ -1057,146 +690,168 @@ export function RoomsScreen() {
                       </View>
                     </View>
 
-                    <View
-                      ref={suggestions.fieldRef}
-                      collapsable={false}
-                      onLayout={suggestions.measure}
-                    >
-                      <NativeGenerativeFrame
-                        shape="pill"
-                        active={isAIMode}
-                        animate={generativeMotion}
+                    {!searchOpen && (
+                      <View
+                        ref={suggestions.fieldRef}
+                        collapsable={false}
+                        onLayout={suggestions.measure}
                       >
-                        <Field
-                          inputClassName="min-h-12 pl-5 pr-32 pt-2 pb-3.5 text-base"
-                          accessibilityLabel={
-                            isAIMode ? 'What’s the vibe?' : 'Room name'
-                          }
-                          autoCapitalize="none"
-                          onFocus={() => setInputFocused(true)}
-                          onBlur={() => setInputFocused(false)}
-                          value={value}
-                          onChangeText={(nextValue) => {
-                            setValue(nextValue);
-                            setError('');
-                          }}
-                          onSubmitEditing={submitRoom}
-                          maxLength={
-                            isAIMode
-                              ? generatedPlaylistPromptMaxLength
-                              : roomNameMaxLength
-                          }
-                          placeholder={placeholder}
-                          trailingAction={
-                            <View className="flex-row items-center gap-1.5">
-                              <NativeGenerativeInvitation
-                                active={isAIMode}
-                                animate={
-                                  generativeMotion &&
-                                  (isAIMode || !generationDiscovered)
-                                }
-                              >
-                                <Pressable
-                                  accessibilityLabel={
-                                    isAIMode
-                                      ? 'Turn off AI mode'
-                                      : 'Generate with AI'
-                                  }
-                                  accessibilityRole="switch"
-                                  accessibilityState={{ checked: isAIMode }}
-                                  className={classNames(
-                                    'size-9 items-center justify-center rounded-full border active:opacity-70',
-                                    isAIMode && 'border-accent bg-accent',
-                                    !isAIMode &&
-                                      'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
-                                  )}
-                                  onPress={() => {
-                                    setGenerationDiscovered(true);
-                                    toggleAIMode();
-                                  }}
-                                >
-                                  <ZoffIcon
-                                    color={isAIMode ? '#ffffff' : theme.text}
-                                    name="sparkles"
-                                    size={18}
-                                  />
-                                </Pressable>
-                              </NativeGenerativeInvitation>
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={submitLabel}
-                                disabled={loading || generationLoading}
-                                onPress={submitRoom}
-                                className="bg-primary min-h-9 items-center justify-center rounded-full px-4 active:opacity-80"
-                              >
-                                <Text className="font-heading text-xs font-bold text-white">
-                                  {submitLabel}
-                                </Text>
-                              </Pressable>
-                            </View>
-                          }
-                        />
-                      </NativeGenerativeFrame>
-                    </View>
-                  </View>
-
-                  {searchOpen && (
-                    <View className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card flex-row items-center gap-2 rounded-3xl border p-3">
-                      <View className="min-w-0 flex-1">
-                        <Field
-                          value={searchQuery}
-                          onChangeText={setSearchQuery}
-                          placeholder={
-                            activeTab === 'discover'
-                              ? 'Search public rooms by name'
-                              : 'Filter saved rooms'
-                          }
-                          accessibilityLabel="Search rooms by name"
-                          onSubmitEditing={() => {
-                            if (activeTab === 'discover') {
-                              void runPublicSearch(0, searchQuery);
-                            } else {
-                              setAppliedSearchQuery(searchQuery.trim());
+                        <NativeGenerativeFrame
+                          shape="pill"
+                          active={isAIMode}
+                          animate={generativeMotion}
+                        >
+                          <Field
+                            inputClassName={classNames(
+                              'min-h-14 text-base',
+                              isAIMode || loading
+                                ? 'pl-5 pr-44 pt-2 pb-3.5'
+                                : 'pl-5 pr-32 pt-2 pb-3.5',
+                            )}
+                            accessibilityLabel={
+                              isAIMode ? 'What’s the vibe?' : 'Room name'
                             }
-                          }}
+                            autoCapitalize="none"
+                            onFocus={() => setInputFocused(true)}
+                            onBlur={() => setInputFocused(false)}
+                            value={value}
+                            onChangeText={(nextValue) => {
+                              setValue(nextValue);
+                              setError('');
+                            }}
+                            onSubmitEditing={submitRoom}
+                            maxLength={
+                              isAIMode
+                                ? generatedPlaylistPromptMaxLength
+                                : roomNameMaxLength
+                            }
+                            placeholder={placeholder}
+                            trailingAction={
+                              <View className="flex-row items-center gap-1.5">
+                                <NativeGenerativeInvitation
+                                  active={isAIMode}
+                                  animate={
+                                    generativeMotion &&
+                                    (isAIMode || !generationDiscovered)
+                                  }
+                                >
+                                  <Pressable
+                                    accessibilityLabel={
+                                      isAIMode
+                                        ? 'Turn off AI mode'
+                                        : 'Generate with AI'
+                                    }
+                                    accessibilityRole="switch"
+                                    accessibilityState={{ checked: isAIMode }}
+                                    className={classNames(
+                                      'size-11 items-center justify-center rounded-full border active:opacity-70',
+                                      isAIMode && 'border-accent bg-accent',
+                                      !isAIMode &&
+                                        'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
+                                    )}
+                                    onPress={() => {
+                                      setGenerationDiscovered(true);
+                                      toggleAIMode();
+                                    }}
+                                  >
+                                    <ZoffIcon
+                                      color={isAIMode ? '#ffffff' : theme.text}
+                                      name="sparkles"
+                                      size={18}
+                                    />
+                                  </Pressable>
+                                </NativeGenerativeInvitation>
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={submitLabel}
+                                  disabled={loading || generationLoading}
+                                  onPress={submitRoom}
+                                  className="bg-primary min-h-11 items-center justify-center rounded-full px-4 active:opacity-80"
+                                >
+                                  <Text className="font-heading text-mobile-dark-background text-sm font-bold">
+                                    {submitLabel}
+                                  </Text>
+                                </Pressable>
+                              </View>
+                            }
+                          />
+                        </NativeGenerativeFrame>
+                      </View>
+                    )}
+
+                    {searchOpen && (
+                      <View className="flex-row items-center gap-2">
+                        <View className="min-w-0 flex-1">
+                          <Field
+                            value={searchQuery}
+                            onChangeText={setSearchQuery}
+                            placeholder={
+                              activeTab === 'discover'
+                                ? 'Search public rooms by name'
+                                : 'Filter saved rooms'
+                            }
+                            accessibilityLabel="Search rooms by name"
+                            onSubmitEditing={submitSearch}
+                          />
+                        </View>
+                        <Button
+                          label="Search"
+                          tone="secondary"
+                          disabled={browsing}
+                          onPress={submitSearch}
                         />
                       </View>
-                      <Button
-                        label="Search"
-                        tone="secondary"
-                        disabled={browsing}
-                        onPress={() => {
-                          if (activeTab === 'discover') {
-                            void runPublicSearch(0, searchQuery);
-                          } else {
-                            setAppliedSearchQuery(searchQuery.trim());
-                          }
-                        }}
-                      />
-                    </View>
-                  )}
+                    )}
+                  </View>
 
+                  <View className="border-mobile-border bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-surface flex-row items-stretch rounded-3xl border p-1">
+                    {libraryTabs.map((tab) => {
+                      const selected = activeTab === tab.id;
+                      const count =
+                        tab.id === 'discover' ? undefined : tabCounts[tab.id];
+                      return (
+                        <Pressable
+                          key={tab.id}
+                          accessibilityRole="tab"
+                          accessibilityLabel={
+                            count ? `${tab.label}, ${count}` : tab.label
+                          }
+                          accessibilityState={{ selected }}
+                          onPress={() => selectLibraryTab(tab.id)}
+                          className={classNames(
+                            'min-h-[44px] min-w-0 grow shrink items-center justify-center rounded-full px-1 active:opacity-75',
+                            selected && 'bg-mobile-card dark:bg-primary/25',
+                          )}
+                        >
+                          <Text
+                            className={classNames(
+                              'font-heading text-center text-sm',
+                              selected
+                                ? 'text-mobile-text dark:text-mobile-dark-text font-bold'
+                                : 'text-mobile-muted dark:text-mobile-dark-muted',
+                            )}
+                          >
+                            {tab.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                   {Boolean(browseError) && <Copy muted>{browseError}</Copy>}
 
                   {featuredLive.length > 0 && (
                     <View className="gap-3">
-                      <View className="flex-row items-center justify-between">
-                        <View className="flex-row items-center gap-2">
-                          <View className="bg-accent size-2 rounded-full" />
-                          <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs uppercase">
-                            Live Now
-                          </Text>
-                        </View>
-                        <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                          {featuredLive.length} active
-                        </Text>
-                      </View>
+                      <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-lg font-bold">
+                        Live now
+                      </Text>
                       {featuredLive.length === 1 &&
                         featuredLive[0] &&
-                        renderLiveCard(featuredLive[0])}
+                        renderLibraryRow(featuredLive[0], true)}
                       {featuredLive.length > 1 && isWideGrid && (
                         <View className="flex-row flex-wrap gap-4">
-                          {featuredLive.map(renderLiveCard)}
+                          {featuredLive.map((row) =>
+                            renderLibraryRow(row, true),
+                          )}
                         </View>
                       )}
                       {featuredLive.length > 1 && !isWideGrid && (
@@ -1204,50 +859,61 @@ export function RoomsScreen() {
                           horizontal
                           showsHorizontalScrollIndicator={false}
                           decelerationRate="fast"
-                          snapToInterval={300}
-                          contentContainerClassName="gap-3 pr-2"
+                          snapToInterval={276}
+                          contentContainerClassName="gap-[12px] pr-2"
                         >
-                          {featuredLive.map(renderLiveCard)}
+                          {featuredLive.map((row) =>
+                            renderLibraryRow(row, true),
+                          )}
                         </ScrollView>
                       )}
                     </View>
                   )}
 
                   <View className="gap-3">
-                    <View className="flex-row items-center justify-between">
-                      <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs uppercase">
-                        {activeTab === 'discover'
-                          ? appliedSearchQuery
-                            ? `Results for "${appliedSearchQuery}"`
-                            : 'Public Rooms'
-                          : activeTab === 'recent'
-                            ? 'Recent Rooms'
-                            : activeTab === 'favourites'
-                              ? 'Favourite Rooms'
-                              : 'My Rooms'}
-                      </Text>
-                      {activeTab === 'discover' &&
-                        (browsing || publicTotal > 0) && (
+                    {(listRows.length > 0 || browsing) && (
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text
+                          numberOfLines={1}
+                          className="font-heading text-mobile-text dark:text-mobile-dark-text min-w-0 shrink text-lg font-bold"
+                        >
+                          {activeTab === 'discover'
+                            ? appliedSearchQuery
+                              ? `Results for "${appliedSearchQuery}"`
+                              : featuredLive.length > 0
+                                ? 'More rooms'
+                                : 'Public rooms'
+                            : activeTab === 'recent'
+                              ? 'Recent Rooms'
+                              : activeTab === 'favourites'
+                                ? 'Favourite Rooms'
+                                : 'My Rooms'}
+                        </Text>
+                        {activeTab === 'discover' &&
+                          (browsing || publicTotal > 0) && (
+                            <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
+                              {browsing
+                                ? 'Loading rooms…'
+                                : rows.length < publicTotal
+                                  ? `${rows.length} of ${publicTotal} public`
+                                  : `${publicTotal} in total`}
+                            </Text>
+                          )}
+                        {activeTab !== 'discover' && rows.length > 0 && (
                           <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                            {browsing
-                              ? 'Loading rooms…'
-                              : `${rows.length} of ${publicTotal} public`}
+                            {rows.length} saved
                           </Text>
                         )}
-                      {activeTab !== 'discover' && rows.length > 0 && (
-                        <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                          {rows.length} saved
-                        </Text>
-                      )}
-                    </View>
+                      </View>
+                    )}
 
                     {listRows.length > 0 && (
                       <View
                         className={classNames(
-                          isWideGrid ? 'flex-row flex-wrap gap-4' : 'gap-2.5',
+                          isWideGrid ? 'flex-row flex-wrap gap-4' : 'gap-1',
                         )}
                       >
-                        {listRows.map(renderLibraryRow)}
+                        {listRows.map((row) => renderLibraryRow(row, false))}
                       </View>
                     )}
 
@@ -1274,19 +940,21 @@ export function RoomsScreen() {
                             : 'Nothing here yet'}
                         </Text>
                         <Copy muted>
-                          {activeTab === 'discover'
-                            ? 'No public rooms match right now. Start your own room above.'
-                            : activeTab === 'recent'
-                              ? 'Rooms you join on this device will appear here.'
-                              : activeTab === 'favourites'
-                                ? 'Tap the heart on any room to pin it here.'
-                                : 'Rooms where you sign in as admin will appear here.'}
+                          {appliedSearchQuery
+                            ? 'Try another name or room type.'
+                            : activeTab === 'discover'
+                              ? 'No public rooms match right now. Start your own room above.'
+                              : activeTab === 'recent'
+                                ? 'Rooms you join on this device will appear here.'
+                                : activeTab === 'favourites'
+                                  ? 'Tap the heart on any room to pin it here.'
+                                  : 'Rooms where you sign in as admin will appear here.'}
                         </Copy>
                         {activeTab !== 'discover' && (
                           <Button
-                            label="Browse Discover"
+                            label="Discover rooms"
                             tone="secondary"
-                            onPress={() => setActiveTab('discover')}
+                            onPress={() => selectLibraryTab('discover')}
                           />
                         )}
                       </View>
@@ -1332,7 +1000,7 @@ export function RoomsScreen() {
                         </View>
                       )}
                   </View>
-                  {suggestions.anchor && (
+                  {!searchOpen && suggestions.anchor && (
                     <RoomSuggestions
                       rooms={suggestions.rooms}
                       anchor={suggestions.anchor}
@@ -1362,21 +1030,6 @@ export function RoomsScreen() {
   );
 }
 
-function formatNowPlayingLine(item: PlaylistItem | null, row: LibraryRow) {
-  if (item) {
-    return item.publisher ? `${item.title} · ${item.publisher}` : item.title;
-  }
-  const labels = getRoomLabels(row.roomType);
-  if (row.playlistItemCount !== undefined) {
-    return `${row.playlistItemCount} ${row.playlistItemCount === 1 ? labels.item : labels.items} queued`;
-  }
-  return row.visitedText
-    ? `Visited ${row.visitedText}`
-    : row.roomType === 'WATCH'
-      ? 'Watch room'
-      : 'Music room';
-}
-
 const refreshLogoRotationDurationMs = 900;
 const refreshLogoTopSpacing = 12;
 const refreshLogoHiddenOffset = 56;
@@ -1384,7 +1037,6 @@ const refreshPullDistance = 120;
 const refreshPullRotation = 360;
 const minimumRefreshSpinMs = 500;
 const safeAreaStyle = { flex: 1 };
-const coverImageStyle = { height: '100%' as const, width: '100%' as const };
 
 function waitForMinimumRefreshSpin() {
   return new Promise((resolve) => setTimeout(resolve, minimumRefreshSpinMs));

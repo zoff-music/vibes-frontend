@@ -51,10 +51,11 @@ const QueueItem = memo(function QueueItem({
   const row = (
     <Pressable
       disabled={!onVote}
-      accessibilityLabel={`Vote for ${playlistItem.title}`}
+      accessibilityRole={onVote ? 'button' : 'text'}
+      accessibilityLabel={`${onVote ? 'Vote for ' : ''}${playlistItem.title}, ${playlistItem.voteCount ?? 0} ${playlistItem.voteCount === 1 ? 'vote' : 'votes'}`}
       className={classNames(
-        'min-h-18 flex-row items-center gap-3 border px-3 py-2.5 active:opacity-80',
-        'rounded-3xl border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
+        'min-h-18 flex-row items-center gap-3 border-b px-1 py-2.5 active:opacity-80',
+        'border-mobile-border bg-mobile-background dark:border-mobile-dark-border dark:bg-mobile-dark-background',
       )}
       onPress={() => {
         onVote?.(playlistItem);
@@ -110,8 +111,8 @@ const QueueItem = memo(function QueueItem({
       </View>
       <View
         className={classNames(
-          'shrink-0 flex-row items-center gap-1 px-2 py-1.5',
-          'rounded-full bg-accent/10',
+          'shrink-0 flex-row items-center justify-center gap-1.5 min-w-11 px-1 py-2',
+          onVote && 'rounded-full bg-accent/10',
         )}
       >
         <ZoffIcon
@@ -233,7 +234,7 @@ export function Queue({
         {header}
         {showHeading && (
           <View className="px-4 pt-4 pb-3">
-            <Copy muted>UP NEXT ({playlistItems.length})</Copy>
+            <Copy muted>Up next · {playlistItems.length}</Copy>
           </View>
         )}
       </>
@@ -260,7 +261,6 @@ export function Queue({
       ListHeaderComponent={listHeader}
       maxToRenderPerBatch={8}
       renderItem={renderPlaylistItem}
-      ItemSeparatorComponent={QueueSeparator}
       updateCellsBatchingPeriod={32}
       windowSize={5}
     />
@@ -273,7 +273,7 @@ export function Queue({
       {header}
       {showHeading && (
         <View className="pt-4 pb-3">
-          <Copy muted>UP NEXT ({playlistItems.length})</Copy>
+          <Copy muted>Up next · {playlistItems.length}</Copy>
         </View>
       )}
       {list}
@@ -281,9 +281,6 @@ export function Queue({
   );
 }
 
-function QueueSeparator() {
-  return <View className="h-3" />;
-}
 const thumbnailImageStyle = {
   height: '100%' as const,
   width: '100%' as const,

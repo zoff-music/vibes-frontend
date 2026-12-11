@@ -5,6 +5,14 @@ The newest entry becomes the Google Play and Samsung Seller Office “What’s
 New” text (`pnpm --filter @vibes/tv release-notes`), so bullets are written
 for people using the app.
 
+## 0.8.2 - 2026-12-11
+
+### Features
+
+- Browse rooms with clearer activity and queue counts on Android TV, Google TV and Samsung TVs.
+- Larger queue text and vote counts are easier to read across the room.
+- Find the QR code beside the join instructions to add tracks and vote from your phone.
+
 ## 0.8.1 - 2026-12-11
 
 ### Fixes

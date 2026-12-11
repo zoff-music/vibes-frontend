@@ -5,6 +5,14 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.2 - 2026-12-11
+
+### Features
+
+- Discover shows live rooms first, without repeating them in the list below.
+- The All, Music and Watch filters take up less space and keep their large tap targets.
+- A simpler queue makes it easier to see the next track, votes and playback progress.
+
 ## 0.11.1 - 2026-12-11
 
 ### Fixes

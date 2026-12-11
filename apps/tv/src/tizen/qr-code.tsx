@@ -21,13 +21,22 @@ export function QrCode({ value }: QrCodeProps) {
     void loadQrCode();
   }, [value]);
 
-  if (!source) return <div className="size-44 rounded-2xl bg-black" />;
+  if (!source)
+    return <div className="size-28 rounded-2xl bg-black 2xl:size-40" />;
 
   return (
-    <div className="relative size-44 overflow-hidden rounded-2xl bg-black">
-      <img alt="Scan to join this Zoff room" className="size-44" src={source} />
+    <div className="relative size-28 overflow-hidden rounded-2xl bg-black 2xl:size-40">
+      <img
+        alt="Scan to join this Zoff room"
+        className="size-28 2xl:size-40"
+        src={source}
+      />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <img alt="" className="size-8 rounded-lg bg-black p-1" src={logoUrl} />
+        <img
+          alt=""
+          className="size-6 rounded-lg bg-black p-1 2xl:size-8"
+          src={logoUrl}
+        />
       </div>
     </div>
   );

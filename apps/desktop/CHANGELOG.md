@@ -4,6 +4,14 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.22 - 2026-12-11
+
+### Features
+
+- Discover highlights live rooms once, with artwork and the current track.
+  The list below shows the other rooms, so you can browse more with less scrolling.
+- Room names, listener counts and queue sizes are easier to scan side by side.
+
 ## 0.1.21 - 2026-12-11
 
 ### Fixes

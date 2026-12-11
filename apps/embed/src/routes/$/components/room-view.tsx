@@ -71,7 +71,7 @@ export function EmbedRoomView({ loaderData }: Props) {
 
   return (
     <main className="bg-theme text-theme h-full min-h-0 overflow-hidden">
-      <section className="border-theme bg-theme flex h-full w-full flex-col overflow-hidden border">
+      <section className="flex h-full w-full flex-col overflow-hidden">
         <EmbedRoomHeader
           canControlPlayback={Boolean(currentPlaylistItem)}
           canSkip={canSkip}
@@ -91,7 +91,10 @@ export function EmbedRoomView({ loaderData }: Props) {
         />
 
         {showPlayerAndPlaylist && (
-          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1.2fr)_minmax(0,0.8fr)] gap-3 overflow-hidden p-3 md:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] md:grid-rows-1">
+          <div
+            className="embed-columns:grid-cols-[minmax(202px,1.15fr)_minmax(14rem,0.85fr)] embed-columns:grid-rows-[minmax(202px,1fr)] grid min-h-0 flex-1 grid-rows-[minmax(202px,1.2fr)_minmax(7.5rem,0.8fr)] gap-3 overflow-x-hidden overflow-y-auto overscroll-none p-3 [@media(height<26rem)]:gap-1.5 [@media(height<26rem)]:p-1.5"
+            data-embed-scroll
+          >
             {player}
             <EmbedPlaylist
               playlistItems={queuedPlaylistItems}
@@ -101,12 +104,12 @@ export function EmbedRoomView({ loaderData }: Props) {
           </div>
         )}
         {showPlayerOnly && (
-          <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-3">
+          <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-3 [@media(height<26rem)]:p-1.5">
             <div className="h-full min-h-0 w-full max-w-5xl">{player}</div>
           </div>
         )}
         {showPlaylistOnly && (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
             <EmbedPlaylist
               playlistItems={queuedPlaylistItems}
               votingEnabled={options.vote}

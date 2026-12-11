@@ -27,9 +27,9 @@ export function LibraryTabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="border-theme bg-theme-surface flex h-10 max-w-full min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-xl border p-1"
+      className="border-theme bg-theme-surface flex h-11 max-w-full min-w-0 shrink-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-xl border p-1"
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const active = tab.id === selected;
         return (
           <button
@@ -37,17 +37,35 @@ export function LibraryTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(event) => {
+              const destinations: Record<string, number> = {
+                ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                ArrowRight: (index + 1) % tabs.length,
+                Home: 0,
+                End: tabs.length - 1,
+              };
+              const next = destinations[event.key];
+              const nextTab = tabs[next];
+              if (!nextTab) return;
+              event.preventDefault();
+              event.currentTarget.parentElement
+                ?.querySelectorAll('button')
+                [next]?.focus();
+              onSelect(nextTab.id);
+            }}
             onClick={() => onSelect(tab.id)}
             className={classNames(
               // Share a full-width row evenly; size to the label when inline.
-              'focus-visible:ring-secondary flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset md:flex-none',
-              active && 'bg-theme-elevated text-theme shadow-xs',
+              'focus-visible:ring-secondary flex h-full grow cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs sm:px-3 font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset md:flex-none',
+              active &&
+                'bg-theme-elevated text-theme dark:bg-primary/20 shadow-xs',
               !active && 'text-theme-muted hover:text-theme',
             )}
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span className="text-theme-subtle tabular-nums">
+              <span className="text-theme-muted sr-only tabular-nums sm:not-sr-only">
                 {tab.count}
               </span>
             )}

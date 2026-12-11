@@ -33,7 +33,7 @@ export function RoomBrowserFilters({
   };
 
   return (
-    <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex w-full min-w-0 items-center justify-between gap-2 max-sm:flex-col max-sm:items-stretch lg:w-auto lg:flex-1 lg:justify-end">
       <Form
         action="/rooms/explore"
         method="get"
@@ -43,7 +43,7 @@ export function RoomBrowserFilters({
         onSubmit={(event) => {
           if (local) event.preventDefault();
         }}
-        className="border-theme bg-theme-surface text-theme-muted focus-within:ring-secondary flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 focus-within:ring-2 md:max-w-md"
+        className="border-theme bg-theme-surface text-theme-muted focus-within:ring-secondary flex h-11 min-w-0 items-center gap-2 rounded-xl border px-3 focus-within:ring-2 sm:flex-1 lg:max-w-sm"
       >
         <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
         <input

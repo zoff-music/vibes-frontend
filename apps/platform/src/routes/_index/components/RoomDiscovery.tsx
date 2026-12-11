@@ -161,9 +161,9 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
 
   const emptyMessage =
     selected === 'favourites'
-      ? 'Click the heart on any room to pin it to Favourites for one-click access.'
+      ? 'Use the heart on a room to save it here.'
       : selected === 'mine'
-        ? 'Rooms you create or sign into as admin appear here automatically.'
+        ? 'Rooms you create or manage appear here.'
         : selected === 'recent'
           ? 'Join a room to see it here.'
           : 'No public rooms are available right now. Start your own room above.';
@@ -182,7 +182,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
       <h2 id="home-rooms-heading" className="sr-only">
         Rooms
       </h2>
-      <div className="mb-3 flex items-center justify-between gap-4">
+      <div className="mb-3 flex items-center justify-between gap-2 max-sm:flex-wrap">
         <LibraryTabs
           label="Room library views"
           tabs={tabs}
@@ -192,7 +192,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         <Link
           to="/rooms/explore"
           prefetch="intent"
-          className="group text-theme-muted hover:text-theme focus-visible:ring-secondary inline-flex shrink-0 items-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="group text-theme-muted hover:text-theme focus-visible:ring-secondary inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           See all
           <ArrowRightIcon

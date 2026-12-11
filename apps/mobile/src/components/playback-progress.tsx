@@ -30,9 +30,6 @@ export function PlaybackProgress({
 
   return (
     <View className="gap-1">
-      <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs tracking-widest">
-        PLAYBACK POSITION
-      </Text>
       {seekable && durationMs > 0 && (
         <Slider
           accessibilityLabel="Playback position"
@@ -56,7 +53,7 @@ export function PlaybackProgress({
             now: boundedPositionMs,
           }}
           className={classNames(
-            'my-3 h-1.5 overflow-hidden',
+            'h-1.5 overflow-hidden',
             'rounded-full bg-mobile-surface dark:bg-mobile-dark-surface',
           )}
         >

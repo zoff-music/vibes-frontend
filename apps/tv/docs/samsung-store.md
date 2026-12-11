@@ -21,9 +21,10 @@ Generated from `apps/tv/CHANGELOG.md` by
 `pnpm --filter @vibes/tv release-notes`. Do not edit by hand.
 
 ```text
-Fixes
-• TV usage reports now include the app version and distinguish Samsung TVs from Android TV and Google TV devices.
-• When you switch rooms, late playback and queue updates from the previous room are ignored.
+New
+• Browse rooms with clearer activity and queue counts on Android TV, Google TV and Samsung TVs.
+• Larger queue text and vote counts are easier to read across the room.
+• Find the QR code beside the join instructions to add tracks and vote from your phone.
 ```
 
 ## Packaging checklist

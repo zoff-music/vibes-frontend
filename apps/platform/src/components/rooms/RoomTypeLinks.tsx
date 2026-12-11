@@ -21,7 +21,7 @@ export function RoomTypeLinks({ selected, href }: RoomTypeLinksProps) {
   return (
     <nav
       aria-label="Room type"
-      className="border-theme bg-theme-surface flex h-10 shrink-0 items-center gap-0.5 rounded-xl border p-1"
+      className="border-theme bg-theme-surface flex h-11 shrink-0 items-center gap-0.5 rounded-xl border p-1"
     >
       {roomTypes.map(([roomType, label]) => {
         const active = roomType === selected;
@@ -33,8 +33,9 @@ export function RoomTypeLinks({ selected, href }: RoomTypeLinksProps) {
             preventScrollReset
             aria-current={active ? 'page' : false}
             className={classNames(
-              'focus-visible:ring-secondary flex h-full items-center rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
-              active && 'bg-theme-elevated text-theme shadow-xs',
+              'focus-visible:ring-secondary flex h-full flex-1 items-center justify-center sm:flex-none rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
+              active &&
+                'bg-theme-elevated text-theme dark:bg-primary/20 shadow-xs',
               !active && 'text-theme-muted hover:text-theme',
             )}
           >

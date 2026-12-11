@@ -1,6 +1,6 @@
 import type { PlaylistItem, RoomType } from '@vibes/models';
 import { safeWrap } from '@vibes/shared';
-import { getRoomLabels } from '@vibes/ui/shared';
+import { formatRoomQueueCount } from '@vibes/ui/shared';
 
 export type TvRoomTypeFilter = 'ALL' | RoomType;
 
@@ -79,9 +79,8 @@ export function formatTvNowPlaying(
     return item.publisher ? `${item.title} · ${item.publisher}` : item.title;
   }
 
-  const labels = getRoomLabels(roomType);
   if (playlistItemCount !== undefined) {
-    return `${playlistItemCount} ${playlistItemCount === 1 ? labels.item : labels.items} queued`;
+    return `${formatRoomQueueCount(roomType, playlistItemCount)} queued`;
   }
 
   return roomType === 'WATCH' ? 'Watch room' : 'Music room';

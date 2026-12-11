@@ -1,58 +1,53 @@
 import { getRoomLabels } from '@vibes/ui/shared';
-import React from 'preact/compat';
+import { VinylRecord } from '@vibes/ui/web';
 import { useCast } from './CastProvider';
 
-export const IdleView: React.FC = () => {
+export function IdleView() {
   const { statusText, roomInfo } = useCast();
   const labels = getRoomLabels(roomInfo?.roomType ?? 'MUSIC');
-  const isWatch = roomInfo?.roomType === 'WATCH';
 
   return (
-    <div className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-6 px-6 text-center">
-      <div className="border-cast-border-strong bg-cast-panel-surface shadow-cast dark:border-cast-border-strong-dark dark:bg-cast-panel-surface-dark dark:shadow-cast-dark w-full rounded-2xl border px-10 py-12">
-        <div className="mb-6 flex flex-col items-center gap-3">
-          <img
-            src={castLogoUrl}
-            alt=""
-            width={64}
-            height={64}
-            className="border-cast-border dark:border-cast-border-dark size-16 rounded-2xl border"
-          />
-          <span className="font-pixel text-text dark:text-dark-text text-4xl tracking-tight normal-case">
-            Zoff
-          </span>
-        </div>
-        <p className="text-text dark:text-dark-text text-2xl font-semibold">
-          Add a {labels.item} to start {labels.activity}
+    <main className="cast-short:gap-3 relative flex w-full max-w-5xl flex-col items-center gap-6 px-6 text-center">
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className="absolute -inset-16 rounded-full bg-linear-to-r from-pink-500/25 to-cyan-400/20 blur-3xl"
+        />
+        <VinylRecord
+          artworkUrl={castLogoUrl}
+          className="cast-short:size-24 size-44 sm:size-56 2xl:size-72"
+        />
+      </div>
+      <div className="relative w-full">
+        <p className="font-pixel text-text dark:text-dark-text text-2xl tracking-tight normal-case sm:text-3xl 2xl:text-4xl">
+          Zoff
         </p>
-        <p className="text-text-muted dark:text-dark-text-muted mt-2.5 text-base">
+        <h1
+          aria-live="polite"
+          className="cast-short:text-2xl text-text dark:text-dark-text mt-3 line-clamp-2 font-sans text-3xl leading-tight font-bold tracking-normal wrap-anywhere normal-case sm:text-5xl 2xl:text-6xl"
+        >
+          {roomInfo?.name ?? statusText}
+        </h1>
+        <p className="text-text-muted dark:text-dark-text-muted mt-3 text-base sm:text-xl 2xl:text-2xl">
           {roomInfo
-            ? 'Open the room on your phone to build the queue.'
-            : statusText}
+            ? `Add a ${labels.item} from your phone to start ${labels.activity}.`
+            : 'Open a room in Zoff and choose this TV from the Cast menu.'}
         </p>
       </div>
-
       {roomInfo && (
-        <div className="border-cast-border-strong bg-cast-panel-surface shadow-cast dark:border-cast-border-strong-dark dark:bg-cast-panel-surface-dark dark:shadow-cast-dark w-full rounded-2xl border px-8 py-5">
-          <p className="text-text dark:text-dark-text text-2xl font-semibold">
-            {roomInfo.name}
-          </p>
-          <div className="text-text-muted dark:text-dark-text-muted mt-2 flex items-center justify-center gap-2">
-            <span
-              className={
-                isWatch
-                  ? 'bg-secondary h-2 w-2 rounded-full'
-                  : 'bg-primary h-2 w-2 rounded-full'
-              }
-            />
-            <span className="text-sm font-medium tabular-nums">
-              {roomInfo.participantCount} active
-            </span>
-          </div>
+        <div className="text-text-muted dark:text-dark-text-muted flex items-center justify-center gap-2 text-lg tabular-nums">
+          <span
+            aria-hidden="true"
+            className="bg-secondary size-2 rounded-full"
+          />
+          {roomInfo.participantCount}{' '}
+          {roomInfo.participantCount === 1
+            ? labels.participant
+            : labels.participants}
         </div>
       )}
-    </div>
+    </main>
   );
-};
+}
 
-const castLogoUrl = `${import.meta.env.BASE_URL}logo.png`;
+const castLogoUrl = `${import.meta.env.BASE_URL}logo.png?v=7b2e5f3343`;

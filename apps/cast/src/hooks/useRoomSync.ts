@@ -137,7 +137,7 @@ export function useRoomSync({
                 updateMediaMetadata(normalizedPlaylistItem);
                 setStatusText(`Now Playing: ${normalizedPlaylistItem.title}`);
               } else {
-                setStatusText('Ready for Casting');
+                setStatusText('Ready to cast');
               }
 
               setIsPlaying(data.isPlaying);

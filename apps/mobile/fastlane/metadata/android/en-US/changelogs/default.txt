@@ -1,2 +1,4 @@
-Fixes
-• Zoff’s aggregate usage reports now include the app version, operating system, and whether you’re using a phone or tablet.
+New
+• Discover shows live rooms first, without repeating them in the list below.
+• The All, Music and Watch filters take up less space and keep their large tap targets.
+• A simpler queue makes it easier to see the next track, votes and playback progress.

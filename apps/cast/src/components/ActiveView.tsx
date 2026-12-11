@@ -26,7 +26,7 @@ export const ActiveView: React.FC = () => {
 
   return (
     <div className="cast-square:flex-col cast-compact:gap-3 cast-compact:p-3 font-body flex h-screen w-screen flex-row gap-5 overflow-hidden p-5 max-sm:gap-2 max-sm:p-2">
-      <div className="cast-square:h-auto cast-square:min-h-0 cast-landscape:w-[64%] cast-square:w-full cast-square:shrink cast-short-square:grow-3 cast-square-wide:grow-11 cast-square:basis-0 border-cast-border-strong dark:border-cast-border-strong-dark dark:bg-cast-panel-dark flex h-full w-[65%] shrink-0 flex-col overflow-hidden rounded-2xl border bg-white [contain:layout_paint] max-sm:grow-6">
+      <div className="cast-square:h-auto cast-square:min-h-0 cast-landscape:w-[64%] cast-square:w-full cast-square:shrink cast-short-square:grow-3 cast-square-wide:grow-11 cast-square:basis-0 border-cast-border dark:border-cast-border-dark dark:bg-cast-panel-dark flex h-full w-[65%] shrink-0 flex-col overflow-hidden rounded-2xl border bg-white [contain:layout_paint] max-sm:grow-6">
         <div className="relative min-h-0 flex-1 bg-black">
           <PlayerLayer />
         </div>
@@ -44,10 +44,10 @@ export const ActiveView: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="cast-compact:mb-0.5 cast-compact:text-lg text-text dark:text-dark-text mb-1 truncate font-sans text-2xl leading-tight font-semibold tracking-normal normal-case max-sm:mb-0.5 max-sm:text-base">
+              <h1 className="cast-compact:mb-0.5 cast-compact:text-lg text-text dark:text-dark-text mb-1 truncate font-sans text-2xl leading-tight font-semibold tracking-normal normal-case max-sm:mb-0.5 max-sm:text-base 2xl:text-3xl">
                 {currentPlaylistItem.title}
               </h1>
-              <p className="cast-compact:text-sm text-text-muted dark:text-dark-text-muted font-body truncate text-base max-sm:text-xs">
+              <p className="cast-compact:text-sm text-text-muted dark:text-dark-text-muted font-body truncate text-base max-sm:text-xs 2xl:text-xl">
                 {currentPlaylistItem.publisher || 'Unknown publisher'}
               </p>
             </div>
@@ -63,46 +63,45 @@ export const ActiveView: React.FC = () => {
         </div>
       </div>
 
-      <div className="cast-square:h-auto cast-square:min-h-0 cast-square:w-full cast-square:shrink cast-short-square:grow-2 cast-square-wide:grow-9 cast-square:basis-0 border-cast-border-strong cast-compact:p-3 dark:border-cast-border-strong-dark dark:bg-cast-panel-dark flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-white p-6 [contain:layout_paint] max-sm:grow-5 max-sm:p-2.5">
-        <div className="cast-compact:mb-3 border-cast-border cast-compact:pb-3 dark:border-cast-border-dark mb-4 flex items-center justify-between gap-3 border-b pb-4 max-sm:mb-2 max-sm:pb-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
+      <div className="cast-square:h-auto cast-square:min-h-0 cast-square:w-full cast-square:shrink cast-short-square:grow-2 cast-square-wide:grow-9 cast-square:basis-0 border-cast-border cast-compact:p-3 dark:border-cast-border-dark dark:bg-cast-panel-dark flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-white p-6 [contain:layout_paint] max-sm:grow-5 max-sm:p-2.5">
+        <header className="border-cast-border dark:border-cast-border-dark shrink-0 border-b pb-3 max-sm:pb-2">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-text dark:text-dark-text min-w-0 truncate text-xl font-bold max-sm:text-base 2xl:text-3xl">
+              {roomName}
+            </p>
+            <div className="text-text-muted dark:text-dark-text-muted flex shrink-0 items-center gap-2 text-sm tabular-nums max-sm:text-xs 2xl:text-lg">
               <span
-                className={
-                  isWatch
-                    ? 'bg-secondary/15 dark:text-secondary shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium text-cyan-800'
-                    : 'bg-primary/15 dark:text-primary-light shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium text-pink-800'
-                }
-              >
-                {isWatch ? 'Watch' : 'Music'}
-              </span>
-              <p className="text-text dark:text-dark-text truncate text-base font-semibold max-sm:text-sm">
-                {roomName}
-              </p>
+                aria-hidden="true"
+                className="bg-secondary size-2 rounded-full"
+              />
+              {participantCount}{' '}
+              {participantCount === 1
+                ? labels.participant
+                : labels.participants}
             </div>
-            <h2 className="text-text-muted dark:text-dark-text-muted mt-1 font-sans text-xs font-medium tracking-normal normal-case">
-              Up next ({upNext.length})
-            </h2>
           </div>
-          <div className="cast-compact:shrink-0 border-cast-border bg-surface cast-compact:px-2.5 cast-compact:py-1 cast-compact:text-xs text-text-muted dark:border-cast-border-dark dark:bg-cast-surface-dark dark:text-dark-text-muted flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm tabular-nums max-sm:px-2 max-sm:py-1 max-sm:text-xs">
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <h2 className="text-text-muted dark:text-dark-text-muted font-sans text-sm font-medium tracking-normal normal-case 2xl:text-lg">
+              Up next · {upNext.length}
+            </h2>
             <span
               className={
                 isWatch
-                  ? 'bg-secondary h-2 w-2 rounded-full'
-                  : 'bg-primary h-2 w-2 rounded-full'
+                  ? 'dark:text-secondary text-sm text-cyan-800 2xl:text-lg'
+                  : 'text-sm text-pink-800 2xl:text-lg dark:text-pink-300'
               }
-            />
-            {participantCount}{' '}
-            {participantCount === 1 ? labels.participant : labels.participants}
+            >
+              {isWatch ? 'Watch' : 'Music'}
+            </span>
           </div>
-        </div>
+        </header>
 
         <CastQueue playlistItems={upNext} />
 
-        <div className="cast-compact:mt-3 cast-tiny-square:hidden cast-compact:gap-3 border-cast-border bg-surface cast-compact:p-3 dark:border-cast-border-dark dark:bg-cast-surface-dark mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-2xl border p-3.5 max-sm:mt-2 max-sm:gap-2 max-sm:p-2">
-          <div className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white p-2">
+        <div className="cast-tiny-square:hidden border-cast-border dark:border-cast-border-dark grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-4 border-t pt-4 max-sm:gap-2 max-sm:pt-2">
+          <div className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white p-1">
             <QRCodeSVG
-              className="cast-compact:h-16 cast-short:h-14 cast-compact:w-16 cast-short:w-14 h-22 w-22 max-sm:h-14 max-sm:w-14"
+              className="cast-compact:h-16 cast-short:h-14 cast-compact:w-16 cast-short:w-14 h-24 w-24 max-sm:h-14 max-sm:w-14 2xl:size-36"
               value={joinUrl}
               size={88}
               bgColor="#ffffff"
@@ -119,19 +118,13 @@ export const ActiveView: React.FC = () => {
             />
           </div>
           <div className="min-w-0">
-            <p
-              className={
-                isWatch
-                  ? 'dark:text-secondary text-xs font-semibold tracking-wider text-cyan-700 uppercase'
-                  : 'dark:text-primary-light text-xs font-semibold tracking-wider text-pink-700 uppercase'
-              }
-            >
+            <p className="dark:text-secondary text-base font-semibold text-cyan-800 2xl:text-xl">
               Scan to join
             </p>
-            <p className="text-text dark:text-dark-text mt-1 truncate text-base font-semibold">
+            <p className="text-text dark:text-dark-text mt-1 truncate text-lg font-semibold 2xl:text-2xl">
               {joinHost}
             </p>
-            <p className="cast-short:hidden text-text-subtle dark:text-dark-text-subtle mt-1 text-xs max-sm:hidden">
+            <p className="cast-short:hidden text-text-muted dark:text-dark-text-muted mt-1 text-sm max-sm:hidden 2xl:text-base">
               Add {labels.items} and vote from your phone
             </p>
           </div>
@@ -141,4 +134,4 @@ export const ActiveView: React.FC = () => {
   );
 };
 
-const castLogoUrl = `${import.meta.env.BASE_URL}logo.png`;
+const castLogoUrl = `${import.meta.env.BASE_URL}logo.png?v=7b2e5f3343`;

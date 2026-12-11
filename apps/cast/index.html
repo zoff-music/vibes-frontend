@@ -24,23 +24,9 @@
     <script src="https://www.youtube.com/iframe_api"></script>
   </head>
   <body class="bg-background font-body text-text dark:bg-dark-background dark:text-dark-text m-0 min-h-screen [&_cast-media-player]:hidden">
-    <div id="static-loading" class="animate-fade-in bg-background dark:bg-dark-background text-text dark:text-dark-text relative flex min-h-screen w-screen items-center justify-center overflow-hidden">
-
-
-
-
-      <div class="relative z-10 flex h-full w-full items-center justify-center">
-        <div class="relative z-10 flex max-w-3xl flex-col items-center gap-8 px-6 text-center">
-          <div class="border-cast-border-strong shadow-cast dark:border-cast-border-strong-dark dark:shadow-cast-dark bg-cast-panel-surface dark:bg-cast-panel-surface-dark w-full rounded-2xl border px-10 py-12">
-            <div class="mb-6 flex flex-col items-center gap-3">
-              <span class="font-display text-text dark:text-dark-text text-6xl tracking-[0.22em] uppercase md:text-7xl" data-text="ゾフ">ゾフ</span>
-              <p class="text-text-subtle dark:text-dark-text-subtle font-mono text-xs tracking-[0.4em] uppercase">ゾフ zoff cast</p>
-            </div>
-            <p class="font-display text-text dark:text-dark-text text-2xl">Ready for Casting</p>
-            <p class="text-text-muted dark:text-dark-text-muted mt-3 text-base">Waiting for music to play...</p>
-          </div>
-        </div>
-      </div>
+    <div id="static-loading" role="status" class="bg-cast-shell dark:bg-cast-shell-dark text-text dark:text-dark-text flex min-h-screen flex-col items-center justify-center gap-5">
+      <img alt="" src="%BASE_URL%logo.png?v=7b2e5f3343" class="size-24 rounded-full" width="96" height="96" />
+      <p class="font-pixel text-3xl normal-case">Starting Zoff…</p>
     </div>
     <div id="root"></div>
     <script type="module" src="./client.tsx"></script>

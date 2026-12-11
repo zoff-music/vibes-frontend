@@ -1,5 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
+import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -32,6 +34,7 @@ export default defineConfig({
           include: [`${owner}/**/*.test.{ts,tsx}`],
           exclude: [
             '**/node_modules/**',
+            'apps/embed/src/**/*.browser.test.tsx',
             'packages/ui/src/web/**/*.browser.test.tsx',
             '**/players/integration.test.ts',
             '**/players/live.test.ts',
@@ -59,6 +62,23 @@ export default defineConfig({
           maxConcurrency: 4,
         },
       })),
+      {
+        root,
+        plugins: [tailwindcss()],
+        resolve: { alias: aliases },
+        oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+        test: {
+          name: 'embed-browser',
+          include: ['apps/embed/src/**/*.browser.test.tsx'],
+          setupFiles: ['./packages/shared/tests/setup.browser.ts'],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
       './packages/ui/vitest.config.mts',
     ],
   },

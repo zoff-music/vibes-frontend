@@ -10,6 +10,7 @@ import {
   formatPlaybackSeconds,
   getQueueRemainderLabel,
   getRoomLabels,
+  getScreenQueueCount,
   voteIcon,
 } from '@vibes/ui/shared';
 import { Image } from 'expo-image';
@@ -39,7 +40,6 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
   const queueTrackHeight = compact
     ? compactQueueTrackHeight
     : defaultQueueTrackHeight;
-  const queueTrackGap = compact ? compactQueueTrackGap : defaultQueueTrackGap;
   const [queueHeight, setQueueHeight] = useState(0);
   const isGenerating = Boolean(session.room?.isGenerating);
   const generationMessage = useGenerationMessage(isGenerating);
@@ -49,11 +49,10 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
         (playlistItem) => playlistItem.id !== currentPlaylistItem.id,
       )
     : session.playlistItems;
-  const visibleQueueLength = Math.max(
-    0,
-    Math.floor(
-      (queueHeight + queueTrackGap) / (queueTrackHeight + queueTrackGap),
-    ),
+  const visibleQueueLength = getScreenQueueCount(
+    queueHeight,
+    queueTrackHeight,
+    queuedPlaylistItems.length,
   );
   const joinUrl = `https://zoff.me/${encodeURIComponent(session.roomId)}`;
   const displayedListeners =
@@ -144,25 +143,18 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
       </View>
 
       <View className="border-tv-border bg-tv-card min-w-0 flex-1 rounded-3xl border p-4">
-        <View className="border-tv-border mb-3 gap-3 border-b pb-3.5">
+        <View className="border-tv-border gap-3 border-b pb-3.5">
           <View className="flex-row items-start justify-between gap-2">
             <View className="min-w-0 flex-1 gap-1">
               <View className="flex-row items-center gap-2">
-                <View
+                <Text
                   className={classNames(
-                    'rounded-full px-2.5 py-0.5',
-                    roomType === 'WATCH' ? 'bg-accent/20' : 'bg-primary/20',
+                    'font-heading text-sm',
+                    roomType === 'WATCH' ? 'text-accent' : 'text-pink-300',
                   )}
                 >
-                  <Text
-                    className={classNames(
-                      'font-heading text-xs',
-                      roomType === 'WATCH' ? 'text-accent' : 'text-primary',
-                    )}
-                  >
-                    {roomType === 'WATCH' ? 'Watch' : 'Music'}
-                  </Text>
-                </View>
+                  {roomType === 'WATCH' ? 'Watch' : 'Music'}
+                </Text>
                 {session.room?.flagged && <NativeExplicitBadge />}
               </View>
               <Text
@@ -182,12 +174,12 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
           </View>
 
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="font-heading text-tv-muted text-xs uppercase">
-              Up Next ({queuedPlaylistItems.length})
+            <Text className="font-heading text-tv-muted text-base">
+              Up next · {queuedPlaylistItems.length}
             </Text>
-            <View className="border-accent/30 bg-tv-surface flex-row items-center gap-1.5 rounded-full border px-3 py-1">
+            <View className="flex-row items-center gap-1.5">
               <View className="bg-accent size-2 rounded-full" />
-              <Text className="font-heading text-tv-text text-xs">
+              <Text className="font-heading text-tv-text text-sm">
                 {displayedListeners}{' '}
                 {displayedListeners === 1
                   ? labels.participant
@@ -202,7 +194,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
           onLayout={handleQueueLayout}
         >
           {queuedPlaylistItems.length === 0 && (
-            <View className="border-tv-border h-full items-center justify-center rounded-3xl border">
+            <View className="h-full items-center justify-center">
               <Text className="font-heading text-tv-muted text-sm">
                 The queue is empty
               </Text>
@@ -210,24 +202,19 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
           )}
           {queuedPlaylistItems.length > 0 && (
             <View className="h-full">
-              <View
-                className={classNames(
-                  compact && 'gap-1.5',
-                  !compact && 'gap-2.5',
-                )}
-              >
+              <View>
                 {queuedPlaylistItems
                   .slice(0, visibleQueueLength)
                   .map((playlistItem, index) => (
                     <View
                       className={classNames(
-                        'flex-row items-center gap-2.5 rounded-2xl border border-tv-border bg-tv-surface px-3',
-                        compact && 'h-18',
-                        !compact && 'h-20',
+                        'flex-row items-center gap-2.5 border-b border-tv-border',
+                        compact && 'h-[72px]',
+                        !compact && 'h-[80px]',
                       )}
                       key={playlistItem.id}
                     >
-                      <Text className="font-heading text-tv-muted w-5 text-center text-xs">
+                      <Text className="font-heading text-tv-muted w-4 text-center text-sm">
                         {index + 1}
                       </Text>
                       <View className="border-tv-border size-11 shrink-0 overflow-hidden rounded-lg border bg-black">
@@ -241,19 +228,19 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                       </View>
                       <View className="min-w-0 flex-1 justify-center gap-0.5">
                         <Text
-                          className="font-heading text-tv-text text-xs leading-4 font-bold"
+                          className="font-heading text-tv-text text-base font-bold"
                           numberOfLines={1}
                         >
                           {playlistItem.title}
                         </Text>
                         <View className="flex-row items-center gap-1 overflow-hidden">
                           <Text
-                            className="font-heading text-tv-muted min-w-0 shrink text-[11px] leading-4"
+                            className="font-heading text-tv-muted min-w-0 shrink text-xs leading-4"
                             numberOfLines={1}
                           >
                             {playlistItem.publisher ?? 'Unknown Artist'}
                           </Text>
-                          <Text className="font-heading text-tv-muted shrink-0 text-[11px] leading-4">
+                          <Text className="font-heading text-tv-muted shrink-0 text-xs leading-4">
                             · {formatPlaybackSeconds(playlistItem.duration)} ·
                           </Text>
                           <NativeProviderAttributionMark
@@ -265,13 +252,13 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                           />
                         </View>
                       </View>
-                      <View className="bg-accent/15 shrink-0 flex-row items-center gap-1 rounded-full px-2 py-1">
+                      <View className="shrink-0 flex-row items-center gap-1.5">
                         <NativeIcon
                           color="#00d9ff"
                           definition={voteIcon}
                           size={14}
                         />
-                        <Text className="font-heading text-accent text-xs">
+                        <Text className="font-heading text-accent text-sm">
                           {playlistItem.voteCount ?? 0}
                         </Text>
                       </View>
@@ -279,7 +266,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                   ))}
               </View>
               {queueRemainderLabel && (
-                <View className="min-h-7 flex-1 items-center justify-center">
+                <View className="min-h-[28px] flex-1 items-center justify-center">
                   <Text className="font-heading text-tv-muted text-xs">
                     {queueRemainderLabel}
                   </Text>
@@ -289,14 +276,14 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
           )}
         </View>
 
-        <View className="border-tv-border bg-tv-surface mt-3 flex-row items-center gap-3 rounded-2xl border p-3">
+        <View className="border-tv-border flex-row items-center gap-4 border-t pt-3">
           <NativeQrCode
             logo={require('../../assets/icon.png')}
             size={compact ? 56 : 72}
             value={joinUrl}
           />
           <View className="min-w-0 flex-1">
-            <Text className="font-heading text-accent text-xs uppercase">
+            <Text className="font-heading text-accent text-base">
               Scan to join
             </Text>
             <Text
@@ -307,7 +294,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
             </Text>
             {!compact && (
               <Text className="font-heading text-tv-muted mt-0.5 text-xs">
-                Add {labels.items} &amp; vote from your phone
+                Add {labels.items} and vote from your phone
               </Text>
             )}
           </View>
@@ -321,8 +308,6 @@ const compactScreenWidth = 1100;
 const compactScreenHeight = 560;
 const compactQueueTrackHeight = 72;
 const defaultQueueTrackHeight = 80;
-const compactQueueTrackGap = 6;
-const defaultQueueTrackGap = 10;
 const thumbnailImageStyle = {
   height: '100%' as const,
   width: '100%' as const,

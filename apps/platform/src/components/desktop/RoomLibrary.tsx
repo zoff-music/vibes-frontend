@@ -1,8 +1,17 @@
 import { Link, useURLLocation } from '@kasperrt/smolter/preact';
 import type { PlaylistItem, PublicRoomV3 } from '@vibes/models';
 import { classNames, useRoomStore } from '@vibes/shared';
-import { getRoomLabels } from '@vibes/ui/shared';
-import { PauseIcon, PlayIcon, PlaylistItemArtwork } from '@vibes/ui/web';
+import {
+  formatRoomQueueCount,
+  getRoomLabels,
+  splitRoomSections,
+} from '@vibes/ui/shared';
+import {
+  PauseIcon,
+  PlayIcon,
+  PlaylistItemArtwork,
+  PublicRoomTile,
+} from '@vibes/ui/web';
 import React, {
   useCallback,
   useEffect,
@@ -85,7 +94,7 @@ const pages: Record<
 > = {
   discover: {
     title: 'Discover',
-    description: 'Public rooms listening and watching together right now.',
+    description: '',
     empty: 'No public rooms match right now.',
     icon: 'discover',
   },
@@ -97,7 +106,7 @@ const pages: Record<
   },
   favourites: {
     title: 'Favourite Rooms',
-    description: 'Rooms you keep close. They also appear in the sidebar.',
+    description: 'Rooms you’ve saved with the heart.',
     empty: 'Use the heart on any room to keep it here.',
     icon: 'favourite',
   },
@@ -127,6 +136,7 @@ function visitedLabel(visitedAt: number) {
 type Row = Pick<LibraryRoom, 'id' | 'name' | 'roomType'> & {
   listenerCount?: number;
   listenerLabel?: string;
+  playlistItemCount?: number;
   queueLabel?: string;
   visitedAt?: number;
   currentPlaylistItem?: PlaylistItem | null;
@@ -169,7 +179,11 @@ export function RoomLibrary({
           roomType: room.roomType,
           listenerCount: room.listenerCount,
           listenerLabel: `${room.listenerCount} ${labels.activity}`,
-          queueLabel: `${room.playlistItemCount} ${room.playlistItemCount === 1 ? labels.item : labels.items}`,
+          playlistItemCount: room.playlistItemCount,
+          queueLabel: formatRoomQueueCount(
+            room.roomType,
+            room.playlistItemCount,
+          ),
           ...(room.currentPlaylistItem !== undefined && {
             currentPlaylistItem: room.currentPlaylistItem,
             ...(room.isPlaying !== undefined && { isPlaying: room.isPlaying }),
@@ -213,27 +227,29 @@ export function RoomLibrary({
     search.tab,
   ]);
 
-  const liveFeatured = useMemo(() => {
-    if (!isDiscover || search.q) return [];
-    return rows.filter((row) => (row.listenerCount ?? 0) > 0).slice(0, 3);
-  }, [isDiscover, rows, search.q]);
+  const { featured: liveFeatured, remaining: listRows } = useMemo(
+    () => splitRoomSections(rows, isDiscover && !search.q),
+    [isDiscover, rows, search.q],
+  );
 
-  const { list, range } = useLibraryWindow(rows.length);
+  const { list, range } = useLibraryWindow(listRows.length);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const visibleRows = useMemo(() => {
-    const visible = rows.slice(range.start, range.end).map((row, offset) => ({
-      row,
-      index: range.start + offset,
-    }));
+    const visible = listRows
+      .slice(range.start, range.end)
+      .map((row, offset) => ({
+        row,
+        index: range.start + offset,
+      }));
     // Keep keyboard focus and open menus alive when scrolled off screen.
     if (focusedId && !visible.some(({ row }) => row.id === focusedId)) {
-      const index = rows.findIndex((row) => row.id === focusedId);
-      const row = rows[index];
+      const index = listRows.findIndex((row) => row.id === focusedId);
+      const row = listRows[index];
       if (row && index < range.start) visible.unshift({ row, index });
       else if (row) visible.push({ row, index });
     }
     return visible;
-  }, [rows, range, focusedId]);
+  }, [listRows, range, focusedId]);
   const ids = useMemo(() => {
     const pending = new Set<string>();
     for (const row of liveFeatured)
@@ -251,15 +267,17 @@ export function RoomLibrary({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-7 pt-6 pb-10">
-      <div className="mb-6 flex items-baseline justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
           <h1 className="font-pixel text-theme text-xl normal-case">
             {page.title}
           </h1>
-          <p className="text-theme-muted text-ui mt-1">{page.description}</p>
+          {page.description && (
+            <p className="text-theme-muted text-ui mt-1">{page.description}</p>
+          )}
         </div>
         {rows.length > 0 && (
-          <span className="text-theme-subtle shrink-0 text-xs tabular-nums">
+          <span className="text-theme-muted text-xs tabular-nums">
             {isDiscover
               ? formatDiscoverCount(
                   rows.length,
@@ -292,11 +310,11 @@ export function RoomLibrary({
       )}
 
       {liveFeatured.length > 0 && (
-        <section aria-label="Live now" className="mb-7">
-          <h2 className="text-theme-subtle text-caption mb-2.5 font-semibold tracking-wider uppercase">
-            Live Now
+        <section aria-label="Live now" className="mb-5">
+          <h2 className="text-theme mb-2.5 font-sans text-sm font-semibold tracking-normal normal-case">
+            Live now
           </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-3 gap-3">
             {liveFeatured.map((row) => (
               <LiveRoomCard
                 key={row.id}
@@ -310,7 +328,7 @@ export function RoomLibrary({
         </section>
       )}
 
-      {rows.length > 0 && (
+      {listRows.length > 0 && (
         <section aria-label={page.title}>
           <div
             aria-hidden="true"
@@ -335,7 +353,7 @@ export function RoomLibrary({
           <ul
             ref={list}
             className="relative mt-1"
-            style={{ height: `${rows.length * libraryRowRem - 0.125}rem` }}
+            style={{ height: `${listRows.length * libraryRowRem - 0.125}rem` }}
             onFocusIn={(event) => {
               const target = event.target;
               if (target instanceof Element)
@@ -355,7 +373,7 @@ export function RoomLibrary({
               <LibraryRow
                 key={row.id}
                 index={index}
-                total={rows.length}
+                total={listRows.length}
                 playing={playing}
                 row={row}
                 item={nowPlaying(row)}
@@ -416,78 +434,26 @@ const LiveRoomCard = React.memo(function LiveRoomCard({
   favourite,
 }: LiveRoomCardProps) {
   return (
-    <div className="border-theme bg-theme-surface hover:border-theme-strong group relative overflow-hidden rounded-xl border transition-colors">
-      <div className="relative aspect-video w-full overflow-hidden bg-black">
-        {item && (
-          <PlaylistItemArtwork
-            thumbnailUrl={item.thumbnailUrl}
-            width={320}
-            height={180}
-            loading="lazy"
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-102"
-          />
-        )}
-        {!item && (
-          <span
-            aria-hidden="true"
-            className={classNames(
-              'flex size-full items-center justify-center',
-              roomTone(row.roomType),
-            )}
-          >
-            <LibraryIcon
-              name={row.roomType === 'WATCH' ? 'watch' : 'music'}
-              className="size-8"
-            />
-          </span>
-        )}
-        <span className="text-caption absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2 py-0.5 font-medium text-white tabular-nums">
-          <span
-            aria-hidden="true"
-            className="bg-secondary size-1.5 rounded-full"
-          />
-          {row.listenerLabel}
-        </span>
+    <PublicRoomTile
+      room={{ ...row, currentPlaylistItem: item }}
+      variant="featured"
+      adminBadge={row.admin}
+      favourite={favourite}
+      onToggleFavourite={() =>
+        useRoomLibraryStore.getState().toggleFavourite(row)
+      }
+      {...(!playing && {
+        onPreview: () => useRoomPreviewStore.getState().toggle(row),
+      })}
+      previewControl={
         <PreviewButton
           playing={playing}
           row={row}
-          className="absolute right-2 bottom-2 z-10 size-9 rounded-full bg-black/65 text-white opacity-0 shadow-lg group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/80 focus-visible:opacity-100"
+          className="absolute top-2 right-2 size-9 rounded-full bg-black/70 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/85 focus-visible:opacity-100"
           activeClassName="opacity-100"
         />
-      </div>
-      <div className="flex items-center gap-2 p-3">
-        <div className="min-w-0 flex-1">
-          <RoomLink
-            playing={playing}
-            row={row}
-            className="text-xs after:rounded-xl"
-          />
-          <p className="text-theme-muted mt-1 truncate text-xs">
-            {item
-              ? item.publisher
-                ? `${item.title} · ${item.publisher}`
-                : item.title
-              : row.queueLabel}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label={`${favourite ? 'Unfavourite' : 'Favourite'} ${row.name}`}
-          title={favourite ? 'Remove from Favourites' : 'Add to Favourites'}
-          aria-pressed={favourite}
-          onClick={() => useRoomLibraryStore.getState().toggleFavourite(row)}
-          className={classNames(
-            'relative z-10',
-            toolButton,
-            favourite ? toolActive : toolIdle,
-            !favourite &&
-              'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100',
-          )}
-        >
-          <LibraryIcon name={favourite ? 'favouriteFilled' : 'favourite'} />
-        </button>
-      </div>
-    </div>
+      }
+    />
   );
 });
 
@@ -643,7 +609,7 @@ const LibraryRow = React.memo(function LibraryRow({
           <RoomLink
             playing={playing}
             row={row}
-            className="text-xs after:rounded-lg"
+            className="text-ui font-medium after:rounded-lg"
           />
           {row.admin && (
             <span className="bg-primary/14 dark:text-primary-light text-2xs shrink-0 rounded px-1.5 py-0.5 font-medium text-pink-700">
@@ -658,7 +624,7 @@ const LibraryRow = React.memo(function LibraryRow({
           <>
             <span
               title={item.title}
-              className="text-theme block truncate text-xs"
+              className="text-theme text-ui block truncate"
             >
               {item.title}
             </span>
@@ -690,7 +656,9 @@ const LibraryRow = React.memo(function LibraryRow({
                 className="bg-secondary size-1.5 shrink-0 rounded-full"
               />
             )}
-            {row.listenerLabel}
+            {isLive && row.listenerLabel}
+            {!isLive && <span className="sr-only">{row.listenerLabel}</span>}
+            {!isLive && <span aria-hidden="true">—</span>}
           </span>
           <span className="text-theme-muted hidden truncate text-right text-xs tabular-nums md:block">
             {row.queueLabel}
@@ -784,7 +752,9 @@ export function RoomLibrarySkeleton() {
         <h1 className="font-pixel text-theme text-xl normal-case">
           {page.title}
         </h1>
-        <p className="text-theme-muted text-ui mt-1">{page.description}</p>
+        {page.description && (
+          <p className="text-theme-muted text-ui mt-1">{page.description}</p>
+        )}
       </div>
       <div
         aria-hidden="true"
