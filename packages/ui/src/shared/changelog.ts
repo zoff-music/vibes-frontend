@@ -1,12 +1,12 @@
-import type { ChangelogEmoji } from '@vibes/models';
+import type { ChangelogReactions } from '@vibes/models';
 
-export const releaseReactionLabels: Record<ChangelogEmoji, string> = {
-  '👏': 'Applause',
-  '💜': 'Love it',
-  '🪩': 'Disco time',
-  '🫠': 'Melting',
-};
+export function releaseReactionCounts(reactions?: ChangelogReactions | null) {
+  return Object.entries(reactions?.counts ?? {}).sort(
+    ([emojiA, countA], [emojiB, countB]) =>
+      countB - countA || emojiA.localeCompare(emojiB),
+  );
+}
 
-export function releaseReactionLabel(emoji: ChangelogEmoji, count: number) {
-  return `${releaseReactionLabels[emoji]}, ${count} ${count === 1 ? 'reaction' : 'reactions'}`;
+export function releaseReactionLabel(emoji: string, count: number) {
+  return `${emoji}, ${count} ${count === 1 ? 'reaction' : 'reactions'}`;
 }

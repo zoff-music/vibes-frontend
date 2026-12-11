@@ -45,7 +45,12 @@ test('native generative motion is bounded and lifecycle-aware', () => {
   );
   assert.match(hook, /useFocusEffect/);
   assert.match(hook, /AppState.addEventListener/);
-  assert.match(hook, /reduceMotionChanged/);
+  assert.match(hook, /useReducedMotionPreference\(\)/);
+  const motionPreference = readFileSync(
+    'apps/mobile/src/hooks/use-reduced-motion-preference.ts',
+    'utf8',
+  );
+  assert.match(motionPreference, /reduceMotionChanged/);
   assert.match(hook, /focused && active && !reducedMotion/);
   const particles = readFileSync(
     'packages/ui/src/native/components/NativeGenerativeParticles.tsx',

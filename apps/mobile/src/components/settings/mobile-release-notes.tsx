@@ -1,9 +1,9 @@
-import { changelogEmojis } from '@vibes/models';
+import { isChangelogEmoji } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import { NativePressable as Pressable } from '@vibes/ui/native';
-import { releaseReactionLabel } from '@vibes/ui/shared';
+import { releaseReactionCounts, releaseReactionLabel } from '@vibes/ui/shared';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -12,7 +12,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Copy } from '@/components/native';
+import { Button, Copy, Field } from '@/components/native';
 import { ZoffIcon } from '@/components/zoff-icon';
 import release from '@/constants/latest-release.json';
 import { useAppTheme } from '@/hooks/use-app-theme';
@@ -23,37 +23,74 @@ function ReactionRow() {
   const { reactions, busy, error, request } = useReleaseReactions(
     release.version,
   );
+  const [draft, setDraft] = useState('');
+  const counts = releaseReactionCounts(reactions);
+  const valid = isChangelogEmoji(draft);
+  const canSave = !busy && !!reactions && valid && draft !== reactions.selected;
+
+  async function react(emoji: string) {
+    if (emoji === reactions?.selected) return;
+    const saved = await request(emoji);
+    if (saved) {
+      Keyboard.dismiss();
+      setDraft('');
+    }
+  }
+
   return (
     <View className="border-mobile-border dark:border-mobile-dark-border gap-2.5 border-t pt-3">
       <Copy>React to this release</Copy>
-      <View className="flex-row flex-wrap gap-2">
-        {changelogEmojis.map((emoji) => {
-          const selected = reactions?.selected === emoji;
-          const count = reactions?.counts[emoji] ?? 0;
-          return (
-            <Pressable
-              key={emoji}
-              accessibilityRole="button"
-              accessibilityLabel={releaseReactionLabel(emoji, count)}
-              accessibilityState={{ selected, disabled: busy || !reactions }}
-              disabled={busy || !reactions}
-              onPress={() => {
-                if (!selected) void request(emoji);
-              }}
-              className={classNames(
-                'min-h-11 min-w-16 flex-1 basis-16 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 active:opacity-65',
-                selected
-                  ? 'border-primary bg-primary/10'
-                  : 'border-mobile-border dark:border-mobile-dark-border',
-              )}
-            >
-              <Text className="text-xl">{emoji}</Text>
-              {count > 0 && <Copy>{count}</Copy>}
-              {selected && <Copy>✓</Copy>}
-            </Pressable>
-          );
-        })}
+      <View className="gap-1">
+        <View className="flex-row items-center gap-2">
+          <Field
+            wrapperClassName="min-w-0 flex-1"
+            accessibilityLabel="Reaction emoji"
+            placeholder="Add an emoji"
+            autoCapitalize="none"
+            editable={!busy && !!reactions}
+            onChangeText={setDraft}
+            value={draft}
+            onSubmitEditing={() => {
+              if (canSave) void react(draft);
+            }}
+          />
+          <Button
+            label="React"
+            disabled={!canSave}
+            onPress={() => void react(draft)}
+          />
+        </View>
+        {!!draft && !valid && <Copy muted>Choose one emoji.</Copy>}
       </View>
+      {counts.length > 0 && (
+        <View className="flex-row flex-wrap gap-2">
+          {counts.map(([emoji, count]) => {
+            const selected = reactions?.selected === emoji;
+            return (
+              <Pressable
+                key={emoji}
+                accessibilityRole="button"
+                accessibilityLabel={releaseReactionLabel(emoji, count)}
+                accessibilityState={{ selected, disabled: busy || !reactions }}
+                disabled={busy || !reactions}
+                onPress={() => {
+                  if (!selected) void react(emoji);
+                }}
+                className={classNames(
+                  'min-h-11 min-w-14 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 active:opacity-65',
+                  selected
+                    ? 'border-primary bg-primary/10'
+                    : 'border-mobile-border dark:border-mobile-dark-border',
+                )}
+              >
+                <Text className="text-xl">{emoji}</Text>
+                <Copy>{count}</Copy>
+                {selected && <Copy>✓</Copy>}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       {!!error && (
         <View className="flex-row flex-wrap items-center gap-2">
           <Text
@@ -62,13 +99,15 @@ function ReactionRow() {
           >
             {error}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            className="min-h-11 justify-center"
-            onPress={() => void request()}
-          >
-            <Copy>Retry</Copy>
-          </Pressable>
+          {!reactions && (
+            <Pressable
+              accessibilityRole="button"
+              className="min-h-11 justify-center"
+              onPress={() => void request()}
+            >
+              <Copy>Retry</Copy>
+            </Pressable>
+          )}
         </View>
       )}
     </View>

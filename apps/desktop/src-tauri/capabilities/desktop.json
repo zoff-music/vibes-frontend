@@ -26,6 +26,7 @@
     "allow-update-settings",
     "allow-accessibility",
     "allow-share",
+    "allow-show-emoji-picker",
     "allow-now-playing",
     "allow-floating",
     "allow-cast-devices",

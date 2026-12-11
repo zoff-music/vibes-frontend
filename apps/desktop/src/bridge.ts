@@ -381,6 +381,7 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
       menu: popup,
       settings: () => invoke('settings'),
       updateSettings: (patch: unknown) => invoke('update_settings', { patch }),
+      showEmojiPicker: () => invoke('show_emoji_picker'),
       openAccessibilitySettings: () => invoke('accessibility'),
       nowPlaying: (raw: unknown) => {
         const state = (raw ?? {}) as NowPlayingState;

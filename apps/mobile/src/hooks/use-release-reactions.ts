@@ -12,7 +12,7 @@ export function useReleaseReactions(version: string) {
   const [error, setError] = useState('');
   const request = useCallback(
     async (emoji?: ChangelogEmoji) => {
-      if (pending.current) return;
+      if (pending.current) return false;
       const controller = new AbortController();
       pending.current = controller;
       setBusy(true);
@@ -20,7 +20,7 @@ export function useReleaseReactions(version: string) {
       const [failure, result] = emoji
         ? await setReleaseReaction(version, emoji, controller.signal)
         : await loadReleaseReactions(version, controller.signal);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return false;
       if (failure || !result) {
         setError(
           emoji ? 'Couldn’t save your reaction.' : 'Couldn’t load reactions.',
@@ -30,6 +30,7 @@ export function useReleaseReactions(version: string) {
       }
       pending.current = null;
       setBusy(false);
+      return !failure && Boolean(result);
     },
     [version],
   );

@@ -99,6 +99,8 @@ export function SettingsScreen() {
       <SafeAreaView edges={['top']} style={safeAreaStyle}>
         <View className="flex-1">
           <ScrollView
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
             automaticallyAdjustContentInsets={false}
             automaticallyAdjustsScrollIndicatorInsets={false}
             contentInsetAdjustmentBehavior="never"
