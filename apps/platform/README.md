@@ -798,17 +798,14 @@ participates in layout measurement; reduced motion disables row movement.
 The embed playlist and deferred embed showcase also retain layout features.
 Keep the provider around route error views as well.
 
-Queue removals fade out briefly in normal flow, then surviving rows perform one
-layout movement. Do not use `popLayout` here: with the current Preact/Motion
-combination, final exit removal resets the survivor projection and replays the
-movement. `packages/ui/tests/queue-animation.integration.test.ts` exercises the production-mode
-component with fixed-height fixture rows, rapid removals, voting reorders and
-reduced motion. Run it with an external Playwright installation via
-`PLAYWRIGHT_MODULE` (optionally `CHROMIUM_PATH`); neither is a product dependency.
-Hidden-tab updates skip queue motion. Visibility changes reset only the queue's
-layout/presence boundary so stale projections and unfinished exits cannot replay
-when returning. The current rows appear immediately; subsequent visible updates
-retain normal animations. Players, playback stores and SSE remain mounted.
+The queue keeps every song in a native ordered list so browser Find can reach
+any title or publisher. Only rows in or near the viewport animate. A removed
+row in that window stays in its slot until its exit animation finishes, then
+the surviving rows slide into position. Offscreen removals take effect immediately.
+Visibility changes reset the queue's Motion layout group and discard pending
+exits. Returning to the tab shows the current queue immediately.
+`packages/ui/tests/queue-animation.integration.test.ts` exercises rapid
+removals, voting reorders, tab visibility and reduced motion in a production build.
 
 Platform client builds separate the React runtime, DOM renderer and Router's
 core/React modules from the hydration entry. Chunk boundaries follow framework
