@@ -39,6 +39,7 @@ import {
   type RecentTvRoom,
   rememberRecentTvRoom,
 } from '@/utils/recent-rooms';
+import appConfig from '../../app.json';
 
 const recentStorageKey = 'zoff.tizen.recent-rooms';
 
@@ -98,7 +99,13 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
     const path = loaderData.roomId
       ? getRoomAnalyticsPath(loaderData.roomId)
       : '/tv';
-    void plausibleClient.trackPageview({ path, surface: 'tv' });
+    void plausibleClient.trackPageview({
+      path,
+      surface: 'tv',
+      app_platform: 'tizen',
+      device_class: 'tv',
+      app_version: appConfig.expo.version,
+    });
   }, [loaderData.roomId]);
   useEffect(() => {
     const snapshot = loaderData.snapshot;

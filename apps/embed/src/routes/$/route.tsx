@@ -19,6 +19,8 @@ export default function EmbedRoomRoute() {
     void plausibleClient.trackPageview({
       path: getRoomAnalyticsPath(loaderData.roomId),
       surface: 'embed',
+      app_platform: 'browser',
+      embed_context: window.self === window.top ? 'standalone' : 'iframe',
     });
   }, [loaderData.roomId]);
 

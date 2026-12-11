@@ -5,6 +5,15 @@ The newest entry becomes the Google Play and Samsung Seller Office “What’s
 New” text (`pnpm --filter @vibes/tv release-notes`), so bullets are written
 for people using the app.
 
+## 0.8.1 - 2026-12-11
+
+### Fixes
+
+- TV usage reports now include the app version and distinguish Samsung TVs
+  from Android TV and Google TV devices.
+- When you switch rooms, late playback and queue updates from the previous
+  room are ignored.
+
 ## 0.8.0 - 2026-12-10
 
 ### Features

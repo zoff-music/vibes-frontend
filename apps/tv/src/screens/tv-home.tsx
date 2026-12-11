@@ -8,6 +8,7 @@ import { useTvSession } from '@/hooks/use-tv-session';
 import { tvAnalytics } from '@/lib/analytics';
 import { LandingScreen } from '@/screens/landing-screen';
 import { RoomScreen } from '@/screens/room-screen';
+import appConfig from '../../app.json';
 import '@/global.css';
 
 export function TvHome() {
@@ -20,7 +21,13 @@ export function TvHome() {
 
   useEffect(() => {
     const path = session.roomId ? getRoomAnalyticsPath(session.roomId) : '/tv';
-    void tvAnalytics.trackPageview({ path, surface: 'tv' });
+    void tvAnalytics.trackPageview({
+      path,
+      surface: 'tv',
+      app_platform: 'android-tv',
+      device_class: 'tv',
+      app_version: appConfig.expo.version,
+    });
   }, [session.roomId]);
 
   useEffect(() => {

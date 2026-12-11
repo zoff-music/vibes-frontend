@@ -5,6 +5,13 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.1 - 2026-12-11
+
+### Fixes
+
+- Zoff’s aggregate usage reports now include the app version, operating
+  system, and whether you’re using a phone or tablet.
+
 ## 0.11.0 - 2026-12-11
 
 ### Features

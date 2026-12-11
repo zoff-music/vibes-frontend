@@ -12,7 +12,12 @@ const CastAppContent = () => {
 
   useEffect(() => {
     const path = roomId ? getRoomAnalyticsPath(roomId) : '/casting/receiver';
-    void plausibleClient.trackPageview({ path, surface: 'cast' });
+    void plausibleClient.trackPageview({
+      path,
+      surface: 'cast',
+      app_platform: 'google-cast',
+      device_class: 'tv',
+    });
   }, [roomId]);
 
   return (

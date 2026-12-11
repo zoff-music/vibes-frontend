@@ -1,8 +1,11 @@
 import { getRoomAnalyticsPath } from '@vibes/api';
+import { DeviceType, deviceType } from 'expo-device';
 import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { mobileAnalytics } from '@/lib/analytics';
 import { useRoomSession } from '@/providers/app-provider';
+import appConfig from '../../../app.json';
 
 export function MobileAnalytics() {
   const pathname = usePathname();
@@ -17,6 +20,14 @@ export function MobileAnalytics() {
     void mobileAnalytics.trackPageview({
       path: analyticsPath,
       surface: 'mobile',
+      app_platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      app_version: appConfig.expo.version,
+      device_class:
+        deviceType === DeviceType.TABLET
+          ? 'tablet'
+          : deviceType === DeviceType.PHONE
+            ? 'phone'
+            : 'other',
     });
   }, [analyticsPath]);
 
