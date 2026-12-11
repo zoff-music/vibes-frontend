@@ -1,5 +1,6 @@
 import {
   Outlet,
+  Routes,
   useURLLocation as useLocation,
 } from '@kasperrt/smolter/preact';
 import { isBrowserDebugEnabled, safeWrapAsync } from '@vibes/shared';
@@ -13,6 +14,7 @@ import {
   useLayoutEffect,
   useState,
 } from 'preact/compat';
+import { DesktopLoading } from './components/desktop/DesktopLoading';
 import { DesktopShell } from './components/desktop/DesktopShell';
 import { Background } from './components/layout/Background';
 import { SiteLayout } from './components/layout/SiteLayout';
@@ -98,13 +100,17 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
           {rootData?.floating && (
             <>
               <RoomSession />
-              <Outlet />
+              <Outlet>
+                <Routes fallback={<DesktopLoading />} />
+              </Outlet>
             </>
           )}
           {rootData?.desktop && !rootData.floating && (
             <DesktopShell>
               <RoomSession />
-              <Outlet />
+              <Outlet>
+                <Routes fallback={<DesktopLoading />} />
+              </Outlet>
             </DesktopShell>
           )}
           {!rootData?.desktop && !rootData?.floating && (

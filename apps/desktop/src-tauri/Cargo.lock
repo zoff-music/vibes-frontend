@@ -5661,6 +5661,7 @@ dependencies = [
  "hyper-util",
  "mdns-sd",
  "objc2",
+ "objc2-app-kit",
  "objc2-foundation",
  "objc2-web-kit",
  "rcgen",

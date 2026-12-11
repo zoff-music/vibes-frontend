@@ -253,6 +253,16 @@
   contain: layout style paint;
 }
 
+/* Pages that load quickly do not flash the spinner. */
+@keyframes desktop-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+.desktop-loading {
+  animation: desktop-loading-in 0.2s ease-out 0.3s both;
+}
+
 /* Room preview (Quick Look) floats centred over the content column when alone,
    or docks to the bottom-left (and top-left on narrow windows with sidebar) so
    it never overlaps or obscures the bottom-right persistent mini-player. */

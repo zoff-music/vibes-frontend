@@ -1,7 +1,6 @@
 import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, safeWrap, useRoomStore } from '@vibes/shared';
 import { type ReactNode, useEffect } from 'preact/compat';
-import { useDesktopRejoin } from '../../hooks/useDesktopRejoin';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
@@ -10,6 +9,7 @@ import {
   settingsTarget,
 } from '../../utils/desktopSettings';
 import { readLibrarySearch } from '../../utils/librarySearch';
+import { keepWindowTitle } from '../../utils/windowTitle';
 import { DesktopSettingsOverlay } from './DesktopSettingsOverlay';
 import { DesktopSidebar, librarySections } from './DesktopSidebar';
 import {
@@ -42,7 +42,6 @@ export function DesktopShell({ children }: DesktopShellProps) {
   // Cinema mode gives the room the whole (fullscreen) window.
   const cinema = new URLSearchParams(location.search).get('view') === 'party';
   const showSidebar = sidebarOpen && !cinema;
-  useDesktopRejoin(location.pathname);
 
   useEffect(() => {
     hydrate();
@@ -57,21 +56,7 @@ export function DesktopShell({ children }: DesktopShellProps) {
           ? 'Settings'
           : (room?.name ?? 'Zoff');
 
-  // Route metadata writes web page titles on every navigation; the desktop
-  // window keeps its own title whichever of them runs last.
-  useEffect(() => {
-    const apply = () => {
-      if (document.title !== windowTitle) document.title = windowTitle;
-    };
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(document.head, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-    return () => observer.disconnect();
-  }, [windowTitle]);
+  useEffect(() => keepWindowTitle(windowTitle), [windowTitle]);
 
   useEffect(() => {
     if (room?.userId) {

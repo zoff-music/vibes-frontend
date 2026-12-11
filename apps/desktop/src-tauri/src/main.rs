@@ -8,6 +8,7 @@ mod relaunch;
 mod server;
 mod sharing;
 mod tray;
+mod watchdog;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{webview::PageLoadEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -679,10 +680,14 @@ fn show_main(app: &tauri::AppHandle, route: Option<String>) {
     }
 }
 
-/// Restarts into an installed update as the same Dock app, not a second copy.
 #[tauri::command]
 fn relaunch(app: tauri::AppHandle, window: WebviewWindow) -> Result<(), String> {
     trusted(&window)?;
+    restart(&app)
+}
+
+/// Restarts into an installed update as the same Dock app, not a second copy.
+fn restart(app: &tauri::AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let binary = tauri::process::current_binary(&app.env()).map_err(|e| e.to_string())?;
@@ -761,6 +766,7 @@ fn main() {
         .manage(NowPlayingStates::default())
         .manage(tray::Tray::default())
         .manage(cast::Cast::default())
+        .manage(watchdog::Watchdog::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -822,6 +828,7 @@ fn main() {
             memory::watch(app.handle().clone(), anything_playing);
             #[cfg(target_os = "macos")]
             {
+                watchdog::watch(app.handle().clone());
                 let handle = app.handle().clone();
                 calls::watch(move || {
                     for label in ["main", "floating"] {
@@ -878,6 +885,9 @@ fn main() {
                     states.remove(window.label());
                 }
                 tray::push(window.app_handle());
+                if window.label() == "main" {
+                    window.app_handle().state::<watchdog::Watchdog>().reset();
+                }
                 if window.label() == "floating" {
                     if let Some(main) = window.app_handle().get_webview_window("main") {
                         dispatch(&main, "floating-closed");
