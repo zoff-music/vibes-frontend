@@ -1,7 +1,10 @@
 {
   "configVersion": 0,
   "apple": {
-    "categories": ["ENTERTAINMENT", "SOCIAL_NETWORKING"],
+    "categories": [
+      "ENTERTAINMENT",
+      "SOCIAL_NETWORKING"
+    ],
     "info": {
       "en-US": {
         "title": "Zoff - Shared Queue",
