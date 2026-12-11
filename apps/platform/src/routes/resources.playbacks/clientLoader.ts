@@ -32,7 +32,7 @@ export async function clientLoader({
   const ids = [
     ...new Set((search.get('ids') ?? '').split(',').filter(Boolean)),
   ].slice(0, maxRooms);
-  const playbacks: Record<string, RoomPlayback> = {};
+  const playbacks: Record<string, RoomPlayback> = Object.create(null);
   const now = Date.now();
   pruneCache(now);
   const pending = ids.filter((id) => {

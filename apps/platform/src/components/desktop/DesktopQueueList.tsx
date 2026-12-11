@@ -27,6 +27,7 @@ import {
 } from '../../utils/desktopBridge';
 import { focusRing } from './desktopStyles';
 import { QueueTrackTitle } from './QueueTrackTitle';
+import { rowWindow } from './rowWindow';
 import { QUEUE_ROW_HEIGHT, useQueueAdvance } from './useQueueAdvance';
 
 interface DesktopQueueListProps {
@@ -43,7 +44,6 @@ interface DesktopQueueListProps {
   onAdd: () => void;
 }
 
-const OVERSCAN = 6;
 const DEFAULT_VIEWPORT_HEIGHT = 640;
 const providerName = { youtube: 'YouTube', soundcloud: 'SoundCloud' } as const;
 
@@ -65,8 +65,16 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
   onRemove,
   onAdd,
 }: DesktopQueueListProps) {
-  const [range, setRange] = useState({ start: 0, end: 24 });
   const total = playlistItems.length;
+  const [{ range, artwork }, setViewport] = useState(() => {
+    const initial = rowWindow(
+      0,
+      DEFAULT_VIEWPORT_HEIGHT,
+      QUEUE_ROW_HEIGHT,
+      total,
+    );
+    return { range: initial, artwork: initial };
+  });
 
   const { outgoing, exitRow } = useQueueAdvance(
     playlistItems[0],
@@ -80,17 +88,42 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
     if (!scroller || total === 0) return;
 
     let frame = 0;
+    let settled = 0;
+    let lastTop = scroller.scrollTop;
+    let lastTime = performance.now();
     const measure = () => {
       frame = 0;
       const top = scroller.scrollTop;
       const height = scroller.clientHeight || DEFAULT_VIEWPORT_HEIGHT;
-      const start = Math.max(0, Math.floor(top / QUEUE_ROW_HEIGHT) - OVERSCAN);
-      const visibleCount = Math.ceil(height / QUEUE_ROW_HEIGHT) + OVERSCAN * 2;
-      const end = Math.min(total, start + visibleCount);
-
-      setRange((prev) =>
-        prev.start === start && prev.end === end ? prev : { start, end },
-      );
+      const now = performance.now();
+      const speed = Math.abs(top - lastTop) / Math.max(1, now - lastTime);
+      lastTop = top;
+      lastTime = now;
+      // WebKit caches decoded covers well after their rows disappear.
+      // Keep existing covers, but skip new decodes during a fast fling.
+      const fast = speed > QUEUE_ROW_HEIGHT / 16;
+      setViewport((prev) => {
+        const range = rowWindow(
+          top,
+          height,
+          QUEUE_ROW_HEIGHT,
+          total,
+          prev.range,
+        );
+        const artwork = fast ? prev.artwork : range;
+        if (prev.range === range && prev.artwork === artwork) return prev;
+        return { range, artwork };
+      });
+      window.clearTimeout(settled);
+      if (fast) {
+        settled = window.setTimeout(() => {
+          setViewport((prev) =>
+            prev.range === prev.artwork
+              ? prev
+              : { range: prev.range, artwork: prev.range },
+          );
+        }, 80);
+      }
     };
 
     const schedule = () => {
@@ -105,6 +138,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
+      window.clearTimeout(settled);
       scroller.removeEventListener('scroll', schedule);
       observer.disconnect();
     };
@@ -117,12 +151,10 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
     [playlistItems, start, end],
   );
   const listRef = useRef<HTMLOListElement>(null);
-  useVoteReorder(listRef, visibleItems);
+  useVoteReorder(listRef, visibleItems, start);
   const topSpacer = start * QUEUE_ROW_HEIGHT;
-  const bottomSpacer = Math.max(0, (total - end) * QUEUE_ROW_HEIGHT);
   // The departing row is absolutely positioned and takes no space.
-  const listHeight =
-    topSpacer + visibleItems.length * QUEUE_ROW_HEIGHT + bottomSpacer;
+  const listHeight = total * QUEUE_ROW_HEIGHT;
 
   if (total === 0 && !outgoing) {
     if (filtered) {
@@ -203,6 +235,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
             key={item.id}
             item={item}
             position={index + 1}
+            deferArtwork={index < artwork.start || index >= artwork.end}
             total={total}
             isAdmin={isAdmin}
             isVoting={votingPlaylistItemId === item.id}
@@ -219,6 +252,7 @@ interface DesktopQueueRowProps {
   exitRef?: RefObject<HTMLLIElement | null>;
   item: PlaylistItem;
   position: number;
+  deferArtwork?: boolean;
   total: number;
   isAdmin: boolean;
   isVoting: boolean;
@@ -230,6 +264,7 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
   item,
   exitRef,
   position,
+  deferArtwork = false,
   total,
   isAdmin,
   isVoting,
@@ -317,14 +352,22 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
             : ''
       }
     >
-      <PlaylistItemArtwork
-        thumbnailUrl={item.thumbnailUrl}
-        width={42}
-        height={42}
-        loading="lazy"
-        fetchPriority="low"
-        className="border-theme size-10.5 shrink-0 rounded-md border object-cover"
-      />
+      {deferArtwork && (
+        <span
+          aria-hidden="true"
+          className="bg-theme-hover size-10.5 shrink-0 rounded-md"
+        />
+      )}
+      {!deferArtwork && (
+        <PlaylistItemArtwork
+          thumbnailUrl={item.thumbnailUrl}
+          width={42}
+          height={42}
+          loading="lazy"
+          fetchPriority="low"
+          className="border-theme size-10.5 shrink-0 rounded-md border object-cover"
+        />
+      )}
       <div className="min-w-0 flex-1">
         <QueueTrackTitle title={item.title} active={readingTitle} />
         <div className="text-theme-muted text-caption mt-0.5 flex min-w-0 items-center gap-1 leading-tight">
@@ -445,36 +488,40 @@ function useVoteBump(voteCount: number) {
 function useVoteReorder(
   listRef: RefObject<HTMLOListElement | null>,
   items: PlaylistItem[],
+  start: number,
 ) {
-  const positions = useRef(new Map<string, number>());
-  const order = items.map((item) => item.id).join('|');
+  const previous = useRef({ items, start });
 
   useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list || !order) return;
-
-    const rows = Array.from(
-      list.querySelectorAll<HTMLLIElement>('li[data-queue-row]:not([inert])'),
-    );
-    const next = new Map(
-      rows.map((row) => [row.dataset.queueRow ?? '', row.offsetTop]),
-    );
-    const previous = positions.current;
-    positions.current = next;
-
-    const sameRows =
-      previous.size === next.size &&
-      [...next.keys()].every((id) => previous.has(id));
+    const before = previous.current;
+    previous.current = { items, start };
     if (
-      !sameRows ||
+      before.start !== start ||
+      before.items.length !== items.length ||
+      items.every((item, index) => item.id === before.items[index]?.id)
+    )
+      return;
+
+    // Rows are fixed height. Reading offsetTop after each virtual window
+    // change forced a synchronous layout during scrolling.
+    const oldIndex = new Map(
+      before.items.map((item, index) => [item.id, index]),
+    );
+    const list = listRef.current;
+    if (
+      !list ||
+      !items.every((item) => oldIndex.has(item.id)) ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
 
-    for (const row of rows) {
-      const id = row.dataset.queueRow ?? '';
-      const delta = (previous.get(id) ?? 0) - (next.get(id) ?? 0);
-      if (!delta) continue;
+    const rows = list.querySelectorAll<HTMLLIElement>(
+      'li[data-queue-row]:not([inert])',
+    );
+    rows.forEach((row, index) => {
+      const from = oldIndex.get(row.dataset.queueRow ?? '');
+      if (from === undefined || from === index) return;
+      const delta = (from - index) * QUEUE_ROW_HEIGHT;
       row.animate(
         [
           { transform: `translate3d(0, ${delta}px, 0)` },
@@ -482,6 +529,6 @@ function useVoteReorder(
         ],
         { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
       );
-    }
-  }, [listRef, order]);
+    });
+  }, [listRef, items, start]);
 }

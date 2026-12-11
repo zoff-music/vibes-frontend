@@ -25,7 +25,7 @@ export async function clientAction({
       ? (playback.currentPlaylistItem?.id ?? '')
       : '',
     playbackIsPlaying: Boolean(roomId && playback.isPlaying),
-    playbackPositionMs: roomId ? playback.actualPositionMs : 0,
+    playbackPositionMs: roomId ? playback.getActualPositionMs() : 0,
   };
 
   if (intent === 'enable') {

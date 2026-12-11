@@ -31,6 +31,28 @@ describe('room library', () => {
     toggleFavourite(room);
     expect(useRoomLibraryStore.getState().rooms[0]?.favourite).toBe(false);
   });
+  it('stores only library fields even when given a full discovery row', () => {
+    const entry = {
+      ...room,
+      currentPlaylistItem: { title: 'Old song' },
+      listenerCount: 12,
+    };
+    const { toggleFavourite, remember } = useRoomLibraryStore.getState();
+    toggleFavourite(entry);
+    expect(useRoomLibraryStore.getState().rooms[0]).toEqual({
+      ...room,
+      visitedAt: 0,
+      admin: false,
+      favourite: true,
+    });
+    remember(entry, true);
+    expect(useRoomLibraryStore.getState().rooms[0]).toEqual({
+      ...room,
+      visitedAt: expect.any(Number),
+      admin: true,
+      favourite: true,
+    });
+  });
   it('does not treat favouriting as visiting or gaining admin access', () => {
     useRoomLibraryStore.getState().toggleFavourite(room);
     expect(useRoomLibraryStore.getState().rooms[0]).toMatchObject({

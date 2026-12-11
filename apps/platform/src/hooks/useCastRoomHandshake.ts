@@ -94,7 +94,7 @@ export function useCastRoomHandshake({
         syncPlaybackState({
           currentPlaylistItem: playbackState.currentPlaylistItem,
           isPlaying: playbackState.isPlaying,
-          positionMs: playbackState.actualPositionMs,
+          positionMs: playbackState.getActualPositionMs(),
           serverTimeMs: playbackState.serverTimeMs,
           updatedAt: playbackState.updatedAt,
         }),

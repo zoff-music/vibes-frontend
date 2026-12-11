@@ -5,6 +5,7 @@ import {
   type PlaybacksData,
   type RoomPlayback,
   roomPlaybacksUrl,
+  visibleRoomPlaybacks,
 } from '../utils/roomPlayback';
 
 const refreshMs = 60_000;
@@ -17,7 +18,9 @@ const refreshMs = 60_000;
 export function useRoomPlaybacks(ids: readonly string[]) {
   const fetcher = useFetcher<PlaybacksData>();
   const visible = usePageVisibility();
-  const [playbacks, setPlaybacks] = useState<Record<string, RoomPlayback>>({});
+  const [playbacks, setPlaybacks] = useState(
+    () => new Map<string, RoomPlayback>(),
+  );
   const load = useRef(fetcher.load);
   load.current = fetcher.load;
   const key = ids.join(',');
@@ -25,36 +28,30 @@ export function useRoomPlaybacks(ids: readonly string[]) {
   useEffect(() => {
     if (!key || !visible) return;
     const roomIds = key.split(',');
-    void load.current(roomPlaybacksUrl(roomIds));
-    const timer = window.setInterval(
-      () => void load.current(roomPlaybacksUrl(roomIds, true)),
-      refreshMs,
-    );
+    // Skip intermediate windows during a fling. Only the resting window
+    // should start the per-room requests and periodically refresh them.
+    let refresh: number | undefined;
+    const settled = window.setTimeout(() => {
+      void load.current(roomPlaybacksUrl(roomIds));
+      refresh = window.setInterval(
+        () => void load.current(roomPlaybacksUrl(roomIds, true)),
+        refreshMs,
+      );
+    }, 120);
 
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(settled);
+      window.clearInterval(refresh);
+    };
   }, [key, visible]);
 
   useEffect(() => {
-    if (!fetcher.data) return;
-    const incoming = fetcher.data.playbacks;
-    setPlaybacks((previous) => {
-      let changed = false;
-      const merged: Record<string, RoomPlayback> = { ...previous };
-      for (const [id, entry] of Object.entries(incoming)) {
-        const prev = previous[id];
-        const same =
-          prev &&
-          prev.playback.currentPlaylistItem?.id ===
-            entry.playback.currentPlaylistItem?.id &&
-          prev.playback.isPlaying === entry.playback.isPlaying;
-        if (!same) {
-          merged[id] = entry;
-          changed = true;
-        }
-      }
-      return changed ? merged : previous;
-    });
-  }, [fetcher.data]);
+    const incoming = fetcher.data?.playbacks;
+    const visibleIds = key ? key.split(',') : [];
+    setPlaybacks((previous) =>
+      visibleRoomPlaybacks(visibleIds, incoming, previous),
+    );
+  }, [fetcher.data, key]);
 
   return playbacks;
 }

@@ -154,7 +154,7 @@ export const RoomPlayer = React.memo(
     addPlaylistItemHref,
     castHref,
     initialPlayback,
-    initialPreloadPlaylistItems = [],
+    initialPreloadPlaylistItems,
     providers,
   }: RoomPlayerProps) => {
     /* 1. Hooks */
@@ -162,7 +162,12 @@ export const RoomPlayer = React.memo(
     const failureFetcher = useFetcher<RoomActionData>();
     const reportedFailureRef = useRef<string | null>(null);
     const submittedRoom = useRef<string | null>(null);
-    const playlistItems = useQueueStore((state) => state.playlistItems);
+    // WKWebView allows autoplay. Only web needs a standby player primed
+    // during the user gesture. Desktop only needs the queue's empty state.
+    const hasQueue = useQueueStore((state) => state.playlistItems.length > 0);
+    const standbyItems = useQueueStore((state) =>
+      desktop ? null : state.playlistItems,
+    );
     const { isConnected, castDeviceName } = useCasting(roomId);
     const showCast = useCastStore((state) => state.isInitialized);
     const { volume, setVolume, toggleMuted } = usePersistentPlayerVolume();
@@ -222,32 +227,32 @@ export const RoomPlayer = React.memo(
       (isAdmin || Boolean(displayRoom?.settings.skipAllowed));
 
     const currentSourceType = currentPlaylistItem?.sourceType ?? null;
-    const needsSoundCloudPlayer = currentSourceType === 'soundcloud';
-    const needsVideoPlayer = currentSourceType === 'youtube';
+    const isSoundCloudTrack = currentSourceType === 'soundcloud';
+    const isVideoTrack = currentSourceType === 'youtube';
     const enabledSources = displayRoom?.settings.enabledSources ?? [];
     const preloadSoundCloudPlaylistItem =
-      playlistItems.find(
+      standbyItems?.find(
         (playlistItem) => playlistItem.sourceType === 'soundcloud',
       ) ??
-      initialPreloadPlaylistItems.find(
+      initialPreloadPlaylistItems?.find(
         (playlistItem) => playlistItem.sourceType === 'soundcloud',
       ) ??
       null;
     const preloadVideoPlaylistItem =
-      playlistItems.find(
+      standbyItems?.find(
         (playlistItem) => playlistItem.sourceType === 'youtube',
       ) ??
-      initialPreloadPlaylistItems.find(
+      initialPreloadPlaylistItems?.find(
         (playlistItem) => playlistItem.sourceType === 'youtube',
       ) ??
       null;
     const shouldPrepareSoundCloudPlayer =
-      needsSoundCloudPlayer ||
+      isSoundCloudTrack ||
       (Boolean(preloadSoundCloudPlaylistItem) &&
         providers.includes('soundcloud') &&
         enabledSources.includes('soundcloud'));
     const shouldPrepareVideoPlayer =
-      needsVideoPlayer ||
+      isVideoTrack ||
       (Boolean(preloadVideoPlaylistItem) &&
         providers.includes('youtube') &&
         enabledSources.includes('youtube'));
@@ -338,8 +343,7 @@ export const RoomPlayer = React.memo(
         }
 
         const canPlay =
-          canControlRoomPlayback &&
-          Boolean(currentPlaylistItem || playlistItems.length > 0);
+          canControlRoomPlayback && Boolean(currentPlaylistItem || hasQueue);
 
         if (!canPlay) return;
 
@@ -364,7 +368,7 @@ export const RoomPlayer = React.memo(
       isPlaying,
       pause,
       play,
-      playlistItems.length,
+      hasQueue,
     ]);
 
     const handleLocalPause = useCallback(() => {
@@ -499,8 +503,7 @@ export const RoomPlayer = React.memo(
 
     useMediaSession({
       canPlay:
-        canControlRoomPlayback &&
-        Boolean(currentPlaylistItem || playlistItems.length > 0),
+        canControlRoomPlayback && Boolean(currentPlaylistItem || hasQueue),
       canSkip: canSkipPlaylistItem && Boolean(currentPlaylistItem),
       currentPlaylistItem,
       isPlaying: isPlaying && !isPlaybackBlocked,
@@ -518,8 +521,7 @@ export const RoomPlayer = React.memo(
       currentPlaylistItem,
       isPlaying: isPlaying && !isPlaybackBlocked,
       canPlay:
-        canControlRoomPlayback &&
-        Boolean(currentPlaylistItem || playlistItems.length > 0),
+        canControlRoomPlayback && Boolean(currentPlaylistItem || hasQueue),
       canSkip: canSkipPlaylistItem && Boolean(currentPlaylistItem),
       play,
       pause,
@@ -531,18 +533,13 @@ export const RoomPlayer = React.memo(
 
     /* 4. Effects */
     useEffect(() => {
-      setPlayerLoadErrors((prev) => ({
-        ...prev,
-        soundcloud:
-          currentPlaylistItem?.sourceType === 'soundcloud'
-            ? null
-            : prev.soundcloud,
-        video:
-          currentPlaylistItem && currentPlaylistItem.sourceType === 'youtube'
-            ? null
-            : prev.video,
-      }));
-    }, [currentPlaylistItem?.sourceType, currentPlaylistItem]);
+      if (!isVideoTrack) setIsVideoVisible(false);
+      if (!currentPlaylistItem) return;
+      const key = isSoundCloudTrack ? 'soundcloud' : 'video';
+      setPlayerLoadErrors((prev) =>
+        prev[key] ? { ...prev, [key]: null } : prev,
+      );
+    }, [isVideoTrack, isSoundCloudTrack, currentPlaylistItem]);
 
     useEffect(() => {
       if (playbackFetcher.state !== 'idle' || !playbackFetcher.data) return;
@@ -682,10 +679,8 @@ export const RoomPlayer = React.memo(
       };
     }, [roomId]);
 
-    const isSoundCloudTrack = currentPlaylistItem?.sourceType === 'soundcloud';
-    const isVideoTrack = currentPlaylistItem
-      ? currentPlaylistItem.sourceType === 'youtube'
-      : false;
+    const mountVideo = !isConnected && (!desktop || isVideoTrack);
+    const mountSoundCloud = !isConnected && (!desktop || isSoundCloudTrack);
     const isPlayerMissing =
       (isSoundCloudTrack && !SoundCloudPlayerComponent) ||
       (isVideoTrack && !VideoPlayerComponent);
@@ -748,7 +743,7 @@ export const RoomPlayer = React.memo(
                 <span className="sr-only">Return to room</span>
               </Link>
             )}
-            {VideoPlayerComponent && !isConnected && (
+            {VideoPlayerComponent && mountVideo && (
               <div
                 className={classNames(
                   'absolute inset-0 flex items-center justify-center bg-black',
@@ -800,7 +795,7 @@ export const RoomPlayer = React.memo(
                 />
               </div>
             )}
-            {SoundCloudPlayerComponent && !isConnected && (
+            {SoundCloudPlayerComponent && mountSoundCloud && (
               <div
                 className={classNames(
                   'absolute inset-0',
@@ -829,7 +824,7 @@ export const RoomPlayer = React.memo(
                 />
               </div>
             )}
-            {!currentPlaylistItem && playlistItems.length > 0 && (
+            {!currentPlaylistItem && hasQueue && (
               <div className="absolute inset-0 flex items-center justify-center bg-black">
                 {/* SIGNAL CRT */}
                 <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden">
@@ -844,7 +839,7 @@ export const RoomPlayer = React.memo(
                 </div>
               </div>
             )}
-            {!currentPlaylistItem && playlistItems.length === 0 && (
+            {!currentPlaylistItem && !hasQueue && (
               <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black">
                 {/* SIGNAL CRT */}
                 <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden">
@@ -877,8 +872,7 @@ export const RoomPlayer = React.memo(
             currentPlaylistItem={currentPlaylistItem}
             isPlaying={isPlaying && !isPlaybackBlocked}
             canPlay={
-              canControlRoomPlayback &&
-              Boolean(currentPlaylistItem || playlistItems.length > 0)
+              canControlRoomPlayback && Boolean(currentPlaylistItem || hasQueue)
             }
             canSkip={canSkipPlaylistItem && Boolean(currentPlaylistItem)}
             isSkipping={isSkipPending}
@@ -894,8 +888,7 @@ export const RoomPlayer = React.memo(
             currentPlaylistItem={currentPlaylistItem}
             isPlaying={isPlaying && !isPlaybackBlocked}
             canPlay={
-              canControlRoomPlayback &&
-              Boolean(currentPlaylistItem || playlistItems.length > 0)
+              canControlRoomPlayback && Boolean(currentPlaylistItem || hasQueue)
             }
             canSkip={canSkipPlaylistItem && Boolean(currentPlaylistItem)}
             isSkipping={isSkipPending}
@@ -922,8 +915,7 @@ export const RoomPlayer = React.memo(
             roomType={displayRoom?.roomType ?? 'MUSIC'}
             isPlaying={isPlaying && !isPlaybackBlocked}
             canPlay={
-              canControlRoomPlayback &&
-              Boolean(currentPlaylistItem || playlistItems.length > 0)
+              canControlRoomPlayback && Boolean(currentPlaylistItem || hasQueue)
             }
             canSkip={canSkipPlaylistItem && Boolean(currentPlaylistItem)}
             isSkipping={isSkipPending}

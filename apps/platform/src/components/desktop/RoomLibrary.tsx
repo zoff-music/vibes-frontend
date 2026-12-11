@@ -34,6 +34,7 @@ import {
 import { LibraryIcon, type LibraryIconName } from './LibraryIcon';
 import { roomTone } from './roomTone';
 import { useDismiss } from './useDismiss';
+import { libraryRowRem, useLibraryWindow } from './useLibraryWindow';
 
 interface RoomLibraryProps {
   rooms: PublicRoomV3[];
@@ -42,6 +43,7 @@ interface RoomLibraryProps {
   error: string | null;
 }
 
+const emptyLibrary: LibraryRoom[] = [];
 const countFormat = new Intl.NumberFormat('en-US');
 
 function formatDiscoverCount(
@@ -126,7 +128,7 @@ type Row = Pick<LibraryRoom, 'id' | 'name' | 'roomType'> & {
   listenerCount?: number;
   listenerLabel?: string;
   queueLabel?: string;
-  visitedText?: string;
+  visitedAt?: number;
   currentPlaylistItem?: PlaylistItem | null;
   isPlaying?: boolean;
   hasInlinePlayback?: boolean;
@@ -147,7 +149,7 @@ export function RoomLibrary({
 
   useEffect(() => setHydrated(true), []);
 
-  const library = hydrated ? stored : [];
+  const library = hydrated ? stored : emptyLibrary;
   const libraryMap = useMemo(
     () => new Map(library.map((entry) => [entry.id, entry])),
     [library],
@@ -197,7 +199,7 @@ export function RoomLibrary({
         id: room.id,
         name: room.name,
         roomType: room.roomType,
-        visitedText: visitedLabel(room.visitedAt),
+        visitedAt: room.visitedAt,
         admin: room.admin,
         saved: true,
       }));
@@ -211,53 +213,41 @@ export function RoomLibrary({
     search.tab,
   ]);
 
-  const [playbackPage, setPlaybackPage] = useState({
-    tab: search.tab,
-    limit: 18,
-  });
-  const playbackLimit =
-    playbackPage.tab === search.tab ? playbackPage.limit : 18;
-  const sentinelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || playbackLimit >= rows.length || playbackLimit >= 60) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setPlaybackPage((prev) => ({
-            tab: search.tab,
-            limit: Math.min(
-              60,
-              (prev.tab === search.tab ? prev.limit : 18) + 18,
-            ),
-          }));
-        }
-      },
-      { rootMargin: '240px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [playbackLimit, rows.length, search.tab]);
-
-  const ids = useMemo(
-    () =>
-      rows
-        .slice(0, playbackLimit)
-        .filter((row) => !row.hasInlinePlayback)
-        .map((row) => row.id),
-    [playbackLimit, rows],
-  );
-  const playbacks = useRoomPlaybacks(ids);
-  const nowPlaying = (row: Row) =>
-    row.hasInlinePlayback
-      ? (row.currentPlaylistItem ?? null)
-      : (playbacks[row.id]?.playback.currentPlaylistItem ?? null);
-
   const liveFeatured = useMemo(() => {
     if (!isDiscover || search.q) return [];
     return rows.filter((row) => (row.listenerCount ?? 0) > 0).slice(0, 3);
   }, [isDiscover, rows, search.q]);
+
+  const { list, range } = useLibraryWindow(rows.length);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const visibleRows = useMemo(() => {
+    const visible = rows.slice(range.start, range.end).map((row, offset) => ({
+      row,
+      index: range.start + offset,
+    }));
+    // Keep keyboard focus and open menus alive when scrolled off screen.
+    if (focusedId && !visible.some(({ row }) => row.id === focusedId)) {
+      const index = rows.findIndex((row) => row.id === focusedId);
+      const row = rows[index];
+      if (row && index < range.start) visible.unshift({ row, index });
+      else if (row) visible.push({ row, index });
+    }
+    return visible;
+  }, [rows, range, focusedId]);
+  const ids = useMemo(() => {
+    const pending = new Set<string>();
+    for (const row of liveFeatured)
+      if (!row.hasInlinePlayback) pending.add(row.id);
+    for (const { row } of visibleRows)
+      if (!row.hasInlinePlayback) pending.add(row.id);
+    return [...pending];
+  }, [visibleRows, liveFeatured]);
+  const playbacks = useRoomPlaybacks(ids);
+  const nowPlaying = (row: Row) =>
+    row.hasInlinePlayback
+      ? (row.currentPlaylistItem ?? null)
+      : (playbacks.get(row.id)?.playback.currentPlaylistItem ?? null);
+  const playing = useSomethingPlaying();
 
   return (
     <main className="mx-auto w-full max-w-6xl px-7 pt-6 pb-10">
@@ -310,6 +300,7 @@ export function RoomLibrary({
             {liveFeatured.map((row) => (
               <LiveRoomCard
                 key={row.id}
+                playing={playing}
                 row={row}
                 item={nowPlaying(row)}
                 favourite={Boolean(libraryMap.get(row.id)?.favourite)}
@@ -341,10 +332,31 @@ export function RoomLibrary({
             {!isDiscover && <span className="text-right">Last visited</span>}
             <span className="sr-only">Actions</span>
           </div>
-          <ul className="mt-1 space-y-0.5">
-            {rows.map((row) => (
+          <ul
+            ref={list}
+            className="relative mt-1"
+            style={{ height: `${rows.length * libraryRowRem - 0.125}rem` }}
+            onFocusIn={(event) => {
+              const target = event.target;
+              if (target instanceof Element)
+                setFocusedId(target.closest('li')?.dataset.roomId ?? null);
+            }}
+            onFocusOut={(event) => {
+              if (
+                !(
+                  event.relatedTarget instanceof Node &&
+                  event.currentTarget.contains(event.relatedTarget)
+                )
+              )
+                setFocusedId(null);
+            }}
+          >
+            {visibleRows.map(({ row, index }) => (
               <LibraryRow
                 key={row.id}
+                index={index}
+                total={rows.length}
+                playing={playing}
                 row={row}
                 item={nowPlaying(row)}
                 isDiscover={isDiscover}
@@ -352,9 +364,6 @@ export function RoomLibrary({
               />
             ))}
           </ul>
-          {playbackLimit < rows.length && playbackLimit < 60 && (
-            <div ref={sentinelRef} aria-hidden="true" className="h-1" />
-          )}
         </section>
       )}
 
@@ -394,18 +403,18 @@ export function RoomLibrary({
 }
 
 interface LiveRoomCardProps {
+  playing: boolean;
   row: Row;
   item: PlaylistItem | null;
   favourite: boolean;
 }
 
 const LiveRoomCard = React.memo(function LiveRoomCard({
+  playing,
   row,
   item,
   favourite,
 }: LiveRoomCardProps) {
-  const toggleFavourite = useRoomLibraryStore((state) => state.toggleFavourite);
-
   return (
     <div className="border-theme bg-theme-surface hover:border-theme-strong group relative overflow-hidden rounded-xl border transition-colors">
       <div className="relative aspect-video w-full overflow-hidden bg-black">
@@ -440,6 +449,7 @@ const LiveRoomCard = React.memo(function LiveRoomCard({
           {row.listenerLabel}
         </span>
         <PreviewButton
+          playing={playing}
           row={row}
           className="absolute right-2 bottom-2 z-10 size-9 rounded-full bg-black/65 text-white opacity-0 shadow-lg group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/80 focus-visible:opacity-100"
           activeClassName="opacity-100"
@@ -447,7 +457,11 @@ const LiveRoomCard = React.memo(function LiveRoomCard({
       </div>
       <div className="flex items-center gap-2 p-3">
         <div className="min-w-0 flex-1">
-          <RoomLink row={row} className="text-xs after:rounded-xl" />
+          <RoomLink
+            playing={playing}
+            row={row}
+            className="text-xs after:rounded-xl"
+          />
           <p className="text-theme-muted mt-1 truncate text-xs">
             {item
               ? item.publisher
@@ -461,7 +475,7 @@ const LiveRoomCard = React.memo(function LiveRoomCard({
           aria-label={`${favourite ? 'Unfavourite' : 'Favourite'} ${row.name}`}
           title={favourite ? 'Remove from Favourites' : 'Add to Favourites'}
           aria-pressed={favourite}
-          onClick={() => toggleFavourite(row)}
+          onClick={() => useRoomLibraryStore.getState().toggleFavourite(row)}
           className={classNames(
             'relative z-10',
             toolButton,
@@ -490,16 +504,14 @@ function useSomethingPlaying() {
 }
 
 interface RoomLinkProps {
+  playing: boolean;
   row: Row;
   className?: string;
 }
 
 // The room name stretches over its whole row or card. Space previews the room,
 // like Quick Look in Finder.
-function RoomLink({ row, className }: RoomLinkProps) {
-  const toggle = useRoomPreviewStore((state) => state.toggle);
-  const playing = useSomethingPlaying();
-
+function RoomLink({ row, className, playing }: RoomLinkProps) {
   return (
     <Link
       to={`/${encodeURIComponent(row.id)}`}
@@ -507,7 +519,7 @@ function RoomLink({ row, className }: RoomLinkProps) {
       onKeyDown={(event) => {
         if (event.key !== ' ' || playing) return;
         event.preventDefault();
-        toggle(row);
+        useRoomPreviewStore.getState().toggle(row);
       }}
       className={classNames(
         'font-pixel text-theme focus-visible:after:ring-secondary block truncate rounded normal-case outline-none after:absolute after:inset-0 focus-visible:after:ring-2',
@@ -520,19 +532,19 @@ function RoomLink({ row, className }: RoomLinkProps) {
 }
 
 interface PreviewButtonProps {
+  playing: boolean;
   row: Row;
   className: string;
   activeClassName: string;
 }
 
 function PreviewButton({
+  playing,
   row,
   className,
   activeClassName,
 }: PreviewButtonProps) {
   const previewing = useRoomPreviewStore((state) => state.room?.id === row.id);
-  const toggle = useRoomPreviewStore((state) => state.toggle);
-  const playing = useSomethingPlaying();
 
   // While a room plays (here or in the floating player), clicking a room
   // joins it through the row link instead of starting a second player.
@@ -546,7 +558,7 @@ function PreviewButton({
       }
       title={previewing ? 'Stop preview' : 'Preview without joining (Space)'}
       aria-pressed={previewing}
-      onClick={() => toggle(row)}
+      onClick={() => useRoomPreviewStore.getState().toggle(row)}
       className={classNames(
         'inline-flex shrink-0 items-center justify-center transition',
         focusRing,
@@ -560,21 +572,21 @@ function PreviewButton({
   );
 }
 
-interface LibraryRowProps {
-  row: Row;
-  item: PlaylistItem | null;
+interface LibraryRowProps extends LiveRoomCardProps {
   isDiscover: boolean;
-  favourite: boolean;
+  index: number;
+  total: number;
 }
 
 const LibraryRow = React.memo(function LibraryRow({
+  index,
+  total,
+  playing,
   row,
   item,
   isDiscover,
   favourite,
 }: LibraryRowProps) {
-  const toggleFavourite = useRoomLibraryStore((state) => state.toggleFavourite);
-  const forget = useRoomLibraryStore((state) => state.forget);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
@@ -583,12 +595,16 @@ const LibraryRow = React.memo(function LibraryRow({
 
   return (
     <li
+      data-room-id={row.id}
+      aria-posinset={index + 1}
+      aria-setsize={total}
+      style={{ top: `${index * libraryRowRem}rem` }}
       className={classNames(
-        'group hover:bg-theme-hover focus-within:bg-theme-hover relative grid h-14 items-center gap-3 rounded-lg px-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_3.5rem]',
+        'group hover:bg-theme-hover focus-within:bg-theme-hover absolute inset-x-0 grid h-14 items-center gap-3 rounded-lg px-3 transition-colors [overflow-anchor:none]',
         isDiscover
           ? 'desktop-library-row-discover'
           : 'desktop-library-row-saved',
-        menu && 'bg-theme-hover',
+        menu && 'bg-theme-hover z-20',
       )}
     >
       <span className="flex min-w-0 items-center gap-3">
@@ -617,13 +633,18 @@ const LibraryRow = React.memo(function LibraryRow({
             </span>
           )}
           <PreviewButton
+            playing={playing}
             row={row}
             className="absolute inset-0 z-10 bg-black/55 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
             activeClassName="opacity-100"
           />
         </span>
         <span className="flex min-w-0 items-center gap-2">
-          <RoomLink row={row} className="text-xs after:rounded-lg" />
+          <RoomLink
+            playing={playing}
+            row={row}
+            className="text-xs after:rounded-lg"
+          />
           {row.admin && (
             <span className="bg-primary/14 dark:text-primary-light text-2xs shrink-0 rounded px-1.5 py-0.5 font-medium text-pink-700">
               Admin
@@ -679,7 +700,7 @@ const LibraryRow = React.memo(function LibraryRow({
 
       {!isDiscover && (
         <span className="text-theme-muted truncate text-right text-xs tabular-nums">
-          {row.visitedText}
+          {visitedLabel(row.visitedAt ?? 0)}
         </span>
       )}
 
@@ -689,7 +710,7 @@ const LibraryRow = React.memo(function LibraryRow({
           aria-label={`${favourite ? 'Unfavourite' : 'Favourite'} ${row.name}`}
           title={favourite ? 'Remove from Favourites' : 'Add to Favourites'}
           aria-pressed={favourite}
-          onClick={() => toggleFavourite(row)}
+          onClick={() => useRoomLibraryStore.getState().toggleFavourite(row)}
           className={classNames(
             toolButton,
             favourite ? toolActive : toolIdle,
@@ -730,7 +751,7 @@ const LibraryRow = React.memo(function LibraryRow({
                   role="menuitem"
                   onClick={() => {
                     closeMenu();
-                    forget(row.id);
+                    useRoomLibraryStore.getState().forget(row.id);
                   }}
                   className={menuItem}
                 >
