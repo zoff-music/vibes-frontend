@@ -2,6 +2,7 @@ export * from './limits';
 export * from './schemas/admin';
 export * from './schemas/authorization';
 export * from './schemas/casting';
+export * from './schemas/changelog';
 export * from './schemas/chat';
 export * from './schemas/common';
 export * from './schemas/config';

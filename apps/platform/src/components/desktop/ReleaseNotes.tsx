@@ -2,8 +2,10 @@ import {
   type ReleaseNotes as Notes,
   parseReleaseNotes,
 } from '@vibes/shared/changelog';
+import type { ComponentChildren } from 'preact';
 
 interface ReleaseNotesProps {
+  children?: ComponentChildren;
   title: string;
   /** CHANGELOG.md notes ("### Features" / "### Fixes" bullets) or plain text. */
   notes: string;
@@ -21,6 +23,7 @@ export function ReleaseNotes({
   title,
   notes,
   open = false,
+  children,
 }: ReleaseNotesProps) {
   const parsed = parseReleaseNotes(notes);
   const sections = sectionKeys.filter((key) => parsed[key].length > 0);
@@ -48,6 +51,7 @@ export function ReleaseNotes({
           </ul>
         </div>
       ))}
+      {children}
     </details>
   );
 }

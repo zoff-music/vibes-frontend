@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findChangelogEntry, formatStoreNotes } from '@vibes/shared/changelog';
@@ -44,6 +44,10 @@ export function storeReleaseNotes(): ReleaseNoteFile[] {
 
   return [
     {
+      path: 'src/constants/latest-release.json',
+      contents: `${JSON.stringify(entry, null, 2)}\n`,
+    },
+    {
       path: storeConfigPath,
       contents: `${JSON.stringify(config, null, 2)}\n`,
     },
@@ -57,7 +61,9 @@ export function storeReleaseNotes(): ReleaseNoteFile[] {
 if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check');
   const stale = storeReleaseNotes().filter(
-    (file) => read(file.path) !== file.contents,
+    (file) =>
+      !existsSync(path.join(root, file.path)) ||
+      read(file.path) !== file.contents,
   );
   if (check && stale.length > 0) {
     console.error(
