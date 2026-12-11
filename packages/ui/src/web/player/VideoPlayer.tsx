@@ -4,6 +4,7 @@ import {
   isCallResume,
   type PlaylistItem,
   safeWrap,
+  usePageVisibility,
   usePlaybackStore,
 } from '@vibes/shared';
 import {
@@ -96,6 +97,7 @@ const VideoPlayerSession = ({
   onPlaybackError,
   volume = MAX_VOLUME,
 }: PlayerSessionProps) => {
+  const pageVisible = usePageVisibility();
   const currentPlaylistItem = usePlaybackStore(
     (state) => state.currentPlaylistItem,
   );
@@ -348,7 +350,9 @@ const VideoPlayerSession = ({
       }
 
       if (shouldSynchronizePosition) {
-        const actualPositionMs = usePlaybackStore.getState().actualPositionMs;
+        const actualPositionMs = usePlaybackStore
+          .getState()
+          .getActualPositionMs();
         const targetTime = actualPositionMs / 1000;
         const loadedVideoID = player.getVideoData().video_id;
 
@@ -424,20 +428,17 @@ const VideoPlayerSession = ({
 
   useEffect(() => {
     if (
+      !pageVisible ||
       !isReady ||
       !isYouTubeActive ||
+      error ||
       (!onLocalAlignmentChange && !onLocalSeek)
     ) {
+      observedPlaybackRef.current = null;
       return;
     }
 
     const interval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) {
-        observedPlaybackRef.current = null;
-
-        return;
-      }
-
       const player = playerRef.current;
 
       if (!player) return;
@@ -517,6 +518,8 @@ const VideoPlayerSession = ({
     return () => clearInterval(interval);
   }, [
     debugLog,
+    error,
+    pageVisible,
     isReady,
     isYouTubeActive,
     onLocalAlignmentChange,
@@ -649,7 +652,9 @@ const VideoPlayerSession = ({
           );
         }
 
-        const actualPositionMs = usePlaybackStore.getState().actualPositionMs;
+        const actualPositionMs = usePlaybackStore
+          .getState()
+          .getActualPositionMs();
         const startSeconds = actualPositionMs > 0 ? actualPositionMs / 1000 : 0;
         const shouldSuppressLoad = now < suppressLoadUntilRef.current;
         const alreadyLoaded = lastLoadedVideoIdRef.current === videoId;
@@ -682,8 +687,11 @@ const VideoPlayerSession = ({
     ],
   );
 
+  // A desktop player can retry indefinitely, but there is nothing to
+  // drive before the SDK is ready or after a terminal provider error.
+  const canRetryAutoplay = shouldPlay && (!autoplayOnly || (isReady && !error));
   useEffect(() => {
-    if (!videoId || !shouldPlay) {
+    if (!videoId || !canRetryAutoplay) {
       if (autoPlayRetryRef.current) {
         clearInterval(autoPlayRetryRef.current);
         autoPlayRetryRef.current = null;
@@ -751,10 +759,11 @@ const VideoPlayerSession = ({
         autoPlayRetryRef.current = null;
       }
     };
-  }, [videoId, shouldPlay, kickAutoplay, debugLog, maxAutoplayRetries]);
+  }, [videoId, canRetryAutoplay, kickAutoplay, debugLog, maxAutoplayRetries]);
 
   useEffect(() => {
-    if (isCastReceiver) return;
+    // The unbounded desktop retry already covers background starts.
+    if (isCastReceiver || autoplayOnly) return;
 
     if (!videoId || !shouldPlay) return;
 
@@ -791,6 +800,7 @@ const VideoPlayerSession = ({
     videoId,
     shouldPlay,
     kickAutoplay,
+    autoplayOnly,
     isCastReceiver,
     debugLog,
     maxAutoplayRetries,
@@ -867,8 +877,7 @@ const VideoPlayerSession = ({
         return;
       }
 
-      playbackState.updateActualPosition();
-      const actualPositionMs = usePlaybackStore.getState().actualPositionMs;
+      const actualPositionMs = playbackState.getActualPositionMs();
 
       if (actualPositionMs > 0) {
         const targetTime = actualPositionMs / 1000;
@@ -964,9 +973,8 @@ const VideoPlayerSession = ({
           // Loading a new video is asynchronous. Buffering can report the new
           // ID before its start offset has been applied; acknowledge the handoff
           // only once playback starts, and reconcile against the live clock.
-          playbackState.updateActualPosition();
           const targetTime =
-            usePlaybackStore.getState().actualPositionMs / 1000;
+            usePlaybackStore.getState().getActualPositionMs() / 1000;
           const [seekError] = safeWrap(() => {
             if (
               Math.abs(player.getCurrentTime() - targetTime) >
@@ -1323,7 +1331,7 @@ const VideoPlayerSession = ({
     const playbackState = usePlaybackStore.getState();
     const isActiveYouTube =
       playbackState.currentPlaylistItem?.sourceType === 'youtube';
-    const actualPositionMs = playbackState.actualPositionMs;
+    const actualPositionMs = playbackState.getActualPositionMs();
     const startSeconds = actualPositionMs > 0 ? actualPositionMs / 1000 : 0;
     const shouldPauseAfterLoad = !isActiveYouTube || !playbackState.isPlaying;
     const [err] = safeWrap(() => {
@@ -1410,8 +1418,7 @@ const VideoPlayerSession = ({
 
       onLocalPlay?.();
       const playbackState = usePlaybackStore.getState();
-      playbackState.updateActualPosition();
-      const actualPositionMs = usePlaybackStore.getState().actualPositionMs;
+      const actualPositionMs = playbackState.getActualPositionMs();
       player.seekTo(actualPositionMs / 1000, true);
       observedPlaybackRef.current = null;
       player.playVideo();

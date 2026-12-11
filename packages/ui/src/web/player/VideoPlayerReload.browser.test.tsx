@@ -80,12 +80,13 @@ afterEach(() => {
 });
 
 it.each([
-  { playing: false, volume: 37 },
-  { playing: true, volume: 37 },
-  { playing: true, volume: 0 },
+  { playing: false, volume: 37, autoplayOnly: false },
+  { playing: true, volume: 37, autoplayOnly: false },
+  { playing: true, volume: 0, autoplayOnly: false },
+  { playing: true, volume: 37, autoplayOnly: true },
 ])(
-  'recreates the SDK locally (playing=$playing, volume=$volume)',
-  async ({ playing, volume }) => {
+  'recreates the SDK locally (playing=$playing, volume=$volume, autoplayOnly=$autoplayOnly)',
+  async ({ playing, volume, autoplayOnly }) => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     window.YT = { Player: PlayerDouble };
     usePlaybackStore.getState().setPlaybackState(
@@ -121,6 +122,7 @@ it.each([
         fill
         allowUnmutedAutoplay
         volume={volume}
+        autoplayOnly={autoplayOnly}
         onProviderError={report}
         onLocalPlay={play}
         onLocalPause={pause}
@@ -133,6 +135,7 @@ it.each([
     await act(() => hydrate(player, root));
     await expect.poll(() => instances.length).toBe(1);
     const original = instances[0]!;
+    const readState = vi.spyOn(original, 'getPlayerState');
     await act(() =>
       original.configuration.events.onReady({ target: original }),
     );
@@ -140,6 +143,12 @@ it.each([
     await act(() => original.configuration.events.onError({ data: 153 }));
     const reload = page.getByRole('button', { name: 'Reload player' });
     await expect.element(reload).toBeVisible();
+    if (autoplayOnly) {
+      // A failed provider must stop both retry and seek sampling until reload.
+      readState.mockClear();
+      await new Promise((resolve) => window.setTimeout(resolve, 650));
+      expect(readState).not.toHaveBeenCalled();
+    }
     const info = page.getByRole('button', {
       name: 'About YouTube playback errors',
     });

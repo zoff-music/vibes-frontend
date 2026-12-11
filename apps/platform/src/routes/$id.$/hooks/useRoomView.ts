@@ -101,7 +101,7 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
   const setUsersCount = useRoomStore((state) => state.setUsersCount);
   const setMembers = useRoomStore((state) => state.setMembers);
   const usersCount = useRoomStore((state) => state.usersCount);
-  const playlistItems = useQueueStore((state) => state.playlistItems);
+  const shortQueue = useQueueStore((state) => state.playlistItems.length <= 2);
   const setPlaylistItems = useQueueStore((state) => state.setPlaylistItems);
   const positionPlaylistItem = useQueueStore(
     (state) => state.positionPlaylistItem,
@@ -186,7 +186,7 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
       ? (adminFetcher.data.error ?? null)
       : null;
   const showGenerationProgress =
-    isGenerating && isGenerationProgressVisible && playlistItems.length <= 2;
+    isGenerating && isGenerationProgressVisible && shortQueue;
   const isPartyScreen = !minimized && searchParams.get('view') === 'party';
 
   useLayoutEffect(() => {
@@ -533,7 +533,6 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     settingsMenuRef,
     room,
     isAdmin,
-    playlistItems,
     isCastInitialized,
     isCasting,
     castDeviceName,

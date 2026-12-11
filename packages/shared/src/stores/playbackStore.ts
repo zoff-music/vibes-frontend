@@ -15,7 +15,10 @@ interface PlaybackStoreState extends PlaybackStateV2 {
   authoritativePlayback: PlaybackStateV2;
   authoritativeClientReferenceTime: number;
 
-  // Interval management
+  // Only clients with a ticking progress subscriber need to publish each
+  // second. Hosts also use the clock to advance the queue in the background.
+  positionUpdates: 'continuous' | 'host-only';
+  getActualPositionMs: () => number;
   autoUpdateInterval: ReturnType<typeof setInterval> | null;
   startAutoUpdate: () => void;
   stopAutoUpdate: () => void;
@@ -48,6 +51,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   actualPositionMs: 0,
   clientReferenceTime: Date.now(),
   autoUpdateInterval: null,
+  positionUpdates: 'continuous',
   localIsPlaying: null,
   roomMode: null,
   hasLocalPlaybackChanges: false,
@@ -73,8 +77,9 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       currentState.currentPlaylistItem !== null && !isSamePlaylistItem;
 
     if (isSamePlaybackUpdate) {
-      if (roomMode) {
+      if (roomMode && roomMode !== currentState.roomMode) {
         set({ roomMode });
+        if (currentState.isPlaying) get().startAutoUpdate();
       }
 
       return;
@@ -134,7 +139,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   },
 
   setIsPlaying: (isPlaying) => {
-    set({ isPlaying });
+    set({ isPlaying, actualPositionMs: get().getActualPositionMs() });
 
     if (isPlaying) {
       get().startAutoUpdate();
@@ -144,7 +149,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   },
 
   clearPlaybackState: () => {
-    get().stopAutoUpdate();
     const now = Date.now();
     const empty: PlaybackStateV2 = {
       currentPlaylistItem: null,
@@ -164,6 +168,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       resetVersion: current.resetVersion + 1,
       roomMode: null,
     }));
+    get().stopAutoUpdate();
   },
 
   resetPlaybackState: (state, roomMode) => {
@@ -237,20 +242,12 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   },
 
   setLocalPlayingState: (isPlaying, roomMode) => {
-    if (roomMode === 'server') {
-      set({
-        isPlaying,
-        localIsPlaying: isPlaying,
-        roomMode,
-      });
-    } else {
-      // Host mode - just set normally
-      set({
-        isPlaying,
-        localIsPlaying: null,
-        roomMode,
-      });
-    }
+    set({
+      isPlaying,
+      actualPositionMs: get().getActualPositionMs(),
+      localIsPlaying: roomMode === 'server' ? isPlaying : null,
+      roomMode,
+    });
 
     if (isPlaying) {
       get().startAutoUpdate();
@@ -293,7 +290,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     });
   },
 
-  updateActualPosition: () => {
+  getActualPositionMs: () => {
     const {
       actualPositionMs,
       clientReferenceTime,
@@ -301,37 +298,28 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       isPlaying,
       positionMs,
     } = get();
+    if (!isPlaying) return actualPositionMs;
+    const position = positionMs + Math.max(0, Date.now() - clientReferenceTime);
+    return currentPlaylistItem?.duration
+      ? Math.min(position, currentPlaylistItem.duration * 1000)
+      : position;
+  },
 
-    if (!isPlaying) {
-      if (actualPositionMs === positionMs) {
-        return;
-      }
-
-      set({ actualPositionMs: positionMs });
-
-      return;
-    }
-
-    // Simple calculation: add time elapsed since we received this state
-    const elapsedOnClient = Math.max(0, Date.now() - clientReferenceTime);
-    let newPositionMs = positionMs + elapsedOnClient;
-
-    // Clamp to playlistItem duration if available
-    if (currentPlaylistItem?.duration) {
-      const durationMs = currentPlaylistItem.duration * 1000;
-      newPositionMs = Math.min(newPositionMs, durationMs);
-    }
-
-    if (actualPositionMs === newPositionMs) {
-      return;
-    }
-
-    set({ actualPositionMs: newPositionMs });
+  updateActualPosition: () => {
+    const state = get();
+    const position = state.isPlaying
+      ? state.getActualPositionMs()
+      : state.positionMs;
+    if (position !== state.actualPositionMs)
+      set({ actualPositionMs: position });
   },
 
   startAutoUpdate: () => {
-    const { autoUpdateInterval, isPlaying } = get();
-
+    const { autoUpdateInterval, isPlaying, positionUpdates, roomMode } = get();
+    if (positionUpdates === 'host-only' && roomMode !== 'host') {
+      if (autoUpdateInterval) get().stopAutoUpdate();
+      return;
+    }
     if (autoUpdateInterval || !isPlaying) return;
 
     if (typeof document !== 'undefined' && !visibilityChangeListener) {
@@ -355,8 +343,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     }
 
     if (typeof document !== 'undefined') {
-      const { roomMode } = get();
-
       if (document.visibilityState === 'hidden' && roomMode !== 'host') {
         return;
       }
@@ -380,7 +366,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     if (
       typeof document !== 'undefined' &&
       visibilityChangeListener &&
-      !get().isPlaying
+      (!get().isPlaying || get().positionUpdates === 'host-only')
     ) {
       document.removeEventListener(
         'visibilitychange',

@@ -44,7 +44,9 @@ export const useRoomLibraryStore = create<RoomLibraryState>()(
           return {
             rooms: [
               {
-                ...room,
+                id: room.id,
+                name: room.name,
+                roomType: room.roomType,
                 visitedAt: Date.now(),
                 favourite: existing?.favourite ?? false,
                 admin,
@@ -67,7 +69,14 @@ export const useRoomLibraryStore = create<RoomLibraryState>()(
           return {
             rooms: [
               ...state.rooms,
-              { ...room, visitedAt: 0, favourite: true, admin: false },
+              {
+                id: room.id,
+                name: room.name,
+                roomType: room.roomType,
+                visitedAt: 0,
+                favourite: true,
+                admin: false,
+              },
             ],
           };
         }),

@@ -1,4 +1,4 @@
-import { classNames, usePlaybackStore } from '@vibes/shared';
+import { classNames, usePlaybackStore, useQueueStore } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
   LinkButton,
@@ -109,7 +109,6 @@ function WebRoomView({
     isCasting,
     castDeviceName,
     isSSR,
-    playlistItems,
     queuePreviewProps,
     playerPreloadProps,
     isAddModalVisible,
@@ -145,10 +144,13 @@ function WebRoomView({
   const currentItemId = usePlaybackStore(
     (state) => state.currentPlaylistItem?.id,
   );
+  const noUpcomingItems = useQueueStore((state) =>
+    state.playlistItems.every((item) => item.id === currentItemId),
+  );
   const queueEmpty = isSSR
     ? (loaderData.queuedPlaylistItemCount ??
         loaderData.playlistItems.length) === 0
-    : playlistItems.every((item) => item.id === currentItemId);
+    : noUpcomingItems;
   const fillAvailableHeight = chatOpen || peopleOpen || queueEmpty;
   const { add: addLabel, items: generationItemsLabel } = getRoomLabels(
     displayRoom.roomType,

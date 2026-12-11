@@ -28,9 +28,14 @@ export const useCasting = (_roomId: string) => {
   );
   const isPlaying = usePlaybackStore((state) => state.isPlaying);
   const playbackUpdatedAt = usePlaybackStore((state) => state.updatedAt);
-  const queuePlaylistItems = useQueueStore((state) => state.playlistItems);
-  const room = useRoomStore((state) => state.room);
-  const usersCount = useRoomStore((state) => state.usersCount);
+  const localReceiver = currentSession?.deviceId === 'local-cast-emulator';
+  const queuePlaylistItems = useQueueStore((state) =>
+    localReceiver ? state.playlistItems : null,
+  );
+  const room = useRoomStore((state) => (localReceiver ? state.room : null));
+  const usersCount = useRoomStore((state) =>
+    localReceiver ? state.usersCount : 0,
+  );
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
   const isLocalEmulatorEnabled = (() => {
@@ -69,7 +74,7 @@ export const useCasting = (_roomId: string) => {
 
     if (!isSessionInitialized(currentSession.id)) return;
 
-    const actualPositionMs = usePlaybackStore.getState().actualPositionMs;
+    const actualPositionMs = usePlaybackStore.getState().getActualPositionMs();
     browserDebugLog('[Cast] syncing playback state', {
       title: currentPlaylistItem.title,
       isPlaying,
@@ -101,8 +106,6 @@ export const useCasting = (_roomId: string) => {
   ]);
 
   useEffect(() => {
-    if (currentSession?.deviceId !== 'local-cast-emulator') return;
-
     if (!room) return;
 
     void (async () => {
@@ -117,10 +120,10 @@ export const useCasting = (_roomId: string) => {
         console.error('Failed to update local room info:', error);
       }
     })();
-  }, [currentSession?.deviceId, room, updateRoomInfo, usersCount]);
+  }, [room, updateRoomInfo, usersCount]);
 
   useEffect(() => {
-    if (currentSession?.deviceId !== 'local-cast-emulator') return;
+    if (!queuePlaylistItems) return;
 
     void (async () => {
       const [error] = await safeWrapAsync(updateQueue(queuePlaylistItems));
@@ -129,7 +132,7 @@ export const useCasting = (_roomId: string) => {
         console.error('Failed to update local queue:', error);
       }
     })();
-  }, [currentSession?.deviceId, queuePlaylistItems, updateQueue]);
+  }, [queuePlaylistItems, updateQueue]);
 
   useEffect(() => {
     if (!isConnected || !currentSession) return;

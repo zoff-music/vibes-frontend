@@ -4,6 +4,7 @@ import {
   type PlaylistItem,
   resolvePlaylistItemArtwork,
   safeWrap,
+  usePageVisibility,
   usePlaybackStore,
 } from '@vibes/shared';
 import {
@@ -110,6 +111,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   showInitialPlaybackOverlay = false,
   volume = MAX_VOLUME,
 }) => {
+  const pageVisible = usePageVisibility();
   const currentPlaylistItem = usePlaybackStore(
     (state) => state.currentPlaylistItem,
   );
@@ -303,14 +305,13 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
       )
         return;
 
-      playbackState.updateActualPosition();
       lastSeekAtRef.current = Date.now();
       seekSettlingUntilRef.current = Date.now() + SEEK_SETTLING_MS;
       setIsPlaybackStarting(true);
       setPlaybackStartDeadline(Date.now() + PLAYBACK_START_TIMEOUT_MS);
       misalignedSamplesRef.current = 0;
       lastAlignmentRef.current = null;
-      widget.seekTo(usePlaybackStore.getState().actualPositionMs);
+      widget.seekTo(playbackState.getActualPositionMs());
     };
     const delay = Math.max(
       0,
@@ -647,7 +648,8 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   useEffect(() => {
     const sourceId = providerPlaylistItem?.sourceId;
 
-    if (!isActive || !isReady || !isPlaying || !sourceId) return;
+    if (!pageVisible || !isActive || !isReady || !isPlaying || !sourceId)
+      return;
 
     let cancelled = false;
     let pending = false;
@@ -660,7 +662,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
     const interval = setInterval(() => {
       const widget = widgetRef.current;
 
-      if (!widget || document.hidden) return;
+      if (!widget) return;
 
       if (pending) {
         if (Date.now() - pendingSince < PLAYBACK_SAMPLE_TIMEOUT_MS) return;
@@ -725,7 +727,13 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
       cancelled = true;
       clearInterval(interval);
     };
-  }, [isActive, isReady, isPlaying, providerPlaylistItem?.sourceId]);
+  }, [
+    pageVisible,
+    isActive,
+    isReady,
+    isPlaying,
+    providerPlaylistItem?.sourceId,
+  ]);
 
   useEffect(() => {
     const widget = widgetRef.current;
@@ -792,8 +800,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
           return;
 
         const playbackState = usePlaybackStore.getState();
-        playbackState.updateActualPosition();
-        const actualPositionMs = usePlaybackStore.getState().actualPositionMs;
+        const actualPositionMs = playbackState.getActualPositionMs();
 
         if (
           (!shouldReset || attempts > 0) &&
@@ -831,6 +838,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
     if (
       !isActive ||
       !isReady ||
+      !pageVisible ||
       !onLocalAlignmentChange ||
       (isPlaying && !hasStartedPlayback)
     )
@@ -841,7 +849,6 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
       const widget = widgetRef.current;
       if (
         !widget ||
-        document.hidden ||
         loadingSourceIdRef.current ||
         Date.now() < seekSettlingUntilRef.current
       )
@@ -888,6 +895,7 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   }, [
     isActive,
     isReady,
+    pageVisible,
     onLocalAlignmentChange,
     hasStartedPlayback,
     isPlaying,

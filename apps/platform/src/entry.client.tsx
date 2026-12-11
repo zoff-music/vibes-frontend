@@ -6,6 +6,7 @@ import {
   mountApplication,
 } from '@kasperrt/smolter/preact/client';
 import { initializeBrowserAnalytics } from '@vibes/api/browserAnalytics';
+import { usePlaybackStore } from '@vibes/shared';
 import { applicationEnvironment } from '@vibes/shared/navigation';
 import { safeWrapAsync } from '@vibes/shared/wrap';
 import { render } from 'preact';
@@ -27,6 +28,9 @@ configureApplication(applicationEnvironment);
 const desktopShell = isDesktopShell();
 
 if (desktopShell) {
+  // Desktop transport and tray extrapolate from the playback anchor.
+  // Keep the shared 1 Hz ticker only for host-mode queue advancement.
+  usePlaybackStore.setState({ positionUpdates: 'host-only' });
   startDesktopWindow();
   // No server renderer runs in the desktop app. Its chrome renders at once
   // from what is known locally; the session and remote status follow.

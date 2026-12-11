@@ -123,16 +123,11 @@ export function DesktopRoomView({
   const settingsModalOpen = !minimized && !isPartyScreen && showSettings;
   const castModalOpen = !minimized && !isPartyScreen && view.showDeviceSelector;
   const showInspector = !minimized && (isPartyScreen || inspectorOpen);
-  const sourceTypes = new Set(
-    [
-      loaderData.playback?.currentPlaylistItem,
-      ...loaderData.playlistItems,
-    ].flatMap((item) => (item ? [item.sourceType] : [])),
-  );
-  const connections = (
+  const source = loaderData.playback?.currentPlaylistItem?.sourceType;
+  const connections = source && (
     <RoomConnections
       providers={loaderData.providers}
-      sourceTypes={sourceTypes}
+      sourceTypes={new Set([source])}
     />
   );
   const player = (
@@ -145,9 +140,9 @@ export function DesktopRoomView({
       displayRoom={displayRoom}
       addPlaylistItemHref={panelHref('add')}
       castHref={panelHref('cast')}
-      initialPlayback={loaderData.playback}
+      {...(view.isSSR &&
+        loaderData.playback && { initialPlayback: loaderData.playback })}
       providers={loaderData.providers}
-      {...view.playerPreloadProps}
     />
   );
 

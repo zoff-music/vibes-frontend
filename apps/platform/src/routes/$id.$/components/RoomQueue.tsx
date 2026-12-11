@@ -196,13 +196,6 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     const currentPlaylistItemData = useInitialSnapshot
       ? initialPlayback?.currentPlaylistItem
       : currentPlaylistItemFromStore;
-    const visibleQueuedPlaylistItemCount = displayPlaylistItems.reduce(
-      (count, playlistItem) =>
-        count + Number(playlistItem.id !== currentPlaylistItemData?.id),
-      0,
-    );
-    const queuedPlaylistItemCount =
-      initialQueuedPlaylistItemCount ?? visibleQueuedPlaylistItemCount;
     const upcomingPlaylistItems = React.useMemo(
       () =>
         displayPlaylistItems.filter(
@@ -210,6 +203,9 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
         ),
       [displayPlaylistItems, currentPlaylistItemData?.id],
     );
+    const visibleQueuedPlaylistItemCount = upcomingPlaylistItems.length;
+    const queuedPlaylistItemCount =
+      initialQueuedPlaylistItemCount ?? visibleQueuedPlaylistItemCount;
     const [queueSearchOpen, setQueueSearchOpen] = useState(false);
     const [queueSearchQuery, setQueueSearchQuery] = useState('');
     const queueSearchInputRef = useRef<HTMLInputElement>(null);
