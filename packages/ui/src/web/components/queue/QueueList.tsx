@@ -70,6 +70,28 @@ const QueueListComponent: React.FC<Props> = ({
     );
   }
 
+  // Only rows with controls need explicit positions and action callbacks.
+  // The ordered list supplies the position of every other searchable row.
+  const rows = playlistItems.map((item, index) => {
+    const visible = index >= range.start && index < range.end;
+    const active = visible || focusedItemId === item.id;
+    return (
+      <QueueRow
+        key={item.id}
+        item={item}
+        position={active ? index + 1 : 0}
+        total={playlistItems.length}
+        visible={visible}
+        focused={focusedItemId === item.id}
+        instant={reducedMotion || !pageVisible}
+        isVoting={votingPlaylistItemId === item.id}
+        {...(active && onRemove && { onRemove })}
+        {...(active && onVote && { onVote })}
+        {...(isAdmin !== undefined && { isAdmin })}
+      />
+    );
+  });
+
   return (
     <QueueFocus items={playlistItems} listRef={ref}>
       <ol
@@ -93,23 +115,7 @@ const QueueListComponent: React.FC<Props> = ({
         {/* Drop stale projections and pending exits on either visibility edge.
           Only queue rows remount; the room session and players stay mounted. */}
         <LayoutGroup key={String(pageVisible)}>
-          <AnimatePresence initial={false}>
-            {playlistItems.map((item, index) => (
-              <QueueRow
-                key={item.id}
-                item={item}
-                position={index + 1}
-                total={playlistItems.length}
-                visible={index >= range.start && index < range.end}
-                focused={focusedItemId === item.id}
-                instant={reducedMotion || !pageVisible}
-                isVoting={votingPlaylistItemId === item.id}
-                {...(onRemove && { onRemove })}
-                {...(onVote && { onVote })}
-                {...(isAdmin !== undefined && { isAdmin })}
-              />
-            ))}
-          </AnimatePresence>
+          <AnimatePresence initial={false}>{rows}</AnimatePresence>
         </LayoutGroup>
       </ol>
     </QueueFocus>

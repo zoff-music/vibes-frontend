@@ -32,7 +32,7 @@ export const QueueRow = React.memo(function QueueRow({
   return (
     <motion.li
       data-queue-row={item.id}
-      aria-posinset={position}
+      {...(position > 0 && { 'aria-posinset': position })}
       aria-setsize={total}
       className="h-[4.875rem] [content-visibility:auto] [&_article]:h-full [&:has(+li:focus-within)_article]:border-b-transparent [&:has(+li:hover)_article]:border-b-transparent [&>div]:h-full"
       layout={animate ? 'position' : false}

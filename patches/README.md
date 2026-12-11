@@ -3,6 +3,13 @@
 The release audit runs without advisory exceptions. Overrides and compatibility
 patches are pinned in `pnpm-workspace.yaml` and the lockfile.
 
+## Queue animation performance
+
+The Framer Motion 14.13.0 patch indexes child keys once per render. Its
+`AnimatePresence` reconciliation otherwise searches the full key array for
+each song when a vote reorders the room. Keep the ESM and CommonJS changes
+together until the package includes indexed reconciliation.
+
 ## Remaining security overrides
 
 - `@react-native-tvos/config-tv` still requests `glob` 11. The override selects

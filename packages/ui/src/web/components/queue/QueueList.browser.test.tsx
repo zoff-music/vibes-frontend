@@ -105,7 +105,12 @@ describe.each([1280, 390])('queue at %ipx with 3,500 songs', (width) => {
         query.toLowerCase(),
       );
       const row = root.querySelector<HTMLElement>(rowSelector);
-      expect(row).not.toBeNull();
+      // Offscreen rows retain their native ordered-list positions without
+      // rewriting thousands of explicit attributes on each vote.
+      expect(root.querySelectorAll('[aria-posinset]').length).toBeLessThan(96);
+      expect(row?.getAttribute('aria-posinset')).toBe(
+        String(queue.findIndex((item) => item.id === id) + 1),
+      );
       const bounds = row?.getBoundingClientRect();
       expect(bounds?.top).toBeLessThan(800);
       expect(bounds?.bottom).toBeGreaterThan(0);
