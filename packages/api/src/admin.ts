@@ -1,4 +1,6 @@
 import {
+  adminChangelogReactionResultSchema,
+  adminChangelogReactionSearchSchema,
   adminCreateUserRequestSchema,
   adminListenerUsageSchema,
   adminLoginRequestSchema,
@@ -67,6 +69,12 @@ const endpoints = {
     },
     delete: {
       response: emptyObjectSchema,
+    },
+  },
+  '/admin/changelogs/reactions': {
+    get: {
+      $search: adminChangelogReactionSearchSchema,
+      response: adminChangelogReactionResultSchema,
     },
   },
   '/admin/restrictions': { get: { response: moderationLogSchema } },

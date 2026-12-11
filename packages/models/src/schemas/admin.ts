@@ -202,3 +202,37 @@ export const adminMessageUsageSearchSchema = /* @__PURE__ */ v.pipe(
 export const optionalAdminMessageUsageSearchSchema = /* @__PURE__ */ v.optional(
   adminMessageUsageSearchSchema,
 );
+
+const changelogPlatformSchema = /* @__PURE__ */ v.picklist([
+  'desktop',
+  'mobile',
+]);
+
+export const adminChangelogReactionSearchSchema = /* @__PURE__ */ v.pipe(
+  objectInputSchema,
+  v.object({
+    platform: v.optional(changelogPlatformSchema),
+    q: v.optional(v.pipe(v.string(), v.maxLength(32))),
+    from: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+    to: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  }),
+);
+
+export const adminChangelogReactionResultSchema = /* @__PURE__ */ v.object({
+  releases: v.array(
+    v.object({
+      platform: changelogPlatformSchema,
+      version: v.string(),
+      counts: v.record(v.string(), v.number()),
+      total: v.number(),
+    }),
+  ),
+  from: v.number(),
+  to: v.number(),
+  count: v.number(),
+  total: v.number(),
+});
+
+export type AdminChangelogReactionResult = v.InferOutput<
+  typeof adminChangelogReactionResultSchema
+>;
