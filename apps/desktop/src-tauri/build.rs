@@ -6,7 +6,6 @@ fn main() {
             "update_settings",
             "accessibility",
             "share",
-            "show_emoji_picker",
             "now_playing",
             "floating",
             "tray_state",

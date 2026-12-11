@@ -1,9 +1,8 @@
-import { isChangelogEmoji } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import { NativePressable as Pressable } from '@vibes/ui/native';
 import { releaseReactionCounts, releaseReactionLabel } from '@vibes/ui/shared';
-import { useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import { lazy, Suspense, useState } from 'react';
+import { Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -12,84 +11,84 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Button, Copy, Field } from '@/components/native';
+import { Copy } from '@/components/native';
 import { ZoffIcon } from '@/components/zoff-icon';
 import release from '@/constants/latest-release.json';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useReducedMotionPreference } from '@/hooks/use-reduced-motion-preference';
 import { useReleaseReactions } from '@/hooks/use-release-reactions';
 
+const ReactionPicker = lazy(() =>
+  import('./reaction-picker').then((module) => ({
+    default: module.ReactionPicker,
+  })),
+);
+
 function ReactionRow() {
   const { reactions, busy, error, request } = useReleaseReactions(
     release.version,
   );
-  const [draft, setDraft] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const theme = useAppTheme();
   const counts = releaseReactionCounts(reactions);
-  const valid = isChangelogEmoji(draft);
-  const canSave = !busy && !!reactions && valid && draft !== reactions.selected;
 
-  async function react(emoji: string) {
-    if (emoji === reactions?.selected) return;
-    const saved = await request(emoji);
-    if (saved) {
-      Keyboard.dismiss();
-      setDraft('');
-    }
+  function choose(emoji: string) {
+    setPickerOpen(false);
+    if (emoji !== reactions?.selected) void request(emoji);
   }
 
   return (
-    <View className="border-mobile-border dark:border-mobile-dark-border gap-2.5 border-t pt-3">
+    <View className="border-mobile-border dark:border-mobile-dark-border gap-2 border-t pt-3">
       <Copy>React to this release</Copy>
-      <View className="gap-1">
-        <View className="flex-row items-center gap-2">
-          <Field
-            wrapperClassName="min-w-0 flex-1"
-            accessibilityLabel="Reaction emoji"
-            placeholder="Add an emoji"
-            autoCapitalize="none"
-            editable={!busy && !!reactions}
-            onChangeText={setDraft}
-            value={draft}
-            onSubmitEditing={() => {
-              if (canSave) void react(draft);
-            }}
-          />
-          <Button
-            label="React"
-            disabled={!canSave}
-            onPress={() => void react(draft)}
-          />
-        </View>
-        {!!draft && !valid && <Copy muted>Choose one emoji.</Copy>}
+      <View className="flex-row flex-wrap items-center gap-2">
+        {counts.map(([emoji, count]) => {
+          const selected = reactions?.selected === emoji;
+          return (
+            <Pressable
+              key={emoji}
+              accessibilityRole="button"
+              accessibilityLabel={releaseReactionLabel(emoji, count)}
+              accessibilityState={{ selected, disabled: busy || !reactions }}
+              disabled={busy || !reactions}
+              onPress={() => {
+                choose(emoji);
+              }}
+              className={classNames(
+                'min-h-11 min-w-14 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 active:opacity-65',
+                selected
+                  ? 'border-primary bg-primary/10'
+                  : 'border-mobile-border dark:border-mobile-dark-border',
+              )}
+            >
+              <Text className="text-xl">{emoji}</Text>
+              <Copy>{count}</Copy>
+              {selected && <Copy>✓</Copy>}
+            </Pressable>
+          );
+        })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            reactions?.selected ? 'Change reaction' : 'Add reaction'
+          }
+          accessibilityState={{ disabled: busy || !reactions }}
+          disabled={busy || !reactions}
+          className="min-h-11 min-w-11 items-center justify-center active:opacity-65 disabled:opacity-50"
+          onPress={() => setPickerOpen(true)}
+        >
+          <View className="border-mobile-border dark:border-mobile-dark-border size-9 items-center justify-center rounded-full border">
+            <ZoffIcon name="addReaction" size={20} color={theme.text} />
+          </View>
+        </Pressable>
       </View>
-      {counts.length > 0 && (
-        <View className="flex-row flex-wrap gap-2">
-          {counts.map(([emoji, count]) => {
-            const selected = reactions?.selected === emoji;
-            return (
-              <Pressable
-                key={emoji}
-                accessibilityRole="button"
-                accessibilityLabel={releaseReactionLabel(emoji, count)}
-                accessibilityState={{ selected, disabled: busy || !reactions }}
-                disabled={busy || !reactions}
-                onPress={() => {
-                  if (!selected) void react(emoji);
-                }}
-                className={classNames(
-                  'min-h-11 min-w-14 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 active:opacity-65',
-                  selected
-                    ? 'border-primary bg-primary/10'
-                    : 'border-mobile-border dark:border-mobile-dark-border',
-                )}
-              >
-                <Text className="text-xl">{emoji}</Text>
-                <Copy>{count}</Copy>
-                {selected && <Copy>✓</Copy>}
-              </Pressable>
-            );
-          })}
-        </View>
+      {pickerOpen && (
+        <Suspense fallback={null}>
+          <ReactionPicker
+            selected={reactions?.selected ?? null}
+            onChoose={choose}
+            onClose={() => setPickerOpen(false)}
+          />
+        </Suspense>
       )}
       {!!error && (
         <View className="flex-row flex-wrap items-center gap-2">

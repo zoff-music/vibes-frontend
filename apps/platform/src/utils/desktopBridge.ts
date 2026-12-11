@@ -109,7 +109,6 @@ interface ZoffDesktopBridge {
   updateSettings: (
     patch: Partial<Omit<DesktopSettings, 'mediaKeysTrusted'>>,
   ) => Promise<DesktopSettings | null>;
-  showEmojiPicker?: () => Promise<void>;
   openAccessibilitySettings: () => Promise<void>;
   nowPlaying: (state: DesktopNowPlaying) => void;
   /** Tray window only: the playing window's latest state. */

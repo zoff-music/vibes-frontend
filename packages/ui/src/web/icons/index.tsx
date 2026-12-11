@@ -1,6 +1,7 @@
 import { classNames } from '@vibes/shared';
 import type { SVGProps } from 'preact/compat';
 import {
+  addReactionIcon,
   alertIcon,
   arrowLeftIcon,
   arrowRightIcon,
@@ -63,6 +64,9 @@ const DefinitionIcon = ({ definition, ...props }: DefinitionIconProps) => (
   </svg>
 );
 
+export const AddReactionIcon = (props: IconProps) => (
+  <DefinitionIcon definition={addReactionIcon} {...props} />
+);
 export const ArrowLeftIcon = (props: IconProps) => (
   <DefinitionIcon definition={arrowLeftIcon} {...props} />
 );

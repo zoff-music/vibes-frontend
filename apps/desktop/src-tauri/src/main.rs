@@ -362,23 +362,6 @@ fn accessibility(app: tauri::AppHandle, window: WebviewWindow) -> Result<(), Str
 }
 
 #[tauri::command]
-fn show_emoji_picker(window: WebviewWindow) -> Result<(), String> {
-    trusted(&window)?;
-    #[cfg(target_os = "macos")]
-    window
-        .run_on_main_thread(|| {
-            use objc2::{class, msg_send, runtime::AnyObject};
-            unsafe {
-                let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
-                let _: () =
-                    msg_send![app, orderFrontCharacterPalette: std::ptr::null::<AnyObject>()];
-            }
-        })
-        .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-#[tauri::command]
 fn share(
     app: tauri::AppHandle,
     window: WebviewWindow,
@@ -759,7 +742,6 @@ fn main() {
             update_settings,
             accessibility,
             share,
-            show_emoji_picker,
             now_playing,
             floating,
             tray_state,
