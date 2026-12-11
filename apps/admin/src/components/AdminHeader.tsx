@@ -67,6 +67,13 @@ export function AdminHeader() {
                 >
                   Logs
                 </NavLink>
+                <NavLink
+                  to="/admin/reactions"
+                  prefetch="intent"
+                  className={siteNavigationClassName}
+                >
+                  Reactions
+                </NavLink>
               </>
             )}
             {data?.session.authorized && (
