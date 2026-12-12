@@ -33,16 +33,9 @@ export function PairRemote() {
         aria-labelledby="pair-heading"
       >
         <div className="text-center lg:col-span-6 lg:text-left">
-          <p className="border-theme bg-theme-surface text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
-            <span
-              aria-hidden="true"
-              className="bg-secondary size-1.5 rounded-full"
-            />
-            Remote control
-          </p>
           <h1
             id="pair-heading"
-            className="font-pixel text-theme mt-4 text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl"
+            className="font-pixel text-theme text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl"
           >
             Pair a remote.
           </h1>
