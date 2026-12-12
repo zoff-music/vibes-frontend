@@ -1,4 +1,3 @@
-import { classNames } from '@vibes/shared';
 import { Accordion, ArrowRightIcon, LinkButton } from '@vibes/ui/web';
 import type { ReactNode } from 'preact/compat';
 import type { ProductPage } from '../../seo/productPages';
@@ -32,19 +31,9 @@ export function ProductPageContent({
         <header className="pt-8 pb-12 sm:pt-12 sm:pb-16">
           <div className="grid items-center gap-10 lg:grid-cols-5 lg:gap-12">
             <div className="min-w-0 lg:col-span-2">
-              <p className="border-theme bg-theme-surface text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
-                <span
-                  aria-hidden="true"
-                  className={classNames(
-                    'size-1.5 rounded-full',
-                    watch ? 'bg-secondary' : 'bg-primary',
-                  )}
-                />
-                {watch ? 'Watch guide' : 'Music guide'}
-              </p>
               <h1
                 id="page-heading"
-                className="font-pixel mt-4 text-3xl leading-[1.08] tracking-tight normal-case sm:text-4xl lg:text-5xl"
+                className="font-pixel text-3xl leading-[1.08] tracking-tight normal-case sm:text-4xl lg:text-5xl"
               >
                 {page.heading}
               </h1>

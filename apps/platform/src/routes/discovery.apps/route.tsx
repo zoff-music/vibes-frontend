@@ -34,16 +34,9 @@ export default function Guide() {
         <header className="pt-8 pb-12 sm:pt-12 sm:pb-16">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="min-w-0 lg:col-span-5">
-              <p className="border-theme bg-theme-surface text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
-                <span
-                  aria-hidden="true"
-                  className="bg-primary size-1.5 rounded-full"
-                />
-                Apps &amp; devices
-              </p>
               <h1
                 id="page-heading"
-                className="font-pixel mt-4 text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl"
+                className="font-pixel text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl"
               >
                 {page.heading}
               </h1>

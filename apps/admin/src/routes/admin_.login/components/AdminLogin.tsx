@@ -29,14 +29,7 @@ export function AdminLogin() {
       <div className="relative z-10 w-full max-w-md">
         <div className="border-theme bg-theme-surface rounded-2xl border p-6 shadow-sm sm:p-8">
           <div className="mb-6 text-center">
-            <p className="border-theme bg-theme text-theme-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
-              <span
-                aria-hidden="true"
-                className="bg-primary size-1.5 rounded-full"
-              />
-              Zoff administration
-            </p>
-            <h1 className="font-pixel text-theme mt-4 text-3xl leading-tight tracking-tight normal-case">
+            <h1 className="font-pixel text-theme text-3xl leading-tight tracking-tight normal-case">
               Admin access
             </h1>
             <p className="text-theme-muted mt-2 text-sm">
