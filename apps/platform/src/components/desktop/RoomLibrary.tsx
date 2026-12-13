@@ -100,7 +100,7 @@ const pages: Record<
   },
   recent: {
     title: 'Recent Rooms',
-    description: 'Rooms you have joined on this Mac, newest first.',
+    description: 'Rooms you have joined on this device, newest first.',
     empty: 'Rooms you join will appear here.',
     icon: 'recent',
   },
@@ -285,7 +285,7 @@ export function RoomLibrary({
                   totalRooms,
                   Boolean(search.q),
                 )
-              : `${rows.length} ${rows.length === 1 ? 'room' : 'rooms'} · Saved on this Mac`}
+              : `${rows.length} ${rows.length === 1 ? 'room' : 'rooms'} · Saved on this device`}
           </span>
         )}
       </div>

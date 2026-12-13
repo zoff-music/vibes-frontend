@@ -14,10 +14,15 @@ import {
 import { useEffect, useRef, useState } from 'preact/compat';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
 import {
+  desktopShortcut,
+  type WindowsTitleBar,
+} from '../../utils/desktopBridge';
+import {
   type LibrarySearch,
   libraryUrl,
   readLibrarySearch,
 } from '../../utils/librarySearch';
+import { librarySections } from './DesktopSidebar';
 import {
   focusRing,
   toolActive,
@@ -28,6 +33,7 @@ import {
 import { LibraryIcon } from './LibraryIcon';
 import { RemoteIndicator } from './RemoteIndicator';
 import { roomTone } from './roomTone';
+import { WindowsAppMenu } from './WindowsTitleBar';
 
 export const desktopSearchId = 'desktop-search';
 export const desktopAddFieldId = 'desktop-add-field';
@@ -48,13 +54,15 @@ const typeFilters: readonly [RoomType | null, string][] = [
 interface DesktopToolbarProps {
   sidebar: boolean;
   hydrated: boolean;
-  onShowSidebar: () => void;
+  onToggleSidebar: () => void;
+  titleBar: WindowsTitleBar | null;
 }
 
 export function DesktopToolbar({
   sidebar,
   hydrated,
-  onShowSidebar,
+  onToggleSidebar,
+  titleBar,
 }: DesktopToolbarProps) {
   const location = useURLLocation();
   const room = useRoomStore((state) => state.room);
@@ -103,43 +111,87 @@ export function DesktopToolbar({
   return (
     <header
       className={classNames(
-        'desktop-drag desktop-toolbar border-theme bg-theme sticky top-0 z-30 flex h-13 shrink-0 items-center gap-1.5 border-b pr-3.5',
-        sidebar && 'pl-3.5',
-        !sidebar && 'pl-21',
+        'desktop-drag desktop-toolbar border-theme bg-theme sticky top-0 z-30 flex h-13 shrink-0 items-center gap-1.5 border-b',
+        titleBar && 'desktop-windows-toolbar pr-37',
+        titleBar && sidebar && '-ml-58',
+        !titleBar && 'pr-3.5',
+        !titleBar && (sidebar ? 'pl-3.5' : 'pl-21'),
       )}
     >
-      {!sidebar && (
-        <button
-          type="button"
-          aria-label="Show sidebar"
-          title="Show sidebar (⇧⌘L)"
-          onClick={onShowSidebar}
-          className={classNames(toolButton, toolIdle)}
-        >
-          <LibraryIcon name="sidebar" />
-        </button>
-      )}
+      <div
+        className={classNames(
+          titleBar
+            ? 'flex h-full w-58 shrink-0 items-center gap-1 px-2.5'
+            : 'contents',
+          titleBar && sidebar && 'bg-theme-surface border-theme border-r',
+        )}
+      >
+        {(!sidebar || titleBar) && (
+          <button
+            type="button"
+            aria-label={sidebar ? 'Hide sidebar' : 'Show sidebar'}
+            title={`${sidebar ? 'Hide' : 'Show'} sidebar (${desktopShortcut('⇧⌘L')})`}
+            onClick={onToggleSidebar}
+            className={classNames(toolButton, toolIdle)}
+          >
+            <LibraryIcon name="sidebar" />
+          </button>
+        )}
 
-      <div className="flex items-center gap-0.5">
-        <button
-          type="button"
-          aria-label="Back"
-          title="Back (⌘[)"
-          onClick={() => window.history.back()}
-          className={classNames(toolButton, toolIdle)}
+        {titleBar && <WindowsAppMenu bar={titleBar} />}
+        <div
+          className={classNames(
+            'flex items-center gap-0.5',
+            titleBar && 'ml-auto',
+          )}
         >
-          <ChevronLeftIcon className="size-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Forward"
-          title="Forward (⌘])"
-          onClick={() => window.history.forward()}
-          className={classNames(toolButton, toolIdle)}
-        >
-          <ChevronRightIcon className="size-4" />
-        </button>
+          <button
+            type="button"
+            aria-label="Back"
+            title={`Back (${desktopShortcut('⌘[')})`}
+            onClick={() => window.history.back()}
+            className={classNames(toolButton, toolIdle)}
+          >
+            <ChevronLeftIcon className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Forward"
+            title={`Forward (${desktopShortcut('⌘]')})`}
+            onClick={() => window.history.forward()}
+            className={classNames(toolButton, toolIdle)}
+          >
+            <ChevronRightIcon className="size-4" />
+          </button>
+        </div>
       </div>
+
+      {titleBar && (
+        <div className="ml-3 hidden shrink-0 items-center gap-2 text-sm min-[1120px]:flex">
+          <Link
+            to="/library"
+            title="Library (Ctrl+L)"
+            className={classNames(
+              'inline-flex h-8 shrink-0 items-center gap-2 rounded-md px-1.5 hover:bg-theme-hover',
+              toolIdle,
+              focusRing,
+            )}
+          >
+            <LibraryIcon name="library" />
+            Library
+          </Link>
+          {(onLibrary || onCreate || onPreferences || inRoom) && (
+            <span aria-hidden="true" className="text-theme-subtle">
+              /
+            </span>
+          )}
+          {onLibrary && (
+            <span className="text-theme ml-1 truncate">
+              {librarySections.find(([tab]) => tab === search.tab)?.[1]}
+            </span>
+          )}
+        </div>
+      )}
 
       {(onCreate || onPreferences) && (
         <div className="ml-1.5 flex min-w-0 items-center gap-2">
@@ -175,11 +227,7 @@ export function DesktopToolbar({
             aria-label={
               favourite ? `Unfavourite ${room.name}` : `Favourite ${room.name}`
             }
-            title={
-              favourite
-                ? 'Remove from Favourites (⌘D)'
-                : 'Add to Favourites (⌘D)'
-            }
+            title={`${favourite ? 'Remove from Favourites' : 'Add to Favourites'} (${desktopShortcut('⌘D')})`}
             aria-pressed={favourite}
             onClick={() =>
               toggleFavourite({
@@ -206,7 +254,7 @@ export function DesktopToolbar({
             <Link
               to="/rooms/create"
               aria-label="New Room"
-              title="New Room (⌘N)"
+              title={`New Room (${desktopShortcut('⌘N')})`}
               className={classNames(toolButton, toolIdle)}
             >
               <PlusIcon className="size-4" />
@@ -223,7 +271,7 @@ export function DesktopToolbar({
               preventScrollReset
               aria-label={addOpen ? 'Close Add to Queue' : roomLabels.add}
               aria-pressed={addOpen}
-              title={`${roomLabels.add} (⌘K)`}
+              title={`${roomLabels.add} (${desktopShortcut('⌘K')})`}
               className={classNames(
                 'border-theme inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
                 focusRing,
@@ -235,7 +283,7 @@ export function DesktopToolbar({
               <PlusIcon className="size-3.5 shrink-0" />
               <span>{roomLabels.add}</span>
               <kbd className="text-theme-subtle text-2xs ml-0.5 font-mono">
-                ⌘K
+                {desktopShortcut('⌘K')}
               </kbd>
             </Link>
             <button

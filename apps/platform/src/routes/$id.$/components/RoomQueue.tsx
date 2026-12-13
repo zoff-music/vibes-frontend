@@ -37,6 +37,7 @@ import {
   toolIdle,
 } from '../../../components/desktop/desktopStyles';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
+import { desktopShortcut } from '../../../utils/desktopBridge';
 import { useQueueScrollControls } from '../hooks/useQueueScrollControls';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 import { useRoomQueueScroll } from '../hooks/useRoomQueueScroll';
@@ -410,7 +411,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     <button
                       type="button"
                       aria-label="Hide inspector"
-                      title="Hide Inspector (⌥⌘0)"
+                      title={`Hide Inspector (${desktopShortcut('⌥⌘0')})`}
                       onClick={() =>
                         useDesktopUiStore.getState().setInspectorOpen(false)
                       }

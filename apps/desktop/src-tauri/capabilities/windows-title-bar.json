@@ -1,0 +1,15 @@
+{
+  "identifier": "windows-title-bar",
+  "description": "Only the local Windows main window can replace its system frame and control the window.",
+  "platforms": ["windows"],
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://localhost:3018/*"]
+  },
+  "permissions": [
+    "allow-install-title-bar",
+    "core:window:allow-minimize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close"
+  ]
+}

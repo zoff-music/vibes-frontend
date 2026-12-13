@@ -18,8 +18,8 @@ import {
   desktopSearchId,
 } from './DesktopToolbar';
 import { RoomPreviewPanel } from './RoomPreviewPanel';
-
 import { useArtworkPalette } from './useArtworkPalette';
+import { useWindowsTitleBar, WindowsCaptionButtons } from './WindowsTitleBar';
 
 interface DesktopShellProps {
   children: ReactNode;
@@ -27,6 +27,7 @@ interface DesktopShellProps {
 
 export function DesktopShell({ children }: DesktopShellProps) {
   useArtworkPalette();
+  const titleBar = useWindowsTitleBar();
   const location = useURLLocation();
   const navigate = useNavigate();
   const sidebarOpen = useDesktopUiStore((state) => state.sidebarOpen);
@@ -222,6 +223,7 @@ export function DesktopShell({ children }: DesktopShellProps) {
     >
       {showSidebar && (
         <DesktopSidebar
+          unified={Boolean(titleBar)}
           hydrated={hydrated}
           onHide={() => setSidebarOpen(false)}
         />
@@ -231,13 +233,15 @@ export function DesktopShell({ children }: DesktopShellProps) {
           <DesktopToolbar
             sidebar={sidebarOpen}
             hydrated={hydrated}
-            onShowSidebar={() => setSidebarOpen(true)}
+            onToggleSidebar={toggleSidebar}
+            titleBar={titleBar}
           />
         )}
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
       <RoomPreviewPanel />
       <DesktopSettingsOverlay />
+      {titleBar && !cinema && <WindowsCaptionButtons bar={titleBar} />}
     </div>
   );
 }

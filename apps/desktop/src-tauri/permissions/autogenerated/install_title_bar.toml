@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-install-title-bar"
+description = "Enables the install_title_bar command without any pre-configured scope."
+commands.allow = ["install_title_bar"]
+
+[[permission]]
+identifier = "deny-install-title-bar"
+description = "Denies the install_title_bar command without any pre-configured scope."
+commands.deny = ["install_title_bar"]
