@@ -1,9 +1,9 @@
 import type { MetaFunction } from '@kasperrt/smolter/preact';
-import { pageMetadata } from '../../seo/metadata';
+import { pageMetadata, siteUrl } from '../../seo/metadata';
 import { faqDescription, faqTitle, faqTopics } from '../../seo/pages/faq';
 
-export const meta: MetaFunction = () =>
-  pageMetadata(
+export const meta: MetaFunction = () => [
+  ...pageMetadata(
     '/faq',
     faqTitle,
     faqDescription,
@@ -13,4 +13,11 @@ export const meta: MetaFunction = () =>
         body: item.answer,
       })),
     ),
-  );
+  ),
+  {
+    tagName: 'link',
+    rel: 'alternate',
+    type: 'text/markdown',
+    href: `${siteUrl}/faq.md`,
+  },
+];
