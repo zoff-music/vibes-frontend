@@ -7,7 +7,7 @@ import {
   ProviderAttributionMark,
   SkipIcon,
 } from '@vibes/ui/web';
-import { desktopBridge } from '../../utils/desktopBridge';
+import { desktopBridge, desktopShortcut } from '../../utils/desktopBridge';
 import { focusRing } from './desktopStyles';
 
 interface FloatingPlayerBarProps {
@@ -68,7 +68,7 @@ export function FloatingPlayerBar({
         onClick={onSkip}
         disabled={!canSkip || isSkipping}
         aria-label="Next"
-        title="Next (⌘→)"
+        title={`Next (${desktopShortcut('⌘→')})`}
         className={barButton}
       >
         <SkipIcon className="size-3.5" />

@@ -14,6 +14,7 @@ const paths = {
   favouriteFilled: heart,
   mine: 'M2 5h3v3h3v3h2V5h4v6h2V8h3V5h3v12H2zM4 19h16v3H4z',
   sidebar: 'M2 4h20v16H2zM4 6v12h4V6zm6 0v12h10V6z',
+  library: 'M3 4h3v16H3zM9 4h3v16H9zM14 5l3-1 5 15-3 1z',
   inspector: 'M2 4h20v16H2zM4 6v12h10V6zm12 0v12h4V6z',
   music: 'M9 3h11v13h-2v2h-4v-2h-2v-2h2v-2h4V8h-7v10h-2v2H5v-2H3v-2h2v-2h4z',
   watch: 'M2 4h20v13H2zM4 6v9h16V6zm6 2h2v1h2v1h1v1h-1v1h-2v1h-2zM7 19h10v2H7z',

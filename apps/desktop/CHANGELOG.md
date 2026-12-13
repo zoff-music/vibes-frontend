@@ -4,6 +4,17 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.23 - 2026-12-13
+
+### Features
+
+- On Windows, navigation and window controls now share one compact title bar.
+  Open the Zoff menu at the top left or press F10 for all your usual commands.
+
+### Fixes
+
+- Windows now shows the right shortcut keys in the toolbar and settings.
+
 ## 0.1.22 - 2026-12-11
 
 ### Features

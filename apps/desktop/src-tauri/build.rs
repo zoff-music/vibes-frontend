@@ -3,6 +3,7 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "settings",
             "native_command",
+            "install_title_bar",
             "update_settings",
             "accessibility",
             "share",

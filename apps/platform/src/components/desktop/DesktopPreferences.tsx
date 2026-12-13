@@ -11,7 +11,11 @@ import { useAutoRejoinStore } from '../../stores/autoRejoinStore';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
-import { type DesktopSettings, desktopBridge } from '../../utils/desktopBridge';
+import {
+  type DesktopSettings,
+  desktopBridge,
+  desktopShortcut,
+} from '../../utils/desktopBridge';
 import {
   FormRow,
   FormSection,
@@ -607,7 +611,7 @@ export function PlaybackSettings() {
         </FormRow>
       </FormSection>
 
-      <MacSettings />
+      <MediaKeySettings />
     </>
   );
 }
@@ -652,7 +656,7 @@ function DesktopSystemSettings() {
   );
 }
 
-function MacSettings() {
+function MediaKeySettings() {
   const [settings, update] = useDesktopSystemSettings();
   const bridge = settings ? desktopBridge() : null;
   if (!bridge || !settings) return null;
@@ -660,7 +664,7 @@ function MacSettings() {
   return (
     <FormSection
       title="Media Keys"
-      footer="Media keys and Control Center always work while a room is playing. As the default player, Zoff also answers them when another app played last."
+      footer="As the default player, Zoff answers media keys even when another app played last."
     >
       <FormRow
         id="setting-default-player"
@@ -748,7 +752,7 @@ function ShortcutKeys({ keys }: ShortcutKeysProps) {
           key={key}
           className="border-theme bg-theme-elevated text-theme-muted inline-flex min-w-6 items-center justify-center rounded-md border px-1.5 py-0.5 font-mono text-xs shadow-2xs"
         >
-          {key}
+          {desktopShortcut(key)}
         </kbd>
       ))}
     </span>

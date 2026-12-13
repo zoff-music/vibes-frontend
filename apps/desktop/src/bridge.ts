@@ -148,8 +148,7 @@ async function syncMenuHandles(state: NowPlayingState) {
   );
 }
 
-async function installMenu() {
-  if (getCurrentWindow().label !== 'main') return;
+async function installMenu(windows: boolean) {
   const separator = { item: 'Separator' as const };
   const dispatchItem = (id: string) => {
     if (playbackCommands.has(id)) {
@@ -200,10 +199,18 @@ async function installMenu() {
     tracked('inspector-people', 'People', false, 'Alt+CmdOrCtrl+3'),
     tracked('inspector', 'Toggle Inspector', false, 'Alt+CmdOrCtrl+0'),
     tracked('play-pause', 'Play (Space)', true),
-    tracked('next', 'Next (⌘→)', false),
-    tracked('volume-up', 'Volume Up (⌘↑)', false),
-    tracked('volume-down', 'Volume Down (⌘↓)', false),
-    tracked('mute', 'Mute (⌥⌘↓)', false),
+    tracked('next', windows ? 'Next (Ctrl+→)' : 'Next (⌘→)', false),
+    tracked(
+      'volume-up',
+      windows ? 'Volume Up (Ctrl+↑)' : 'Volume Up (⌘↑)',
+      false,
+    ),
+    tracked(
+      'volume-down',
+      windows ? 'Volume Down (Ctrl+↓)' : 'Volume Down (⌘↓)',
+      false,
+    ),
+    tracked('mute', windows ? 'Mute (Ctrl+Alt+↓)' : 'Mute (⌥⌘↓)', false),
     tracked('resume', 'Resume Last Room', true, 'Shift+CmdOrCtrl+P'),
     tracked('add', 'Add to Queue…', false, 'CmdOrCtrl+K'),
     tracked('copy-link', 'Copy Room Link', false, 'Shift+CmdOrCtrl+C'),
@@ -342,7 +349,11 @@ async function installMenu() {
       },
     ],
   });
-  await menu.setAsAppMenu();
+  if (windows) {
+    await invoke('install_title_bar', { rid: menu.rid });
+  } else {
+    await menu.setAsAppMenu();
+  }
   menuHandles = {
     playPause,
     next,
@@ -363,12 +374,34 @@ async function installMenu() {
     ],
   };
   await syncMenuHandles(lastMenuState);
+  return menu;
+}
+
+// Keep one live native menu across sidebar toggles, routes and cinema mode.
+// The platform mounts the replacement controls before we remove the frame.
+function windowsTitleBar() {
+  const current = getCurrentWindow();
+  let installed: Promise<Menu> | null = null;
+  const appMenu = () => (installed ??= installMenu(true));
+  return Object.freeze({
+    install: async () => {
+      await appMenu();
+    },
+    popup: async (at: { x: number; y: number }) => {
+      const menu = await appMenu();
+      await menu.popup(new LogicalPosition(at.x, at.y));
+    },
+    minimize: () => current.minimize(),
+    isMaximized: () => current.isMaximized(),
+    toggleMaximize: () => current.toggleMaximize(),
+    close: () => current.close(),
+  });
 }
 
 const isDragTarget = (target: EventTarget | null) =>
   target instanceof Element &&
   Boolean(target.closest('.desktop-drag')) &&
-  !target.closest('a,button,input,label,nav,[role="menu"]');
+  !target.closest('a,button,form,input,label,nav,[role="menu"]');
 
 const openExternal = (url: URL) =>
   void safeWrapAsync(invoke('open_external', { url: url.href }));
@@ -423,11 +456,14 @@ async function cinema(on: boolean) {
 }
 
 if (window.top === window && location.origin === 'http://localhost:3018') {
+  const main = getCurrentWindow().label === 'main';
+  const windows = main && navigator.platform.startsWith('Win');
   Object.defineProperty(window, 'zoffDesktop', {
     value: Object.freeze({
       version,
       releaseNotes: __ZOFF_RELEASE_NOTES__,
       platform: navigator.platform,
+      ...(windows && { titleBar: windowsTitleBar() }),
       updateState,
       checkUpdate,
       installUpdate,
@@ -463,26 +499,29 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
       }),
     }),
   });
-  if (getCurrentWindow().label === 'main')
-    startUpdates(__ZOFF_UPDATES_ENABLED__);
+  if (main) startUpdates(__ZOFF_UPDATES_ENABLED__);
   if (getCurrentWindow().label !== 'tray') openLinksInBrowser();
   document.addEventListener('mousedown', (event) => {
-    if (event.button !== 0 || event.detail > 1 || !isDragTarget(event.target)) {
-      return;
+    if (event.button !== 0 || !isDragTarget(event.target)) return;
+    // WebView2 consumes caption clicks with app-region support. Fall back to
+    // the second mouse-down on older versions: dragging can swallow mouse-up.
+    if (windows && event.detail === 2) {
+      void safeWrapAsync(getCurrentWindow().toggleMaximize());
+    } else if (event.detail === 1) {
+      void safeWrapAsync(getCurrentWindow().startDragging());
     }
-    void safeWrapAsync(getCurrentWindow().startDragging());
   });
   document.addEventListener('dblclick', (event) => {
     if (event.button !== 0 || !isDragTarget(event.target)) return;
-    if (getCurrentWindow().label !== 'main') return;
+    if (!main || windows) return;
     void safeWrapAsync(getCurrentWindow().toggleMaximize());
   });
   window.addEventListener(
     'DOMContentLoaded',
     () => {
-      // The app menu is app-wide on macOS; the tray popover leaves it alone.
-      if (getCurrentWindow().label !== 'tray') {
-        void safeWrapAsync(installMenu());
+      // On Windows the main toolbar installs its own window-scoped menu.
+      if (main && !windows) {
+        void safeWrapAsync(installMenu(false));
       }
       let lastTheme = '';
       const syncTheme = () => {

@@ -134,14 +134,14 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
     id: 'setting-open-at-login',
     tab: 'general',
     title: 'Open at login',
-    description: 'Start Zoff in the background when you log in to your Mac',
+    description: 'Start Zoff in the background when you log in',
     keywords: ['autostart', 'startup', 'launch', 'boot', 'mac'],
   },
   {
     id: 'setting-default-player',
     tab: 'playback',
     title: 'Use Zoff as the default music player',
-    description: 'Answer Mac media keys even when another app played last',
+    description: 'Answer media keys even when another app played last',
     keywords: [
       'mac',
       'media keys',
@@ -154,7 +154,7 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
     id: 'setting-remote-control',
     tab: 'remote',
     title: 'Remote control',
-    description: 'Control this Mac’s playback from your phone',
+    description: 'Control playback on this device from your phone',
     keywords: ['remote', 'phone', 'pair', 'qr', 'pairing code', 'control'],
   },
   {

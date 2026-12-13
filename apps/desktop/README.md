@@ -61,10 +61,15 @@ shared Platform implementation; raw administrator passwords are not stored.
 
 - Closing the window keeps Zoff running, like other Mac apps; clicking the Dock
   icon reopens the library. Quit with Cmd+Q.
-- The window controls sit centred in the 52 pt unified toolbar. Double-clicking
-  empty toolbar space zooms the window, and initial window background colour
-  follows macOS light/dark appearance to avoid flashes before first paint.
-- Full dynamic menu bar: Settings; File (New Room, Generate with AI, Library,
+- The main Windows window combines the sidebar toggle, Zoff menu (F10),
+  history, room tools and caption buttons in one 52 px toolbar. The native
+  menu stays attached for shortcuts and opens from the Zoff button. Windows
+  keeps its system frame until the toolbar mounts. The floating player and
+  tray keep their own controls.
+- On macOS the traffic lights sit in the toolbar and the initial window
+  background follows the system appearance. Double-clicking empty toolbar
+  space zooms or restores the main window.
+- Full dynamic menu with Settings, File (New Room, Generate with AI, Library,
   Find Rooms); View (sidebar, Up Next / Chat / People, inspector, Back/Forward);
   Controls (Play/Pause, Next, Volume Up/Down, Mute, Resume Last Room); Room (Add
   Songs, Copy Room Link, Share, Favourite, Room Settings); Window; Help.

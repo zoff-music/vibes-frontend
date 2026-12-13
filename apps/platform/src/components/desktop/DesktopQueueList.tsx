@@ -21,6 +21,7 @@ import React, {
   useState,
 } from 'preact/compat';
 import {
+  desktopShortcut,
   type NativeMenuItem,
   popupMenu,
   separator,
@@ -196,7 +197,8 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
             focusRing,
           )}
         >
-          Add {itemLabel === 'video' ? 'Videos' : 'Songs'}… ⌘K
+          Add {itemLabel === 'video' ? 'Videos' : 'Songs'}…{' '}
+          {desktopShortcut('⌘K')}
         </button>
       </div>
     );

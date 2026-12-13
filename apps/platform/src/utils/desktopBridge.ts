@@ -93,8 +93,19 @@ export interface DesktopCast {
   disconnect: () => Promise<void>;
 }
 
+/** The Windows main window is the only surface that replaces the system frame. */
+export interface WindowsTitleBar {
+  install: () => Promise<void>;
+  popup: (at: { x: number; y: number }) => Promise<void>;
+  minimize: () => Promise<void>;
+  isMaximized: () => Promise<boolean>;
+  toggleMaximize: () => Promise<void>;
+  close: () => Promise<void>;
+}
+
 interface ZoffDesktopBridge {
   readonly platform: string;
+  readonly titleBar?: WindowsTitleBar;
   updateState: () => DesktopUpdateState;
   checkUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;
@@ -143,6 +154,17 @@ declare global {
 /** The native desktop bridge; absent on the web and during SSR. */
 export function desktopBridge(): ZoffDesktopBridge | null {
   return typeof window === 'undefined' ? null : (window.zoffDesktop ?? null);
+}
+
+/** Translate the compact key labels used throughout the desktop controls. */
+export function desktopShortcut(keys: string): string {
+  if (!desktopBridge()?.platform.startsWith('Win')) return keys;
+  return Array.from(keys, (key) => {
+    if (key === '⌘') return 'Ctrl';
+    if (key === '⌥') return 'Alt';
+    if (key === '⇧') return 'Shift';
+    return key;
+  }).join('+');
 }
 
 export const separator: NativeMenuItem = { type: 'separator' };

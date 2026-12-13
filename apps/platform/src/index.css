@@ -159,8 +159,7 @@
   }
 }
 
-/* Desktop (Electron) shell. Window chrome is drawn by the app: the top 52px of
-   the sidebar and the toolbar are window drag regions around the traffic lights. */
+/* Tauri uses the non-interactive parts of the toolbar as window drag regions. */
 @utility bg-theme-hover {
   background-color: var(--theme-bg-hover);
 }
@@ -189,8 +188,18 @@
 .desktop-drag {
   user-select: none;
 }
-.desktop-drag :is(a, button, input, label, nav, [role="menu"]) {
+.desktop-drag :is(a, button, form, input, label, nav, [role="menu"]) {
   user-select: auto;
+}
+
+/* WebView2 treats this as a real caption, including touch, pen and the
+   system menu. Control hit areas and the entire search field stay interactive. */
+.desktop-windows-toolbar {
+  app-region: drag;
+}
+.desktop-windows-toolbar
+  :is(a, button, form, input, label, nav, [role="menu"]) {
+  app-region: no-drag;
 }
 
 .desktop-brand img {

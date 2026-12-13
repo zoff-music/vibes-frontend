@@ -15,6 +15,7 @@ use tauri::{webview::PageLoadEvent, Manager, WebviewUrl, WebviewWindow, WebviewW
 use tauri_plugin_autostart::ManagerExt as AutostartExt;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_window_state::StateFlags;
 
 const ORIGIN: &str = "http://localhost:3018";
 const BRIDGE: &str = include_str!("../../dist/bridge.js");
@@ -289,6 +290,28 @@ fn run_playback_command(app: &tauri::AppHandle, command: &str) -> Result<(), Str
     }
     show_main(app, None);
     Ok(())
+}
+
+/// Only replace the frame once the main UI has loaded. Keeping the native
+/// menu attached (but hidden) preserves its accelerators and dynamic items
+/// without adding a menu strip to the main window or the floating player.
+#[cfg(windows)]
+#[tauri::command]
+fn install_title_bar(window: WebviewWindow, rid: tauri::ResourceId) -> Result<(), String> {
+    trusted(&window)?;
+    if window.label() != "main" {
+        return Err("Title bar requires the main window".into());
+    }
+    let menu = window
+        .resources_table()
+        .get::<tauri::menu::Menu<tauri::Wry>>(rid)
+        .map_err(|e| e.to_string())?;
+    window
+        .set_menu((*menu).clone())
+        .map_err(|e| e.to_string())?;
+    window.hide_menu().map_err(|e| e.to_string())?;
+    window.set_decorations(false).map_err(|e| e.to_string())?;
+    window.show().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -650,6 +673,20 @@ fn build_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Resu
             .hidden_title(true)
             .traffic_light_position(tauri::LogicalPosition::new(16.0, 19.0));
     }
+    #[cfg(windows)]
+    if !floating {
+        // Avoid flashing the system frame before the toolbar takes over.
+        // If the webview cannot start, still show a usable, decorated window.
+        let main = builder.visible(false).shadow(true).build()?;
+        let fallback = main.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            if matches!(fallback.is_visible(), Ok(false)) {
+                let _ = fallback.show();
+            }
+        });
+        return Ok(main);
+    }
     builder.build()
 }
 
@@ -756,6 +793,10 @@ async fn floating(
 fn main() {
     let mut context = tauri::generate_context!();
     let ui = server::take_ui(&mut context);
+    let saved = StateFlags::all().difference(StateFlags::VISIBLE);
+    // The Windows frame follows the UI lifecycle, never a previous launch.
+    #[cfg(windows)]
+    let saved = saved.difference(StateFlags::DECORATIONS);
     tauri::Builder::default()
         // A second launch focuses this one instead of failing on the server port.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -772,10 +813,7 @@ fn main() {
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_denylist(&[tray::LABEL])
-                .with_state_flags(
-                    tauri_plugin_window_state::StateFlags::all()
-                        .difference(tauri_plugin_window_state::StateFlags::VISIBLE),
-                )
+                .with_state_flags(saved)
                 .build(),
         )
         .plugin(
@@ -803,6 +841,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             settings,
             native_command,
+            #[cfg(windows)]
+            install_title_bar,
             update_settings,
             accessibility,
             share,

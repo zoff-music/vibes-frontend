@@ -35,6 +35,7 @@ export default defineConfig({
           exclude: [
             '**/node_modules/**',
             'apps/embed/src/**/*.browser.test.tsx',
+            'apps/platform/src/**/*.browser.test.tsx',
             'packages/ui/src/web/**/*.browser.test.tsx',
             '**/players/integration.test.ts',
             '**/players/live.test.ts',
@@ -62,23 +63,23 @@ export default defineConfig({
           maxConcurrency: 4,
         },
       })),
-      {
+      ...['embed', 'platform'].map((app) => ({
         root,
         plugins: [tailwindcss()],
         resolve: { alias: aliases },
-        oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+        oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
         test: {
-          name: 'embed-browser',
-          include: ['apps/embed/src/**/*.browser.test.tsx'],
+          name: `${app}-browser`,
+          include: [`apps/${app}/src/**/*.browser.test.tsx`],
           setupFiles: ['./packages/shared/tests/setup.browser.ts'],
           browser: {
             enabled: true,
             headless: true,
             provider: playwright(),
-            instances: [{ browser: 'chromium' }],
+            instances: [{ browser: 'chromium' as const }],
           },
         },
-      },
+      })),
       './packages/ui/vitest.config.mts',
     ],
   },

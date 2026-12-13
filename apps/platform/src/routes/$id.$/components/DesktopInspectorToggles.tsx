@@ -11,6 +11,7 @@ import {
   type LibraryIconName,
 } from '../../../components/desktop/LibraryIcon';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
+import { desktopShortcut } from '../../../utils/desktopBridge';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 
 export type InspectorTab = 'queue' | 'chat' | 'people';
@@ -92,8 +93,8 @@ export function DesktopInspectorToggles({
             aria-pressed={pressed}
             title={
               showCount
-                ? `${label}: ${usersCount} (${shortcut})`
-                : `${label} (${shortcut})`
+                ? `${label}: ${usersCount} (${desktopShortcut(shortcut)})`
+                : `${label} (${desktopShortcut(shortcut)})`
             }
             onClick={() => select(tab)}
             className={classNames(

@@ -24,13 +24,13 @@ export function RemoteSettings() {
   const status = !remote.enabled
     ? 'Off. No other device can control Zoff.'
     : remote.paired
-      ? 'On. A paired remote controls this Mac.'
+      ? 'On. A paired remote controls this device.'
       : 'On. Waiting for a device to pair.';
 
   return (
     <FormSection
       title="Remote Control"
-      description="Play, pause, skip, change the volume and switch rooms from your phone. The music keeps playing on this Mac."
+      description="Play, pause, skip, change the volume and switch rooms from your phone. The music keeps playing here."
       footer="Turning remote control off disconnects every paired device immediately."
     >
       <FormRow

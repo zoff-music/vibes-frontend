@@ -6,7 +6,11 @@ import { useMemo } from 'preact/compat';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
-import { popupMenu, separator } from '../../utils/desktopBridge';
+import {
+  desktopShortcut,
+  popupMenu,
+  separator,
+} from '../../utils/desktopBridge';
 import {
   isOnCurrentRoomPath,
   type SettingsTab,
@@ -34,11 +38,16 @@ export const librarySections: readonly [LibraryTab, string, LibraryIconName][] =
   ];
 
 interface DesktopSidebarProps {
+  unified: boolean;
   hydrated: boolean;
   onHide: () => void;
 }
 
-export function DesktopSidebar({ hydrated, onHide }: DesktopSidebarProps) {
+export function DesktopSidebar({
+  unified,
+  hydrated,
+  onHide,
+}: DesktopSidebarProps) {
   const location = useURLLocation();
   const rooms = useRoomLibraryStore((state) => state.rooms);
   const room = useRoomStore((state) => state.room);
@@ -83,32 +92,40 @@ export function DesktopSidebar({ hydrated, onHide }: DesktopSidebarProps) {
     : null;
 
   return (
-    <aside className="desktop-sidebar border-theme bg-theme-surface fixed inset-y-0 left-0 z-40 flex w-58 flex-col border-r">
-      <div className="desktop-drag flex h-13 shrink-0 items-center justify-end pr-2.5 pl-20">
-        <button
-          type="button"
-          aria-label="Hide sidebar"
-          title="Hide sidebar (⇧⌘L)"
-          onClick={onHide}
-          className={classNames(toolButton, toolIdle)}
-        >
-          <LibraryIcon name="sidebar" />
-        </button>
-      </div>
+    <aside
+      className={classNames(
+        'desktop-sidebar border-theme bg-theme-surface fixed bottom-0 left-0 z-40 flex w-58 flex-col border-r',
+        unified ? 'top-13 pt-4' : 'top-0',
+      )}
+    >
+      {!unified && (
+        <>
+          <div className="desktop-drag flex h-13 shrink-0 items-center justify-end pr-2.5 pl-20">
+            <button
+              type="button"
+              aria-label="Hide sidebar"
+              title="Hide sidebar (⇧⌘L)"
+              onClick={onHide}
+              className={classNames(toolButton, toolIdle)}
+            >
+              <LibraryIcon name="sidebar" />
+            </button>
+          </div>
 
-      <div className="px-3 pb-3">
-        <Link
-          to="/library"
-          aria-label="Zoff library"
-          className={classNames(
-            'desktop-brand flex w-fit items-center gap-2 rounded-md px-1.5 py-1',
-            focusRing,
-          )}
-        >
-          <SiteBrand />
-        </Link>
-      </div>
-
+          <div className="px-3 pb-3">
+            <Link
+              to="/library"
+              aria-label="Zoff library"
+              className={classNames(
+                'desktop-brand flex w-fit items-center gap-2 rounded-md px-1.5 py-1',
+                focusRing,
+              )}
+            >
+              <SiteBrand />
+            </Link>
+          </div>
+        </>
+      )}
       <nav
         aria-label="Library"
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 pb-3"
@@ -356,7 +373,7 @@ function SettingsButton({ roomName, selected }: SettingsButtonProps) {
   return (
     <button
       type="button"
-      title="Settings (⌘,)"
+      title={`Settings (${desktopShortcut('⌘,')})`}
       onClick={() => openModal('general')}
       onContextMenu={(event) => {
         event.preventDefault();

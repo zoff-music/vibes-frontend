@@ -9,7 +9,7 @@
 
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 
 /// How long playback must have been stopped before memory is released.
 const QUIET_FOR: Duration = Duration::from_secs(60);
@@ -41,6 +41,7 @@ pub fn watch<R: Runtime>(app: AppHandle<R>, playing: fn(&AppHandle<R>) -> bool) 
 #[cfg(target_os = "macos")]
 pub fn release<R: Runtime>(app: &AppHandle<R>) {
     use objc2::{msg_send, runtime::AnyObject, sel};
+    use tauri::Manager;
 
     for window in app.webview_windows().into_values() {
         let _ = window.with_webview(|webview| unsafe {

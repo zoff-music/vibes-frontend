@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check --error-on-warnings src tests",
     "preview": "node server/index.ts",
-    "test": "pnpm --workspace-root exec vitest run --project platform"
+    "test": "pnpm --workspace-root exec vitest run --project platform --project platform-browser"
   },
   "dependencies": {
     "@kasperrt/smolter": "catalog:",
