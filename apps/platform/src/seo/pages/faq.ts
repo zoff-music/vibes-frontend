@@ -32,7 +32,7 @@ export const faqTopics: FaqTopic[] = [
         id: 'how-to-start',
         question: 'How do I start a room?',
         answer:
-          'Type a room name on the homepage and choose Start a room, or open Create a room to pick Music or Watch and the rest of the settings. Share the room’s link and friends join straight away.',
+          'Choose Start a room on the homepage. Pick Music or Watch, enter a name, choose your settings and select Start room. Share the link so friends can join.',
         guide: { to: '/rooms/create', label: 'Create a room' },
       },
       {
@@ -46,7 +46,7 @@ export const faqTopics: FaqTopic[] = [
         id: 'music-or-watch',
         question: 'Can we listen to music and watch videos on Zoff?',
         answer:
-          'Yes, both. Pick Music or Watch when you create a room. Music rooms play songs from YouTube and SoundCloud; Watch rooms play YouTube videos, so everyone sees the same moment. A room keeps its type, and Explore lists both kinds.',
+          'Yes. Music rooms support YouTube music videos and SoundCloud tracks. Watch rooms support YouTube videos only. A room keeps its type. Explore lists both kinds of public rooms.',
         guide: { to: '/rooms/create', label: 'Create a room' },
       },
       {
@@ -80,14 +80,14 @@ export const faqTopics: FaqTopic[] = [
         id: 'import-playlist',
         question: 'Can I import a whole playlist?',
         answer:
-          'Yes. Paste a YouTube or SoundCloud playlist link into search, check the preview and add everything at once. Unsupported or restricted items are skipped with a note.',
+          'If Playlist Import is enabled, paste a YouTube playlist link into search, check the preview and confirm. Music rooms also support SoundCloud playlists when SoundCloud is enabled. Zoff skips unsupported or restricted items.',
         guide: { to: '/discovery/queue', label: 'The shared queue' },
       },
       {
         id: 'ai-playlists',
         question: 'How do AI playlists work?',
         answer:
-          'Describe a mood, genre or idea and Zoff suggests a starting queue of songs or videos, checked against the provider. It becomes an ordinary queue that everyone can add to, vote on and change.',
+          'Describe a mood, genre or idea. Zoff suggests songs or videos, checks them with the provider and puts them in a shared queue. The usual room permissions apply.',
         guide: { to: '/discovery/queue#ai-playlists', label: 'AI playlists' },
       },
       {
@@ -113,7 +113,7 @@ export const faqTopics: FaqTopic[] = [
         id: 'who-adds-skips',
         question: 'Can I control who adds or skips?',
         answer:
-          'Yes. Set an admin password, then turn on Admins Only Add or Admins Only Skip. Friends never need the password to listen, add or vote unless you restrict it.',
+          'Yes. Set an admin password, then turn on Admins Only Add or Admins Only Skip. Friends can still join and vote on queued items without the password.',
         guide: { to: '/discovery/rooms', label: 'Room settings' },
       },
       {

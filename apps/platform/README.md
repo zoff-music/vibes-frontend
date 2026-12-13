@@ -327,10 +327,14 @@ loads that route and its static dependencies together. Keep the lightweight navi
 `/sitemap.xml` contains only stable product and policy URLs, never live rooms
 or session data. `/robots.txt` points to this sitemap. The homepage identifies
 the application and its store listings with SoftwareApplication JSON-LD.
-`/llms.txt` returns a cached Markdown navigation guide with a project heading
-and canonical product and policy links. It is an explicit resource route so
-it cannot be mistaken for a room name, and the document links to it with
-`rel="describedby"`. It does not replace robots.txt or grant access to private data.
+`/llms.txt` is a short Markdown index of room types, playback, permissions
+and public guides. Documents link to it with `rel="describedby"`. Keep it
+independent of room activity, session data and request parameters.
+`/faq.md` renders the same questions, answers and guide links as `/faq` from
+`src/seo/pages/faq.ts`. The HTML page advertises its Markdown alternate, and
+the Markdown response points back to the canonical HTML page. Both text
+resources have explicit routes and a one-hour public cache. Crawler rules
+stay in `/robots.txt`.
 All these public pages also use server-rendered WebSite and WebPage JSON-LD,
 with stable canonical `@id` references to the same website and application.
 Non-home pages have a two-step BreadcrumbList from the homepage to the current
