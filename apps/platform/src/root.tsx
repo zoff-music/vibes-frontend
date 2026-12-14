@@ -21,6 +21,7 @@ import { isStaleRouteError } from './components/errors/recovery';
 import stylesUrl from './index.css?url';
 import { CriticalStyles } from './root/CriticalStyles';
 import { ErrorBoundary } from './root/ErrorBoundary';
+import entryFallback from './root/entry-fallback.js?raw';
 import { loader, type RootLoaderData } from './root/loader';
 
 export type { RootLoaderData } from './root/loader';
@@ -109,6 +110,15 @@ export function Layout({ children }: Props) {
         </script>
         <ScrollRestoration nonce={cspNonce} />
         <Scripts nonce={cspNonce} />
+        {/* Keep this immediately after Smolter's server-only module element.
+            Recovery must run even when the entire asset host is unreachable. */}
+        {import.meta.env.SSR &&
+          import.meta.env.BASE_URL.startsWith('https://') && (
+            <script
+              {...(cspNonce && { nonce: cspNonce })}
+              dangerouslySetInnerHTML={{ __html: entryFallback }}
+            />
+          )}
       </body>
     </Document>
   );
