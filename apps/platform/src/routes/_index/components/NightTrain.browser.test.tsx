@@ -7,10 +7,11 @@ import { warmRoomEntry } from '../../../utils/warmRoomEntry';
 import type { HomeLoaderData } from '../loader';
 import { HomeScreen } from './HomeScreen';
 
+type Smolter = typeof import('@kasperrt/smolter/preact');
+
 const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
 vi.mock('@kasperrt/smolter/preact', async (importOriginal) => ({
-  Await: (await importOriginal<typeof import('@kasperrt/smolter/preact')>())
-    .Await,
+  Await: (await importOriginal<Smolter>()).Await,
   useRootData: () => ({ theme: 'auto' }),
   useURLLocation: () => new URL('https://zoff.test/'),
   useNavigationType: () => 'POP',
