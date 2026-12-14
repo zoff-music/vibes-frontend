@@ -4,6 +4,7 @@ on:
   push:
     branches: ["main"]
     paths:
+      - ".dockerignore"
       - ".github/workflows/security.yaml"
       - ".github/workflows/tests.yaml"
       - "apps/platform/**"
@@ -47,24 +48,27 @@ jobs:
       any: ${{ steps.changed.outputs.any }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
         with:
           persist-credentials: false
           fetch-depth: 2
+          # This job compares tree entries and never builds the apps.
+          sparse-checkout: .github
       - id: changed
         env:
           BEFORE_SHA: ${{ github.event.before }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
           if [[ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
           fi
           node --input-type=module <<'JS'
           import { execFileSync } from 'node:child_process';
           import { appendFileSync } from 'node:fs';
           const apps = ['platform', 'admin', 'cast', 'embed', 'remote'];
           const before = process.env.BEFORE_SHA;
-          const files = /^0+$/.test(before) ? ['package.json'] : execFileSync('git', ['diff', '--name-only', before, process.env.RELEASE_SHA], { encoding: 'utf8' }).trim().split('\n');
-          const shared = files.some(file => /^(packages\/|\.github\/workflows\/|package\.json$|pnpm-|biome\.json$|tsconfig|vitest\.config|tailwind\.)/.test(file));
+          const files = /^0+$/.test(before) ? ['package.json'] : execFileSync('git', ['diff', '--no-renames', '--name-only', before, process.env.RELEASE_SHA], { encoding: 'utf8' }).trim().split('\n');
+          const shared = files.some(file => /^(packages\/|\.dockerignore$|\.github\/workflows\/|package\.json$|pnpm-|biome\.json$|tsconfig|vitest\.config|tailwind\.)/.test(file));
           const changed = apps.filter(app => shared || files.some(file => file.startsWith(`apps/${app}/`)));
           appendFileSync(process.env.GITHUB_OUTPUT, `apps=${JSON.stringify(changed)}\nany=${changed.length > 0}\n`);
           JS
@@ -79,16 +83,30 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          # The native source image also supplies the store publishing jobs.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/promo.png
+            !/docs/
+            /docs/releases/*/store-screenshots/android-phone/*.*
+            /docs/releases/*/store-screenshots/android-tv/*.*
       - name: Package committed native build source
         id: source
+        shell: bash
         env:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           mkdir -p "$RUNNER_TEMP/native-source"
-          git archive --format=tar "$RELEASE_SHA" > "$RUNNER_TEMP/native-source/source.tar"
+          # git archive would fetch excluded blobs again. Pack only clean, tracked files.
+          git diff --quiet "$RELEASE_SHA"
+          git ls-tree -rz --name-only "$RELEASE_SHA" |
+            git sparse-checkout check-rules -z |
+            tar -cf "$RUNNER_TEMP/native-source/source.tar" --null -T -
           cp .github/native-source.Dockerfile "$RUNNER_TEMP/native-source/Dockerfile"
           echo "tag=ghcr.io/${GITHUB_REPOSITORY,,}/native:main-$(date -u +%Y%m%d%H%M%S)-${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
@@ -124,9 +142,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/promo.png
+            !/docs/
+            !/apps/*/docs/
       - name: Image tags
         id: image
         env:

@@ -1,6 +1,12 @@
 .git
 .github
 .agents
+
+# Review recordings, documentation screenshots and promotional artwork.
+docs
+apps/*/docs
+promo.png
+
 .env
 .env.local
 .env.*.local

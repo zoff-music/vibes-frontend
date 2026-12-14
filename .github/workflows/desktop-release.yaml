@@ -42,9 +42,12 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
         with:
           persist-credentials: false
           fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /apps/desktop/src-tauri/tauri.conf.json
       - id: version
         env:
           BEFORE_SHA: ${{ github.event.before || '0000000000000000000000000000000000000000' }}
@@ -52,7 +55,7 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           if [[ ! "$BEFORE_SHA" =~ ^0+$ ]]; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
           fi
           node --input-type=module <<'JS'
           import { execFileSync } from 'node:child_process';
@@ -85,9 +88,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/promo.png
+            !/docs/
+            !/apps/*/docs/
       - name: Free runner disk for the builder image
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - name: Image tag

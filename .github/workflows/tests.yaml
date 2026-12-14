@@ -28,11 +28,25 @@ jobs:
     defaults:
       run:
         shell: bash
-    timeout-minutes: 40
+    # The optional live player test can play through 30 minutes of tracks.
+    timeout-minutes: ${{ inputs.tracks && 40 || 8 }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
+        env:
+          # Let Git abort stalled transfers in time for checkout's fetch retries.
+          GIT_HTTP_LOW_SPEED_LIMIT: '1024'
+          GIT_HTTP_LOW_SPEED_TIME: '20'
         with:
           persist-credentials: false
+          # The mobile and TV store tests check the actual release screenshots.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/promo.png
+            !/docs/
+            /docs/releases/*/store-screenshots/android-phone/*.*
+            /docs/releases/*/store-screenshots/android-tv/*.*
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
