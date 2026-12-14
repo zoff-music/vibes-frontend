@@ -62,9 +62,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
   const [query, setQuery] = useState(search.q);
   const [mounted, setMounted] = useState(false);
   const libraryRooms = useRoomLibraryStore((state) => state.rooms);
-  const pending =
-    navigation.location?.pathname === '/rooms/explore' ||
-    navigation.state === 'loading';
+  const pending = navigation.location?.pathname === '/rooms/explore';
 
   useEffect(() => {
     setMounted(true);

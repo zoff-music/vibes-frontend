@@ -16,15 +16,21 @@ export async function clientLoader(
   const retained = getRetainedHomeData(roomType, openingSettings);
   if (retained && (reason === 'navigation' || reason === 'prefetch'))
     return retained;
-  const [providerResult, roomDiscovery] = await Promise.all([
-    getProviders({ signal: request.signal }),
-    loadRooms(args),
-  ]);
-  const [providersError, providers] = providerResult;
+  // The hero is interactive without either below-the-fold read. Keep the
+  // router's abort signal and let each section settle independently.
+  const providers = getProviders({ signal: request.signal }).then(
+    ([error, result]) => (error ? null : result),
+  );
+  const roomDiscovery = loadRooms(args);
+  if (reason === 'navigation' || reason === 'prefetch') {
+    return { data: { roomDiscovery, providers, stats: null } };
+  }
+  // A refresh should keep the current controls and results until both reads finish.
+  const [rooms, sources] = await Promise.all([roomDiscovery, providers]);
   return {
     data: {
-      roomDiscovery,
-      providers: providersError ? null : providers,
+      roomDiscovery: rooms,
+      providers: sources,
       stats: null,
     },
   };

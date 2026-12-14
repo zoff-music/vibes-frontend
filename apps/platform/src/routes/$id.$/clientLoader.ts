@@ -10,6 +10,7 @@ import {
 } from '@vibes/api';
 import type { PlaybackStateV2 } from '@vibes/shared';
 import { isDesktopShell } from '../../root/clientRootData';
+import { loadWebRoomView } from '../../utils/warmRoomEntry';
 import type { RoomLoaderData } from './loader';
 import {
   getRetainedRoomData,
@@ -29,18 +30,21 @@ export async function clientLoader({
     return redirect('/rooms/create');
   }
 
-  // Load the root-owned session through the route's normal failure/recovery
-  // boundary before committing navigation.
-  await Promise.all([
+  // Validate before starting requests. Fetch the session and its code together
+  // so cold entry only waits for the slower of the two.
+  const panel = roomPanel(params['*']);
+  const view = Promise.all([
     isDesktopShell()
       ? import('./components/DesktopRoomView')
-      : import('./components/RoomView'),
-    loadRoomPanel(roomPanel(params['*'])),
+      : loadWebRoomView(),
+    loadRoomPanel(panel),
   ]);
   const retained = getRetainedRoomData(roomId);
 
-  if (retained && (reason === 'navigation' || reason === 'prefetch'))
+  if (retained && (reason === 'navigation' || reason === 'prefetch')) {
+    await view;
     return retained;
+  }
 
   const options = { signal: request.signal };
   // Reconnects still recover the full queue, including missed removal events.
@@ -61,6 +65,7 @@ export async function clientLoader({
       ),
       api.v2.get('/rooms/{id}/states', { id: roomId }, options),
       getProviders(options),
+      view,
     ]);
   const [roomErr, room] = roomRes;
   const [playlistItemsErr, playlistItems] = playlistItemsRes;

@@ -1,4 +1,5 @@
 import {
+  Await,
   useURLLocation as useLocation,
   useNavigationType,
 } from '@kasperrt/smolter/preact';
@@ -18,7 +19,7 @@ import { LegalAcknowledgement } from './LegalAcknowledgement';
 import { NightTrain } from './NightTrain';
 import { ProductIntroduction } from './ProductIntroduction';
 import { ProviderAttribution } from './ProviderAttribution';
-import { RoomDiscovery } from './RoomDiscovery';
+import { RoomDiscovery, RoomDiscoverySkeleton } from './RoomDiscovery';
 import { WatchIntroduction } from './WatchIntroduction';
 
 interface HomeLandingProps extends HomeLoaderData {
@@ -142,14 +143,28 @@ export function HomeLanding({
           >
             <span className="h-1 w-10 rounded-full bg-[var(--theme-text-muted)] opacity-80 transition-opacity group-hover:opacity-100 sm:w-14" />
           </button>
-          <RoomDiscovery
-            key={swapKey}
-            initial={data.roomDiscovery}
-            onJoinRoom={onJoinRoom}
-          />
-          <ProviderAttribution
-            providers={watch ? ['youtube'] : (data.providers ?? [])}
-          />
+          <Await
+            resolve={data.roomDiscovery}
+            fallback={<RoomDiscoverySkeleton />}
+          >
+            {(rooms) => (
+              <RoomDiscovery
+                key={swapKey}
+                initial={rooms}
+                onJoinRoom={onJoinRoom}
+              />
+            )}
+          </Await>
+          <Await
+            resolve={data.providers}
+            fallback={<div aria-hidden="true" className="mt-6 h-10" />}
+          >
+            {(providers) => (
+              <ProviderAttribution
+                providers={watch ? ['youtube'] : (providers ?? [])}
+              />
+            )}
+          </Await>
           {!watch && (
             <ProductIntroduction onGeneratePlaylist={onGeneratePlaylist} />
           )}

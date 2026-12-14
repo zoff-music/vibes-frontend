@@ -57,15 +57,19 @@ export async function loadRoomPanel(panel: RoomPanel) {
       await import('../components/RoomSettingsMenu');
       break;
     case 'settings/device':
-      await import('../components/RoomSettingsMenu');
-      await import('../../../components/profile/ProfileSettingsModal');
+      await Promise.all([
+        import('../components/RoomSettingsMenu'),
+        import('../../../components/profile/ProfileSettingsModal'),
+      ]);
       break;
     case 'remote':
       await import('../../../components/remote/RemoteControlDialog');
       break;
     case 'share/embed':
-      await import('../components/RoomSharePanel');
-      await import('../components/EmbedSharePanel');
+      await Promise.all([
+        import('../components/RoomSharePanel'),
+        import('../components/EmbedSharePanel'),
+      ]);
       break;
     case 'share':
       await import('../components/RoomSharePanel');

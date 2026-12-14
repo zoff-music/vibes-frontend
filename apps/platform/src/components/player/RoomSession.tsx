@@ -9,6 +9,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -19,6 +20,7 @@ import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomPreviewStore } from '../../stores/roomPreviewStore';
 import { desktopBridge } from '../../utils/desktopBridge';
+import { getLoadedWebRoomView } from '../../utils/warmRoomEntry';
 
 const WebRoomView = lazy(async () => {
   const module = await import('../../routes/$id.$/components/RoomView');
@@ -46,7 +48,6 @@ export function RoomSession() {
   const enabled = usePersistentPlayerStore((state) => state.enabled);
   const rootData = useAppRootData();
   const isDesktop = Boolean(rootData?.desktop);
-  const RoomView = isDesktop ? DesktopRoomView : WebRoomView;
   const isFloatingWindow = Boolean(rootData?.floating);
   // Desktop: the room always keeps playing while you browse the app. With the
   // floating player setting on, leaving the room pops the player out into the
@@ -55,6 +56,14 @@ export function RoomSession() {
   const retain = isDesktop ? !isFloatingWindow && !floatOut : enabled;
   const [retained, setRetained] = useState<RoomLoaderData | null>(null);
   const current = active ? data : retain ? retained : null;
+  const hasRoom = Boolean(current);
+  // Client navigation already loaded the view. Render it in the snapshot
+  // instead of suspending for a second import. Keep the same component for
+  // the session, including an initial SSR load and a docked player.
+  const RoomView = useMemo(() => {
+    if (isDesktop) return DesktopRoomView;
+    return (hasRoom && getLoadedWebRoomView()) || WebRoomView;
+  }, [hasRoom, isDesktop]);
   const lastRoomRef = useRef<{ id: string; name: string } | null>(null);
   const prevFloatOutRef = useRef(floatOut);
   const setActiveRoomId = usePersistentPlayerStore(

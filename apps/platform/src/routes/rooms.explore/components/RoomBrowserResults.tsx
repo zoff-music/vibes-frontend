@@ -3,6 +3,7 @@ import { splitRoomSections } from '@vibes/ui/shared';
 import { PublicRoomTile } from '@vibes/ui/web';
 import { memo, useEffect, useMemo, useState } from 'preact/compat';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
+import { warmRoomView } from '../../../utils/warmRoomEntry';
 
 interface RoomBrowserResultsProps {
   rooms: (Pick<PublicRoomV3, 'id' | 'name' | 'roomType'> &
@@ -55,6 +56,9 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
   );
 
   const { featured, remaining } = splitRoomSections(rooms, featureLive);
+  // All tiles share the same small route module. Only observe the first
+  // visible row, keeping the full view and room requests off the initial path.
+  const firstRoom = featured[0] ?? remaining[0];
   const renderRoom = (
     room: RoomBrowserResultsProps['rooms'][number],
     variant: 'featured' | 'row',
@@ -63,6 +67,8 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
       <PublicRoomTile
         room={room}
         onJoin={onJoin}
+        onJoinIntent={warmRoomView}
+        prefetch={room === firstRoom ? 'viewport' : 'intent'}
         favourite={favouriteIds.has(room.id)}
         adminBadge={adminIds.has(room.id)}
         onToggleFavourite={() =>

@@ -1,4 +1,4 @@
-import { Link, NavLink } from '@kasperrt/smolter/preact';
+import { Link, NavLink, useURLLocation } from '@kasperrt/smolter/preact';
 import {
   IconButton,
   IconLinkButton,
@@ -20,6 +20,9 @@ const LazyProfileSettingsModal = lazy(async () => {
 });
 
 export function SiteHeader() {
+  // Leaving a room puts the home link under the pointer. Don't prefetch
+  // the page we just opened when the browser fires pointerenter again.
+  const { pathname } = useURLLocation();
   const {
     isOpen: showSettings,
     setOpen: setShowSettings,
@@ -36,6 +39,7 @@ export function SiteHeader() {
             to="/"
             aria-label="Zoff home — ゾフ Shared rooms"
             prefetch="intent"
+            prefetchData={pathname !== '/'}
             className={siteBrandLinkClassName}
           >
             <SiteBrand />
@@ -46,6 +50,7 @@ export function SiteHeader() {
             <NavLink
               prefetch="intent"
               to="/rooms/explore"
+              prefetchData={pathname !== '/rooms/explore'}
               className={siteNavigationClassName}
             >
               Rooms
@@ -53,6 +58,7 @@ export function SiteHeader() {
             <NavLink
               prefetch="intent"
               to="/discovery/apps"
+              prefetchData={pathname !== '/discovery/apps'}
               className={siteNavigationClassName}
             >
               Apps

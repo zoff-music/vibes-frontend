@@ -29,11 +29,12 @@ export function RoomTypeLinks({ selected, href }: RoomTypeLinksProps) {
           <Link
             key={label}
             to={href(roomType)}
+            prefetchData={!active}
             replace
             preventScrollReset
             aria-current={active ? 'page' : false}
             className={classNames(
-              'focus-visible:ring-secondary flex h-full flex-1 items-center justify-center sm:flex-none rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
+              'focus-visible:ring-secondary text-caption flex h-full min-w-11 flex-1 items-center justify-center rounded-lg px-3 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none sm:flex-none sm:text-xs',
               active &&
                 'bg-theme-elevated text-theme dark:bg-primary/20 shadow-xs',
               !active && 'text-theme-muted hover:text-theme',

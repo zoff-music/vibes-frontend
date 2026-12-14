@@ -237,7 +237,7 @@
 @keyframes page-rise-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 4px, 0);
   }
 }
 
@@ -253,7 +253,7 @@
 @keyframes scene-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(1.01);
+    transform: translate3d(0, 8px, 0) scale(1.005);
   }
 }
 
@@ -414,7 +414,7 @@
   }
 
   &::view-transition-group(*) {
-    animation-duration: 220ms;
+    animation-duration: 140ms;
     animation-timing-function: ease-out;
     /* Snapshots already contain the glass surface. Do not blur the new page
        behind an outgoing card; generated browser keyframes also set this. */
@@ -428,13 +428,14 @@
     animation: none;
   }
 
-  &::view-transition-old(site-footer) {
+  &::view-transition-old(site-footer),
+  &::view-transition-old(page-content) {
     opacity: 1;
-    animation: page-fade-out 120ms ease-out both;
+    animation: page-fade-out 80ms ease-out both;
   }
 
   &::view-transition-new(site-footer) {
-    animation: page-fade-in 200ms ease-out 40ms both;
+    animation: page-fade-in 130ms ease-out both;
   }
 
   &::view-transition-old(*) {
@@ -474,13 +475,8 @@
 
   /* The outgoing page clears quickly while the next one rises in over it,
      so there is no blank dip between pages. */
-  &::view-transition-old(page-content) {
-    opacity: 1;
-    animation: page-fade-out 120ms ease-out both;
-  }
-
   &::view-transition-new(page-content) {
-    animation: page-rise-in 240ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
+    animation: page-rise-in 130ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   &::view-transition-group(persistent-player) {
@@ -519,7 +515,7 @@
 
   &.scene-transition::view-transition-group(room-video) {
     z-index: 50;
-    animation-duration: 460ms;
+    animation-duration: 240ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     overflow: hidden;
     border-radius: 1.25rem;
@@ -535,31 +531,31 @@
 
   &.scene-transition::view-transition-old(room-video) {
     opacity: 1;
-    animation: room-video-out 260ms ease-in 120ms both;
+    animation: room-video-out 140ms ease-in 60ms both;
   }
 
   &.scene-transition::view-transition-new(room-video) {
     opacity: 1;
-    animation: page-fade-in 260ms ease-out 60ms both;
+    animation: page-fade-in 160ms ease-out 30ms both;
   }
 
   /* Entering a room with no floating player: the video arrives on its own. */
   &.scene-transition::view-transition-new(room-video):only-child {
-    animation: room-video-enter 460ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+    animation: room-video-enter 210ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
   }
 
   /* Leaving without the persistent player: the video simply goes with the room. */
   &.scene-transition::view-transition-old(room-video):only-child {
-    animation: scene-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+    animation: scene-out 120ms cubic-bezier(0.4, 0, 1, 1) both;
   }
 
   &.scene-transition::view-transition-old(root) {
     opacity: 1;
-    animation: scene-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+    animation: scene-out 120ms cubic-bezier(0.4, 0, 1, 1) both;
   }
 
   &.scene-transition::view-transition-new(root) {
-    animation: scene-in 380ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+    animation: scene-in 200ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both;
   }
 
   &.scene-enter::view-transition-old(root),
@@ -569,20 +565,20 @@
   }
 
   &.scene-enter::view-transition-new(root) {
-    animation: room-reveal 300ms cubic-bezier(0.2, 0.65, 0.35, 1) both;
+    animation: room-reveal 200ms cubic-bezier(0.2, 0.65, 0.35, 1) both;
   }
 
   &.scene-enter::view-transition-group(room-video) {
-    animation-duration: 300ms;
+    animation-duration: 200ms;
   }
 
   &.scene-enter::view-transition-new(room-video):only-child {
-    animation: room-video-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: room-video-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   /* Keep the browser-generated player geometry on the same clock as the wipe. */
   &.scene-player {
-    --player-duration: 520ms;
+    --player-duration: 280ms;
     --player-easing: cubic-bezier(0.35, 0.05, 0.25, 1);
   }
 

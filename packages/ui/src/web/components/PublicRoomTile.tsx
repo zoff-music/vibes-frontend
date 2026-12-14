@@ -24,6 +24,8 @@ interface PublicRoomTileProps {
     >;
   detailsPlaceholder?: string;
   onJoin?: (roomId: string) => void;
+  onJoinIntent?: () => void;
+  prefetch?: 'intent' | 'viewport';
   favourite?: boolean;
   onToggleFavourite?: () => void;
   adminBadge?: boolean;
@@ -35,6 +37,8 @@ interface PublicRoomTileProps {
 export function PublicRoomTile({
   room,
   onJoin,
+  onJoinIntent,
+  prefetch = 'intent',
   detailsPlaceholder = 'Loading room details…',
   favourite = false,
   onToggleFavourite,
@@ -86,7 +90,11 @@ export function PublicRoomTile({
     >
       <Link
         to={`/${encodeURIComponent(room.id)}`}
-        prefetch="intent"
+        prefetch={prefetch}
+        {...(onJoinIntent && {
+          onPointerEnter: onJoinIntent,
+          onFocus: onJoinIntent,
+        })}
         onClick={handleClick}
         onKeyDown={(event) => {
           if (event.key !== ' ' || !onPreview) return;
