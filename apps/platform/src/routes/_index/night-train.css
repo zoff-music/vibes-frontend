@@ -119,20 +119,22 @@
   );
 }
 .night-cars {
-  width: calc(2 * 636 / 218 * 100%);
+  /* A single 636px train crosses a 218px opening. Start mid-pass on
+     first paint, then leave the track empty between departures. */
+  width: calc(636 / 218 * 100%);
   height: calc(44 / 48 * 100%);
   background:
-    url("../../assets/night-train/train.webp?no-inline") left / 50% 100%
-    repeat-x;
-  animation: night-travel 17.667s linear infinite;
+    url("../../assets/night-train/train.webp?no-inline") left / 100% 100%
+    no-repeat;
+  animation: night-travel 28s linear -6s infinite;
 }
 .night-city[data-powered="true"] .night-cars::before {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    url("../../assets/night-train/express.webp?no-inline") left / 50% 100%
-    repeat-x;
+    url("../../assets/night-train/express.webp?no-inline") left / 100% 100%
+    no-repeat;
   animation: night-charge 400ms ease-out both;
 }
 .night-sparks {
@@ -276,8 +278,12 @@
   }
 }
 @keyframes night-travel {
+  from {
+    transform: translateX(calc(218 / 636 * 100%));
+  }
+  85%,
   to {
-    transform: translateX(-50%);
+    transform: translateX(-100%);
   }
 }
 @keyframes night-charge {
@@ -341,6 +347,11 @@
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
+  /* With the scene unpinned, text can pass behind the sticky navigation
+     as soon as scrolling starts. Keep its backing solid throughout. */
+  .site-layout:has(.night-home) .site-header::before {
+    opacity: 1;
+  }
   .night-city *,
   .night-city *::before,
   .night-city *::after {
@@ -356,12 +367,12 @@
 }
 /* The sheet follows document scrolling even without scroll timelines. */
 @supports (animation-timeline: scroll()) {
-  .site-layout:has(.night-home) .site-header::before {
-    animation: night-header linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 8rem;
-  }
   @media (prefers-reduced-motion: no-preference) {
+    .site-layout:has(.night-home) .site-header::before {
+      animation: night-header linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 8rem;
+    }
     .night-city {
       animation: night-recede linear both;
       animation-timeline: scroll(root);
