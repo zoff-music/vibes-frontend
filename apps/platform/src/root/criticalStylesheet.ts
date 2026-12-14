@@ -8,9 +8,11 @@ export async function waitForCriticalStylesheet() {
   const stylesheet = document.querySelector<HTMLLinkElement>(
     'link[data-critical-stylesheet]',
   );
-  if (!stylesheet || stylesheet.sheet) return;
+  if (!stylesheet) return;
 
-  if (stylesheet.dataset.criticalStylesheet !== 'error') {
+  // WebKit can expose an empty sheet even after an explicit load error.
+  const failed = () => stylesheet.dataset.criticalStylesheet === 'error';
+  if (!stylesheet.sheet && !failed()) {
     await new Promise<void>((resolve) => {
       const finish = () => {
         window.clearTimeout(timeout);
@@ -24,7 +26,7 @@ export async function waitForCriticalStylesheet() {
     });
   }
 
-  if (stylesheet.sheet) return;
+  if (stylesheet.sheet && !failed()) return;
 
   // The app also serves these hashed assets. Retry once on this origin
   // without holding up hydration or replacing the inline first-paint rules.

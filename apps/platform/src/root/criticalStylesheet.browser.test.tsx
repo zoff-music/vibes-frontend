@@ -46,13 +46,16 @@ it('lets the full stylesheet finish before hydration on a normal load', async ()
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it.each(['before', 'during'] as const)(
+it.each(['before', 'during', 'with an empty sheet before'] as const)(
   'recovers when the asset host fails %s startup',
   async (timing) => {
     vi.useFakeTimers();
     const link = pendingSheet();
     link.href = 'https://assets.example.com/assets/abc.css';
-    if (timing === 'before') link.dispatchEvent(new Event('error'));
+    if (timing === 'with an empty sheet before') {
+      Object.defineProperty(link, 'sheet', { value: new CSSStyleSheet() });
+    }
+    if (timing !== 'during') link.dispatchEvent(new Event('error'));
     const ready = vi.fn();
     void waitForCriticalStylesheet().then(ready);
     if (timing === 'during') link.dispatchEvent(new Event('error'));

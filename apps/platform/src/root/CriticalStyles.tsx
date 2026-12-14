@@ -24,8 +24,8 @@ export function CriticalStyles({ href, nonce }: CriticalStylesProps) {
         media={active ? 'all' : 'print'}
         data-critical-stylesheet=""
       />
-      {/* Capture both outcomes before the client module starts. A failed
-          request and a pending request both have a null link.sheet. */}
+      {/* Capture both outcomes before the client module starts. The sheet
+          property alone cannot distinguish pending and failed requests. */}
       <script
         {...(nonce && { nonce })}
         dangerouslySetInnerHTML={{ __html: activateStylesheet }}
