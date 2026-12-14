@@ -12,6 +12,7 @@ export interface RoomBrowserSearch {
 
 export interface RoomBrowserLoaderData {
   result: PublicRoomResultV3 | null;
+  firstPage?: Promise<PublicRoomResultV3 | null>;
   search: RoomBrowserSearch;
 }
 

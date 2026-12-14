@@ -15,7 +15,6 @@ vi.mock('@kasperrt/smolter/preact', async (importOriginal) => ({
   useRootData: () => ({ theme: 'auto' }),
   useURLLocation: () => new URL('https://zoff.test/'),
   useNavigationType: () => 'POP',
-  useNavigation: () => ({ state: 'idle' }),
   useFetcher: () => ({ state: 'idle', load: vi.fn(), submit: vi.fn() }),
   Link: ({ to, children }: { to: string; children: ComponentChildren }) => (
     <a href={to}>{children}</a>
@@ -40,7 +39,10 @@ const root = document.createElement('div');
 const button = (name: string) =>
   page.getByRole('button', { name, exact: true });
 
-function mount(overrides: Partial<HomeLoaderData['data']> = {}) {
+function mount(
+  overrides: Partial<HomeLoaderData['data']> = {},
+  pendingRoomSlug?: string,
+) {
   document.body.append(root);
   render(
     <SiteLayout
@@ -53,8 +55,8 @@ function mount(overrides: Partial<HomeLoaderData['data']> = {}) {
       footer={<SiteFooter />}
     >
       <HomeScreen
+        {...(pendingRoomSlug && { pendingRoomSlug })}
         navigate={vi.fn()}
-        navigationType="POP"
         searchParams={new URLSearchParams()}
         data={{
           roomDiscovery: {
@@ -312,6 +314,13 @@ it('keeps room entry interactive while the discovery requests are pending', asyn
   ).not.toBeNull();
   await button('Toggle AI playlist generation').click();
   await expect.element(button('Generate room')).toBeEnabled();
+});
+
+it('locks just the join controls while another room is opening', async () => {
+  mount({}, 'midnight');
+  await expect.element(button('Joining…')).toBeDisabled();
+  const link = page.getByRole('link', { name: 'Open YouTube' }).element();
+  expect(getComputedStyle(link).pointerEvents).toBe('auto');
 });
 
 it('respects a change in reduced motion while the homepage is open', async () => {

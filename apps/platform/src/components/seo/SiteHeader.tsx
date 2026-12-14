@@ -1,4 +1,9 @@
-import { Link, NavLink, useURLLocation } from '@kasperrt/smolter/preact';
+import {
+  Link,
+  NavLink,
+  useNavigation,
+  useURLLocation,
+} from '@kasperrt/smolter/preact';
 import {
   IconButton,
   IconLinkButton,
@@ -12,6 +17,7 @@ import {
 import { lazy, Suspense, useRef } from 'preact/compat';
 import { useDeviceSettings } from '../../hooks/useDeviceSettings';
 import { loadDeviceSettings } from '../../utils/homePanel';
+import { routePrefetch } from '../../utils/routePrefetch';
 
 const LazyProfileSettingsModal = lazy(async () => {
   const module = await loadDeviceSettings();
@@ -23,6 +29,13 @@ export function SiteHeader() {
   // Leaving a room puts the home link under the pointer. Don't prefetch
   // the page we just opened when the browser fires pointerenter again.
   const { pathname } = useURLLocation();
+  const navigation = useNavigation();
+  const destination = navigation.location?.pathname;
+  const changingPage =
+    navigation.state === 'loading' &&
+    destination &&
+    destination !== pathname &&
+    destination !== '/settings/device';
   const {
     isOpen: showSettings,
     setOpen: setShowSettings,
@@ -47,6 +60,14 @@ export function SiteHeader() {
         }
         navigation={
           <>
+            {changingPage && (
+              <span
+                role="status"
+                className="route-progress from-primary to-secondary pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-linear-to-r"
+              >
+                <span className="sr-only">Opening page…</span>
+              </span>
+            )}
             <NavLink
               prefetch="intent"
               to="/rooms/explore"
@@ -56,9 +77,8 @@ export function SiteHeader() {
               Rooms
             </NavLink>
             <NavLink
-              prefetch="intent"
+              prefetch={routePrefetch()}
               to="/discovery/apps"
-              prefetchData={pathname !== '/discovery/apps'}
               className={siteNavigationClassName}
             >
               Apps

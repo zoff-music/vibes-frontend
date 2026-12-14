@@ -8,6 +8,7 @@ import {
   createPublicRoomPageRequest,
   getRateLimitResponse,
 } from '@vibes/api';
+import { getCurrentPath } from '../../utils/navigationHistory';
 import {
   publicRoomPageSize,
   type RoomBrowserLoaderData,
@@ -17,9 +18,12 @@ import {
 
 const getPublicRooms = createPublicRoomPageRequest(apiV3);
 
-export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
+export async function clientLoader({
+  request,
+  reason,
+}: ClientLoaderFunctionArgs) {
   const search = readRoomBrowserSearch(request);
-  const [error, result] = await getPublicRooms(
+  const page = getPublicRooms(
     {
       q: search.q,
       roomType: search.roomType,
@@ -31,6 +35,21 @@ export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
     new URL(request.url).searchParams.get('intent') === 'prefetch',
   );
 
+  // Only a fresh visit can show the library before its public list arrives.
+  // Keep existing results mounted for filters, retries and page redirects.
+  if (
+    (reason === 'navigation' || reason === 'prefetch') &&
+    getCurrentPath() !== '/rooms/explore' &&
+    search.from === 0
+  ) {
+    return {
+      result: null,
+      search,
+      firstPage: page.then(([error, result]) => (error ? null : result)),
+    } satisfies RoomBrowserLoaderData;
+  }
+
+  const [error, result] = await page;
   if (error || !result) {
     const rateLimitResponse = getRateLimitResponse([error]);
     return data({ result: null, search } satisfies RoomBrowserLoaderData, {

@@ -89,7 +89,7 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
     syncTheme();
   }, [syncTheme]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     updateNavigationHistory(location.pathname);
   }, [location.pathname]);
 

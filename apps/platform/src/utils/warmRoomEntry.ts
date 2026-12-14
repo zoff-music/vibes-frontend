@@ -12,6 +12,7 @@ let loadedView:
   | undefined;
 
 export async function loadWebRoomView() {
+  if (loadedView) return;
   const module = await import('../routes/$id.$/components/RoomView');
   loadedView = module.RoomView;
 }

@@ -3,6 +3,7 @@ import { splitRoomSections } from '@vibes/ui/shared';
 import { PublicRoomTile } from '@vibes/ui/web';
 import { memo, useEffect, useMemo, useState } from 'preact/compat';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
+import { routePrefetch } from '../../../utils/routePrefetch';
 import { warmRoomView } from '../../../utils/warmRoomEntry';
 
 interface RoomBrowserResultsProps {
@@ -68,7 +69,7 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
         room={room}
         onJoin={onJoin}
         onJoinIntent={warmRoomView}
-        prefetch={room === firstRoom ? 'viewport' : 'intent'}
+        prefetch={room === firstRoom ? routePrefetch() : 'intent'}
         priorityArtwork={room === featured[0]}
         favourite={favouriteIds.has(room.id)}
         adminBadge={adminIds.has(room.id)}

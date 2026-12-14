@@ -117,6 +117,7 @@ export function DemoGuestPhone({
                         <motion.li
                           key={item.id}
                           layout="position"
+                          layoutDependency={index}
                           transition={{ duration: 0.55, ease }}
                           className="relative"
                         >

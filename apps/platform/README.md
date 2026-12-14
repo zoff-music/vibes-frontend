@@ -321,8 +321,8 @@ and `watchPages.ts` collect those modules for the sitemap. Each discovery topic
 has its own route module, importing only its copy and previews. Shared page
 layouts accept preview slots rather than importing every showcase. Direct visits
 still render complete content and metadata on the server; client navigation
-loads the matched route without a static-copy loader request. Intent prefetching
-loads that route and its static dependencies together. Keep the lightweight navigation list in
+loads the matched route without a static-copy loader request. Visible guide
+links warm their route code and static dependencies. Keep the navigation list in
 `src/seo/productNavigation.ts` in sync. Keep descriptions factual and public.
 `/sitemap.xml` contains only stable product and policy URLs, never live rooms
 or session data. `/robots.txt` points to this sitemap. The homepage identifies
@@ -409,11 +409,8 @@ skyline and stars, and clicking the sky launches fireworks. Reduced motion
 disables the moving scenery, typing, fireworks
 and sticky scroll effect. The room form remains usable throughout.
 
-Page transitions preserve the shared site header. Only policy heroes share a
-snapshot name with other policy heroes; the interactive landing hero must not
-morph into a legal document. Unrelated content crossfades while matching surfaces
-stay stable, using the shared Tailwind `page-transitions` utility and component
-transition-name utilities. Reduced motion disables these animations.
+Page transitions keep the header stationary while the new main content fades
+and slides into place. Reduced motion disables the entrance animation.
 
 `/rooms/explore` lists twelve public rooms per page, with type filters and
 room-name search. The first request uses the server loader, defaulting to all
@@ -422,8 +419,14 @@ loads the browser code when “See all” enters the viewport. The first room ti
 loads the shared route code when visible. Hovering or focusing a tile warms
 the full view without joining a room or opening its streams.
 Once selected, the room view, panel code and live data load concurrently.
-Subsequent filter, search and page navigation uses the route's `clientLoader` and `@vibes/api`
-directly. Components only submit forms and navigate; they do not make REST
+On a client visit to the first Explore page, the route returns the public
+list as a promise. Search and saved rooms work while the results are pending.
+On Back or Forward, the homepage and Explore temporarily reserve the last
+measured list height for the same history entry at the same viewport width.
+This lets Smolter restore the scroll position even before the results arrive.
+Changing filters, submitting a search or paging within Explore still waits for
+the route's `clientLoader` and `@vibes/api` so the existing page stays usable.
+Components only submit forms and navigate. They do not make REST
 requests. Keep the previous results visible while loading and preserve filter
 state in the URL. Search and filter changes reset pagination. The pager shows
 an inline loading indicator and blocks duplicate pagination while a request is
@@ -859,7 +862,10 @@ polling or automatic reload loops that interrupt playback or editing. React
 Router retains its own missing-module and manifest-mismatch recovery behavior.
 Keep eager discovery on footer policy links: removing it saved only about 180
 Brotli bytes in the measured discovery response and introduced a click-time
-manifest dependency. Common navigation keeps intent prefetching.
+manifest dependency. Apps, FAQ, visible guides, See all and the first room
+tile warm route code when visible. This does not request room data or the
+desktop release feed. On Data Saver or 2G connections these links wait for
+interaction. Other links keep intent prefetching.
 
 The shared server negotiates compression and serves hashed assets with an
 immutable one-year cache lifetime. A compressed HTML body below 14 kB is a
@@ -887,21 +893,22 @@ both transfer size and interaction performance when changing memoization.
 
 ### Route transitions (Smolter 0.5.6)
 
-Page modules export the shared `viewTransition` callback. Platform keeps its
-SSR root shell mounted; only `page-content` crossfades. The header, footer,
-background and persistent player do not fade on page navigation. Room entry and
-exit use one scene dissolve once route data is ready, with the outgoing scene
-held opaque beneath the destination. Docking or restoring a persistent player
+Page modules export the shared `viewTransition` callback. Ordinary navigation
+commits as soon as the destination is ready. The new main or room content
+animates in place for 165 ms without a document capture or an input lock.
+The shared header, footer, background and player stay outside that animation.
+After 120 ms a thin progress line under the site header signals a slow route.
+Docking or restoring a persistent player
 reveals the destination through a circle expanding from the navigation control.
 The video and circle share their duration and easing. On return, the circle
 reveals the room over the stationary homepage as the video moves into place. The floating
 controls fade at the dock as the video departs or arrives. Background gradients
 and the grid stay still while the player is docked. Same-room panels also commit immediately so
 provider iframes stay live. Joining keeps the current page visible with inline
-button feedback instead of a blocking loading overlay. Device
+button feedback. Other links remain available during a join. Device
 settings, filters, hash jumps and homepage controls retain their
-own local behavior. Reduced motion and hidden tabs bypass snapshots; rapid
-navigation cancels the previous snapshot.
+own local behavior. Reduced motion and hidden tabs skip entrance animations.
+Rapid navigation cancels a pending player snapshot.
 
 Document departures use Smolter’s `next.leaving` flag. Same-origin handoffs
 commit with `crossDocument: []`, preserving the shared stylesheet’s browser
