@@ -1,5 +1,5 @@
 import { DeferredContent } from '@vibes/ui/web';
-import { lazy } from 'preact/compat';
+import { lazy, memo } from 'preact/compat';
 import { LiveRoomDemoPlaceholder } from '../seo/LiveRoomDemoPlaceholder';
 import { GuideLink } from './FeatureSection';
 
@@ -14,7 +14,11 @@ interface RoomDemoSectionProps {
 }
 
 // The homepage's full-width look inside a real room.
-export function RoomDemoSection({ watch = false }: RoomDemoSectionProps) {
+// An input change or an outgoing route's pending state must not remeasure
+// the example queue. It owns its timers and local playback state.
+export const RoomDemoSection = memo(function RoomDemoSection({
+  watch = false,
+}: RoomDemoSectionProps) {
   return (
     <section
       id="inside-a-room"
@@ -50,4 +54,4 @@ export function RoomDemoSection({ watch = false }: RoomDemoSectionProps) {
       </div>
     </section>
   );
-}
+});

@@ -20,6 +20,46 @@
   }
 }
 
+/* The new view is usable from the first frame. Keep the sticky navigation
+   outside this layer, including when opening a room or returning home. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-route-enter] {
+    animation: route-enter 165ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes route-enter {
+  /* A translated anchor would move WebKit's restored scroll position. */
+  from {
+    opacity: 0.6;
+    translate: 0 5px;
+    overflow-anchor: none;
+  }
+  to {
+    overflow-anchor: none;
+  }
+}
+
+/* Quick changes finish before this becomes visible. No timer or layout work. */
+.route-progress {
+  animation: route-progress 2s cubic-bezier(0.15, 0.7, 0.25, 1) 120ms both;
+}
+
+@keyframes route-progress {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 0.92 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-progress {
+    animation: none;
+  }
+}
+
 @keyframes dice-roll {
   0% {
     transform: rotate(0deg) scale(1);

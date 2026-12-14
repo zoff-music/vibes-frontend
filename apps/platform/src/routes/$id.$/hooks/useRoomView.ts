@@ -1,7 +1,6 @@
 import {
   useFetcher,
   useNavigate,
-  useNavigationType,
   useRevalidator,
   useSearchParams,
 } from '@kasperrt/smolter/preact';
@@ -21,7 +20,6 @@ import {
   useQueueStore,
   useRoomStore,
 } from '@vibes/shared';
-import { useReducedMotion } from 'framer-motion';
 import {
   useCallback,
   useEffect,
@@ -35,10 +33,7 @@ import { useRememberRoom } from '../../../hooks/useRememberRoom';
 import { useAppRootData } from '../../../root/clientRootData';
 import { useCastStore } from '../../../stores/castStore';
 import { publicUrl } from '../../../utils/desktopBridge';
-import {
-  GENERATION_REFRESH_DELAY_MS,
-  roomEntryInitialState,
-} from '../constants';
+import { GENERATION_REFRESH_DELAY_MS } from '../constants';
 import type { RoomLoaderData } from '../loader';
 import type { RoomActionData } from '../utils/actions/clientAction';
 import { retainRoomData } from '../utils/roomPanel';
@@ -65,7 +60,6 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
 
   const id = loaderData.room.id;
   const navigate = useNavigate();
-  const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
   const revalidateRoute = useRevalidator();
   const sessionFetcher = useFetcher<RoomLoaderData>();
@@ -136,7 +130,6 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
           initialPreloadPlaylistItems: loaderData.playlistItems,
         }
       : {};
-  const shouldReduceMotion = useReducedMotion();
   const isAddModalVisible = panel === 'add';
   const showShare = panel === 'share' || panel === 'share/embed';
   const showSettings = panel === 'settings' || panel === 'settings/device';
@@ -514,13 +507,6 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     };
   }, [showSettings, open, id, isDesktop]);
 
-  const roomEntryInitial =
-    navigationType === 'PUSH' &&
-    !shouldReduceMotion &&
-    (typeof document === 'undefined' || !document.startViewTransition)
-      ? roomEntryInitialState
-      : false;
-
   return {
     loaderData,
     panelHref: href,
@@ -566,6 +552,5 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     handleGenerationStarted,
     handleShareRoom,
     handleJoinAdmin,
-    roomEntryInitial,
   };
 }

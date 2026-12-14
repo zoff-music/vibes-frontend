@@ -9,3 +9,4 @@ export const updateNavigationHistory = (nextPath: string) => {
 };
 
 export const getPreviousPath = () => previousPath;
+export const getCurrentPath = () => currentPath;

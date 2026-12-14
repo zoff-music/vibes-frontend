@@ -203,6 +203,7 @@ export function LiveRoomDemo({
                         <motion.li
                           key={item.id}
                           layout="position"
+                          layoutDependency={index}
                           data-demo-target={`item-${item.id}`}
                           initial={{ opacity: 0, y: 16 }}
                           animate={{ opacity: 1, y: 0 }}

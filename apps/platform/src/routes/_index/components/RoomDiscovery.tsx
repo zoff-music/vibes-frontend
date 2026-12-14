@@ -6,12 +6,14 @@ import {
   type LibraryTab,
   LibraryTabs,
 } from '../../../components/rooms/LibraryTabs';
+import { useRoomListRef } from '../../../components/rooms/useRoomListRef';
 import { useExperience } from '../../../hooks/useExperience';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import {
   type RoomDiscoveryData,
   saveRoomDiscoveryTab,
 } from '../../../utils/roomDiscovery';
+import { routePrefetch } from '../../../utils/routePrefetch';
 import { warmRoomView } from '../../../utils/warmRoomEntry';
 import type { clientLoader } from '../../resources.rooms/clientLoader';
 
@@ -22,10 +24,16 @@ interface RoomDiscoveryProps {
   onJoinRoom: (roomId: string) => void;
 }
 
-/** Match the toolbar and six preview rows during client navigation only. */
+/** Reserve six rows on a fresh visit and the previous list height on Back. */
 export function RoomDiscoverySkeleton() {
+  const list = useRoomListRef('home', true);
   return (
-    <section aria-busy="true" aria-label="Rooms">
+    <section
+      ref={list}
+      aria-busy="true"
+      aria-label="Rooms"
+      className="overflow-clip"
+    >
       <div className="bg-theme-surface mb-3 h-11 w-64 max-w-full rounded-xl" />
       <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3, 4, 5, 6].map((slot) => (
@@ -37,6 +45,8 @@ export function RoomDiscoverySkeleton() {
 }
 
 export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
+  const list = useRoomListRef('home', false);
+  const prefetch = routePrefetch();
   const roomType = useExperience();
   const [selected, setSelected] = useState<LibraryView>(initial.tab);
   const [mounted, setMounted] = useState(false);
@@ -193,7 +203,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   };
 
   return (
-    <section aria-labelledby="home-rooms-heading">
+    <section ref={list} aria-labelledby="home-rooms-heading">
       <h2 id="home-rooms-heading" className="sr-only">
         Rooms
       </h2>
@@ -206,7 +216,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         />
         <Link
           to="/rooms/explore"
-          prefetch="viewport"
+          prefetch={prefetch}
           aria-label="See all rooms"
           className="group text-theme-muted hover:text-theme focus-visible:ring-secondary inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
@@ -231,7 +241,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
                   room={room}
                   onJoin={onJoinRoom}
                   onJoinIntent={warmRoomView}
-                  prefetch={index === 0 ? 'viewport' : 'intent'}
+                  prefetch={index === 0 ? prefetch : 'intent'}
                   favourite={favouriteIds.has(room.id)}
                   adminBadge={adminIds.has(room.id)}
                   onToggleFavourite={() =>

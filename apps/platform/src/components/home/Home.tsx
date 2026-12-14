@@ -1,10 +1,12 @@
 import {
   useLoaderData,
   useNavigate,
-  useNavigationType,
+  useNavigation,
+  useRouter,
   useSearchParams,
   useURLLocation,
 } from '@kasperrt/smolter/preact';
+import { matchRoutes } from '@kasperrt/smolter/utils';
 import { useEffect } from 'preact/hooks';
 import { useExperience } from '../../hooks/useExperience';
 import { HomeScreen } from '../../routes/_index/components/HomeScreen';
@@ -21,7 +23,12 @@ export function Home() {
     [experience, loaderData, settings],
   );
   const navigate = useNavigate();
-  const navigationType = useNavigationType();
+  const router = useRouter();
+  const navigation = useNavigation();
+  const destination =
+    navigation.state === 'loading' && navigation.location
+      ? matchRoutes(router.routes, navigation.location.pathname)
+      : null;
   const [searchParams] = useSearchParams();
 
   return (
@@ -29,7 +36,10 @@ export function Home() {
       key={searchParams.get('mode') ?? 'room'}
       data={data}
       navigate={navigate}
-      navigationType={navigationType}
+      {...(destination?.route.path === '/:id/*' &&
+        destination.params.id && {
+          pendingRoomSlug: destination.params.id,
+        })}
       searchParams={searchParams}
     />
   );

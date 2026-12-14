@@ -6,7 +6,7 @@ import {
   PlusIcon,
   SparklesIcon,
 } from '@vibes/ui/web';
-import { AnimatePresence, m as motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'preact/compat';
 import { useArtworkPalette } from '../../../components/desktop/useArtworkPalette';
 import { useCastStore } from '../../../stores/castStore';
@@ -18,7 +18,6 @@ import { RoomConnections } from '../components/RoomConnections';
 import { RoomHeader } from '../components/RoomHeader';
 import { RoomPlayer } from '../components/RoomPlayer';
 import { RoomQueue } from '../components/RoomQueue';
-import { roomEntryTransition, roomEntryVisibleState } from '../constants';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
 import { loadAddToQueueModal } from '../utils/preloadQueueModal';
@@ -98,7 +97,6 @@ export function RoomView({
     handleGenerationStarted,
     handleShareRoom,
     handleJoinAdmin,
-    roomEntryInitial,
   } = useRoomView(initialData, minimized);
 
   const currentItemId = usePlaybackStore(
@@ -175,16 +173,13 @@ export function RoomView({
           )
         }
       />
-      <motion.div
-        animate={roomEntryVisibleState}
+      <div
         className={classNames(
           'room-entry relative min-h-dvh w-full min-w-0 overflow-x-hidden lg:h-dvh lg:min-h-0 lg:overflow-y-auto',
           !minimized && '[view-transition-name:page-content]',
           isPartyScreen && 'bg-theme',
           minimized && '!min-h-0 !h-auto !overflow-visible',
         )}
-        initial={roomEntryInitial}
-        transition={roomEntryTransition}
       >
         <section
           role={minimized ? 'region' : 'main'}
@@ -317,7 +312,7 @@ export function RoomView({
             )}
           </div>
         </section>
-      </motion.div>
+      </div>
       {!minimized && <RoomOverlayPanels roomId={id} url={shareUrl} />}
       <AnimatePresence>
         {showDeviceSelector && (

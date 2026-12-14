@@ -1,14 +1,8 @@
-import {
-  type NavigateFunction,
-  type NavigationType,
-  useFetcher,
-  useNavigation,
-} from '@kasperrt/smolter/preact';
+import { type NavigateFunction, useFetcher } from '@kasperrt/smolter/preact';
 import { limitRoomEntry } from '@vibes/models/limits';
-import { classNames, safeWrapAsync } from '@vibes/shared';
+import { safeWrapAsync } from '@vibes/shared';
 import { memo, useCallback, useEffect, useRef, useState } from 'preact/compat';
 import { useExperience } from '../../../hooks/useExperience';
-import { getPreviousPath } from '../../../utils/navigationHistory';
 import { warmRoomEntry } from '../../../utils/warmRoomEntry';
 import { preloadHomeAction } from '../clientAction';
 import type { HomeLoaderData } from '../loader';
@@ -20,7 +14,7 @@ import { ReturnToRoomPreview } from './ReturnToRoomPreview';
 
 interface HomeScreenProps extends HomeLoaderData {
   navigate: NavigateFunction;
-  navigationType: NavigationType;
+  pendingRoomSlug?: string;
   searchParams: URLSearchParams;
 }
 
@@ -28,7 +22,7 @@ interface HomeScreenProps extends HomeLoaderData {
 export const HomeScreen = memo(function HomeScreen({
   data,
   navigate,
-  navigationType,
+  pendingRoomSlug,
   searchParams,
 }: HomeScreenProps) {
   const [entry, setEntry] = useState('');
@@ -38,11 +32,6 @@ export const HomeScreen = memo(function HomeScreen({
   const previewReturn =
     import.meta.env.DEV && searchParams.get('preview') === 'return-to-room';
   const [isAIMode, setIsAIMode] = useState(searchParams.get('mode') === 'ai');
-  const navigation = useNavigation();
-  const pendingRoomSlug =
-    navigation.state === 'loading'
-      ? navigation.location?.pathname.match(/^\/([^/]+)\/?$/)?.[1]
-      : null;
   const heroRef = useRef<HTMLDivElement>(null);
   const roomNameRef = useRef<HTMLInputElement>(null);
   const [generationEntry, setGenerationEntry] = useState(0);
@@ -96,12 +85,6 @@ export const HomeScreen = memo(function HomeScreen({
     observer.observe(bounds);
     return () => observer.disconnect();
   }, []);
-  const previousPath = getPreviousPath();
-  const previousRoomId = previousPath?.match(/^\/([^/]+)$/)?.[1];
-  const shouldFadeIn =
-    navigationType === 'POP' &&
-    (typeof document === 'undefined' || !document.startViewTransition) &&
-    Boolean(previousRoomId && !RESERVED_TOP_LEVEL_PATHS.has(previousRoomId));
   const handleJoinRoom = (selectedRoomId?: string) => {
     const requestedRoomId = selectedRoomId ?? entry;
 
@@ -145,11 +128,7 @@ export const HomeScreen = memo(function HomeScreen({
   return (
     <div
       aria-busy={Boolean(pendingRoomSlug) || joining}
-      className={classNames(
-        'home-entry relative w-full',
-        shouldFadeIn && 'animate-fade-in',
-        (pendingRoomSlug || joining) && 'pointer-events-none',
-      )}
+      className="home-entry relative w-full"
     >
       <HomeLanding
         heroRef={heroRef}
@@ -195,10 +174,3 @@ export const HomeScreen = memo(function HomeScreen({
     </div>
   );
 });
-
-const RESERVED_TOP_LEVEL_PATHS = new Set([
-  'callback',
-  'privacy-policy',
-  'security',
-  'terms-of-service',
-]);

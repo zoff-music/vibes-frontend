@@ -9,6 +9,7 @@ import { Button } from '@vibes/ui/web';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import {
   type LibraryTab,
   LibraryTabs,
 } from '../../../components/rooms/LibraryTabs';
+import { useRoomListRef } from '../../../components/rooms/useRoomListRef';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import { type RoomBrowserLoaderData, roomBrowserUrl } from '../utils/search';
 import { RoomBrowserFilters } from './RoomBrowserFilters';
@@ -52,13 +54,43 @@ const pages: Record<ExploreTab, { title: string; description: string }> = {
   },
 };
 
-export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
+export function RoomBrowser({
+  result: loaded,
+  firstPage,
+  search,
+}: RoomBrowserLoaderData) {
+  // Resolve in the results area so a slow network never remounts the search
+  // field or resets a library tab the visitor has already selected.
+  const [settled, setSettled] = useState<{
+    request: NonNullable<RoomBrowserLoaderData['firstPage']>;
+    value: RoomBrowserLoaderData['result'];
+  }>();
+  useLayoutEffect(() => {
+    if (!firstPage) return;
+    let current = true;
+    void firstPage.then((value) => {
+      if (current) setSettled({ request: firstPage, value });
+    });
+    return () => {
+      current = false;
+    };
+  }, [firstPage]);
+  const result = firstPage
+    ? settled?.request === firstPage
+      ? settled.value
+      : undefined
+    : loaded;
   const navigate = useNavigate();
   const navigation = useNavigation();
   const revalidator = useRevalidator();
-  const resultsRef = useRef<HTMLElement>(null);
   const previousPage = useRef(search.from);
   const [exploreTab, setExploreTab] = useState<ExploreTab>('discover');
+  const isDiscover = exploreTab === 'discover';
+  const resultsRef = useRoomListRef(
+    'explore',
+    result === undefined,
+    isDiscover,
+  );
   const [query, setQuery] = useState(search.q);
   const [mounted, setMounted] = useState(false);
   const libraryRooms = useRoomLibraryStore((state) => state.rooms);
@@ -90,7 +122,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
     }
 
     previousPage.current = search.from;
-  }, [search.from]);
+  }, [resultsRef, search.from]);
 
   const publicRoomMap = useMemo(() => {
     const map = new Map(
@@ -156,7 +188,6 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
     },
   ];
 
-  const isDiscover = exploreTab === 'discover';
   const savedQuery = query.trim().toLowerCase();
   const savedRooms = {
     recent: recentRooms,
@@ -223,12 +254,28 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
             ref={resultsRef}
             tabIndex={-1}
             aria-label="Public room results"
-            aria-busy={pending}
+            aria-busy={pending || result === undefined}
             className={classNames(
               'scroll-mt-6 pt-5 transition-opacity duration-150 focus:outline-none',
+              result === undefined && 'overflow-clip',
               pending && 'opacity-60',
             )}
           >
+            {result === undefined && (
+              <div
+                role="status"
+                className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                <span className="sr-only">Loading public rooms…</span>
+                {[1, 2, 3, 4, 5, 6].map((row) => (
+                  <div
+                    key={row}
+                    aria-hidden="true"
+                    className="bg-theme-surface h-16 rounded-xl motion-safe:animate-pulse"
+                  />
+                ))}
+              </div>
+            )}
             {result && result.count > 0 && (
               <RoomBrowserResults
                 rooms={result.rooms}
@@ -270,7 +317,7 @@ export function RoomBrowser({ result, search }: RoomBrowserLoaderData) {
               </div>
             )}
 
-            {!result && (
+            {result === null && (
               <div className="px-5 py-14 text-center">
                 <p className="text-theme-muted text-sm">
                   We couldn’t load the rooms. Give it another try.
