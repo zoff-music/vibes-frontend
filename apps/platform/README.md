@@ -360,12 +360,12 @@ its editable vector source is alongside it. Regenerate the PNG at 1200×630
 after changing the SVG. Verify page metadata in server-rendered HTML, including
 canonical URLs without tracking parameters, rather than relying on hydration.
 
-The Music homepage introduces room creation and sharing, then shows the shared
-queue, room controls and phone remotes. A compact generation entry point follows
-these core features; the full generation preview belongs on the queue guide.
-App screenshots stay on the apps
-guide, and the embed configurator stays on the rooms guide. The homepage's
-server loader fetches community totals, public rooms, recent summaries and providers in parallel
+The homepage and each discovery page link to six distinct guides under
+“Ways to use Zoff”. The homepage header already links to Apps. A guide
+omits its own link. The full generation preview lives on the queue guide,
+app screenshots on the apps guide and the embed configurator on the rooms
+guide. The homepage's server loader fetches community totals, public rooms,
+recent summaries and providers in parallel
 and awaits the room lists and providers before rendering. Hydration reuses these
 values. On client navigation the home form opens immediately while the room
 preview and provider list resolve independently. Revalidation keeps the current
@@ -401,11 +401,12 @@ The artwork and gradients keep the foreground readable in both themes.
 Check contrast against the rendered sky at small phone and tablet widths,
 including the links at the edge of the illustration.
 
-Opening the playlist generator accelerates the existing train animation.
-Submitting a prompt triggers a second burst. The train settles into cruise
-speed while the prompt is open. The train runs whenever the scene is visible.
-Moving a mouse pans the skyline and stars, and clicking the sky launches
-fireworks. Reduced motion disables the moving scenery, typing, fireworks
+Reserve a row for provider marks directly below the form as providers load.
+Opening the playlist generator fades in the spark trail and keeps the train
+at express speed until the prompt closes. Submitting gives it an extra boost.
+The train runs whenever the scene is visible. Moving a mouse gently pans the
+skyline and stars, and clicking the sky launches fireworks. Reduced motion
+disables the moving scenery, typing, fireworks
 and sticky scroll effect. The room form remains usable throughout.
 
 Page transitions preserve the shared site header. Only policy heroes share a

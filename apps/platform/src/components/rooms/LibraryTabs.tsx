@@ -57,7 +57,7 @@ export function LibraryTabs<T extends string>({
             onClick={() => onSelect(tab.id)}
             className={classNames(
               // Share a full-width row evenly; size to the label when inline.
-              'focus-visible:ring-secondary text-caption flex h-full grow cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:px-3 sm:text-xs md:flex-none',
+              'focus-visible:ring-secondary text-caption flex h-full min-w-11 grow cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset max-[350px]:px-1.5 sm:px-3 sm:text-xs md:flex-none',
               active &&
                 'bg-theme-elevated text-theme dark:bg-primary/20 shadow-xs',
               !active && 'text-theme-muted hover:text-theme',

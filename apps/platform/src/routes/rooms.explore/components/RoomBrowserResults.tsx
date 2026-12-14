@@ -69,6 +69,7 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
         onJoin={onJoin}
         onJoinIntent={warmRoomView}
         prefetch={room === firstRoom ? 'viewport' : 'intent'}
+        priorityArtwork={room === featured[0]}
         favourite={favouriteIds.has(room.id)}
         adminBadge={adminIds.has(room.id)}
         onToggleFavourite={() =>

@@ -32,8 +32,8 @@ export function AddPlaylistItemSetupScene({
           {added && (
             <motion.div
               key="queued"
-              initial={{ opacity: 0, y: reducedMotion ? 0 : 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ y: reducedMotion ? 0 : 12 }}
+              animate={{ y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.45 }}
             >
               <QueueItem
@@ -47,7 +47,7 @@ export function AddPlaylistItemSetupScene({
           {!added && (
             <motion.div
               key="search-result"
-              exit={{ opacity: 0, y: reducedMotion ? 0 : -8 }}
+              exit={{ y: reducedMotion ? 0 : -8 }}
               transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
               <motion.div
@@ -65,11 +65,8 @@ export function AddPlaylistItemSetupScene({
                   thumbnailUrl={playlistItem.thumbnailUrl}
                   durationSeconds={playlistItem.duration}
                   onSelect={onAdd}
-                >
-                  <span className="text-primary mt-1 text-xs">
-                    + Add to queue
-                  </span>
-                </PlaylistItemSearchResult>
+                  actionLabel="+ Add to queue"
+                />
               </motion.div>
             </motion.div>
           )}

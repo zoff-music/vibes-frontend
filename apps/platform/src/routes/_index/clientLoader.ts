@@ -16,7 +16,7 @@ export async function clientLoader(
   const retained = getRetainedHomeData(roomType, openingSettings);
   if (retained && (reason === 'navigation' || reason === 'prefetch'))
     return retained;
-  // The hero is interactive without either below-the-fold read. Keep the
+  // The room form is interactive without either optional read. Keep the
   // router's abort signal and let each section settle independently.
   const providers = getProviders({ signal: request.signal }).then(
     ([error, result]) => (error ? null : result),

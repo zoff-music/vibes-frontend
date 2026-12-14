@@ -17,13 +17,13 @@ export function ProviderAttribution({ providers }: ProviderAttributionProps) {
 
   return (
     <nav
-      aria-label="Music providers"
-      className="mt-6 flex h-10 max-w-full items-center justify-center gap-4"
+      aria-label="Media providers"
+      className="-ml-3 flex h-11 max-w-full items-center gap-3"
     >
       {activeProviders.map((provider) => (
         <a
           aria-label={`Open ${providerNames[provider]}`}
-          className="hover:bg-theme-surface focus-visible:ring-secondary flex h-10 min-w-0 cursor-pointer items-center rounded-lg px-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="hover:bg-theme-surface focus-visible:ring-secondary pointer-events-auto flex h-11 min-w-0 cursor-pointer items-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none"
           href={providerURLs[provider]}
           key={provider}
           rel="noreferrer"
@@ -43,8 +43,8 @@ const orderedProviders: SourceType[] = ['youtube', 'soundcloud'];
 
 // One row at a fixed height, so switching Music and Watch never moves the page.
 const providerMarkSizes: Record<SourceType, string> = {
-  soundcloud: 'h-6 w-22',
-  youtube: 'h-7 w-21',
+  soundcloud: 'h-7 w-26',
+  youtube: 'h-10 w-30',
 };
 
 const providerNames: Record<SourceType, string> = {

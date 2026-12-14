@@ -1,7 +1,6 @@
 import { ArrowRightIcon, Button } from '@vibes/ui/web';
 import { RoomDemoSection } from '../../../components/discovery/RoomDemoSection';
 import { HomeFeatures } from '../../../components/home/HomeFeatures';
-import { musicFeatures } from '../../../seo/pages/home';
 import { CommunityStats } from './CommunityStats';
 import { HowItWorks } from './HowItWorks';
 
@@ -19,7 +18,7 @@ export function ProductIntroduction({
       {/* Below the fold everywhere; first paint does not need its styles. */}
       <div data-critical="defer">
         <RoomDemoSection />
-        <HomeFeatures features={musicFeatures} />
+        <HomeFeatures />
         <section
           id="ai-playlists"
           aria-labelledby="home-generation-heading"

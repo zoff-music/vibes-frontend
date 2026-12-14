@@ -71,7 +71,7 @@ export function HomeEntryControls({
   return (
     <section
       aria-label={active ? 'Generate a playlist' : 'Join a room'}
-      className="border-theme bg-theme-surface relative grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-1.5 rounded-2xl border p-1.5 shadow-md max-[350px]:grid-cols-[minmax(0,1fr)_5.875rem] sm:grid-cols-[minmax(0,1fr)_clamp(7rem,15vw,11rem)] sm:gap-2 sm:p-2 max-sm:[&_.generative-field]:h-11 max-md:[&_.generative-field>span[aria-hidden]:first-child:not(.absolute)]:hidden max-sm:[&_input]:px-2.5 max-sm:[&_input]:text-base"
+      className="border-theme bg-theme-surface relative grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-1.5 rounded-2xl border p-1.5 shadow-md max-[350px]:grid-cols-[minmax(0,1fr)_5.875rem] sm:grid-cols-[minmax(0,1fr)_clamp(7rem,15vw,11rem)] sm:gap-2 sm:p-2 max-sm:[&_.generative-field]:h-11 max-md:[&_.generative-field>span[aria-hidden]:first-child:not(.absolute)]:hidden max-[350px]:[&_input]:placeholder:text-[0.8125rem] max-sm:[&_input]:px-2.5 max-sm:[&_input]:text-base"
     >
       <div
         className="min-w-0 sm:relative"
@@ -106,7 +106,9 @@ export function HomeEntryControls({
         contentAlignment="between"
         className={classNames(
           'relative h-11! w-full gap-1 overflow-hidden bg-[#bf005c]! px-1! text-white! max-[350px]:text-[0.8125rem]! sm:h-12! sm:px-2! lg:px-4! dark:bg-[#ff4096]! dark:text-[#210723]!',
-          active && !generating && 'motion-safe:animate-generative-action',
+          active &&
+            !generating &&
+            'motion-safe:animate-generative-action disabled:bg-[#ebc4dc]! disabled:text-[#5b1840]! disabled:opacity-100! dark:disabled:bg-[#693256]! dark:disabled:text-[#ffe2f1]!',
           generating &&
             'disabled:opacity-100 motion-safe:animate-ai-button-glow',
         )}

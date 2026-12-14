@@ -207,9 +207,10 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         <Link
           to="/rooms/explore"
           prefetch="viewport"
-          className="group text-theme-muted hover:text-theme focus-visible:ring-secondary inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          aria-label="See all rooms"
+          className="group text-theme-muted hover:text-theme focus-visible:ring-secondary inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          See all
+          <span className="max-[350px]:sr-only">See all</span>
           <ArrowRightIcon
             aria-hidden="true"
             className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"

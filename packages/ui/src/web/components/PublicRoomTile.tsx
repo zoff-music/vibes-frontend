@@ -26,6 +26,7 @@ interface PublicRoomTileProps {
   onJoin?: (roomId: string) => void;
   onJoinIntent?: () => void;
   prefetch?: 'intent' | 'viewport';
+  priorityArtwork?: boolean;
   favourite?: boolean;
   onToggleFavourite?: () => void;
   adminBadge?: boolean;
@@ -39,6 +40,7 @@ export function PublicRoomTile({
   onJoin,
   onJoinIntent,
   prefetch = 'intent',
+  priorityArtwork = false,
   detailsPlaceholder = 'Loading room details…',
   favourite = false,
   onToggleFavourite,
@@ -126,7 +128,8 @@ export function PublicRoomTile({
               thumbnailUrl={currentItem.thumbnailUrl}
               width={featured ? 400 : 56}
               height={featured ? 200 : 56}
-              loading="lazy"
+              loading={priorityArtwork ? 'eager' : 'lazy'}
+              fetchPriority={priorityArtwork ? 'high' : 'auto'}
               className={classNames(
                 'object-cover transition-transform duration-200 motion-safe:group-hover:scale-105',
                 featured ? 'size-full' : 'size-14',
