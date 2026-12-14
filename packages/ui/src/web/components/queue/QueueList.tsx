@@ -1,6 +1,6 @@
 import { Link } from '@kasperrt/smolter/preact';
 import { type PlaylistItem, usePageVisibility } from '@vibes/shared';
-import { LayoutGroup, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import React from 'preact/compat';
 import { useQueueWindow } from '../../hooks/useQueueWindow';
 import { QueueEmptyIcon } from '../../icons';
@@ -90,20 +90,19 @@ const QueueListComponent: React.FC<Props> = ({
           setFocusedItemId(row?.dataset.queueRow ?? null);
         }}
       >
-        {/* Drop stale projections and pending exits on either visibility edge.
+        {/* Drop stale animations and pending exits on either visibility edge.
           Only queue rows remount; the room session and players stay mounted. */}
-        <LayoutGroup key={String(pageVisible)}>
-          <QueueRows
-            items={playlistItems}
-            range={range}
-            focusedItemId={focusedItemId}
-            instant={Boolean(reducedMotion || !pageVisible)}
-            {...(onVote && { onVote })}
-            {...(onRemove && { onRemove })}
-            {...(isAdmin !== undefined && { isAdmin })}
-            {...(votingPlaylistItemId && { votingPlaylistItemId })}
-          />
-        </LayoutGroup>
+        <QueueRows
+          key={String(pageVisible)}
+          items={playlistItems}
+          range={range}
+          focusedItemId={focusedItemId}
+          instant={Boolean(reducedMotion || !pageVisible)}
+          {...(onVote && { onVote })}
+          {...(onRemove && { onRemove })}
+          {...(isAdmin !== undefined && { isAdmin })}
+          {...(votingPlaylistItemId && { votingPlaylistItemId })}
+        />
       </ol>
     </QueueFocus>
   );

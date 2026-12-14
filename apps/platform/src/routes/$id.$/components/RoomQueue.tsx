@@ -15,7 +15,6 @@ import { useChatPreferenceStore } from '@vibes/shared/chatPreferenceStore';
 import {
   Button,
   CloseIcon,
-  loadMotionLayoutFeatures,
   Modal,
   NowPlayingPlaylistItem,
   PlaylistItemContextMenus,
@@ -23,7 +22,6 @@ import {
   ScrollButton,
   SearchIcon,
 } from '@vibes/ui/web';
-import { LazyMotion, m as motion } from 'framer-motion';
 import React, {
   lazy,
   Suspense,
@@ -31,7 +29,7 @@ import React, {
   useRef,
   useState,
 } from 'preact/compat';
-import { DesktopQueueList } from '../../../components/desktop/DesktopQueueList';
+import type { DesktopQueueList } from '../../../components/desktop/DesktopQueueList';
 import {
   toolButton,
   toolIdle,
@@ -57,7 +55,7 @@ const LazyChatConversation = lazy(async () => {
 });
 
 interface RoomQueueProps {
-  desktop?: boolean;
+  desktopList?: typeof DesktopQueueList;
   minimized?: boolean;
   roomId: string;
   chatOpen: boolean;
@@ -73,7 +71,7 @@ interface RoomQueueProps {
 
 export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
   ({
-    desktop = false,
+    desktopList: DesktopList,
     minimized = false,
     roomId,
     chatOpen,
@@ -86,6 +84,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     isGenerating = false,
     roomType,
   }: RoomQueueProps) => {
+    const desktop = Boolean(DesktopList);
     const {
       href,
       panel,
@@ -319,7 +318,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
       state.room?.id === roomId ? state.usersCount : null,
     );
 
-    const content = (
+    return (
       <>
         <div
           className={classNames(
@@ -691,7 +690,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                     </Suspense>
                   </div>
                 )}
-                {!chatOpen && !membersOpen && desktop && (
+                {!chatOpen && !membersOpen && DesktopList && (
                   <div
                     ref={queueScrollRef}
                     className={classNames(
@@ -699,7 +698,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       queuedPlaylistItemCount === 0 && 'flex flex-1 flex-col',
                     )}
                   >
-                    <DesktopQueueList
+                    <DesktopList
                       playingId={currentPlaylistItemData?.id ?? null}
                       playlistItems={filteredUpcomingItems}
                       scrollRef={queueScrollRef}
@@ -729,8 +728,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                   </div>
                 )}
                 {!chatOpen && !membersOpen && !desktop && (
-                  <motion.div
-                    layoutScroll
+                  <div
                     ref={queueScrollRef}
                     className={classNames(
                       'min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-mt-24 scroll-mb-24 pb-24 [scrollbar-gutter:stable] lg:pb-0',
@@ -786,7 +784,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                         Connecting to load the rest of the queue…
                       </p>
                     )}
-                  </motion.div>
+                  </div>
                 )}
                 {queueVisible && panel === '' && (
                   <>
@@ -846,12 +844,6 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
           </Modal>
         )}
       </>
-    );
-
-    if (desktop) return content;
-
-    return (
-      <LazyMotion features={loadMotionLayoutFeatures}>{content}</LazyMotion>
     );
   },
 );

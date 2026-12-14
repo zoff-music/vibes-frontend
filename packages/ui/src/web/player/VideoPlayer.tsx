@@ -9,8 +9,10 @@ import {
 } from '@vibes/shared';
 import {
   memo,
+  type RefObject,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -44,6 +46,8 @@ interface Props {
   fill?: boolean;
   onProviderError?: (playlistItemId: string, errorCode: string | null) => void;
   onNeedsUserGestureChange?: (needsGesture: boolean) => void;
+  /** Let a host with a now-playing panel present the blocked playback action there. */
+  playPromptRef?: RefObject<(() => void) | null>;
   /**
    * The host allows unmuted autoplay (desktop app): never show click-to-play,
    * keep retrying until playback starts.
@@ -86,6 +90,7 @@ const VideoPlayerSession = ({
   fill = false,
   onProviderError,
   onNeedsUserGestureChange,
+  playPromptRef,
   autoplayOnly = false,
   onVideoVisibleChange,
   appContext = 'platform',
@@ -1436,6 +1441,12 @@ const VideoPlayerSession = ({
     onNeedsUserGestureChange?.(showClickToPlay);
   }, [isYouTubeActive, showClickToPlay, onNeedsUserGestureChange]);
 
+  useImperativeHandle(
+    showClickToPlay ? (playPromptRef ?? null) : null,
+    () => handleUserGesturePlay,
+    [handleUserGesturePlay],
+  );
+
   const isVideoVisible = isYouTubeActive && (!youtubeHidden || !!error);
 
   useEffect(() => {
@@ -1488,7 +1499,7 @@ const VideoPlayerSession = ({
         )}
       </div>
 
-      {showClickToPlay && (
+      {showClickToPlay && !playPromptRef && (
         <ClickToPlayOverlay onClick={handleUserGesturePlay} />
       )}
 

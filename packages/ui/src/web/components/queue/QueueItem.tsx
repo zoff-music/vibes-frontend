@@ -106,11 +106,17 @@ const QueueItemComponent: React.FC<Props> = ({
             className={classNames(
               'text-theme font-body max-w-full text-left text-xs leading-snug normal-case @sm:text-sm',
               active ? 'line-clamp-2 break-words' : 'block truncate',
+              providerLink && providerUrl && 'min-h-5',
             )}
           >
             {playlistItem.title}
           </h3>
-          <div className="text-theme-muted mt-1 flex min-w-0 items-center gap-x-1.5 text-xs leading-4">
+          <div
+            className={classNames(
+              'text-theme-muted flex min-w-0 items-center gap-x-1.5 text-xs leading-4',
+              providerLink && providerUrl ? 'mt-1.5' : 'mt-1',
+            )}
+          >
             <span className="min-w-0 truncate">
               {playlistItem.publisher || 'Unknown Artist'}
             </span>

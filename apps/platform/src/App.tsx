@@ -9,13 +9,14 @@ import { ToastViewport } from '@vibes/ui/web';
 import { MotionConfig } from 'framer-motion';
 import {
   type ComponentType,
+  lazy,
   memo,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useState,
 } from 'preact/compat';
 import { DesktopLoading } from './components/desktop/DesktopLoading';
-import { DesktopShell } from './components/desktop/DesktopShell';
 import { Background } from './components/layout/Background';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { RoomSession } from './components/player/RoomSession';
@@ -23,6 +24,11 @@ import { RemoteControlProvider } from './components/remote/RemoteControlProvider
 import { useAppRootData } from './root/clientRootData';
 import type { RootLoaderData } from './root/loader';
 import { updateNavigationHistory } from './utils/navigationHistory';
+
+const DesktopShell = lazy(async () => {
+  const module = await import('./components/desktop/DesktopShell');
+  return { default: module.DesktopShell };
+});
 
 type DebugConsoleComponent = ComponentType;
 
@@ -106,12 +112,14 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
             </>
           )}
           {rootData?.desktop && !rootData.floating && (
-            <DesktopShell>
-              <RoomSession />
-              <Outlet>
-                <Routes fallback={<DesktopLoading />} />
-              </Outlet>
-            </DesktopShell>
+            <Suspense fallback={<DesktopLoading />}>
+              <DesktopShell>
+                <RoomSession />
+                <Outlet>
+                  <Routes fallback={<DesktopLoading />} />
+                </Outlet>
+              </DesktopShell>
+            </Suspense>
           )}
           {!rootData?.desktop && !rootData?.floating && (
             <>

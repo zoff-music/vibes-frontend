@@ -15,22 +15,21 @@ export function useQueueScrollControls(
 
     const desktop = window.matchMedia('(min-width: 1024px)');
     const update = () => {
-      const bounds = queue.getBoundingClientRect();
-      const top = desktop.matches
-        ? queue.scrollTop > 8
-        : bounds.top < 0 && bounds.bottom > 100;
+      const bounds = desktop.matches ? null : queue.getBoundingClientRect();
+      const top = bounds
+        ? bounds.top < 0 && bounds.bottom > 100
+        : queue.scrollTop > 8;
       const bottom =
         top &&
-        (desktop.matches
-          ? queue.scrollHeight - queue.scrollTop - queue.clientHeight > 8
-          : bounds.bottom > window.innerHeight + 8);
+        (bounds
+          ? bounds.bottom > window.innerHeight + 8
+          : queue.scrollHeight - queue.scrollTop - queue.clientHeight > 8);
 
       setVisible((previous) => {
         if (previous.top === top && previous.bottom === bottom) return previous;
         return { top, bottom };
       });
     };
-    update();
     queue.addEventListener('scroll', update, { passive: true });
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);

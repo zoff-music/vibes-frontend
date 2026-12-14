@@ -9,7 +9,6 @@ import {
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'preact/compat';
 import { useArtworkPalette } from '../../../components/desktop/useArtworkPalette';
-import { useAppRootData } from '../../../root/clientRootData';
 import { useCastStore } from '../../../stores/castStore';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
@@ -23,7 +22,6 @@ import { roomEntryTransition, roomEntryVisibleState } from '../constants';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
 import { loadAddToQueueModal } from '../utils/preloadQueueModal';
-import { DesktopRoomView } from './DesktopRoomView';
 import { RoomOverlayPanels } from './RoomOverlayPanels';
 
 const LazyPartyScreenJoinCard = lazy(async () => {
@@ -48,53 +46,15 @@ interface RoomViewProps {
   loaderData: RoomLoaderData;
   minimized: boolean;
   persistent: boolean;
-  /** Desktop floating player window: only the player and its controls. */
-  floating?: boolean;
   onClose: () => void;
-  onPopOut?: () => void;
 }
-
-type WebRoomViewProps = Omit<RoomViewProps, 'floating' | 'onPopOut'>;
 
 export function RoomView({
-  loaderData,
-  minimized,
-  persistent,
-  floating = false,
-  onClose,
-  onPopOut,
-}: RoomViewProps) {
-  const desktop = Boolean(useAppRootData()?.desktop);
-
-  if (desktop) {
-    return (
-      <DesktopRoomView
-        loaderData={loaderData}
-        minimized={minimized}
-        persistent={persistent}
-        floating={floating}
-        onClose={onClose}
-        {...(onPopOut && { onPopOut })}
-      />
-    );
-  }
-
-  return (
-    <WebRoomView
-      loaderData={loaderData}
-      minimized={minimized}
-      persistent={persistent}
-      onClose={onClose}
-    />
-  );
-}
-
-function WebRoomView({
   loaderData: initialData,
   minimized,
   persistent,
   onClose,
-}: WebRoomViewProps) {
+}: RoomViewProps) {
   const {
     loaderData,
     panelHref,

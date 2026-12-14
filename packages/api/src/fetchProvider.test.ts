@@ -90,6 +90,21 @@ for (const failure of [false, true]) {
   });
 }
 
+test('only long-lived subscriptions request low network priority', async () => {
+  const requests = vi.spyOn(globalThis, 'Request');
+  const Provider = createApiFetchProvider({}, async () => new Response());
+  const client = new Provider('https://example.test/api/v3', {});
+
+  await client.get('rooms/example/events', {
+    headers: { Accept: 'text/event-stream' },
+  });
+  await client.get('rooms/example/items', {});
+
+  assert.equal(requests.mock.calls.length, 2);
+  assert.equal(requests.mock.calls[0][1]?.priority, 'low');
+  assert.equal(requests.mock.calls[1][1]?.priority, undefined);
+});
+
 test('an event stream stays abortable after its caller drops the signal', async () => {
   setFlagsFromString('--expose-gc');
   const collectGarbage = runInNewContext('gc') as () => void;

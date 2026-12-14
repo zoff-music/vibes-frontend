@@ -588,6 +588,7 @@
   --color-primary: var(--theme-primary);
   --color-primary-muted: var(--theme-primary-muted);
   --color-pink-700: hsl(var(--cover-hue) 60% 24%);
+  --color-pink-800: var(--color-pink-700);
   --color-cyan-800: hsl(var(--cover-hue) 55% 25%);
   --color-primary-light: var(--theme-primary-light);
   --color-secondary: var(--theme-primary-light);

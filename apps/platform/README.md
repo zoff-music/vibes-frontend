@@ -96,8 +96,9 @@ Joining a room automatically requests playback with sound through the existing
 YouTube and SoundCloud players, following the room's current playback state.
 Keep saved volume and mute preferences, local pauses, and paused host rooms
 intact. Do not send room-wide play commands just because a listener joins.
-Browser-blocked autoplay keeps the click-to-play fallback. Embed autoplay is
-still a separate, default-off sharing option.
+If the browser blocks YouTube autoplay, the room keeps its artwork and replaces
+the loading status with a play button for the prepared player. Embed autoplay
+remains a separate, default-off sharing option.
 
 Prepare both enabled provider players when entering a room, including the
 inactive provider. This preparation is required for autoplay across provider
@@ -826,9 +827,9 @@ platform animations use Motion's lightweight `m` components with synchronous
 `domMin` animation features, so entrances do not wait for another download.
 Queue voting controls load their own synchronous `domAnimation` gesture features;
 pages without voting controls do not need that gesture bundle at startup.
-Room queues opt into layout features locally so rows move upward
-when playback advances and animate reordering after votes. The scroll container
-participates in layout measurement; reduced motion disables row movement.
+Room queues use the Web Animations API for visible rows. The fixed row height
+lets votes and playback advances animate by their change in position without
+measuring the list or loading layout features. Reduced motion disables movement.
 The embed playlist and deferred embed showcase also retain layout features.
 Keep the provider around route error views as well.
 
@@ -836,7 +837,7 @@ The queue keeps every song in a native ordered list so browser Find can reach
 any title or publisher. Only rows in or near the viewport animate. A removed
 row in that window stays in its slot until its exit animation finishes, then
 the surviving rows slide into position. Offscreen removals take effect immediately.
-Visibility changes reset the queue's Motion layout group and discard pending
+Visibility changes reset the queue's row animations and discard pending
 exits. Returning to the tab shows the current queue immediately.
 `packages/ui/tests/queue-animation.integration.test.ts` exercises rapid
 removals, voting reorders, tab visibility and reduced motion in a production build.

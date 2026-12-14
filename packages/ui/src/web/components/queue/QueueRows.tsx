@@ -34,7 +34,7 @@ export class QueueRows extends Component<QueueRowsProps, QueueRowsState> {
     const exiting = new Set<string>();
     let rows = items;
     if (!instant && previous.rows.length) {
-      // Keep a removed visible row in its old slot until Motion finishes its exit.
+      // Keep a removed visible row in its old slot until its exit finishes.
       // Offscreen rows can leave immediately. A vote only changes the keyed order.
       const ids = new Set(items.map((item) => item.id));
       const end = Math.min(range.end, previous.rows.length);

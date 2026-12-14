@@ -28,6 +28,37 @@ afterEach(() => {
   root.remove();
 });
 
+it.each(['youtube', 'soundcloud'] as const)(
+  'keeps the %s link tappable above the vote button in a narrow queue',
+  async (sourceType) => {
+    await page.viewport(320, 740);
+    render(
+      <QueueItem
+        playlistItem={{
+          ...item,
+          sourceType,
+          ...(sourceType === 'soundcloud' && {
+            providerUrl: 'https://soundcloud.com/example/track',
+          }),
+        }}
+        position={1}
+        onVote={vi.fn()}
+        onRemove={vi.fn()}
+        isAdmin
+      />,
+      root,
+    );
+
+    const link = page.getByRole('link', { name: /^Open Track 0 on/ }).element();
+    const { left, top, width, height } = link.getBoundingClientRect();
+    expect(width).toBeGreaterThanOrEqual(24);
+    expect(height).toBeGreaterThanOrEqual(24);
+    for (const y of [top + 1, top + height - 1]) {
+      expect(document.elementFromPoint(left + width / 2, y)).toBe(link);
+    }
+  },
+);
+
 it('keeps embed votes readable without leaving a disabled action or moving rows', async () => {
   await page.viewport(340, 545);
   const onVote = vi.fn();
