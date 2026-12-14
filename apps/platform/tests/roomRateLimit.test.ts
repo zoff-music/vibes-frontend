@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { api, createRequestClient } from '../../../packages/api/src/client';
 
 const mocks = vi.hoisted(() => ({
+  panel: vi.fn<() => Promise<void>>(),
   room: vi.fn(),
   items: vi.fn(),
   providers: vi.fn(),
@@ -18,16 +19,20 @@ vi.mock('../src/http.server', () => ({
 vi.mock('../src/routes/$id.$/utils/roomPanel', () => ({
   roomPanel: () => '',
   getRetainedRoomData: () => undefined,
-  loadRoomPanel: async () => {},
+  loadRoomPanel: mocks.panel,
 }));
-vi.mock('../src/routes/$id.$/components/RoomView', () => ({}));
+vi.mock('../src/routes/$id.$/components/RoomView', () => ({
+  RoomView: () => null,
+}));
 
 const { loader } = await import('../src/routes/$id.$/loader');
 const { clientLoader } = await import('../src/routes/$id.$/clientLoader');
+const { getLoadedWebRoomView } = await import('../src/utils/warmRoomEntry');
 
 afterEach(() => vi.restoreAllMocks());
 
 beforeEach(() => {
+  mocks.panel.mockReset().mockResolvedValue();
   mocks.room
     .mockReset()
     .mockResolvedValue([null, { id: 'example', roomType: 'MUSIC' }]);
@@ -38,6 +43,32 @@ beforeEach(() => {
   vi.spyOn(api.v2, 'get').mockImplementation(mocks.room);
   vi.spyOn(api.v3, 'get').mockImplementation(mocks.items);
   vi.spyOn(api, 'get').mockImplementation(mocks.providers);
+});
+
+test('room and queue requests start while the view is still loading', async () => {
+  let release = () => {};
+  mocks.panel.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+  );
+  const request = new Request('https://example.test/example');
+  const entry = clientLoader({
+    request,
+    params: { id: 'example' },
+    signal: request.signal,
+    reason: 'navigation',
+    serverLoader: async () => {
+      throw new Error('Unexpected server loader call');
+    },
+  });
+  expect(mocks.panel).toHaveBeenCalledOnce();
+  expect(mocks.room).toHaveBeenCalledTimes(2);
+  expect(mocks.items).toHaveBeenCalledOnce();
+  release();
+  await expect(entry).resolves.toMatchObject({ room: { id: 'example' } });
+  const { RoomView } = await import('../src/routes/$id.$/components/RoomView');
+  expect(getLoadedWebRoomView()).toBe(RoomView);
 });
 
 test.each(['navigation', 'revalidation'] as const)(

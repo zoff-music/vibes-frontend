@@ -1,3 +1,4 @@
+import { Await } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
 import { ArrowRightIcon, ExternalLinkIcon, LinkButton } from '@vibes/ui/web';
 import {
@@ -9,6 +10,7 @@ import {
   releaseNotesUrl,
   type System,
 } from '../utils/downloads';
+import type { DesktopVersion } from '../utils/publishedVersion';
 import { DesktopScreenshots } from './DesktopScreenshots';
 import { SystemIcon } from './SystemIcon';
 
@@ -16,7 +18,7 @@ interface DesktopDownloadsProps {
   system: System;
   appleSilicon: boolean;
   /** The published desktop version; null until its files are live. */
-  version: string | null;
+  version: DesktopVersion;
 }
 
 const desktopHighlights = [
@@ -67,7 +69,9 @@ export function DesktopDownloads({
           </p>
         </div>
         <p className="text-theme-muted text-sm leading-relaxed lg:col-span-2">
-          {updateNote(version)}
+          <Await resolve={version} fallback="Checking for the latest release…">
+            {updateNote}
+          </Await>
         </p>
       </div>
 
@@ -128,7 +132,7 @@ interface SystemCardProps {
   current: boolean;
   appleSilicon: boolean;
   /** The published version; null until its files are live. */
-  version: string | null;
+  version: DesktopVersion;
 }
 
 function SystemCard({
@@ -168,28 +172,46 @@ function SystemCard({
         {release.help}
       </p>
       <div className="mt-auto flex flex-col gap-2 pt-6">
-        {!version && (
-          <p className="border-theme text-theme-muted flex min-h-11 items-center rounded-xl border border-dashed px-4 text-sm">
-            Coming soon
-          </p>
-        )}
-        {version &&
-          downloads.map((download, index) => (
-            <LinkButton
+        <Await
+          resolve={version}
+          fallback={downloads.map((download) => (
+            <div
               key={download.file}
-              to={downloadUrl(version, download.file)}
-              variant={current && index === 0 ? 'primary' : 'tertiary'}
-              contentAlignment="between"
-              className="min-h-11 gap-3"
-              aria-label={`Download Zoff for ${release.name}, ${download.name}`}
-            >
-              <span>
-                {system === 'mac' ? download.name : 'Download'}
-                <span className="ml-2 opacity-70">{release.format}</span>
-              </span>
-              <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-            </LinkButton>
+              aria-hidden="true"
+              className="bg-theme-elevated h-11 rounded-xl"
+            />
           ))}
+        >
+          {(published: string | null) => (
+            <>
+              {!published && (
+                <p className="border-theme text-theme-muted flex min-h-11 items-center rounded-xl border border-dashed px-4 text-sm">
+                  Coming soon
+                </p>
+              )}
+              {published &&
+                downloads.map((download, index) => (
+                  <LinkButton
+                    key={download.file}
+                    to={downloadUrl(published, download.file)}
+                    variant={current && index === 0 ? 'primary' : 'tertiary'}
+                    contentAlignment="between"
+                    className="min-h-11 gap-3"
+                    aria-label={`Download Zoff for ${release.name}, ${download.name}`}
+                  >
+                    <span>
+                      {system === 'mac' ? download.name : 'Download'}
+                      <span className="ml-2 opacity-70">{release.format}</span>
+                    </span>
+                    <ArrowRightIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0"
+                    />
+                  </LinkButton>
+                ))}
+            </>
+          )}
+        </Await>
       </div>
     </li>
   );

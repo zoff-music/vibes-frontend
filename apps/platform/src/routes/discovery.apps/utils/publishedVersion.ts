@@ -1,5 +1,8 @@
 import { safeWrapAsync } from '@vibes/shared/wrap';
 
+/** SSR resolves the version, while client navigation streams it into the links. */
+export type DesktopVersion = string | null | Promise<string | null>;
+
 /** Written last by the release job, so its presence means every file is live. */
 const feedUrl = 'https://assets.zoff.me/desktop/latest.json';
 const VERSION = /^\d+\.\d+\.\d+$/;

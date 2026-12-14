@@ -366,11 +366,11 @@ these core features; the full generation preview belongs on the queue guide.
 App screenshots stay on the apps
 guide, and the embed configurator stays on the rooms guide. The homepage's
 server loader fetches community totals, public rooms, recent summaries and providers in parallel
-and awaits the room lists and providers before rendering. Initial requests use the
-server loader. Client navigation uses the homepage `clientLoader`, which awaits
-the same room lists and providers before navigation.
-Music/Watch intent prefetch includes route data; consuming that prefetch retains
-ownership of pending optional work. The API client's normal timeout and request cancellation
+and awaits the room lists and providers before rendering. Hydration reuses these
+values. On client navigation the home form opens immediately while the room
+preview and provider list resolve independently. Revalidation keeps the current
+results visible. The Apps guide also keeps the desktop release lookup outside
+the critical path for the mobile store links. The API client's normal timeout and request cancellation
 still apply. Real totals are visible in the server-rendered HTML, including
 without JavaScript. They sit above the queue section and count up when visible,
 respecting reduced motion. Screen readers receive the full values without
@@ -414,10 +414,14 @@ morph into a legal document. Unrelated content crossfades while matching surface
 stay stable, using the shared Tailwind `page-transitions` utility and component
 transition-name utilities. Reduced motion disables these animations.
 
-`/rooms/explore` lists twelve public rooms per page, with a live/all filter and
-room-name search. The first request uses the server loader, defaulting to live
-rooms. Hydration reuses that result without another request. Subsequent filter,
-search and page navigation uses the route's `clientLoader` and `@vibes/api`
+`/rooms/explore` lists twelve public rooms per page, with type filters and
+room-name search. The first request uses the server loader, defaulting to all
+public rooms. Hydration reuses that result without another request. The homepage
+loads the browser code when “See all” enters the viewport. The first room tile
+loads the shared route code when visible. Hovering or focusing a tile warms
+the full view without joining a room or opening its streams.
+Once selected, the room view, panel code and live data load concurrently.
+Subsequent filter, search and page navigation uses the route's `clientLoader` and `@vibes/api`
 directly. Components only submit forms and navigate; they do not make REST
 requests. Keep the previous results visible while loading and preserve filter
 state in the URL. Search and filter changes reset pagination. The pager shows

@@ -1,3 +1,4 @@
+import { Await } from '@kasperrt/smolter/preact';
 import { ArrowRightIcon, LinkButton } from '@vibes/ui/web';
 import { appStoreUrl, playStoreUrl } from '../../../seo/metadata';
 import {
@@ -8,13 +9,14 @@ import {
   orderedDownloads,
   type System,
 } from '../utils/downloads';
+import type { DesktopVersion } from '../utils/publishedVersion';
 import { SystemIcon } from './SystemIcon';
 
 interface DownloadHeroProps {
   system: System;
   appleSilicon: boolean;
   /** The published desktop version; null until its files are live. */
-  version: string | null;
+  version: DesktopVersion;
 }
 
 /** The page's main action: the right download for the visitor's device. */
@@ -26,11 +28,22 @@ export function DownloadHero({
   return (
     <div className="mt-7 max-w-sm">
       {isDesktopSystem(system) && (
-        <DesktopAction
-          system={system}
-          appleSilicon={appleSilicon}
-          version={version}
-        />
+        <Await
+          resolve={version}
+          fallback={
+            <div role="status" className="text-theme-muted h-20 text-sm">
+              Checking for the latest release…
+            </div>
+          }
+        >
+          {(release: string | null) => (
+            <DesktopAction
+              system={system}
+              appleSilicon={appleSilicon}
+              version={release}
+            />
+          )}
+        </Await>
       )}
       {system === 'ios' && (
         <StoreAction system="ios" label="Download on the App Store" />

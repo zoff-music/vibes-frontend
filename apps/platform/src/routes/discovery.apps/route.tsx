@@ -4,6 +4,7 @@ import { ExploreZoff } from '../../components/discovery/ExploreZoff';
 import { GuideLink } from '../../components/discovery/FeatureSection';
 import { SitePage } from '../../components/layout/SitePage';
 import { page } from '../../seo/pages/apps';
+import type { clientLoader } from './clientLoader';
 import { AppsHeroPreview } from './components/AppsHeroPreview';
 import { DesktopDownloads } from './components/DesktopDownloads';
 import { DownloadHero } from './components/DownloadHero';
@@ -25,7 +26,7 @@ const platformAnchors = [
 ];
 
 export default function Guide() {
-  const data = useLoaderData<typeof loader>();
+  const data = useLoaderData<typeof loader | typeof clientLoader>();
   const { system, appleSilicon } = useDetectedSystem(data.system);
 
   return (

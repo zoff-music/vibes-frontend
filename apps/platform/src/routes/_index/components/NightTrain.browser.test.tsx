@@ -4,10 +4,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '../../../index.css';
 import { warmRoomEntry } from '../../../utils/warmRoomEntry';
+import type { HomeLoaderData } from '../loader';
 import { HomeScreen } from './HomeScreen';
 
+type Smolter = typeof import('@kasperrt/smolter/preact');
+
 const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
-vi.mock('@kasperrt/smolter/preact', () => ({
+vi.mock('@kasperrt/smolter/preact', async (importOriginal) => ({
+  Await: (await importOriginal<Smolter>()).Await,
   useRootData: () => ({ theme: 'auto' }),
   useURLLocation: () => new URL('https://zoff.test/'),
   useNavigationType: () => 'POP',
@@ -20,7 +24,10 @@ vi.mock('@kasperrt/smolter/preact', () => ({
 vi.mock('../../../hooks/useHomeGeneration', () => ({
   useHomeGeneration: () => ({ generating: false, submit: generate }),
 }));
-vi.mock('../../../utils/warmRoomEntry', () => ({ warmRoomEntry: vi.fn() }));
+vi.mock('../../../utils/warmRoomEntry', () => ({
+  warmRoomEntry: vi.fn(),
+  warmRoomView: vi.fn(),
+}));
 vi.mock('../clientAction', () => ({
   preloadHomeAction: vi.fn(async () => {}),
 }));
@@ -33,7 +40,7 @@ const root = document.createElement('div');
 const button = (name: string) =>
   page.getByRole('button', { name, exact: true });
 
-function mount() {
+function mount(overrides: Partial<HomeLoaderData['data']> = {}) {
   document.body.append(root);
   render(
     <SiteLayout
@@ -58,6 +65,7 @@ function mount() {
           },
           providers: ['youtube', 'soundcloud'],
           stats: null,
+          ...overrides,
         }}
       />
     </SiteLayout>,
@@ -222,6 +230,21 @@ it('pans with a mouse, ignores touch and recentres on exit', async () => {
   document.documentElement.dispatchEvent(new PointerEvent('pointerleave'));
   expect(position()).toBe('');
   expect(trainAnimation().playState).toBe('running');
+});
+
+it('keeps room entry interactive while the discovery requests are pending', async () => {
+  mount({
+    roomDiscovery: new Promise(() => {}),
+    providers: new Promise(() => {}),
+  });
+  const input = page.getByRole('combobox');
+  await input.fill('summer');
+  await expect.element(input).toHaveValue('summer');
+  expect(
+    root.querySelector('[aria-label="Rooms"][aria-busy="true"]'),
+  ).not.toBeNull();
+  await button('Toggle AI playlist generation').click();
+  await expect.element(button('Generate room')).toBeEnabled();
 });
 
 it('respects a change in reduced motion while the homepage is open', async () => {

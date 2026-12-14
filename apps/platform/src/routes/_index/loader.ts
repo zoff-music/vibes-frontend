@@ -7,8 +7,8 @@ import { loader as loadRooms } from '../resources.rooms/loader';
 
 export interface HomeLoaderData {
   data: {
-    roomDiscovery: RoomDiscoveryData;
-    providers: Providers | null;
+    roomDiscovery: RoomDiscoveryData | Promise<RoomDiscoveryData>;
+    providers: Providers | null | Promise<Providers | null>;
     stats: Promise<StatsV2 | null> | null;
   };
 }

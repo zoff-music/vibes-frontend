@@ -12,6 +12,7 @@ import {
   type RoomDiscoveryData,
   saveRoomDiscoveryTab,
 } from '../../../utils/roomDiscovery';
+import { warmRoomView } from '../../../utils/warmRoomEntry';
 import type { clientLoader } from '../../resources.rooms/clientLoader';
 
 type LibraryView = 'public' | 'recent' | 'favourites' | 'mine';
@@ -19,6 +20,20 @@ type LibraryView = 'public' | 'recent' | 'favourites' | 'mine';
 interface RoomDiscoveryProps {
   initial: RoomDiscoveryData;
   onJoinRoom: (roomId: string) => void;
+}
+
+/** Match the toolbar and six preview rows during client navigation only. */
+export function RoomDiscoverySkeleton() {
+  return (
+    <section aria-busy="true" aria-label="Rooms">
+      <div className="bg-theme-surface mb-3 h-11 w-64 max-w-full rounded-xl" />
+      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3, 4, 5, 6].map((slot) => (
+          <div className="bg-theme-surface h-18.5 rounded-xl" key={slot} />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
@@ -191,7 +206,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         />
         <Link
           to="/rooms/explore"
-          prefetch="intent"
+          prefetch="viewport"
           className="group text-theme-muted hover:text-theme focus-visible:ring-secondary inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           See all
@@ -208,15 +223,14 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         className="min-h-20"
       >
         {visibleRooms.length > 0 && (
-          <div
-            key={selected}
-            className="stagger-in grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {visibleRooms.map((room) => (
+          <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleRooms.map((room, index) => (
               <div key={room.id} className="min-w-0">
                 <PublicRoomTile
                   room={room}
                   onJoin={onJoinRoom}
+                  onJoinIntent={warmRoomView}
+                  prefetch={index === 0 ? 'viewport' : 'intent'}
                   favourite={favouriteIds.has(room.id)}
                   adminBadge={adminIds.has(room.id)}
                   onToggleFavourite={() =>
