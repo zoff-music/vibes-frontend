@@ -134,21 +134,18 @@ export const RoomHeader = React.memo(
 
       if (!header) return;
 
-      const updateHeaderHeight = () => {
+      const resizeObserver = new ResizeObserver(([entry]) => {
+        const height =
+          entry.borderBoxSize?.[0]?.blockSize ?? header.offsetHeight;
         document.documentElement.style.setProperty(
           '--room-header-height',
-          `${header.getBoundingClientRect().height}px`,
+          `${height}px`,
         );
-      };
-      updateHeaderHeight();
-
-      const resizeObserver = new ResizeObserver(updateHeaderHeight);
-      resizeObserver.observe(header);
-      window.addEventListener('resize', updateHeaderHeight);
+      });
+      resizeObserver.observe(header, { box: 'border-box' });
 
       return () => {
         resizeObserver.disconnect();
-        window.removeEventListener('resize', updateHeaderHeight);
         document.documentElement.style.removeProperty('--room-header-height');
       };
     }, [headerRef]);

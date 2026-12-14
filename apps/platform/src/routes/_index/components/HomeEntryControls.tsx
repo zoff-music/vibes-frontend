@@ -24,6 +24,7 @@ interface HomeEntryControlsProps {
   placeholder: string;
   onChange: (value: string) => void;
   onToggle: () => void;
+  onGenerate: () => void;
   onJoinRoom: (roomId?: string) => void;
   onStartSession: () => void;
   onRestoreGeneration: (prompt: string) => void;
@@ -38,6 +39,7 @@ export function HomeEntryControls({
   placeholder,
   onChange,
   onToggle,
+  onGenerate,
   onJoinRoom,
   onStartSession,
   onRestoreGeneration,
@@ -60,6 +62,7 @@ export function HomeEntryControls({
       return;
     }
     if (!value.trim()) return;
+    onGenerate();
     generation.submit(value.trim());
   };
   const roomLabel = value.trim() ? 'Join room' : 'Start a room';
@@ -68,16 +71,17 @@ export function HomeEntryControls({
   return (
     <section
       aria-label={active ? 'Generate a playlist' : 'Join a room'}
-      className="border-theme bg-theme-surface grid min-w-0 gap-2 rounded-2xl border p-2 shadow-sm sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center"
+      className="border-theme bg-theme-surface relative grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-1.5 rounded-2xl border p-1.5 shadow-md max-[350px]:grid-cols-[minmax(0,1fr)_5.875rem] sm:grid-cols-[minmax(0,1fr)_clamp(7rem,15vw,11rem)] sm:gap-2 sm:p-2 max-sm:[&_.generative-field]:h-11 max-md:[&_.generative-field>span[aria-hidden]:first-child:not(.absolute)]:hidden max-sm:[&_input]:px-2.5 max-sm:[&_input]:text-base"
     >
       <div
-        className="relative min-w-0"
+        className="min-w-0 sm:relative"
         onFocusIn={suggestions.onFocusIn}
         onFocusOut={suggestions.onFocusOut}
       >
         <GenerativeInput
           active={active}
-          enabled={enabled}
+          enabled={enabled && active}
+          prefix="zoff.me/"
           disabled={generating || pending}
           hideLabel
           inputRef={inputRef}
@@ -101,7 +105,7 @@ export function HomeEntryControls({
         size="large"
         contentAlignment="between"
         className={classNames(
-          'relative h-12 w-full gap-2 overflow-hidden px-4',
+          'relative h-11! w-full gap-1 overflow-hidden bg-[#bf005c]! px-1! text-white! max-[350px]:text-[0.8125rem]! sm:h-12! sm:px-2! lg:px-4! dark:bg-[#ff4096]! dark:text-[#210723]!',
           active && !generating && 'motion-safe:animate-generative-action',
           generating &&
             'disabled:opacity-100 motion-safe:animate-ai-button-glow',
@@ -110,13 +114,13 @@ export function HomeEntryControls({
         {active && !generating && (
           <span
             aria-hidden="true"
-            className="motion-safe:animate-generative-action-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-linear-to-r from-transparent via-white/40 to-transparent opacity-0"
+            className="motion-safe:animate-generative-action-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-linear-to-r from-transparent via-white/10 to-transparent opacity-0 dark:via-white/35"
           />
         )}
         {generating && (
           <span
             aria-hidden="true"
-            className="motion-safe:animate-ai-button-shimmer absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/35 to-transparent"
+            className="motion-safe:animate-ai-button-shimmer absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/10 to-transparent dark:via-white/35"
           />
         )}
         <span className="sr-only" aria-live="polite">
@@ -124,7 +128,7 @@ export function HomeEntryControls({
         </span>
         <span
           aria-hidden="true"
-          className="relative block h-5 min-w-0 flex-1 text-left leading-5 whitespace-nowrap"
+          className="relative block h-5 min-w-0 flex-1 text-center leading-5 whitespace-nowrap lg:text-left"
         >
           <span
             className={classNames(
@@ -143,7 +147,10 @@ export function HomeEntryControls({
             {generating ? 'Generating…' : 'Generate room'}
           </span>
         </span>
-        <span aria-hidden="true" className="relative grid size-5 shrink-0">
+        <span
+          aria-hidden="true"
+          className="relative hidden size-5 shrink-0 lg:grid"
+        >
           <SparklesIcon
             className={classNames(
               'col-start-1 row-start-1 size-5 transition-[opacity,transform] duration-700 motion-reduce:transition-none',

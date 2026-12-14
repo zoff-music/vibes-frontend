@@ -24,14 +24,15 @@ import {
 } from '@vibes/ui/web';
 import React, {
   type ComponentType,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'preact/compat';
-import { DesktopTransportBar } from '../../../components/desktop/DesktopTransportBar';
-import { FloatingPlayerBar } from '../../../components/desktop/FloatingPlayerBar';
+import type { DesktopTransportBar } from '../../../components/desktop/DesktopTransportBar';
+import type { FloatingPlayerBar } from '../../../components/desktop/FloatingPlayerBar';
 import { useCasting } from '../../../hooks/useCasting';
 import { usePersistentPlayerVolume } from '../../../hooks/usePersistentPlayerVolume';
 import { useCastStore } from '../../../stores/castStore';
@@ -44,14 +45,18 @@ import {
   playerSurfaceClass,
   playerViewportClass,
 } from '../utils/playerLayout';
-import { DesktopInspectorToggles } from './DesktopInspectorToggles';
+import type { DesktopInspectorToggles } from './DesktopInspectorToggles';
 
 const importSoundCloudPlayer = () =>
   import('@vibes/ui/web/player/SoundCloudPlayer');
 const importVideoPlayer = () => import('@vibes/ui/web/player/VideoPlayer');
 
 interface RoomPlayerProps {
-  desktop?: boolean;
+  desktopControls?: {
+    TransportBar: typeof DesktopTransportBar;
+    FloatingBar: typeof FloatingPlayerBar;
+    InspectorToggles: typeof DesktopInspectorToggles;
+  };
   /** Desktop: a page covers the stage, so the player floats in the corner. */
   pip?: boolean;
   onExpandPip?: () => void;
@@ -77,6 +82,7 @@ interface PlayerProps {
   fill?: boolean;
   onProviderError?: (playlistItemId: string, errorCode: string | null) => void;
   onNeedsUserGestureChange?: (needsGesture: boolean) => void;
+  playPromptRef?: RefObject<(() => void) | null>;
   onVideoVisibleChange?: (visible: boolean) => void;
   appContext?: 'platform' | 'cast';
   preloadPlaylistItem?: PlaylistItem | null;
@@ -143,7 +149,7 @@ const AutoSkipHandler = ({
 
 export const RoomPlayer = React.memo(
   ({
-    desktop = false,
+    desktopControls,
     pip = false,
     onExpandPip,
     onPopOut,
@@ -158,6 +164,7 @@ export const RoomPlayer = React.memo(
     providers,
   }: RoomPlayerProps) => {
     /* 1. Hooks */
+    const desktop = Boolean(desktopControls);
     const playbackFetcher = useFetcher<RoomActionData>();
     const failureFetcher = useFetcher<RoomActionData>();
     const reportedFailureRef = useRef<string | null>(null);
@@ -261,6 +268,7 @@ export const RoomPlayer = React.memo(
       useState<PlayerComponent | null>(null);
     const [VideoPlayerComponent, setVideoPlayerComponent] =
       useState<PlayerComponent | null>(null);
+    const playPromptRef = useRef<(() => void) | null>(null);
     const [isPlaybackBlocked, setIsPlaybackBlocked] = useState(false);
     const [isVideoVisible, setIsVideoVisible] = useState(false);
     const [isSkipPending, setIsSkipPending] = useState(false);
@@ -684,12 +692,10 @@ export const RoomPlayer = React.memo(
     const isPlayerMissing =
       (isSoundCloudTrack && !SoundCloudPlayerComponent) ||
       (isVideoTrack && !VideoPlayerComponent);
-    // Server-rendered now playing stays up until the video itself is on screen, so first paint
-    // shows what is playing (not an empty frame); it steps aside for click-to-play.
+    // Keep the server-rendered artwork in place until the video is visible.
+    // When autoplay is blocked only the status changes to a play button.
     const showNowPlayingPanel =
-      !isConnected &&
-      (isPlayerMissing ||
-        (isVideoTrack && !isVideoVisible && !isPlaybackBlocked));
+      !isConnected && (isPlayerMissing || (isVideoTrack && !isVideoVisible));
     const currentPlayerError = isSoundCloudTrack
       ? playerLoadErrors.soundcloud
       : isVideoTrack
@@ -770,6 +776,7 @@ export const RoomPlayer = React.memo(
                   isVisible={!isConnected && isVideoTrack}
                   onProviderError={handleProviderError}
                   onNeedsUserGestureChange={setIsPlaybackBlocked}
+                  playPromptRef={playPromptRef}
                   onVideoVisibleChange={setIsVideoVisible}
                   appContext="platform"
                   preloadPlaylistItem={preloadVideoPlaylistItem}
@@ -791,6 +798,10 @@ export const RoomPlayer = React.memo(
               <div className="min-h-player-min">
                 <PlayerLoading
                   playlistItem={currentPlaylistItem}
+                  {...(isVideoTrack &&
+                    isPlaybackBlocked && {
+                      onPlay: () => playPromptRef.current?.(),
+                    })}
                   {...(currentPlayerError && { status: currentPlayerError })}
                 />
               </div>
@@ -866,8 +877,8 @@ export const RoomPlayer = React.memo(
         </div>
 
         {/* Controls (always below video) */}
-        {floating && (
-          <FloatingPlayerBar
+        {desktopControls && floating && (
+          <desktopControls.FloatingBar
             roomName={displayRoom?.name ?? roomId}
             currentPlaylistItem={currentPlaylistItem}
             isPlaying={isPlaying && !isPlaybackBlocked}
@@ -881,8 +892,8 @@ export const RoomPlayer = React.memo(
             onSkip={skip}
           />
         )}
-        {desktop && !floating && (
-          <DesktopTransportBar
+        {desktopControls && !floating && (
+          <desktopControls.TransportBar
             compact={minimized}
             roomType={displayRoom?.roomType ?? 'MUSIC'}
             currentPlaylistItem={currentPlaylistItem}
@@ -905,7 +916,7 @@ export const RoomPlayer = React.memo(
             onToggleMuted={toggleMuted}
             {...(onPopOut && { onPopOut })}
             {...(!minimized && {
-              aside: <DesktopInspectorToggles roomId={roomId} />,
+              aside: <desktopControls.InspectorToggles roomId={roomId} />,
             })}
           />
         )}

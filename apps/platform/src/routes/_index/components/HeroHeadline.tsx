@@ -6,16 +6,16 @@ import { HEADLINE_PHRASES, useHeadlineCycle } from '../hooks/useHeadlineCycle';
 interface HeroHeadlineProps {
   watch: boolean;
   switching: boolean;
-  className?: string;
+  paused?: boolean;
 }
 
 /** The home hero title, typing between "Listen to music" and "Watch videos". */
 export function HeroHeadline({
   watch,
   switching,
-  className,
+  paused = false,
 }: HeroHeadlineProps) {
-  const { text, index, typing } = useHeadlineCycle(watch);
+  const { text, index, typing } = useHeadlineCycle(watch, paused);
   const remainingText = HEADLINE_PHRASES[index].slice(text.length);
   const watchShown = index === 1;
   const show = useHeroShowcaseStore((state) => state.show);
@@ -36,10 +36,7 @@ export function HeroHeadline({
     <h1
       id="home-heading"
       aria-label="Listen to music and watch videos together."
-      className={classNames(
-        'font-pixel text-theme w-full text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl lg:text-[3.5rem]',
-        className,
-      )}
+      className="font-pixel w-full text-[clamp(2rem,11.4vw,3.125rem)] leading-[1.02] tracking-[-0.037em] text-[#2a153c] normal-case sm:text-[clamp(2.5rem,5.8vw,5rem)] dark:text-[#fbf6ff]"
     >
       {/* Reserve the longest phrase so typing never moves the layout. */}
       <span
@@ -64,6 +61,7 @@ export function HeroHeadline({
                   ? 'dark:bg-secondary bg-cyan-700'
                   : 'dark:bg-primary bg-pink-700',
                 !typing && 'headline-caret',
+                paused && 'hidden',
               )}
             />
           </span>
@@ -73,8 +71,8 @@ export function HeroHeadline({
         className={classNames(
           'block transition-colors duration-500',
           watchShown
-            ? 'dark:text-secondary text-cyan-700'
-            : 'dark:text-primary text-pink-700',
+            ? 'text-[#005e78] dark:text-secondary'
+            : 'text-[#aa005b] dark:text-[#ff69ae]',
         )}
       >
         together.

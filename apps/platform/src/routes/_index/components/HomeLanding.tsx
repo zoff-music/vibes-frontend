@@ -2,14 +2,20 @@ import {
   useURLLocation as useLocation,
   useNavigationType,
 } from '@kasperrt/smolter/preact';
-import { classNames } from '@vibes/shared';
-import { type ReactNode, type RefObject, useState } from 'preact/compat';
+import { usePageVisibility } from '@vibes/shared';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { useExperience } from '../../../hooks/useExperience';
-import { useHeroShowcaseStore } from '../../../stores/heroShowcaseStore';
 import type { HomeLoaderData } from '../loader';
 import { HeroHeadline } from './HeroHeadline';
 import { LegalAcknowledgement } from './LegalAcknowledgement';
+import { NightTrain } from './NightTrain';
 import { ProductIntroduction } from './ProductIntroduction';
 import { ProviderAttribution } from './ProviderAttribution';
 import { RoomDiscovery } from './RoomDiscovery';
@@ -18,6 +24,9 @@ import { WatchIntroduction } from './WatchIntroduction';
 interface HomeLandingProps extends HomeLoaderData {
   children: ReactNode;
   heroRef: RefObject<HTMLDivElement | null>;
+  heroVisible: boolean;
+  powered: boolean;
+  departures: number;
   onJoinRoom: (roomId: string) => void;
   onGeneratePlaylist: () => void;
 }
@@ -25,6 +34,9 @@ interface HomeLandingProps extends HomeLoaderData {
 export function HomeLanding({
   children,
   heroRef,
+  heroVisible,
+  powered,
+  departures,
   data,
   onJoinRoom,
   onGeneratePlaylist,
@@ -33,112 +45,123 @@ export function HomeLanding({
   const location = useLocation();
   const navigationType = useNavigationType();
   const navigationState: unknown = location.state;
-  // Music/Watch switches swap the words in place; other arrivals rise in.
   const switching =
     navigationType !== 'POP' &&
     typeof navigationState === 'object' &&
     navigationState !== null &&
     'experienceTransition' in navigationState &&
     navigationState.experienceTransition === true;
-  // Decided once on mount so returning via history never replays the intro.
-  const [introOnMount] = useState(!switching);
-  const intro = (step: 0 | 1 | 2 | 3 | 4 | 5) =>
-    classNames(introOnMount && 'intro-rise', introOnMount && introDelays[step]);
   const swapKey = watch ? 'watch' : 'music';
-  // The description follows the headline as it types between music and watch.
-  const showcase = useHeroShowcaseStore((state) => state.roomType);
-  const watchShown = (showcase ?? (watch ? 'WATCH' : 'MUSIC')) === 'WATCH';
+  const sheet = useRef<HTMLDivElement>(null);
+  const pageVisible = usePageVisibility();
+  // Start with the server's state and let CSS suppress motion from first
+  // paint. Keep controls and timers in sync with OS changes after hydration.
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduced(preference.matches);
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, []);
+  const running = heroVisible && pageVisible && !reduced;
 
   return (
-    <SitePage>
-      <section
+    <SitePage landing>
+      {/* The non-sticky box tracks how much of the sticky scene is uncovered. */}
+      <div
         ref={heroRef}
+        aria-hidden="true"
+        className="pointer-events-none col-start-1 row-start-1"
+      />
+      <section
         aria-labelledby="home-heading"
-        data-experience={watch ? 'watch' : 'music'}
-        className="experience-hero mx-auto flex max-w-3xl flex-col items-center pt-10 pb-8 text-center sm:pt-16 sm:pb-12"
+        data-experience={swapKey}
+        data-covered={!heroVisible}
+        onFocusIn={({ target }) => {
+          // The sticky hero can still be in the viewport underneath the
+          // sheet. Reveal keyboard focus when tabbing back from the list.
+          if (
+            !(target instanceof HTMLElement) ||
+            !target.matches(':focus-visible')
+          )
+            return;
+          const rooms = sheet.current;
+          if (
+            rooms &&
+            rooms.getBoundingClientRect().top <
+              target.getBoundingClientRect().bottom
+          ) {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }
+        }}
+        className="night-hero sticky top-0 isolate col-start-1 row-start-1"
       >
-        <HeroHeadline
-          key={swapKey}
-          watch={watch}
-          switching={switching}
-          className={intro(1)}
+        <NightTrain
+          powered={powered}
+          departures={departures}
+          running={running}
         />
-
-        <p
-          className={classNames(
-            'text-theme-muted mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
-            intro(2),
-          )}
-        >
-          <span
-            data-sizer={watchShown ? musicDescription : watchDescription}
-            className="grid before:invisible before:col-start-1 before:row-start-1 before:content-[attr(data-sizer)]"
-          >
-            <span
-              key={watchShown ? 'watch' : 'music'}
-              className={classNames(
-                'col-start-1 row-start-1',
-                (switching || showcase !== null) &&
-                  'experience-swap experience-swap-late',
-              )}
-            >
-              {watchShown ? watchDescription : musicDescription}
-            </span>
-          </span>
-        </p>
-
-        <div
-          className={classNames(
-            'relative z-20 mt-7 w-full max-w-xl text-left',
-            intro(3),
-          )}
-        >
-          {children}
+        <div className="pointer-events-none relative mx-auto max-w-7xl px-[5.5%] pt-[calc(3.5rem+6vw)] pb-[68.5vw] sm:px-9 sm:pt-[clamp(5.5rem,9.6vw,9rem)] sm:pb-16 lg:px-16">
+          <HeroHeadline
+            key={swapKey}
+            watch={watch}
+            switching={switching}
+            paused={!running || powered}
+          />
+          <p className="mt-3 text-[clamp(0.875rem,4vw,1rem)] leading-snug text-[#42264e] sm:text-[clamp(1rem,1.65vw,1.3125rem)] dark:text-[#f4eaff]">
+            Share a room link. No account needed.
+          </p>
+          <div className="pointer-events-auto relative z-20 mt-4 sm:mt-5 sm:w-[min(48vw,36rem)] lg:w-[min(44vw,36rem)]">
+            {children}
+          </div>
+          <div className="mt-2.5 [&_a]:pointer-events-auto">
+            <LegalAcknowledgement />
+          </div>
         </div>
-
-        <div
-          className={classNames(
-            'text-theme-muted mt-4 flex flex-col items-center gap-1 text-xs',
-            intro(4),
-          )}
-        >
+      </section>
+      <div
+        ref={sheet}
+        className="night-sheet bg-theme relative z-10 col-start-1 [--sheet-radius:6vw] sm:[--sheet-radius:min(3.5vw,3rem)]"
+      >
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
+          <button
+            type="button"
+            className="group focus-visible:ring-secondary mx-auto grid h-7 w-24 cursor-pointer place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none sm:h-9"
+            onClick={() => {
+              const rooms = sheet.current;
+              if (!rooms) return;
+              const behavior = reduced ? 'instant' : 'smooth';
+              if (rooms.getBoundingClientRect().top <= 64) {
+                window.scrollTo({ top: 0, behavior });
+              } else {
+                rooms.scrollIntoView({ behavior, block: 'start' });
+              }
+            }}
+            aria-label="Scroll between the skyline and rooms"
+          >
+            <span className="h-1 w-10 rounded-full bg-[var(--theme-text-muted)] opacity-80 transition-opacity group-hover:opacity-100 sm:w-14" />
+          </button>
+          <RoomDiscovery
+            key={swapKey}
+            initial={data.roomDiscovery}
+            onJoinRoom={onJoinRoom}
+          />
           <ProviderAttribution
             providers={watch ? ['youtube'] : (data.providers ?? [])}
           />
-          <span>Always free · No account needed</span>
-          <LegalAcknowledgement />
+          {!watch && (
+            <ProductIntroduction onGeneratePlaylist={onGeneratePlaylist} />
+          )}
+          {watch && <WatchIntroduction />}
+          <p
+            lang="ja"
+            className="jp-art text-theme-muted mt-8 text-center text-xs"
+          >
+            {watch ? '同じ瞬間を、一緒に。' : '音楽は共有するもの'}
+          </p>
         </div>
-      </section>
-
-      <div className={intro(5)}>
-        <RoomDiscovery
-          key={swapKey}
-          initial={data.roomDiscovery}
-          onJoinRoom={onJoinRoom}
-        />
       </div>
-      {!watch && (
-        <ProductIntroduction onGeneratePlaylist={onGeneratePlaylist} />
-      )}
-      {watch && <WatchIntroduction />}
-      <p lang="ja" className="jp-art text-theme-muted mt-8 text-center text-xs">
-        {watch ? '同じ瞬間を、一緒に。' : '音楽は共有するもの'}
-      </p>
     </SitePage>
   );
 }
-
-const watchDescription =
-  'Watch videos in sync with friends. Share a free room, build a video queue and chat together. No extension needed.';
-
-const musicDescription =
-  'A free shared music queue. Bring your friends, add your favourites, and find something new together.';
-
-const introDelays = [
-  'intro-delay-0',
-  'intro-delay-1',
-  'intro-delay-2',
-  'intro-delay-3',
-  'intro-delay-4',
-  'intro-delay-5',
-] as const;

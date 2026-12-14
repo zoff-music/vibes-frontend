@@ -1,5 +1,3 @@
-import { usePageVisibility } from '@vibes/shared';
-import { useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
 
 export const HEADLINE_PHRASES = ['Listen to music', 'Watch videos'] as const;
@@ -27,19 +25,19 @@ interface HeadlineCycle {
  * Types the hero headline back and forth between music and watch so the page
  * says both up front. Server render and reduced motion keep the full phrase.
  */
-export function useHeadlineCycle(watch: boolean): HeadlineCycle {
+export function useHeadlineCycle(
+  watch: boolean,
+  paused = false,
+): HeadlineCycle {
   const start = watch ? 1 : 0;
   const [cycle, setCycle] = useState<Cycle>({
     index: start,
     length: HEADLINE_PHRASES[start].length,
     phase: 'hold',
   });
-  const visible = usePageVisibility();
-  const reducedMotion = useReducedMotion();
-  const active = visible && !reducedMotion;
 
   useEffect(() => {
-    if (!active) {
+    if (paused) {
       return;
     }
 
@@ -52,12 +50,12 @@ export function useHeadlineCycle(watch: boolean): HeadlineCycle {
     const timer = window.setTimeout(() => setCycle(nextCycle), delay);
 
     return () => window.clearTimeout(timer);
-  }, [active, cycle]);
+  }, [paused, cycle]);
 
   const phrase = HEADLINE_PHRASES[cycle.index];
 
   return {
-    text: reducedMotion ? phrase : phrase.slice(0, cycle.length),
+    text: paused ? phrase : phrase.slice(0, cycle.length),
     index: cycle.index,
     typing: cycle.phase !== 'hold',
   };

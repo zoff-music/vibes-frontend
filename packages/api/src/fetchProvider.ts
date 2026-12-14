@@ -201,6 +201,9 @@ export function createApiFetchProvider(
         mode: options.mode ?? this.options.mode,
         credentials: options.credentials ?? this.options.credentials,
         headers,
+        // Open subscriptions immediately, but let the browser prioritize
+        // hydration and player assets over these long-lived responses.
+        ...(eventStream && { priority: 'low' as const }),
         ...(options.signal && { signal: options.signal }),
       });
       const pathname = new URL(url).pathname;

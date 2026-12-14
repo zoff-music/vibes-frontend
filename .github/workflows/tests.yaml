@@ -20,19 +20,28 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    # Browsers and their OS dependencies are baked into the matching image.
-    container:
-      # Keep this version aligned with playwright in the root package.json.
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
-      options: --init --ipc=host
     defaults:
       run:
         shell: bash
-    timeout-minutes: 40
+    # The optional live player test can play through 30 minutes of tracks.
+    timeout-minutes: ${{ inputs.tracks && 40 || 8 }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
+        env:
+          # Let Git abort stalled transfers in time for checkout's fetch retries.
+          GIT_HTTP_LOW_SPEED_LIMIT: '1024'
+          GIT_HTTP_LOW_SPEED_TIME: '20'
         with:
           persist-credentials: false
+          # The mobile and TV store tests check the actual release screenshots.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/promo.png
+            !/docs/
+            /docs/releases/*/store-screenshots/android-phone/*.*
+            /docs/releases/*/store-screenshots/android-tv/*.*
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
@@ -40,6 +49,23 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Audit dependencies
         run: pnpm audit --audit-level=moderate
+      - name: Read installed Playwright version
+        id: playwright
+        run: |
+          version=$(node -p "require('playwright/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium headless shell and WebKit
+        uses: actions/cache@v5
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-24.04-${{ runner.arch }}-shell-webkit-${{ steps.playwright.outputs.version }}
+      # Even on a cache hit, the fresh runner needs system libraries. Playwright
+      # reuses installed binaries and downloads only missing browser revisions.
+      - name: Install Chromium headless shell and WebKit
+        timeout-minutes: 3
+        run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       - name: Test
         env:
           PLAYER_TRACKS: ${{ inputs.tracks || '' }}

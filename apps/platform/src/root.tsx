@@ -43,7 +43,12 @@ export function Layout({ children }: Props) {
   const [cspNonce] = useState(() => loaderData?.cspNonce);
   const themeClass =
     themeId === 'dark' ? 'dark' : themeId === 'light' ? 'theme-light' : '';
-  const initialDataJson = JSON.stringify({ theme: themeId });
+  // Script elements use raw text. HTML entities such as &quot; would make
+  // this invalid JSON and turn an automatic theme into a fixed one on hydration.
+  const initialDataJson = JSON.stringify({ theme: themeId }).replaceAll(
+    '<',
+    '\\u003c',
+  );
 
   return (
     <Document
@@ -105,9 +110,11 @@ export function Layout({ children }: Props) {
         <div id="root">
           <MotionProvider>{children}</MotionProvider>
         </div>
-        <script id="ssr-data" type="application/json">
-          {initialDataJson}
-        </script>
+        <script
+          id="ssr-data"
+          type="application/json"
+          dangerouslySetInnerHTML={{ __html: initialDataJson }}
+        />
         <ScrollRestoration nonce={cspNonce} />
         <Scripts nonce={cspNonce} />
         {/* Keep this immediately after Smolter's server-only module element.

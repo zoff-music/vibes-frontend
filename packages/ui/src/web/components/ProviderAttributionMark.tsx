@@ -62,7 +62,7 @@ export function ProviderAttributionMark({
           target="_blank"
           rel="noreferrer"
           className={classNames(
-            'text-theme-subtle hover:text-theme focus-visible:ring-secondary/40 font-body inline-flex shrink-0 cursor-pointer items-center rounded px-1 py-0.5 leading-none font-normal whitespace-nowrap transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-hidden',
+            'text-theme-subtle hover:text-theme focus-visible:ring-current font-body inline-flex min-h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center rounded px-1 leading-none font-normal whitespace-nowrap transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset',
             textSizeClass,
           )}
           aria-label={`Open ${title} on ${providerName}`}

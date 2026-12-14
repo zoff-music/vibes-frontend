@@ -6,7 +6,6 @@ import {
 } from '@kasperrt/smolter/preact';
 import { limitRoomEntry } from '@vibes/models/limits';
 import { classNames, safeWrapAsync } from '@vibes/shared';
-import { useInView, useReducedMotion } from 'framer-motion';
 import { memo, useCallback, useEffect, useRef, useState } from 'preact/compat';
 import { useExperience } from '../../../hooks/useExperience';
 import { getPreviousPath } from '../../../utils/navigationHistory';
@@ -16,7 +15,6 @@ import type { HomeLoaderData } from '../loader';
 import type { HomeActionData } from '../utils/actions/clientAction';
 import { HomeEntryControls } from './HomeEntryControls';
 import { HomeLanding } from './HomeLanding';
-import { HomePlaceholder } from './HomePlaceholder';
 import { ReturnToRoom } from './ReturnToRoom';
 import { ReturnToRoomPreview } from './ReturnToRoomPreview';
 
@@ -48,7 +46,7 @@ export const HomeScreen = memo(function HomeScreen({
   const heroRef = useRef<HTMLDivElement>(null);
   const roomNameRef = useRef<HTMLInputElement>(null);
   const [generationEntry, setGenerationEntry] = useState(0);
-  const reducedMotion = useReducedMotion();
+  const [departures, setDepartures] = useState(0);
   const restoreGeneration = useCallback((value: string) => {
     setIsAIMode(true);
     setEntry(limitRoomEntry(value, true));
@@ -78,20 +76,26 @@ export const HomeScreen = memo(function HomeScreen({
     input?.focus({
       preventScroll: true,
     });
-    const target = input ?? heroRef.current;
-    target?.scrollIntoView({
-      behavior: reducedMotion ? 'instant' : 'smooth',
-      block: 'center',
-    });
-  }, [generationEntry, reducedMotion]);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [generationEntry]);
 
   const handleGeneratePlaylist = () => {
     setIsAIMode(true);
     setGenerationEntry((current) => current + 1);
   };
-  const heroVisible = useInView(heroRef, {
-    amount: 0.1,
-  });
+  const [heroVisible, setHeroVisible] = useState(true);
+  useEffect(() => {
+    const bounds = heroRef.current;
+    if (!bounds) return;
+    // Observe the original grid row, not the pinned scene. A history restore
+    // may start below the fold without ever crossing an enter threshold.
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeroVisible(entry.isIntersecting),
+      { rootMargin: '-57px 0px 0px' },
+    );
+    observer.observe(bounds);
+    return () => observer.disconnect();
+  }, []);
   const previousPath = getPreviousPath();
   const previousRoomId = previousPath?.match(/^\/([^/]+)$/)?.[1];
   const shouldFadeIn =
@@ -123,7 +127,10 @@ export const HomeScreen = memo(function HomeScreen({
 
   const handleToggleAIMode = () => {
     setEntry((value) => limitRoomEntry(value, !isAIMode));
+    setDepartures(0);
     setIsAIMode(!isAIMode);
+    // Prompt focus is not an intent to join a room or prepare its players.
+    roomNameRef.current?.removeEventListener('focus', warmRoomEntry);
     roomNameRef.current?.focus({ preventScroll: true });
     if (!isAIMode && window.matchMedia('(max-width: 767px)').matches) {
       setGenerationEntry((current) => current + 1);
@@ -146,31 +153,27 @@ export const HomeScreen = memo(function HomeScreen({
     >
       <HomeLanding
         heroRef={heroRef}
+        heroVisible={heroVisible}
+        powered={isAIMode}
+        departures={departures}
         onGeneratePlaylist={handleGeneratePlaylist}
         onJoinRoom={handleJoinRoom}
         data={data}
       >
-        <HomePlaceholder
-          isAIMode={isAIMode}
-          enabled={heroVisible && entry.length === 0}
-          watch={watch}
-        >
-          {(placeholder) => (
-            <HomeEntryControls
-              pending={Boolean(pendingRoomSlug) || joining}
-              active={isAIMode}
-              enabled={heroVisible}
-              inputRef={roomNameRef}
-              onJoinRoom={handleJoinRoom}
-              onChange={handleEntryChange}
-              onStartSession={handleStartSession}
-              onRestoreGeneration={restoreGeneration}
-              onToggle={handleToggleAIMode}
-              placeholder={placeholder}
-              value={entry}
-            />
-          )}
-        </HomePlaceholder>
+        <HomeEntryControls
+          pending={Boolean(pendingRoomSlug) || joining}
+          active={isAIMode}
+          enabled={heroVisible}
+          inputRef={roomNameRef}
+          onJoinRoom={handleJoinRoom}
+          onChange={handleEntryChange}
+          onStartSession={handleStartSession}
+          onRestoreGeneration={restoreGeneration}
+          onToggle={handleToggleAIMode}
+          onGenerate={() => setDepartures((current) => current + 1)}
+          placeholder={isAIMode ? 'What’s the vibe?' : 'Room name'}
+          value={entry}
+        />
       </HomeLanding>
       {joinFetcher.data?.intent === 'joinRoom' && joinFetcher.data.error && (
         <p role="alert" className="text-center text-red-600 dark:text-red-400">

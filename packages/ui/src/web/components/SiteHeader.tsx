@@ -50,7 +50,7 @@ export function SiteHeader({
 export function SiteBrand() {
   return (
     <>
-      <picture className="block shrink-0">
+      <picture className="block size-8 shrink-0 overflow-hidden rounded-full">
         <source
           type="image/webp"
           sizes="32px"
@@ -61,7 +61,7 @@ export function SiteBrand() {
           alt=""
           width={256}
           height={256}
-          className="border-theme size-8 rounded-lg border transition-transform duration-200 motion-safe:group-hover:scale-103"
+          className="size-8 translate-y-[2.7%] scale-[1.236] transition-transform duration-200 motion-safe:group-hover:scale-125"
         />
       </picture>
       <span className="font-pixel text-theme text-base leading-none tracking-tight normal-case">
@@ -75,4 +75,4 @@ export const siteBrandLinkClassName =
   'group flex w-fit shrink-0 cursor-pointer items-center justify-self-start gap-2.5 rounded-lg py-1 transition-opacity [view-transition-name:site-brand] hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary';
 
 export const siteNavigationClassName =
-  'inline-flex h-8 cursor-pointer items-center rounded-lg px-3 text-sm font-medium text-theme-muted transition-colors duration-150 hover:bg-theme-hover hover:text-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary aria-[current=page]:bg-theme-elevated aria-[current=page]:text-theme';
+  'inline-flex h-8 cursor-pointer items-center rounded-lg px-3 text-sm font-medium max-[365px]:px-1 text-theme-muted transition-colors duration-150 hover:bg-theme-hover hover:text-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary aria-[current=page]:bg-theme-elevated aria-[current=page]:text-theme';

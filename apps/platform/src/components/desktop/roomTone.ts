@@ -4,7 +4,7 @@ import type { RoomType } from '@vibes/models';
 export function roomTone(roomType: RoomType) {
   return roomType === 'WATCH'
     ? 'bg-cyan-500/15 text-cyan-800 dark:text-secondary'
-    : 'bg-pink-500/15 text-pink-700 dark:text-primary-light';
+    : 'bg-pink-500/15 text-pink-800 dark:text-primary-light';
 }
 
 export function roomToneText(roomType: RoomType) {

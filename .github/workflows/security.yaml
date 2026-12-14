@@ -15,11 +15,16 @@ jobs:
   semgrep:
     if: github.repository == 'zoff-music/vibes-frontend' && (github.event_name == 'pull_request' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps
+            packages
+            scripts
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"

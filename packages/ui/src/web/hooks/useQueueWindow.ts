@@ -40,7 +40,6 @@ export function useQueueWindow(hasItems: boolean, pageVisible: boolean) {
           : { start, end },
       );
     };
-    update();
     const resize = new ResizeObserver(update);
     resize.observe(list);
     if (list.parentElement) resize.observe(list.parentElement);

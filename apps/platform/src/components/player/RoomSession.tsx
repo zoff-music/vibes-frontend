@@ -20,9 +20,14 @@ import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomPreviewStore } from '../../stores/roomPreviewStore';
 import { desktopBridge } from '../../utils/desktopBridge';
 
-const RoomView = lazy(async () => {
+const WebRoomView = lazy(async () => {
   const module = await import('../../routes/$id.$/components/RoomView');
   return { default: module.RoomView };
+});
+
+const DesktopRoomView = lazy(async () => {
+  const module = await import('../../routes/$id.$/components/DesktopRoomView');
+  return { default: module.DesktopRoomView };
 });
 
 // This owner stays at one position above the outlet. Never portal/reparent
@@ -41,6 +46,7 @@ export function RoomSession() {
   const enabled = usePersistentPlayerStore((state) => state.enabled);
   const rootData = useAppRootData();
   const isDesktop = Boolean(rootData?.desktop);
+  const RoomView = isDesktop ? DesktopRoomView : WebRoomView;
   const isFloatingWindow = Boolean(rootData?.floating);
   // Desktop: the room always keeps playing while you browse the app. With the
   // floating player setting on, leaving the room pops the player out into the

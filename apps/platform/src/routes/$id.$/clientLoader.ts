@@ -9,6 +9,7 @@ import {
   getRateLimitResponse,
 } from '@vibes/api';
 import type { PlaybackStateV2 } from '@vibes/shared';
+import { isDesktopShell } from '../../root/clientRootData';
 import type { RoomLoaderData } from './loader';
 import {
   getRetainedRoomData,
@@ -30,8 +31,12 @@ export async function clientLoader({
 
   // Load the root-owned session through the route's normal failure/recovery
   // boundary before committing navigation.
-  await import('./components/RoomView');
-  await loadRoomPanel(roomPanel(params['*']));
+  await Promise.all([
+    isDesktopShell()
+      ? import('./components/DesktopRoomView')
+      : import('./components/RoomView'),
+    loadRoomPanel(roomPanel(params['*'])),
+  ]);
   const retained = getRetainedRoomData(roomId);
 
   if (retained && (reason === 'navigation' || reason === 'prefetch'))

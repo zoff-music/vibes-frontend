@@ -1,0 +1,193 @@
+import { type ComponentChildren, render } from 'preact';
+import { afterEach, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import '../../../index.css';
+import { warmRoomEntry } from '../../../utils/warmRoomEntry';
+import { HomeScreen } from './HomeScreen';
+
+const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
+vi.mock('@kasperrt/smolter/preact', () => ({
+  useRootData: () => ({ theme: 'auto' }),
+  useURLLocation: () => new URL('https://zoff.test/'),
+  useNavigationType: () => 'POP',
+  useNavigation: () => ({ state: 'idle' }),
+  useFetcher: () => ({ state: 'idle', load: vi.fn(), submit: vi.fn() }),
+  Link: ({ to, children }: { to: string; children: ComponentChildren }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
+vi.mock('../../../hooks/useHomeGeneration', () => ({
+  useHomeGeneration: () => ({ generating: false, submit: generate }),
+}));
+vi.mock('../../../utils/warmRoomEntry', () => ({ warmRoomEntry: vi.fn() }));
+vi.mock('../clientAction', () => ({
+  preloadHomeAction: vi.fn(async () => {}),
+}));
+vi.mock('./ReturnToRoom', () => ({ ReturnToRoom: () => null }));
+vi.mock('./ProductIntroduction', () => ({
+  ProductIntroduction: () => <div className="min-h-screen" />,
+}));
+
+const root = document.createElement('div');
+const button = (name: string) =>
+  page.getByRole('button', { name, exact: true });
+
+function mount() {
+  document.body.append(root);
+  render(
+    <div className="site-layout">
+      <header className="site-header sticky top-0 h-14 border-b" />
+      <div id="page-content">
+        <HomeScreen
+          navigate={vi.fn()}
+          navigationType="POP"
+          searchParams={new URLSearchParams()}
+          data={{
+            roomDiscovery: {
+              tab: 'public',
+              publicRooms: [],
+              recentRooms: [],
+              history: [],
+            },
+            providers: ['youtube', 'soundcloud'],
+            stats: null,
+          }}
+        />
+      </div>
+    </div>,
+    root,
+  );
+}
+
+function trainAnimation() {
+  const travel = root.querySelector('.night-cars')?.getAnimations()[0];
+  if (!travel) throw new Error('The train has no travel animation');
+  return travel;
+}
+
+afterEach(() => {
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  render(null, root);
+  root.remove();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it.each([390, 1280])(
+  'slides the rooms over the scene and pauses it when covered at %i px',
+  async (width) => {
+    await page.viewport(width, 800);
+    mount();
+    const scene = page
+      .getByRole('region', {
+        name: 'Listen to music and watch videos together.',
+      })
+      .element();
+    const handle = button('Scroll between the skyline and rooms').element();
+    const sheet = root.querySelector('.night-sheet');
+    if (!sheet) throw new Error('Missing room sheet');
+    const curve = Number.parseFloat(
+      getComputedStyle(sheet).borderTopLeftRadius,
+    );
+    expect(curve).toBeGreaterThan(0);
+    expect(sheet.getBoundingClientRect().top + curve).toBeLessThanOrEqual(
+      scene.getBoundingClientRect().bottom,
+    );
+    const top = handle.getBoundingClientRect().top;
+    const travel = trainAnimation();
+    expect(document.documentElement.scrollWidth).toBe(width);
+    expect(travel.playState).toBe('running');
+    window.scrollTo({ top: 160, behavior: 'instant' });
+    expect(handle.getBoundingClientRect().top).toBeCloseTo(top - 160, 0);
+    expect(scene.getBoundingClientRect().top).toBeCloseTo(0, 0);
+    window.scrollTo({ top: top + 50, behavior: 'instant' });
+    expect(window.scrollY).toBeGreaterThan(top);
+    await expect
+      .poll(() =>
+        root.querySelector('.night-city')?.getAttribute('data-running'),
+      )
+      .toBe('false');
+    await expect.poll(() => travel.playState).toBe('paused');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    await expect.poll(() => travel.playState).toBe('running');
+  },
+);
+
+it('accelerates on prompt and submit without restarting travel or preloading a player', async () => {
+  await page.viewport(390, 800);
+  mount();
+  const travel = trainAnimation();
+  const toggle = button('Toggle AI playlist generation');
+  await toggle.click();
+  await expect.poll(() => travel.playbackRate).toBeGreaterThan(4);
+  expect(warmRoomEntry).not.toHaveBeenCalled();
+  await page.getByRole('textbox').fill('Night train synthwave');
+  await button('Generate room').click();
+  expect(generate).toHaveBeenCalledWith('Night train synthwave');
+  await expect.poll(() => travel.playbackRate).toBeGreaterThan(6);
+  await toggle.click();
+  await expect.poll(() => travel.playbackRate).toBe(1);
+  expect(trainAnimation()).toBe(travel);
+  expect(travel.playState).toBe('running');
+});
+
+it('pans with a mouse, ignores touch and recentres on exit', async () => {
+  await page.viewport(1280, 800);
+  mount();
+  expect(matchMedia('(any-pointer: fine)').matches).toBe(true);
+  const sky = button('Launch fireworks over the skyline').element();
+  const art = root.querySelector<HTMLElement>('.night-panorama');
+  const position = () => art?.style.getPropertyValue('--pointer-x');
+  expect(root.querySelector('[aria-label*="scene animation"]')).toBeNull();
+  const point = (pointerType: string) =>
+    sky.dispatchEvent(
+      new PointerEvent('pointermove', {
+        bubbles: true,
+        pointerType,
+        clientX: 900,
+        clientY: 220,
+      }),
+    );
+  point('touch');
+  await new Promise(requestAnimationFrame);
+  expect(position()).toBe('');
+  await expect
+    .poll(async () => {
+      point('mouse');
+      await new Promise(requestAnimationFrame);
+      return position();
+    })
+    .toBe('900px');
+  document.documentElement.dispatchEvent(new PointerEvent('pointerleave'));
+  expect(position()).toBe('');
+  expect(trainAnimation().playState).toBe('running');
+});
+
+it('respects a change in reduced motion while the homepage is open', async () => {
+  const original = window.matchMedia.bind(window);
+  const motion = new EventTarget();
+  let reduce = true;
+  Object.defineProperty(motion, 'matches', { get: () => reduce });
+  vi.stubGlobal('matchMedia', (query: string) =>
+    query === '(prefers-reduced-motion: reduce)' ? motion : original(query),
+  );
+  mount();
+  const sky = button('Launch fireworks over the skyline');
+  await expect.element(sky).toBeDisabled();
+  reduce = false;
+  motion.dispatchEvent(new Event('change'));
+  await expect.element(sky).toBeEnabled();
+  reduce = true;
+  motion.dispatchEvent(new Event('change'));
+  await expect.element(sky).toBeDisabled();
+});
+
+it('reveals keyboard focus when returning to the hero from the room list', async () => {
+  await page.viewport(390, 800);
+  mount();
+  window.scrollTo({ top: 650, behavior: 'instant' });
+  await expect.poll(() => trainAnimation().playState).toBe('paused');
+  const field = root.querySelector('input');
+  field?.focus({ preventScroll: true });
+  await expect.poll(() => window.scrollY).toBe(0);
+});

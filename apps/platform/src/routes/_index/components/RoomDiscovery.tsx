@@ -178,7 +178,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   };
 
   return (
-    <section aria-labelledby="home-rooms-heading" className="mt-2 sm:mt-6">
+    <section aria-labelledby="home-rooms-heading">
       <h2 id="home-rooms-heading" className="sr-only">
         Rooms
       </h2>

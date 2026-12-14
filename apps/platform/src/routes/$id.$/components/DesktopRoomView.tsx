@@ -2,10 +2,13 @@ import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, safeWrapAsync } from '@vibes/shared';
 import { PersistentPlayerFrame } from '@vibes/ui/web';
 import { lazy, Suspense, useEffect, useRef } from 'preact/compat';
+import { DesktopQueueList } from '../../../components/desktop/DesktopQueueList';
 import {
   DesktopSettings,
   readSettingsTab,
 } from '../../../components/desktop/DesktopSettings';
+import { DesktopTransportBar } from '../../../components/desktop/DesktopTransportBar';
+import { FloatingPlayerBar } from '../../../components/desktop/FloatingPlayerBar';
 import { useCastStore } from '../../../stores/castStore';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { desktopBridge } from '../../../utils/desktopBridge';
@@ -16,7 +19,15 @@ import { RoomQueue } from '../components/RoomQueue';
 import { useDesktopRoomMenus } from '../hooks/useDesktopRoomMenus';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
+import { DesktopInspectorToggles } from './DesktopInspectorToggles';
 import { DesktopRoomPage } from './DesktopRoomPage';
+
+// Keep native window controls in the desktop entry, outside the web player bundle.
+const desktopControls = {
+  TransportBar: DesktopTransportBar,
+  FloatingBar: FloatingPlayerBar,
+  InspectorToggles: DesktopInspectorToggles,
+};
 
 const LazyPartyScreenJoinCard = lazy(async () => {
   const module = await import('../components/PartyScreenJoinCard');
@@ -132,7 +143,7 @@ export function DesktopRoomView({
   );
   const player = (
     <RoomPlayer
-      desktop
+      desktopControls={desktopControls}
       floating={floating}
       {...(onPopOut && { onPopOut })}
       minimized={minimized}
@@ -204,7 +215,7 @@ export function DesktopRoomView({
               >
                 <RoomQueue
                   key={id}
-                  desktop
+                  desktopList={DesktopQueueList}
                   chatOpen={view.chatOpen}
                   roomId={id}
                   isSSR={view.isSSR}
