@@ -18,9 +18,9 @@ pnpm --filter @vibes/ui test
 pnpm --filter @vibes/ui test:watch
 ```
 
-CI uses the matching Playwright container image and runs all suites through
-the single `pnpm test` step in the shared test workflow. The player integration
-suite runs in both Chromium and WebKit. `pnpm lint` and
+CI installs the Chromium headless shell, WebKit and their system dependencies
+using the workspace version of Playwright. The shared workflow runs all suites
+through `pnpm test`, including player integration in both engines. `pnpm lint` and
 `pnpm typecheck` cover the tests and their configuration.
 
 The queue regression covers the 12-item server preview, hydration, the full
