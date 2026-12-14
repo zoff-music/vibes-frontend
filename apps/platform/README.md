@@ -150,11 +150,10 @@ Chat subscriptions and unread counts remain outside both deferred dialogs.
 
 ### Room discovery tabs
 
-The homepage has one room section with Public rooms and Recent rooms selectors.
-Both selectors are visible on Music and Watch from the first visit. Both include Music and Watch rooms; local All rooms, Music and Watch filters
-let visitors narrow the preview without splitting the site navigation. The full
-room browser defaults to both room types and keeps filters in its URL. Without a saved
-selection, empty public results select Recent when history exists. Explicit
+The homepage groups Music and Watch rooms in one sheet with Discover,
+Recent, Favourites and My Rooms tabs. “See all” opens `/rooms/explore` for
+type filters, search and pagination. Without a saved selection, empty public
+results select Recent when history exists. Explicit
 selections persist in a same-site cookie, including selecting empty public
 results. Private and public visits share the same newest-first history, capped
 at three entries per room type. Revisiting moves a room first. The bounded history cookie
@@ -387,38 +386,33 @@ selected type, not just the public live-room preview. The backend keeps each
 type's short-lived cache separate; requests without a type retain combined
 totals for older clients.
 
-The Music/Watch selector keeps intent and data prefetching and uses a shared sliding
-selection pill using a live CSS transform. Supporting browsers animate named
-local SVG layers for the hero's sun/moon, with the orbit behind the solid hero surface.
-The orb stays centered in both modes. A slow circular eclipse reveals the moon
-and its colors over the sun, reversing when returning to Music, without moving
-or rotating the orb. The header labels stay in the live header,
-outside the artwork, so the pill cannot cover them.
-Experience transitions do not capture page snapshots: the card and header stay
-live and clickable throughout. All decorative artwork ignores pointer events.
-Both directions use the same curved reveal from the visible top edge, without
-an ease-in pause or a rectangular wipe when returning to Music.
-Complementary circular masks remove the outgoing orb exactly where the incoming
-orb is revealed, so the moon's foreground and ring cannot linger beneath the sun.
-Only the two orb artwork layers are masked, not their shared ambient glow.
-Normal page stacking keeps both layers behind the opaque card, avoiding Safari
-snapshot compositing failures and overlap. The opaque hero surface disables
-unnecessary backdrop blur.
-Only switches between landing pages use this eclipse. The same selector on
-discovery and other pages navigates normally without capturing their
-content into animation layers. Policy pages omit the Music/Watch selector.
-Navigation state enables the eclipse only when
-switching directly between landing pages; initial visits show the final artwork.
+### Night Train homepage
+
+The shared header sits over the skyline and gains a solid background as the
+rooms sheet moves up. The hero stays pinned in the first grid row. Observe
+the original row to pause the scene when the sheet covers it. The sheet
+handle scrolls between the two sections. Keep browser scrolling, focus
+navigation and links available without scroll timeline support.
+
+The server sends a responsive `picture` with the saved theme or the system
+colour scheme. A single portrait or landscape WebP supplies the static
+skyline. Keep artwork, the train sprites and sparks in the hashed Vite build.
+The artwork and gradients keep the foreground readable in both themes.
+Check contrast against the rendered sky at small phone and tablet widths,
+including the links at the edge of the illustration.
+
+Opening the playlist generator accelerates the existing train animation.
+Submitting a prompt triggers a second burst. The train settles into cruise
+speed while the prompt is open. The train runs whenever the scene is visible.
+Moving a mouse pans the skyline and stars, and clicking the sky launches
+fireworks. Reduced motion disables the moving scenery, typing, fireworks
+and sticky scroll effect. The room form remains usable throughout.
+
 Page transitions preserve the shared site header. Only policy heroes share a
 snapshot name with other policy heroes; the interactive landing hero must not
 morph into a legal document. Unrelated content crossfades while matching surfaces
 stay stable, using the shared Tailwind `page-transitions` utility and component
 transition-name utilities. Reduced motion disables these animations.
-The moon retains its original crescent, ring and dark palette; only its light
-palette changes to a pale center with stronger violet/cyan edges. Reduced
-motion disables the transition. Navigation and the CSS pill slide do not depend
-on browser view-transition support. First loads render the selected position
-directly, without an entrance animation or layout-dependent JavaScript.
 
 `/rooms/explore` lists twelve public rooms per page, with a live/all filter and
 room-name search. The first request uses the server loader, defaulting to live
@@ -439,11 +433,9 @@ Real filter changes and explicit refreshes still revalidate. Policy pages also
 skip action-driven and query-only revalidation while keeping explicit refresh.
 
 Both loaders use `/api/v3/rooms/public`, ordered by listeners, playlist items and ID,
-all descending. The homepage requests only the first three live rooms through
-its server loader. The homepage and browser share `PublicRoomTile` from
-`@vibes/ui/web`. Keep the web homepage to Live rooms and a Browse all public
-link to `/rooms/explore?live=false`; search, filters and pagination belong on
-that dedicated route, not in the homepage. The Public setting lists a room in
+all descending. The homepage requests up to six public rooms, including
+rooms with a queue and no listeners. The homepage and browser share
+`PublicRoomTile` from `@vibes/ui/web`. The Public setting lists a room in
 Browse even without active listeners. The unfiltered browser has a stable sitemap and canonical URL;
 search, pagination and filter variants use `noindex, follow`. Deploy the v3
 backend endpoint before the frontend. Existing v1 and v2 clients remain supported.
@@ -534,20 +526,9 @@ for listening and remote devices. The settings preview places each switch above
 the listener's result. App screenshots overlap in a reserved stage; selection
 brings one forward with transforms without fading its content or moving the page.
 Keep headings, descriptions and navigation server-rendered. Reserve preview
-space while loading so scrolling remains stable. Music and Watch use the same
-compact homepage hero geometry, including the form and attribution spacing.
-Each mode reserves both heading and description footprints with aria-hidden,
-invisible grid content during SSR, so shorter copy cannot resize the card when
-switching modes. Provider marks use two reserved rows on narrow screens and one row from the
-small breakpoint. Attribution and legal text stay on separate rows. Do not add Watch-only minimum heights.
-Only new mode navigation starts the eclipse, never a reload that retains history
-state. The initial server and client artwork must match.
-The hero typing effect also
-pauses when out of view. Keep the sun at its original position in the document,
-so it scrolls away with the hero. Its upper half and gradient stay still while
-the six lower bands gently narrow and settle in sequence. The shared Tailwind
-animation runs on an eight-second loop with staggered phases; keep it still for
-reduced motion and pause it when the sun or browser tab is hidden.
+space while loading so scrolling remains stable. The homepage reserves space for the longer
+headline while its phrases alternate. Legal links follow the room form.
+Provider marks occupy a fixed-height row below the room preview.
 
 The Music generation showcase types a prompt and reveals three illustrative
 tracks in reserved queue rows. Watch retains the shared `GenerationSparkles`
@@ -588,12 +569,9 @@ after the initial document; personal settings wait for it before enabling name
 editing, and a saved profile takes precedence over older loader data. Remote
 status still resolves before rendering because it gates paired-device playback.
 Homepage reads also run on the server without retries.
-Homepage statistics and live rooms stream independently after the hero. Their
-fallbacks reserve the same space as the resolved content, including three room
-slots on phones and one row on larger screens. Empty and failed responses retain
-that space. Live-room reads retain their ten-second, per-mode server cache, but
-do not block the initial document while pending. Client navigation still awaits
-the cached room read. Music and Watch requests remain isolated by room type.
+Homepage statistics can stream independently. Both room lists are ready
+before rendering. The public preview shares one short-lived cache across
+Music and Watch. The recent summaries are specific to the visitor.
 
 Room creation navigation requests providers directly, without a second server
 loader round trip. Public provider configuration uses Wiretyped's
@@ -635,8 +613,8 @@ The social-card SVG uses the circular logo and bundled MSW98UI font.
 
 `SiteLayout` owns the shared header, navigation, personal settings and footer.
 `SitePage` owns the content grid; `SiteHero` supplies the common heading scale,
-spacing and framed surface. The homepage keeps a centered room-entry form;
-guides split their content and preview when space allows.
+spacing and framed surface. The homepage aligns the entry form with the headline.
+Guides split their content and preview when space allows.
 Policy wording and revision dates must not change as
 part of presentation work.
 
@@ -865,10 +843,9 @@ homepage exports a small action adapter and loads its implementation when the
 generator opens. Submission awaits that same module if it is not ready yet.
 Room loaders, live subscriptions and both provider players remain eager.
 Static input limits come from `@vibes/models/limits`; request schemas use those
-same constants without requiring validation code to render a form. The hero's
-typing state lives below the landing-page component, so each character updates
-the controls rather than the whole page. Its timing, initial SSR placeholder,
-visibility pause and reduced-motion behavior stay unchanged.
+same constants without requiring validation code to render a form. The headline owns its typing state and
+pauses while the generator is active. The room and prompt inputs use
+static placeholders.
 
 Stale route-data and manifest-version errors show an explicit latest-version
 recovery action instead of the generic failure message. Other errors can retry
@@ -917,7 +894,7 @@ controls fade at the dock as the video departs or arrives. Background gradients
 and the grid stay still while the player is docked. Same-room panels also commit immediately so
 provider iframes stay live. Joining keeps the current page visible with inline
 button feedback instead of a blocking loading overlay. Device
-settings, filters, hash jumps and the homepage Music/Watch eclipse retain their
+settings, filters, hash jumps and homepage controls retain their
 own local behavior. Reduced motion and hidden tabs bypass snapshots; rapid
 navigation cancels the previous snapshot.
 

@@ -2,8 +2,8 @@ import { classNames, type SourceType } from '@vibes/shared';
 import { getProviderDisplayName } from '../../shared';
 import soundCloudDark from '../assets/providers/soundcloud-wordmark-dark.webp?no-inline';
 import soundCloudLight from '../assets/providers/soundcloud-wordmark-light.webp?no-inline';
-import youTubeDark from '../assets/providers/youtube-wordmark-dark.png?no-inline';
-import youTubeLight from '../assets/providers/youtube-wordmark-light.png?no-inline';
+import youTubeDark from '../assets/providers/youtube-wordmark-dark.webp?no-inline';
+import youTubeLight from '../assets/providers/youtube-wordmark-light.webp?no-inline';
 import type { ProviderMarkAppearance } from '../icons';
 
 interface ProviderMarkProps {
@@ -80,7 +80,7 @@ const providerMarks: Record<
   youtube: {
     dark: youTubeDark,
     light: youTubeLight,
-    width: 1705,
-    height: 573,
+    width: 336,
+    height: 113,
   },
 };

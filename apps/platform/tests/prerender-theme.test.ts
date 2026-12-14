@@ -23,6 +23,11 @@ test.each(prerender.paths)(
       )?.[1];
       assert.ok(json);
       assert.equal(JSON.parse(json).root.theme, theme);
+      const initialTheme = html.match(
+        /<script id="ssr-data" type="application\/json">([^<]+)<\/script>/,
+      )?.[1];
+      assert.ok(initialTheme);
+      assert.deepEqual(JSON.parse(initialTheme), { theme });
     }
   },
 );
