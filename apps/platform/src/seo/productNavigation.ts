@@ -1,23 +1,27 @@
 export const productNavigation = [
   {
     slug: 'listening',
-    label: 'Listen together',
-    caption: 'Sync playback across separate devices.',
+    label: 'Listen in sync',
+    caption:
+      'Hear the same song at the same time, even when everyone is on a different device.',
   },
   {
     slug: 'queue',
-    label: 'Shared music queue',
-    caption: 'Add songs, vote or generate a playlist with AI.',
+    label: 'Build a music queue',
+    caption:
+      'Add tracks from YouTube and SoundCloud, import a playlist or let AI pick songs to match a mood.',
   },
   {
     slug: 'rooms',
-    label: 'Rooms',
-    caption: 'Playback, permissions and website embeds.',
+    label: 'Set the room rules',
+    caption:
+      'Choose who can add tracks or skip them, switch playback modes or embed a room on your site.',
   },
   {
     slug: 'apps',
-    label: 'Apps & devices',
-    caption: 'Desktop, mobile, iPad, TV, casting and remotes.',
+    label: 'Get Zoff on your devices',
+    caption:
+      'Use the desktop, mobile or TV app, or cast to a bigger screen and turn your phone into a remote.',
   },
 ];
 
@@ -25,17 +29,20 @@ export const watchNavigation = [
   {
     slug: 'watching',
     label: 'Watch videos together',
-    caption: 'Create a room, invite friends and watch in sync.',
+    caption:
+      'Share one link to watch in sync. When the host pauses or jumps ahead, everyone follows.',
   },
   {
     slug: 'cinema',
-    label: 'YouTube watch parties',
-    caption: 'Host a video night with friends and room chat.',
+    label: 'Host a watch party',
+    caption:
+      'Plan a movie night, put the room on a big screen and chat with friends as you watch.',
   },
   {
     slug: 'videos',
-    label: 'Shared YouTube queue',
-    caption: 'Add videos together and vote on what plays next.',
+    label: 'Pick the next video',
+    caption:
+      'Add YouTube videos to a shared queue and vote on what comes next without interrupting playback.',
   },
 ];
 

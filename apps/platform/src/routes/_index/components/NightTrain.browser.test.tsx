@@ -183,7 +183,12 @@ it('accelerates on prompt and submit without restarting travel or preloading a p
   const travel = trainAnimation();
   const toggle = button('Toggle AI playlist generation');
   await toggle.click();
-  await expect.poll(() => travel.playbackRate).toBeGreaterThan(4);
+  await expect.poll(() => travel.playbackRate).toBe(5);
+  window.scrollTo({ top: 720, behavior: 'instant' });
+  await expect.poll(() => travel.playState).toBe('paused');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  await expect.poll(() => travel.playState).toBe('running');
+  await expect.poll(() => travel.playbackRate).toBe(5);
   const train = root.querySelector('.night-cars');
   if (!train) throw new Error('Missing powered train');
   expect(getComputedStyle(train, '::before').backgroundRepeat).toBe(
@@ -205,7 +210,9 @@ it('pans with a mouse, ignores touch and recentres on exit', async () => {
   mount();
   expect(matchMedia('(any-pointer: fine)').matches).toBe(true);
   const sky = button('Launch fireworks over the skyline').element();
+  expect(getComputedStyle(sky).cursor).toBe('default');
   const art = root.querySelector<HTMLElement>('.night-panorama');
+  if (!art) throw new Error('Missing skyline');
   const position = () => art?.style.getPropertyValue('--pointer-x');
   expect(root.querySelector('[aria-label*="scene animation"]')).toBeNull();
   const point = (pointerType: string) =>
@@ -213,8 +220,8 @@ it('pans with a mouse, ignores touch and recentres on exit', async () => {
       new PointerEvent('pointermove', {
         bubbles: true,
         pointerType,
-        clientX: 900,
-        clientY: 220,
+        clientX: 1279,
+        clientY: 799,
       }),
     );
   point('touch');
@@ -226,11 +233,71 @@ it('pans with a mouse, ignores touch and recentres on exit', async () => {
       await new Promise(requestAnimationFrame);
       return position();
     })
-    .toBe('900px');
+    .toBe('1279px');
+  await expect.poll(() => getComputedStyle(art).translate).toBe('3px 1.5px');
   document.documentElement.dispatchEvent(new PointerEvent('pointerleave'));
   expect(position()).toBe('');
   expect(trainAnimation().playState).toBe('running');
 });
+
+it('fades the track both ways and keeps edge bursts inside the sky', async () => {
+  await page.viewport(320, 800);
+  mount();
+  const toggle = button('Toggle AI playlist generation');
+  const track = root.querySelector('.night-sparks');
+  if (!track) throw new Error('Missing spark track');
+  const opacity = () => Number(getComputedStyle(track).opacity);
+  const fading = () => opacity() > 0 && opacity() < 1;
+  expect(getComputedStyle(track).display).toBe('none');
+  await toggle.click();
+  await expect.poll(fading).toBe(true);
+  await expect.poll(opacity).toBe(1);
+  await toggle.click();
+  await expect.poll(fading).toBe(true);
+  await expect.poll(() => getComputedStyle(track).display).toBe('none');
+  const sky = button('Launch fireworks over the skyline').element();
+  for (const clientX of [1, 319]) {
+    sky.dispatchEvent(
+      new MouseEvent('click', {
+        clientX,
+        clientY: 300,
+        detail: 1,
+        bubbles: true,
+      }),
+    );
+    const burst = sky.lastElementChild;
+    if (!burst) throw new Error('Missing firework');
+    const center = burst.getBoundingClientRect().left;
+    expect(center).toBeGreaterThan(49);
+    expect(center).toBeLessThan(320 - 49);
+  }
+});
+
+it.each([320, 390, 1280])(
+  'keeps provider links directly under both entry modes at %i px',
+  async (width) => {
+    await page.viewport(width, 800);
+    mount();
+    const links = page.getByRole('navigation', { name: 'Media providers' });
+    const bounds = () => links.element().getBoundingClientRect();
+    const entry = page.getByRole('region', { name: 'Join a room' }).element();
+    const top = bounds().top;
+    const gap = top - entry.getBoundingClientRect().bottom;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(12);
+    expect(bounds().left).toBeGreaterThanOrEqual(0);
+    expect(bounds().right).toBeLessThanOrEqual(width);
+    for (const name of ['Open YouTube', 'Open SoundCloud']) {
+      const mark = links.getByRole('link', { name }).element();
+      expect(mark.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
+    await button('Toggle AI playlist generation').click();
+    await expect
+      .element(page.getByRole('region', { name: 'Generate a playlist' }))
+      .toBeVisible();
+    expect(bounds().top).toBeCloseTo(top, 0);
+  },
+);
 
 it('keeps room entry interactive while the discovery requests are pending', async () => {
   mount({

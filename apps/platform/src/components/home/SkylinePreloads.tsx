@@ -1,14 +1,8 @@
 import { useURLLocation } from '@kasperrt/smolter/preact';
 import type { ColorScheme } from '@vibes/shared';
-import portraitDark from '../../assets/night-train/portrait-dark.webp';
-import portraitLight from '../../assets/night-train/portrait-light.webp';
-import skylineDark from '../../assets/night-train/skyline-dark.webp';
-import skylineLight from '../../assets/night-train/skyline-light.webp';
+import { landscape, portrait } from '../../constants/skyline';
 
-const artwork = [
-  { media: '(0px < width < 40rem)', dark: portraitDark, light: portraitLight },
-  { media: '(min-width: 40rem)', dark: skylineDark, light: skylineLight },
-];
+const artwork = [portrait, landscape];
 
 interface SkylinePreloadsProps {
   theme: ColorScheme;

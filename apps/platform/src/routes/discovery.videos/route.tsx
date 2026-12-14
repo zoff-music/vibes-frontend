@@ -10,7 +10,14 @@ export default function Guide() {
     <ProductPageContent
       watch
       page={page}
-      preview={<LiveRoomDemo watch variant="queue" />}
+      preview={
+        <section aria-labelledby="queue-preview-heading">
+          <h2 className="sr-only" id="queue-preview-heading">
+            Video queue preview
+          </h2>
+          <LiveRoomDemo watch variant="queue" />
+        </section>
+      }
     >
       <GenerationGuide watch />
     </ProductPageContent>

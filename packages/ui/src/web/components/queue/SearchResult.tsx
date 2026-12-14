@@ -8,6 +8,8 @@ interface PlaylistItemSearchResultProps {
   thumbnailUrl: string;
   durationSeconds?: number;
   onSelect: () => void;
+  /** A visible action supplies the accessible name along with the track details. */
+  actionLabel?: string;
   attribution?: ReactNode;
   children?: ReactNode;
 }
@@ -18,6 +20,7 @@ export function PlaylistItemSearchResult({
   thumbnailUrl,
   durationSeconds,
   onSelect,
+  actionLabel,
   attribution,
   children,
 }: PlaylistItemSearchResultProps) {
@@ -33,7 +36,9 @@ export function PlaylistItemSearchResult({
           variant="ghost"
           shape="rounded"
           size="none"
-          aria-label={`Add ${title} by ${publisher}`}
+          {...(!actionLabel && {
+            'aria-label': `Add ${title} by ${publisher}`,
+          })}
           className={
             attribution
               ? 'hover:bg-theme min-w-0 flex-1 justify-start gap-3 py-2.5 pr-2 pl-3 text-left @sm:gap-3.5 @sm:py-3 @sm:pr-2 @sm:pl-4'
@@ -68,6 +73,11 @@ export function PlaylistItemSearchResult({
                 </>
               )}
             </div>
+            {actionLabel && (
+              <span className="mt-1 text-xs text-pink-800 dark:text-pink-300">
+                {actionLabel}
+              </span>
+            )}
             {children}
           </div>
         </Button>

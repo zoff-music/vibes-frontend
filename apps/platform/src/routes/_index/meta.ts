@@ -11,7 +11,7 @@ export const meta: MetaFunction = () => {
   const metadata = pageMetadata(
     '/',
     'Zoff | Listen to Music and Watch Videos Together',
-    'Create a free shared room with friends. Queue YouTube and SoundCloud songs or YouTube videos, vote on what plays next and enjoy it together in sync. No account needed.',
+    'Listen to music or watch videos in sync with friends. Share a free room, queue YouTube videos and SoundCloud tracks, vote and chat. No account needed.',
   );
 
   return [
@@ -28,7 +28,8 @@ export const meta: MetaFunction = () => {
           'ゾフ',
         ],
         applicationCategory: 'MultimediaApplication',
-        operatingSystem: 'Web, Android, iOS, Android TV',
+        operatingSystem:
+          'Web, macOS, Windows, Linux, Android, iOS, iPadOS, Android TV, Tizen',
         description:
           'Listen to music together with YouTube and SoundCloud, or watch YouTube videos together. Create free shared rooms, generate playlists with AI, vote and chat.',
         url: siteUrl,

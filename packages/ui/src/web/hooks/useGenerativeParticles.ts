@@ -43,10 +43,8 @@ export function useGenerativeParticles(enabled: boolean) {
   const sequence = useRef(0);
 
   useEffect(() => {
-    if (!enabled) {
-      setParticles([]);
-      return;
-    }
+    // Stop emitting immediately, but let the visible stars finish fading.
+    if (!enabled) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let timer: number;
     let previousPosition = -3;

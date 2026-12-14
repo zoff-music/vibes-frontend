@@ -197,11 +197,15 @@ function SystemCard({
                     variant={current && index === 0 ? 'primary' : 'tertiary'}
                     contentAlignment="between"
                     className="min-h-11 gap-3"
-                    aria-label={`Download Zoff for ${release.name}, ${download.name}`}
                   >
                     <span>
                       {system === 'mac' ? download.name : 'Download'}
-                      <span className="ml-2 opacity-70">{release.format}</span>
+                      <span className="ml-2">{release.format}</span>
+                      <span className="sr-only">
+                        {system === 'mac'
+                          ? ' — Download Zoff for macOS'
+                          : ` — Zoff for ${release.name}, ${download.name}`}
+                      </span>
                     </span>
                     <ArrowRightIcon
                       aria-hidden="true"

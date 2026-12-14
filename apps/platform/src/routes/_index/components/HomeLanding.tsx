@@ -111,12 +111,21 @@ export function HomeLanding({
             paused={!running || powered}
           />
           <p className="mt-3 text-[clamp(0.875rem,4vw,1rem)] leading-snug text-[#42264e] sm:text-[clamp(1rem,1.65vw,1.3125rem)] dark:text-[#f4eaff]">
-            Share a room link. No account needed.
+            Always free · No account needed
           </p>
           <div className="pointer-events-auto relative z-20 mt-4 sm:mt-5 sm:w-[min(48vw,36rem)] lg:w-[min(44vw,36rem)]">
             {children}
           </div>
-          <div className="mt-2.5 [&_a]:pointer-events-auto">
+          <div className="mt-1.5 h-11">
+            <Await resolve={data.providers} fallback={null}>
+              {(providers) => (
+                <ProviderAttribution
+                  providers={watch ? ['youtube'] : (providers ?? [])}
+                />
+              )}
+            </Await>
+          </div>
+          <div className="mt-1 [&_a]:pointer-events-auto">
             <LegalAcknowledgement />
           </div>
         </div>
@@ -152,16 +161,6 @@ export function HomeLanding({
                 key={swapKey}
                 initial={rooms}
                 onJoinRoom={onJoinRoom}
-              />
-            )}
-          </Await>
-          <Await
-            resolve={data.providers}
-            fallback={<div aria-hidden="true" className="mt-6 h-10" />}
-          >
-            {(providers) => (
-              <ProviderAttribution
-                providers={watch ? ['youtube'] : (providers ?? [])}
               />
             )}
           </Await>

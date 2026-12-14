@@ -128,31 +128,51 @@
     no-repeat;
   animation: night-travel 28s linear -6s infinite;
 }
-.night-city[data-powered="true"] .night-cars::before {
+/* Keep the rail and the express livery on the same fade. Display changes
+   last on exit, so hidden effects need neither animation nor a download. */
+.night-cars::before,
+.night-sparks {
+  display: none;
+  opacity: 0;
+  transition:
+    opacity 420ms ease-out,
+    display 420ms allow-discrete;
+}
+.night-cars::before {
   content: "";
   position: absolute;
   inset: 0;
   background:
     url("../../assets/night-train/express.webp?no-inline") left / 100% 100%
     no-repeat;
-  animation: night-charge 400ms ease-out both;
 }
 .night-sparks {
+  mask-image: linear-gradient(to right, transparent, black 9% 91%, transparent);
+}
+.night-sparks,
+.night-pulse {
   background: linear-gradient(
     to top,
     transparent 4%,
-    #62feff 4% 7%,
-    #4ad9ff4a 7%,
-    #ff66ca22 55%,
+    #62feffb3 4% 7%,
+    #4ad9ff33 7%,
+    #ff66ca16 55%,
     transparent
   );
-  animation: night-pulse 3s ease-out both;
+}
+.night-pulse {
+  animation: night-pulse 1.4s ease-out both;
 }
 .night-sparks::before,
 .night-sparks::after {
   content: "";
   position: absolute;
   inset: 0 0 32%;
+  /* Fade the animated sprite's own edges before they cross the track mask. */
+  mask-image:
+    linear-gradient(to right, transparent 2%, black 8% 93%, transparent),
+    linear-gradient(to bottom, transparent, black 26% 78%, transparent);
+  mask-composite: intersect;
   background:
     url("../../assets/night-train/sparks.webp?no-inline") center / 100% 100%
     no-repeat;
@@ -161,6 +181,14 @@
 .night-sparks::after {
   animation-delay: -550ms;
   scale: -1 1;
+}
+.night-city[data-powered="true"] .night-cars::before,
+.night-city[data-powered="true"] .night-sparks {
+  display: block;
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
 }
 .night-lights {
   background:
@@ -178,11 +206,12 @@
   content: "";
   position: absolute;
   top: -18%;
-  right: -30%;
-  width: 4rem;
+  right: 0;
+  width: min(4rem, 16vw);
   height: 1px;
   background: linear-gradient(to right, #fff, transparent);
   rotate: -24deg;
+  transform-origin: left center;
   animation: night-star 10s linear infinite;
 }
 .night-firework {
@@ -255,15 +284,15 @@
    pan together. The stars drift more slowly, independent of the room form. */
 @media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
   .night-panorama {
-    --pan-x: clamp(-16px, (var(--pointer-x, 50vw) - 50vw) / 50, 16px);
-    --pan-y: clamp(-0.6vw, (var(--pointer-y, 32vh) - 32vh) / 45, 0.6vw);
-    scale: 1.04;
+    --pan-x: clamp(-3px, (var(--pointer-x, 50vw) - 50vw) / 200, 3px);
+    --pan-y: clamp(-1.5px, (var(--pointer-y, 32vh) - 32vh) / 240, 1.5px);
+    scale: 1.02;
     translate: var(--pan-x) var(--pan-y);
-    transition: translate 400ms ease-out;
+    transition: translate 220ms ease-out;
   }
   .night-lights {
-    translate: calc(var(--pan-x) * -1.7) calc(var(--pan-y) * -1.7);
-    transition: translate 640ms ease-out;
+    translate: calc(var(--pan-x) * -0.65) calc(var(--pan-y) * -0.65);
+    transition: translate 260ms ease-out;
   }
 }
 @media (width > 100rem) {
@@ -286,21 +315,13 @@
     transform: translateX(-100%);
   }
 }
-@keyframes night-charge {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes night-pulse {
-  0% {
+  0%,
+  100% {
     opacity: 0;
   }
-  15%,
-  60% {
+  22% {
     opacity: 1;
-  }
-  100% {
-    opacity: 0.5;
   }
 }
 @keyframes night-sparks {
@@ -336,11 +357,11 @@
   }
   23%,
   100% {
-    transform: translateX(-9rem);
+    transform: translateX(max(-9rem, -32vw));
   }
 }
 .night-city[data-running="false"]
-  :is(.night-cars, .night-sparks, .night-lights),
+  :is(.night-cars, .night-sparks, .night-lights, .night-pulse),
 .night-city[data-running="false"]
   :is(.night-cars, .night-sparks, .night-lights)::before,
 .night-city[data-running="false"] .night-sparks::after {
@@ -356,9 +377,10 @@
   .night-city *::before,
   .night-city *::after {
     animation: none;
+    transition: none;
   }
   .night-lights,
-  .night-sparks {
+  .night-city[data-powered] .night-sparks {
     display: none;
   }
   .night-hero {

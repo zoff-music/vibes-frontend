@@ -61,9 +61,9 @@ export function RoomControlPanel() {
             aria-label="Room settings preview"
             className="border-theme bg-theme-surface/60 min-w-0 border-b p-4 sm:p-5"
           >
-            <p className="text-theme-muted mb-2 text-xs font-medium">
+            <h2 className="text-theme-muted mb-2 font-sans text-xs font-medium tracking-normal normal-case">
               Room settings
-            </p>
+            </h2>
             <div className="grid gap-1 @2xl:grid-cols-3 @2xl:gap-3">
               {rules.map((rule) => {
                 const value = state.settings[rule.key];
@@ -101,7 +101,7 @@ export function RoomControlPanel() {
             aria-label="What a listener sees"
             className="min-w-0 p-4 sm:p-5"
           >
-            <p className="text-theme-muted mb-3 flex items-center gap-2 text-xs">
+            <h2 className="text-theme-muted mb-3 flex items-center gap-2 font-sans text-xs font-normal tracking-normal normal-case">
               <span
                 aria-hidden="true"
                 className="bg-secondary/12 dark:text-secondary flex size-6 items-center justify-center rounded-full text-[11px] font-semibold text-cyan-800"
@@ -109,7 +109,7 @@ export function RoomControlPanel() {
                 M
               </span>
               What Mira sees
-            </p>
+            </h2>
             <ContentTransition transitionKey={state.revision}>
               <RoomSetupScene
                 setupId={state.setupId}

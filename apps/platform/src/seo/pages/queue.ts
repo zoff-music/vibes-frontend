@@ -5,11 +5,11 @@ export const page: ProductPage = {
   label: 'Shared music queue',
   title: 'Shared Music Queue & Collaborative Playlists | Zoff',
   description:
-    'Build a shared music queue with friends. Add songs from YouTube and SoundCloud, vote on what plays next, import a playlist or start one with AI. Free, no account needed.',
+    'Build a free shared music queue with friends. Add YouTube and SoundCloud tracks, import a playlist or start one with AI, then vote on what plays next.',
   heading: 'A shared music queue.',
   accent: 'Your taste. Their next favourite.',
   introduction:
-    'Everyone in the room adds songs from YouTube and SoundCloud and votes on what plays next. The most voted song plays next for everyone.',
+    'Add songs from YouTube and SoundCloud to one queue. Everyone can vote, and the song with the most votes plays next.',
   actionLabel: 'Start a shared queue',
   sections: [
     {
