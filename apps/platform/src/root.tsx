@@ -18,6 +18,7 @@ import {
 import { type ReactNode, useState } from 'preact/compat';
 import { App } from './App';
 import { isStaleRouteError } from './components/errors/recovery';
+import { SkylinePreloads } from './components/home/SkylinePreloads';
 import stylesUrl from './index.css?url';
 import { CriticalStyles } from './root/CriticalStyles';
 import { ErrorBoundary } from './root/ErrorBoundary';
@@ -67,6 +68,7 @@ export function Layout({ children }: Props) {
         <ArtworkRevealScript {...(cspNonce && { nonce: cspNonce })} />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="apple-itunes-app" content="app-id=6799954460" />
+        <SkylinePreloads theme={themeId} />
         <FontPreloads />
 
         <link rel="preload" href={stylesUrl} as="style" fetchPriority="high" />

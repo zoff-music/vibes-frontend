@@ -1,3 +1,4 @@
+import { SiteFooter, SiteHeader, SiteLayout } from '@vibes/ui/web';
 import { type ComponentChildren, render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -35,26 +36,31 @@ const button = (name: string) =>
 function mount() {
   document.body.append(root);
   render(
-    <div className="site-layout">
-      <header className="site-header sticky top-0 h-14 border-b" />
-      <div id="page-content">
-        <HomeScreen
-          navigate={vi.fn()}
-          navigationType="POP"
-          searchParams={new URLSearchParams()}
-          data={{
-            roomDiscovery: {
-              tab: 'public',
-              publicRooms: [],
-              recentRooms: [],
-              history: [],
-            },
-            providers: ['youtube', 'soundcloud'],
-            stats: null,
-          }}
+    <SiteLayout
+      header={
+        <SiteHeader
+          brand="Zoff"
+          navigation={<a href="/rooms/explore">Rooms</a>}
         />
-      </div>
-    </div>,
+      }
+      footer={<SiteFooter />}
+    >
+      <HomeScreen
+        navigate={vi.fn()}
+        navigationType="POP"
+        searchParams={new URLSearchParams()}
+        data={{
+          roomDiscovery: {
+            tab: 'public',
+            publicRooms: [],
+            recentRooms: [],
+            history: [],
+          },
+          providers: ['youtube', 'soundcloud'],
+          stats: null,
+        }}
+      />
+    </SiteLayout>,
     root,
   );
 }
@@ -84,6 +90,14 @@ it.each([390, 1280])(
       })
       .element();
     const handle = button('Scroll between the skyline and rooms').element();
+    const header = page.getByRole('banner').element();
+    const footer = page.getByRole('contentinfo').element();
+    const checkHeader = () => {
+      expect(header.getBoundingClientRect().top).toBe(0);
+      expect(header.contains(document.elementFromPoint(width / 2, 24))).toBe(
+        true,
+      );
+    };
     const sheet = root.querySelector('.night-sheet');
     if (!sheet) throw new Error('Missing room sheet');
     const curve = Number.parseFloat(
@@ -98,6 +112,7 @@ it.each([390, 1280])(
     expect(document.documentElement.scrollWidth).toBe(width);
     expect(travel.playState).toBe('running');
     window.scrollTo({ top: 160, behavior: 'instant' });
+    checkHeader();
     expect(handle.getBoundingClientRect().top).toBeCloseTo(top - 160, 0);
     expect(scene.getBoundingClientRect().top).toBeCloseTo(0, 0);
     window.scrollTo({ top: top + 50, behavior: 'instant' });
@@ -108,8 +123,49 @@ it.each([390, 1280])(
       )
       .toBe('false');
     await expect.poll(() => travel.playState).toBe('paused');
+    const coveredAt = window.scrollY;
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: 'instant',
+    });
+    expect(window.scrollY).toBeGreaterThan(coveredAt);
+    expect(footer.getBoundingClientRect().bottom).toBeCloseTo(innerHeight, 0);
+    checkHeader();
     window.scrollTo({ top: 0, behavior: 'instant' });
     await expect.poll(() => travel.playState).toBe('running');
+  },
+);
+
+it.each([390, 1280])(
+  'clears the whole train and leaves a gap before its next pass at %i px',
+  async (width) => {
+    await page.viewport(width, 800);
+    mount();
+    const rail = root.querySelector('.night-rail');
+    const train = root.querySelector('.night-cars');
+    if (!rail || !train) throw new Error('Missing train or track');
+    const travel = trainAnimation();
+    travel.pause();
+    await travel.ready;
+    const timing = travel.effect?.getTiming();
+    if (!timing || typeof timing.duration !== 'number') {
+      throw new Error('Missing train timing');
+    }
+    const { duration, delay = 0 } = timing;
+    const track = rail.getBoundingClientRect();
+    const at = (progress: number) => {
+      // Sample the second pass so the initial negative delay has elapsed.
+      travel.currentTime = duration * (1 + progress) + delay;
+      return train.getBoundingClientRect();
+    };
+    expect(getComputedStyle(train).backgroundRepeat).toBe('no-repeat');
+    expect(at(0).left).toBeCloseTo(track.right, 0);
+    const crossing = at(0.5);
+    expect(crossing.left).toBeLessThan(track.left);
+    expect(crossing.right).toBeGreaterThan(track.right);
+    expect(at(0.86).right).toBeLessThanOrEqual(track.left + 0.01);
+    expect(at(0.99).right).toBeLessThanOrEqual(track.left + 0.01);
+    expect(at(1).left).toBeCloseTo(track.right, 0);
   },
 );
 
@@ -120,6 +176,11 @@ it('accelerates on prompt and submit without restarting travel or preloading a p
   const toggle = button('Toggle AI playlist generation');
   await toggle.click();
   await expect.poll(() => travel.playbackRate).toBeGreaterThan(4);
+  const train = root.querySelector('.night-cars');
+  if (!train) throw new Error('Missing powered train');
+  expect(getComputedStyle(train, '::before').backgroundRepeat).toBe(
+    'no-repeat',
+  );
   expect(warmRoomEntry).not.toHaveBeenCalled();
   await page.getByRole('textbox').fill('Night train synthwave');
   await button('Generate room').click();
