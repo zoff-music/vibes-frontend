@@ -1,13 +1,10 @@
 import { useState } from 'preact/hooks';
+import activateStylesheet from './activate-stylesheet.js?raw';
 
 interface CriticalStylesProps {
   href: string;
   nonce?: string;
 }
-
-// Activate the full stylesheet as soon as it loads, independent of hydration.
-const activateStylesheet =
-  "(l=>{const a=()=>{l.media='all'};l.sheet?a():l.addEventListener('load',a)})(document.currentScript.previousElementSibling)";
 
 export function CriticalStyles({ href, nonce }: CriticalStylesProps) {
   const [css] = useState(() =>
@@ -15,7 +12,7 @@ export function CriticalStyles({ href, nonce }: CriticalStylesProps) {
       ? ''
       : (document.getElementById('critical-css')?.textContent ?? ''),
   );
-  // The client entry hydrates after the stylesheet loads, so it is already active there.
+  // A late stylesheet must also apply after hydration has continued without it.
   const active = typeof document !== 'undefined';
 
   return (
@@ -27,6 +24,8 @@ export function CriticalStyles({ href, nonce }: CriticalStylesProps) {
         media={active ? 'all' : 'print'}
         data-critical-stylesheet=""
       />
+      {/* Capture both outcomes before the client module starts. The sheet
+          property alone cannot distinguish pending and failed requests. */}
       <script
         {...(nonce && { nonce })}
         dangerouslySetInnerHTML={{ __html: activateStylesheet }}

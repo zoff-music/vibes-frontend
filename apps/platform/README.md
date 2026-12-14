@@ -712,8 +712,11 @@ the full stylesheet without blocking first paint. It is enabled by default; set
   they stay hidden (keeping their space) until it applies.
 - An inline script activates the full stylesheet as soon as it loads, so a
   failed or slow bundle never leaves the page on the inline subset.
-- The client entry hydrates only after the full stylesheet has loaded, so UI
-  that appears during hydration never renders against the inline subset.
+- The client normally waits for the full stylesheet before attaching controls.
+  An early error is recorded in the head so the client cannot miss it.
+  If the sheet fails or takes longer than one second after startup, hydration
+  continues with the inline rules. The app retries a failed or stalled asset
+  host stylesheet once from the same path on the page's own origin.
 - A `<noscript>` stylesheet keeps JavaScript-disabled rendering unchanged.
 
 Related first-load work in shared packages:
@@ -733,6 +736,13 @@ loop); streamed and data responses keep the middleware's quality 7. Every SSR
 document, including room settings on busy rooms, stays under 14 kB on the wire.
 
 ### Initial document and fonts
+
+When the platform uses a separate asset host, the server puts a small guard
+immediately after the client module. If the module fails or has not started
+after four seconds, the guard requests the same hashed script once from the
+page's origin. The first copy to start owns hydration and navigation. A late
+response cannot reset a form or attach a second router. This requires the
+platform server to keep serving its own `/assets/` files.
 
 The production SSR entry exports `documentPreloads` for the shared server to
 send before loaders finish using `103 Early Hints`. The final response also

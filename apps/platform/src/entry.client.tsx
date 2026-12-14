@@ -23,11 +23,7 @@ import { loadClientRootData } from './routes/resources.root/clientLoader';
 import { desktopBridge } from './utils/desktopBridge';
 import { startDesktopWindow } from './utils/desktopStart';
 
-configureApplication(applicationEnvironment);
-
-const desktopShell = isDesktopShell();
-
-if (desktopShell) {
+function startDesktop() {
   // Desktop transport and tray extrapolate from the playback anchor.
   // Keep the shared 1 Hz ticker only for host-mode queue advancement.
   usePlaybackStore.setState({ positionUpdates: 'host-only' });
@@ -51,25 +47,36 @@ if (desktopShell) {
   }
   setClientRootData(rootData);
   void loadClientRootData().then(setClientRootData);
-} else {
-  initializeBrowserAnalytics();
-  await waitForCriticalStylesheet();
 }
 
-const [startupError] = await safeWrapAsync(
-  mountApplication(
-    routes,
-    {
-      ...root,
-      ...(desktopShell && { default: DesktopDocument }),
-      loaderPath: '/resources/root',
-    } as RootModule,
-    { deployment },
-  ),
-);
+// The original module can finish after a same-origin retry. Only one copy
+// may attach a router, register analytics or hydrate this document.
+if (!document.documentElement.dataset.zoffStarted) {
+  document.documentElement.dataset.zoffStarted = 'true';
+  configureApplication(applicationEnvironment);
+  const desktopShell = isDesktopShell();
+  if (desktopShell) {
+    startDesktop();
+  } else {
+    initializeBrowserAnalytics();
+    await waitForCriticalStylesheet();
+  }
 
-if (startupError) {
-  console.error('Unable to start Zoff', startupError);
-  const target = document.getElementById('root') ?? document.body;
-  render(<StartupError />, target);
+  const [startupError] = await safeWrapAsync(
+    mountApplication(
+      routes,
+      {
+        ...root,
+        ...(desktopShell && { default: DesktopDocument }),
+        loaderPath: '/resources/root',
+      } as RootModule,
+      { deployment },
+    ),
+  );
+
+  if (startupError) {
+    console.error('Unable to start Zoff', startupError);
+    const target = document.getElementById('root') ?? document.body;
+    render(<StartupError />, target);
+  }
 }
