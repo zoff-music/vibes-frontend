@@ -18,7 +18,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Match the release builder. Smolter compares Vite's slash-separated IDs
+  # against filesystem paths, which use backslashes on Windows.
+  desktop-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop
+            apps/platform
+            packages
+            patches
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: npm install --global pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @vibes/platform build
+      - run: pnpm --filter @vibes/desktop build:shell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-ui
+          path: apps/desktop/dist
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
   windows-lifecycle:
+    needs: desktop-ui
     runs-on: windows-2025
     timeout-minutes: 20
     env:
@@ -47,9 +77,10 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "WebView2 setup failed ($($process.ExitCode))" }
       - run: npm install --global pnpm@12.29.0
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Build the embedded client
-        run: pnpm --filter '@vibes/platform' exec vite build --outDir dist/client
-      - run: pnpm --filter '@vibes/desktop' build:shell
+      - uses: actions/download-artifact@v5
+        with:
+          name: desktop-ui
+          path: apps/desktop/dist
       - run: cargo build --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: Exercise the Windows app
         env:
