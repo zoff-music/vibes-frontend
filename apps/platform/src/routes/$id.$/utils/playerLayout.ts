@@ -2,12 +2,7 @@ import { classNames } from '@vibes/shared';
 
 /** Where the room player renders; each layout owns its surface classes. */
 export type PlayerLayout =
-  | 'web'
-  | 'web-mini'
-  | 'desktop'
-  | 'desktop-mini'
-  | 'desktop-pip'
-  | 'floating';
+  'web' | 'web-mini' | 'desktop' | 'desktop-mini' | 'desktop-pip' | 'floating';
 
 interface PlayerLayoutInput {
   desktop: boolean;

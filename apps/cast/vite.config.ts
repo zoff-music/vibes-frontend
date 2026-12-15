@@ -77,7 +77,6 @@ export default defineConfig(({ mode, command }) => {
         : undefined,
     },
     build: {
-      cssTarget: 'chrome80',
       outDir: 'dist',
       emptyOutDir: true,
     },
@@ -97,7 +96,7 @@ export default defineConfig(({ mode, command }) => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
+        '@': path.resolve(import.meta.dirname, './src'),
       },
     },
   };

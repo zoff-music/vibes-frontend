@@ -12,6 +12,8 @@ import { triggerSelectionFeedback } from '@/lib/interaction-feedback';
 import { useRoomNavigation } from '@/providers/app-provider';
 import { useThemePreference } from '@/providers/theme-provider';
 
+const instantTabTransition = { animation: 'none' } as const;
+
 export function AppTabs() {
   const router = useRouter();
   const [{ resolvedScheme }] = useThemePreference();
@@ -78,7 +80,11 @@ export function AppTabs() {
       }}
       shadowColor="transparent"
     >
-      <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
+      <NativeTabs.Trigger
+        name="index"
+        disableAutomaticContentInsets
+        unstable_nativeProps={instantTabTransition}
+      >
         <NativeTabs.Trigger.Label>
           {hasRoom ? 'Room' : 'Rooms'}
         </NativeTabs.Trigger.Label>
@@ -87,14 +93,22 @@ export function AppTabs() {
           src={iconSources.home}
         />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="remote" disableAutomaticContentInsets>
+      <NativeTabs.Trigger
+        name="remote"
+        disableAutomaticContentInsets
+        unstable_nativeProps={instantTabTransition}
+      >
         <NativeTabs.Trigger.Label>Remote</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           renderingMode="template"
           src={iconSources.remote}
         />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings" disableAutomaticContentInsets>
+      <NativeTabs.Trigger
+        name="settings"
+        disableAutomaticContentInsets
+        unstable_nativeProps={instantTabTransition}
+      >
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           renderingMode="template"
@@ -107,6 +121,7 @@ export function AppTabs() {
         name="add"
         role="search"
         unstable_nativeProps={{
+          ...instantTabTransition,
           ios: {
             role: 'search',
             automaticallyActivatesSearch: true,

@@ -13,8 +13,7 @@ type ControllerPlaybackActionInput =
   | { intent: 'skip'; roomId: string };
 
 export type ControllerPlaybackActionData =
-  | { intent: 'success' }
-  | { intent: 'updated'; playback: PlaybackStateV2 };
+  { intent: 'success' } | { intent: 'updated'; playback: PlaybackStateV2 };
 
 export async function updateControllerPlayback({
   input,

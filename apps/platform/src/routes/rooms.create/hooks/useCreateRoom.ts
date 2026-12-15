@@ -19,11 +19,7 @@ import { type RoomsCreateActionData } from '../clientAction';
 import type { clientLoader } from '../clientLoader';
 
 type RoomNameAvailabilityState =
-  | 'idle'
-  | 'checking'
-  | 'available'
-  | 'taken'
-  | 'error';
+  'idle' | 'checking' | 'available' | 'taken' | 'error';
 
 export function useCreateRoom() {
   const loaderData = useLoaderData<typeof clientLoader>();

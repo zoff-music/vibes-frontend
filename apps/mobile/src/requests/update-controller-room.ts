@@ -9,8 +9,7 @@ type ControllerRoomActionInput =
   | { intent: 'settings'; roomId: string; update: RoomUpdateV2 };
 
 export type ControllerRoomActionData =
-  | { intent: 'roomUpdated'; room: RoomV2 }
-  | { intent: 'success' };
+  { intent: 'roomUpdated'; room: RoomV2 } | { intent: 'success' };
 
 export async function updateControllerRoom({
   input,

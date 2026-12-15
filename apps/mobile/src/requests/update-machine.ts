@@ -8,8 +8,7 @@ type MachineRemoteActionInput =
   | { intent: 'enable'; request: RemoteUpdateRequestV2 };
 
 export type MachineRemoteActionData =
-  | { intent: 'disabled' }
-  | { intent: 'enabled'; pairing: RemotePairingV2 };
+  { intent: 'disabled' } | { intent: 'enabled'; pairing: RemotePairingV2 };
 
 const requests = createRemoteRequests(mobileApi);
 

@@ -83,8 +83,9 @@ The receiver communicates with sender applications (web/mobile) using standard G
 5. **Compression**: Build-time Brotli quality 11 and gzip level 9 sidecars are served by `@vibes/serve`. Older clients can negotiate gzip or uncompressed assets.
 
 The Latin font subset is preloaded; remaining supported glyphs load through
-CSS unicode ranges. Native fonts are not changed. Keep `cssTarget: 'chrome80'`,
-the cascade-layer transform, and the legacy plugin when updating build tooling.
+CSS unicode ranges. Native fonts are not changed. The legacy plugin derives
+the CSS target from `chrome >= 80`. Keep that target and the cascade-layer
+transform when updating build tooling.
 Verify both legacy output and modern output, not only the modern browser preview.
 
 ### Environment Configuration

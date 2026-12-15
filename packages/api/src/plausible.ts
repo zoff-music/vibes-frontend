@@ -3,14 +3,7 @@ import { safeWrap, safeWrapAsync } from '@vibes/shared/wrap';
 import type { ApiFetch } from './fetchProvider';
 
 export type PlausibleSurface =
-  | 'admin'
-  | 'cast'
-  | 'desktop'
-  | 'embed'
-  | 'mobile'
-  | 'remote'
-  | 'tv'
-  | 'web';
+  'admin' | 'cast' | 'desktop' | 'embed' | 'mobile' | 'remote' | 'tv' | 'web';
 
 interface PageviewProperties {
   surface: PlausibleSurface;
