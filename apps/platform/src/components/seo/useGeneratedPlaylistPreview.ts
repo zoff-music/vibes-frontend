@@ -2,11 +2,7 @@ import { useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
 
 type GenerationPhase =
-  | 'typing'
-  | 'searching'
-  | 'arriving'
-  | 'ready'
-  | 'resetting';
+  'typing' | 'searching' | 'arriving' | 'ready' | 'resetting';
 
 interface GenerationProgress {
   phase: GenerationPhase;

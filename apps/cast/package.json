@@ -19,24 +19,24 @@
     "@vibes/serve": "workspace:*",
     "@vibes/shared": "workspace:*",
     "@vibes/ui": "workspace:*",
-    "framer-motion": "14.13.0",
-    "preact": "11.2.0",
-    "preact-render-to-string": "6.8.3",
+    "framer-motion": "15.0.2",
+    "preact": "11.3.0",
+    "preact-render-to-string": "6.8.4",
     "qrcode.react": "4.2.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.7",
+    "@biomejs/biome": "2.6.11",
     "@csstools/postcss-cascade-layers": "6.0.2",
     "@tailwindcss/vite": "catalog:",
     "@types/chromecast-caf-receiver": "7.0.1",
-    "@types/node": "26.6.6",
-    "@types/react": "19.3.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vibes/tailwind": "workspace:*",
-    "@vitejs/plugin-legacy": "8.2.4",
+    "@vitejs/plugin-legacy": "8.2.5",
     "tailwindcss": "catalog:",
-    "terser": "5.51.3",
+    "terser": "5.51.4",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.3"
   }
 }

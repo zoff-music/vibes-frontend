@@ -20,8 +20,7 @@ type ControllerRemoteActionInput =
   | { intent: 'remoteState'; request: RemoteUpdateRequestV2 };
 
 export type ControllerRemoteActionData =
-  | { intent: 'paired'; session: RemoteSessionV2 }
-  | { intent: 'success' };
+  { intent: 'paired'; session: RemoteSessionV2 } | { intent: 'success' };
 
 export async function updateController({
   input,

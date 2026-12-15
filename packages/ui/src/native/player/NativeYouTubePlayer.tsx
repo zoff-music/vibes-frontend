@@ -304,10 +304,7 @@ interface ErrorMessage {
 }
 
 type PlayerMessage =
-  | ErrorMessage
-  | PlayingMessage
-  | PositionMessage
-  | ReadyMessage;
+  ErrorMessage | PlayingMessage | PositionMessage | ReadyMessage;
 
 const platformUrl = 'https://zoff.me';
 const minimumPlayerViewport = 200;

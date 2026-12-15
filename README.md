@@ -199,9 +199,8 @@ storage: it does not by itself guarantee retention of previous build files.
 
 ## Production deployment updates
 
-The DOM apps use published [Smolter 0.6.0](https://github.com/kasperrt/smolter/releases/tag/v0.6.0)
-without a local router patch. See [migration validation](docs/smolter-migration.md)
-for verified behavior and remaining merge blockers.
+The DOM apps use [Smolter 0.6.2](https://github.com/kasperrt/smolter/releases/tag/v0.6.2)
+from the shared pnpm catalog without a local router patch.
 
 Platform, Admin, Embed, Remote and Cast emit a per-build
 `_vibes-manifest.json`. The shared Express host serves it with

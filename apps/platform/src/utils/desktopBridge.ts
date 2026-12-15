@@ -40,10 +40,7 @@ export interface DesktopNowPlaying {
 
 /** Commands the tray sends to whichever window is playing. */
 export type DesktopPlaybackCommand =
-  | 'play-pause'
-  | 'next'
-  | 'open'
-  | `volume:${number}`;
+  'play-pause' | 'next' | 'open' | `volume:${number}`;
 
 export interface DesktopUpdateState {
   status:
@@ -75,8 +72,7 @@ export interface DesktopCastSession {
 
 /** Streamed for one Cast session: receiver messages, then a final close. */
 export type DesktopCastEvent =
-  | { type: 'message'; data: string }
-  | { type: 'closed'; reason: string };
+  { type: 'message'; data: string } | { type: 'closed'; reason: string };
 
 /**
  * Native Google Cast sender. It launches the same Zoff custom receiver that
