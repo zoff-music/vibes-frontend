@@ -541,9 +541,8 @@ fn cast_disconnect(
     Ok(())
 }
 
-/// Creates a window on the main thread. Async commands (the floating player)
-/// and the single-instance callback run on worker threads, where AppKit and
-/// WebKit must not be touched; building there aborted the whole app.
+/// On macOS, AppKit and WebKit require window creation on the main thread,
+/// including requests from async commands like the floating player.
 fn create_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Result<WebviewWindow> {
     #[cfg(target_os = "macos")]
     if objc2::MainThreadMarker::new().is_none() {
@@ -699,8 +698,26 @@ fn route_arg(args: &[String]) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// On Windows the single-instance and tray callbacks run inside native
+/// message handlers. WebView2 creation can deadlock until the handler returns.
+fn open_from_event(app: &tauri::AppHandle, open: impl FnOnce(&tauri::AppHandle) + Send + 'static) {
+    #[cfg(windows)]
+    {
+        let app = app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            // Only workers wait here. Recheck for an existing window inside
+            // the lock so two quick launches cannot build the same webview.
+            static OPEN: Mutex<()> = Mutex::new(());
+            let _guard = OPEN.lock().unwrap_or_else(|err| err.into_inner());
+            open(&app);
+        });
+    }
+    #[cfg(not(windows))]
+    open(app);
+}
+
 fn show_main(app: &tauri::AppHandle, route: Option<String>) {
-    match app.get_webview_window("main") {
+    open_from_event(app, move |app| match app.get_webview_window("main") {
         Some(main) => {
             if let Some(route) = route {
                 if let Ok(url) = format!("{ORIGIN}{route}").parse() {
@@ -712,9 +729,11 @@ fn show_main(app: &tauri::AppHandle, route: Option<String>) {
             let _ = main.set_focus();
         }
         None => {
-            let _ = create_window(app, "main", route.as_deref().unwrap_or("/library"));
+            if let Err(err) = create_window(app, "main", route.as_deref().unwrap_or("/library")) {
+                eprintln!("Failed to open Zoff: {err}");
+            }
         }
-    }
+    });
 }
 
 #[tauri::command]
@@ -897,8 +916,8 @@ fn main() {
             }
             let args: Vec<String> = std::env::args().collect();
             let background = args.iter().any(|arg| arg == "--background");
-            // Open-at-login stays truly lightweight: skip creating the WebKit
-            // window until the user clicks the Dock icon or presses Play.
+            // Open-at-login defers the webview until the user opens Zoff
+            // or presses Play.
             if !background {
                 let route = route_arg(&args).unwrap_or_else(|| "/library".to_owned());
                 create_window(app.handle(), "main", &route)?;
@@ -906,6 +925,16 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(windows)]
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    // X and Alt+F4 quit even with a tray or floating window.
+                    // Minimize never requests a close.
+                    api.prevent_close();
+                    window.app_handle().exit(0);
+                    return;
+                }
+            }
             if window.label() == tray::LABEL {
                 if matches!(event, tauri::WindowEvent::Focused(false)) {
                     tray::blurred(window);
@@ -938,8 +967,8 @@ fn main() {
         .build(context)
         .expect("Unable to start Zoff")
         .run(|app, event| match event {
-            // Closing the last window keeps Zoff running in the menu bar or
-            // tray (media keys, Dock); quitting is explicit.
+            // Only implicit last-window exits can stay in the background.
+            // Explicit quits (including the Windows main close) have a code.
             tauri::RunEvent::ExitRequested {
                 code: None, api, ..
             } => {

@@ -146,6 +146,10 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 fn show(app: &AppHandle) {
+    crate::open_from_event(app, show_popover);
+}
+
+fn show_popover(app: &AppHandle) {
     let window = match app.get_webview_window(LABEL) {
         Some(window) => window,
         None => match build(app) {
@@ -298,13 +302,16 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     builder
         .tooltip("Zoff")
         .menu(&menu)
-        // Left click opens the popover and right click the menu; Linux tray
-        // hosts only support the menu.
+        // On Windows a left click restores a backgrounded main window first.
+        // Linux tray hosts only support the menu.
         .show_menu_on_left_click(cfg!(target_os = "linux"))
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray-now-playing" => show(app),
             "tray-open" => {
                 hide(app);
+                #[cfg(windows)]
+                crate::show_main(app, None);
+                #[cfg(not(windows))]
                 crate::focus_player(app);
             }
             "tray-quit" => app.exit(0),
@@ -319,6 +326,14 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             } = event
             {
                 let app = icon.app_handle();
+                #[cfg(windows)]
+                if app.get_webview_window("main").is_none_or(|window| {
+                    !window.is_visible().unwrap_or(false) || window.is_minimized().unwrap_or(true)
+                }) {
+                    hide(app);
+                    crate::show_main(app, None);
+                    return;
+                }
                 toggle(app, anchor_from_icon(app, rect));
             }
         })

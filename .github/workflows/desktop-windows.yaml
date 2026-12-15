@@ -1,0 +1,88 @@
+name: desktop-windows
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/desktop-windows.yaml
+      - apps/desktop/src-tauri/src/main.rs
+      - apps/desktop/src-tauri/src/tray.rs
+      - apps/desktop/src/bridge.ts
+      - apps/desktop/src/windowsLifecycle.test.ts
+      - apps/platform/src/components/desktop/WindowsTitleBar.tsx
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Match the release builder. Smolter compares Vite's slash-separated IDs
+  # against filesystem paths, which use backslashes on Windows.
+  desktop-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop
+            apps/platform
+            packages
+            patches
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: npm install --global pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @vibes/platform build
+      - run: pnpm --filter @vibes/desktop build:shell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-ui
+          path: apps/desktop/dist
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  windows-lifecycle:
+    needs: desktop-ui
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop
+            apps/platform
+            packages
+            patches
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - name: Ensure WebView2 is available
+        run: |
+          if (Test-Path "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe") { exit 0 }
+          $installer = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+          $sig = Get-AuthenticodeSignature $installer
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,') { throw 'Invalid WebView2 installer signature' }
+          $process = Start-Process $installer -ArgumentList '/silent', '/install' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "WebView2 setup failed ($($process.ExitCode))" }
+      - run: npm install --global pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v5
+        with:
+          name: desktop-ui
+          path: apps/desktop/dist
+      - run: cargo build --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Exercise the Windows app
+        env:
+          ZOFF_TEST_WINDOWS: '1'
+        run: pnpm exec vitest run --project desktop windowsLifecycle.test.ts

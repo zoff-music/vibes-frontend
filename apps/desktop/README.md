@@ -59,8 +59,12 @@ shared Platform implementation; raw administrator passwords are not stored.
 
 ## Native behavior
 
-- Closing the window keeps Zoff running, like other Mac apps; clicking the Dock
-  icon reopens the library. Quit with Cmd+Q.
+- On macOS, closing the window keeps Zoff running. Clicking the Dock icon
+  reopens the library. Quit with Cmd+Q.
+- On Windows, X or Alt+F4 in the main window quits Zoff, including the
+  floating player. Minimize keeps playback running. Launching Zoff again
+  or clicking its tray icon restores a minimized window or opens the library
+  after background startup. Right-click the icon for Now Playing or Open Zoff.
 - The main Windows window combines the sidebar toggle, Zoff menu (F10),
   history, room tools and caption buttons in one 52 px toolbar. The native
   menu stays attached for shortcuts and opens from the Zoff button. Windows

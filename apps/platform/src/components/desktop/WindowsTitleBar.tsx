@@ -110,7 +110,7 @@ export function WindowsCaptionButtons({ bar }: TitleBarProps) {
       <button
         type="button"
         aria-label="Minimize"
-        title="Minimize"
+        title="Minimize and keep playing"
         className={classNames(captionButton, 'hover:bg-theme-hover')}
         onClick={() => void safeWrapAsync(bar.minimize())}
       >
@@ -143,8 +143,8 @@ export function WindowsCaptionButtons({ bar }: TitleBarProps) {
       </button>
       <button
         type="button"
-        aria-label="Close window"
-        title="Close window (Alt+F4)"
+        aria-label="Quit Zoff"
+        title="Quit Zoff (Alt+F4)"
         className={classNames(
           captionButton,
           'hover:bg-[#c42b1c] hover:text-white active:bg-[#a52216]',
