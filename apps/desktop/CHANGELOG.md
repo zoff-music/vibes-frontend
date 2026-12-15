@@ -4,6 +4,16 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.24 - 2026-12-15
+
+### Fixes
+
+- On Windows, clicking X or pressing Alt+F4 in the main window now quits
+  Zoff. Use Minimize to keep listening.
+- Reopen Zoff from its shortcut or tray icon on Windows, even after it
+  starts in the background at sign-in.
+- Rooms open faster, and Music labels are easier to read in light mode.
+
 ## 0.1.23 - 2026-12-13
 
 ### Features

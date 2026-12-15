@@ -1,0 +1,57 @@
+name: desktop-windows
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/desktop-windows.yaml
+      - apps/desktop/src-tauri/src/main.rs
+      - apps/desktop/src-tauri/src/tray.rs
+      - apps/desktop/src/bridge.ts
+      - apps/desktop/src/windowsLifecycle.test.ts
+      - apps/platform/src/components/desktop/WindowsTitleBar.tsx
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  windows-lifecycle:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop
+            apps/platform
+            packages
+            patches
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - name: Ensure WebView2 is available
+        run: |
+          if (Test-Path "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe") { exit 0 }
+          $installer = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+          $sig = Get-AuthenticodeSignature $installer
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,') { throw 'Invalid WebView2 installer signature' }
+          $process = Start-Process $installer -ArgumentList '/silent', '/install' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "WebView2 setup failed ($($process.ExitCode))" }
+      - run: npm install --global pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build the embedded client
+        run: pnpm --filter '@vibes/platform' exec vite build --outDir dist/client
+      - run: pnpm --filter '@vibes/desktop' build:shell
+      - run: cargo build --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Exercise the Windows app
+        env:
+          ZOFF_TEST_WINDOWS: '1'
+        run: pnpm exec vitest run --project desktop windowsLifecycle.test.ts

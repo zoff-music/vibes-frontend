@@ -75,7 +75,7 @@ it.each([900, 1360])(
       .element()
       .getBoundingClientRect();
     const minimize = button('Minimize').element().getBoundingClientRect();
-    const close = button('Close window').element().getBoundingClientRect();
+    const close = button('Quit Zoff').element().getBoundingClientRect();
     expect(toolbar.left).toBe(0);
     expect(
       getComputedStyle(page.getByRole('banner').element()).getPropertyValue(
@@ -153,7 +153,11 @@ it.each([900, 1120])(
 it('dispatches native actions and follows maximize changes made outside the app', async () => {
   const bar = controls();
   mount(bar);
+  await expect
+    .element(button('Minimize'))
+    .toHaveAttribute('title', 'Minimize and keep playing');
   await button('Minimize').click();
+  expect(bar.close).not.toHaveBeenCalled();
   await button('Maximize').click();
   expect(bar.minimize).toHaveBeenCalledOnce();
   expect(bar.toggleMaximize).toHaveBeenCalledOnce();
@@ -161,15 +165,19 @@ it('dispatches native actions and follows maximize changes made outside the app'
   window.dispatchEvent(new Event('resize'));
   await button('Restore down').click();
   expect(bar.toggleMaximize).toHaveBeenCalledTimes(2);
-  await button('Close window').click();
+  await expect
+    .element(button('Quit Zoff'))
+    .toHaveAttribute('title', 'Quit Zoff (Alt+F4)');
+  await button('Quit Zoff').click();
   expect(bar.close).toHaveBeenCalledOnce();
+  expect(bar.minimize).toHaveBeenCalledOnce();
 });
 
 it('keeps cinema mode free of window controls', async () => {
   location = new URL('https://desktop.test/music?view=party');
   mount(controls());
   await expect.element(button('Zoff menu')).not.toBeInTheDocument();
-  await expect.element(button('Close window')).not.toBeInTheDocument();
+  await expect.element(button('Quit Zoff')).not.toBeInTheDocument();
 });
 
 it('keeps the standard layout on other platforms or if setup fails', async () => {
@@ -177,12 +185,12 @@ it('keeps the standard layout on other platforms or if setup fails', async () =>
   await expect
     .element(page.getByRole('link', { name: 'Zoff library' }))
     .toBeVisible();
-  await expect.element(button('Close window')).not.toBeInTheDocument();
+  await expect.element(button('Quit Zoff')).not.toBeInTheDocument();
   render(null, root);
   const bar = controls();
   bar.install.mockRejectedValue(new Error('Native title bar unavailable'));
   mount(bar);
   await expect.element(button('Zoff menu')).not.toBeInTheDocument();
-  await expect.element(button('Close window')).not.toBeInTheDocument();
+  await expect.element(button('Quit Zoff')).not.toBeInTheDocument();
   await expect.element(button('Hide sidebar')).toBeVisible();
 });
