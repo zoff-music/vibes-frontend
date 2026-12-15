@@ -2,13 +2,9 @@ import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import { api } from '@vibes/api';
 
 export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
-  const roomType =
-    new URL(request.url).searchParams.get('type') === 'watch'
-      ? 'WATCH'
-      : 'MUSIC';
   const [error, stats] = await api.v2.get(
     '/stats',
-    { $search: { roomType } },
+    { $search: {} },
     {
       retry: 0,
       signal: request.signal,
@@ -17,5 +13,5 @@ export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
     },
   );
 
-  return { roomType, stats: error ? null : stats };
+  return { stats: error ? null : stats };
 }

@@ -2,7 +2,6 @@ import { Await, useFetcher, useLoaderData } from '@kasperrt/smolter/preact';
 import type { StatsV2 } from '@vibes/models';
 import { AnimatedNumber } from '@vibes/ui/web';
 import { useEffect } from 'preact/compat';
-import { useExperience } from '../../../hooks/useExperience';
 import type { clientLoader } from '../../resources.statistics/clientLoader';
 import type { HomeLoaderData } from '../loader';
 
@@ -13,22 +12,18 @@ interface CommunityStatsProps {
 export function CommunityStats() {
   const { data } = useLoaderData<HomeLoaderData>();
   const { stats } = data;
-  const roomType = useExperience();
   const fetcher = useFetcher<typeof clientLoader>();
   const load = fetcher.load;
 
   useEffect(() => {
     if (stats !== null) return;
 
-    void load(`/resources/statistics?type=${roomType.toLowerCase()}`);
-  }, [stats, roomType, load]);
-
-  const resolved =
-    stats ?? (fetcher.data?.roomType === roomType ? fetcher.data.stats : null);
+    void load('/resources/statistics');
+  }, [stats, load]);
 
   return (
     <Await
-      resolve={resolved}
+      resolve={stats ?? fetcher.data?.stats ?? null}
       fallback={<StatsSummary stats={null} />}
       errorElement={<StatsSummary stats={null} />}
     >
@@ -38,11 +33,9 @@ export function CommunityStats() {
 }
 
 function StatsSummary({ stats }: CommunityStatsProps) {
-  const isWatch = useExperience() === 'WATCH';
-
   return (
     <section
-      aria-label={isWatch ? 'Zoff Watch statistics' : 'Zoff Music statistics'}
+      aria-label="Zoff community statistics"
       className="border-theme mt-10 border-y py-6 sm:mt-14 sm:py-8"
     >
       <dl className="grid grid-cols-3 items-start text-center">
@@ -57,7 +50,7 @@ function StatsSummary({ stats }: CommunityStatsProps) {
         </div>
         <div className="border-theme border-l px-3 sm:px-6">
           <dt className="text-theme-muted flex items-center justify-center text-xs whitespace-nowrap">
-            {isWatch ? 'Videos queued' : 'Songs queued'}
+            Items queued
           </dt>
           <dd className="font-pixel text-theme mt-1.5 text-2xl tabular-nums sm:text-4xl">
             {stats && <AnimatedNumber value={stats.totalPlaylistItems} />}
@@ -70,7 +63,7 @@ function StatsSummary({ stats }: CommunityStatsProps) {
               aria-hidden="true"
               className="bg-secondary h-1.5 w-1.5 rounded-full"
             />
-            {isWatch ? 'Watchers' : 'Listeners'}
+            Online
           </dt>
           <dd className="font-pixel text-theme mt-1.5 text-2xl tabular-nums sm:text-4xl">
             {stats && <AnimatedNumber value={stats.totalListeners} />}

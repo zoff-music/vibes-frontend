@@ -16,12 +16,11 @@ export interface HomeLoaderData {
 export async function loader(
   args: LoaderFunctionArgs,
 ): Promise<HomeLoaderData> {
-  const { request, params } = args;
+  const { request } = args;
   const serverApi = getServerApi(request);
   const options = { retry: 0, signal: request.signal };
-  const roomType = params.experience === 'watch' ? 'WATCH' : 'MUSIC';
   const stats = serverApi.v2
-    .get('/stats', { $search: { roomType } }, options)
+    .get('/stats', { $search: {} }, options)
     .then(([error, result]) => (error ? null : result));
   const getProviders = createProvidersRequest(serverApi);
   const [providerResult, roomDiscovery] = await Promise.all([
