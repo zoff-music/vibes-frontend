@@ -6,20 +6,13 @@ export const page: ProductPage = {
   title: 'Download Zoff for macOS, Windows, Linux, iOS & Android',
   description:
     'Get Zoff for macOS, Windows, Linux, iOS and Android, or play on TV and in your browser. One shared queue across your devices. Free, no account needed.',
-  heading: 'Zoff on every screen.',
+  heading: 'Download Zoff.',
   accent: 'Same room. Any device.',
   introduction:
-    'One synced queue across macOS, Windows, Linux, iPhone, iPad, Android, Android TV, Samsung TV, Chromecast, and any browser.',
+    'Listen to music or watch YouTube together on your computer, phone or TV. Friends can open the same room in a browser without installing an app.',
   actionLabel: 'Start a room',
-  sections: [
-    {
-      title: 'Listen on your own device.',
-      body: 'Desktop, iPhone, iPad, Android or a browser. Open the same room and listen together. Search, add and vote from whichever screen you have.',
-    },
-    {
-      title: 'Fill the room, not every speaker.',
-      body: 'Play on Zoff Desktop, Android TV, Samsung TV or Chromecast. Your friends can still add songs. Pair your phone as a remote when you want to control that specific player.',
-    },
+  steps: [],
+  questions: [
     {
       title: 'How do I pair a remote?',
       body: 'On the player, choose Enable Remote. Scan its QR code on your phone, or enter its Remote ID and pairing code. Play, pause, skip and seek now control that player, without starting a second audio stream.',

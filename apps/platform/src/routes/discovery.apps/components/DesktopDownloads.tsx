@@ -61,7 +61,7 @@ export function DesktopDownloads({
             id="desktop-downloads-heading"
             className="font-pixel text-3xl leading-tight tracking-tight normal-case sm:text-4xl"
           >
-            Built for your desktop.
+            Download Zoff for macOS, Windows or Linux.
           </h2>
           <p className="text-theme-muted mt-4 max-w-xl leading-relaxed sm:text-lg">
             Keep your favourite rooms in a sidebar, control playback from your

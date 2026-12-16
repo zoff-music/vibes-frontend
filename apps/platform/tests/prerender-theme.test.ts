@@ -22,7 +22,20 @@ test.each(prerender.paths)(
         /<script id="_vibes-data" type="application\/json">([^<]+)<\/script>/,
       )?.[1];
       assert.ok(json);
-      assert.equal(JSON.parse(json).root.theme, theme);
+      const root = JSON.parse(json).root;
+      assert.equal(root.theme, theme);
+      assert.equal(root.criticalCss, process.env.CRITICAL_CSS !== 'false');
+      if (root.criticalCss) {
+        assert.match(html, /<style id="critical-css">[^<]+<\/style>/);
+        assert.match(
+          html,
+          /<link rel="stylesheet"[^>]+media="print" data-critical-stylesheet/,
+        );
+        assert.match(html, /<noscript><link rel="stylesheet"/);
+      } else {
+        assert.doesNotMatch(html, /data-critical-stylesheet/);
+        assert.match(html, /<link rel="stylesheet"/);
+      }
       const initialTheme = html.match(
         /<script id="ssr-data" type="application\/json">([^<]+)<\/script>/,
       )?.[1];

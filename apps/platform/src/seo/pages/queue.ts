@@ -11,15 +11,26 @@ export const page: ProductPage = {
   introduction:
     'Add songs from YouTube and SoundCloud to one queue. Everyone can vote, and the song with the most votes plays next.',
   actionLabel: 'Start a shared queue',
-  sections: [
+  steps: [
     {
-      title: 'Bring the songs you love.',
-      body: 'Search YouTube and SoundCloud in the room, or paste a track or playlist link. Both providers share one queue.',
+      title: 'Import a playlist',
+      body: 'Open Add song and paste a YouTube or SoundCloud playlist link. Review the tracks and confirm the import. You can mix both sources in one queue.',
     },
     {
-      title: 'Let the room choose next.',
-      body: 'Song votes move favourites up the queue without interrupting the music. Skip votes are separate: they decide whether to move on from the current song.',
+      title: 'Take song requests',
+      body: 'Share the room link or let guests scan its QR code. Keep “Admins only add” turned off so everyone can search for a song and put it in the queue.',
+      guide: {
+        to: '#party-requests',
+        label: 'Set up a party with one speaker',
+      },
     },
+    {
+      title: 'Vote for the next song',
+      body: 'Upvote the track you want to hear next. It moves up the queue while the current song keeps playing. A skip vote asks to end the current song early.',
+      guide: { to: '/discovery/rooms', label: 'Choose who can add or skip' },
+    },
+  ],
+  questions: [
     {
       title: 'Can I import a whole playlist?',
       body: 'Yes. Paste a YouTube or SoundCloud playlist link into search. If Playlist Import is disabled, a room admin can enable it. Unsupported or restricted items are skipped with a warning.',

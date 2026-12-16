@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCriticalCss } from '@vibes/serve/critical-css';
 import type { Manifest } from 'vite';
 
 const output = new URL('../dist/', import.meta.url);
@@ -30,6 +31,11 @@ if (import.meta.main) {
   const entry = manifest['index.html'];
   if (!entry?.isEntry) throw new Error('Platform client entry is missing');
   const clientEntry = `${build.clientAssetBase.replace(/\/$/, '')}/${entry.file}`;
+  // Static responses bypass the request-time CSS processor in startServer.
+  const inlineCriticalCss = createCriticalCss({
+    enabled: process.env.CRITICAL_CSS !== 'false',
+    clientDir: fileURLToPath(new URL('client/', output)),
+  });
 
   for (const route of prerender.paths) {
     const directory = path.join(prerender.directory, route.slice(1));
@@ -41,7 +47,10 @@ if (import.meta.main) {
       const request = new Request(new URL(route, 'https://zoff.me'), {
         headers: { Accept: 'text/html', Cookie: `preferences=${preferences}` },
       });
-      const response = await build.default(request, clientEntry);
+      const response = await inlineCriticalCss(
+        await build.default(request, clientEntry),
+        request,
+      );
       if (
         response.status !== 200 ||
         !response.headers.get('content-type')?.includes('text/html')

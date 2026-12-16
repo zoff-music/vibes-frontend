@@ -11,6 +11,7 @@ import type {
 } from '@vibes/models';
 import type { PlaybackStateV2 } from '@vibes/shared';
 import { getServerApi } from '../../http.server';
+import { redirectRetiredGuide } from './utils/retiredGuides';
 import { roomPanel } from './utils/roomPanel';
 import { createRoomPageUrl } from './utils/share';
 
@@ -27,8 +28,9 @@ export async function loader({
   request,
   params,
 }: LoaderFunctionArgs): Promise<RoomLoaderData | Response> {
-  roomPanel(params['*']);
   const roomId = params.id;
+  redirectRetiredGuide(request, roomId);
+  roomPanel(params['*']);
 
   if (!roomId) {
     return redirect('/rooms/create');

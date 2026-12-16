@@ -6,7 +6,7 @@ import { page as rooms } from './pages/rooms';
 export interface ProductSection {
   title: string;
   body: string;
-  points?: string[];
+  guide?: { to: string; label: string };
 }
 
 export interface ProductPage {
@@ -18,7 +18,8 @@ export interface ProductPage {
   accent?: string;
   introduction: string;
   actionLabel: string;
-  sections: ProductSection[];
+  steps: ProductSection[];
+  questions: ProductSection[];
 }
 
 export const productPages: ProductPage[] = [listening, queue, rooms, apps];

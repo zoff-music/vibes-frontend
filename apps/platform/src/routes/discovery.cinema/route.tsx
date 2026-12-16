@@ -8,7 +8,7 @@ export { meta } from './meta';
 export default function Guide() {
   return (
     <ProductPageContent watch page={page} preview={<ChatPreview watch />}>
-      <PartyScreenGuide />
+      <PartyScreenGuide watch />
     </ProductPageContent>
   );
 }

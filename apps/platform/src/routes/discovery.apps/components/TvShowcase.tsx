@@ -1,19 +1,22 @@
+import { LinkButton } from '@vibes/ui/web';
 import tvRoomPng from '../../../assets/product/tv-room.png?url';
 import tvRoom from '../../../assets/product/tv-room.webp?url';
 import tvRoomSmall from '../../../assets/product/tv-room-small.webp?url';
+import { TextLink } from '../../../components/layout/TextLink';
+import { tvPlayStoreUrl } from '../../../seo/metadata';
 
 const tvHighlights = [
   {
     title: 'Android TV & Google TV',
-    body: 'Native 10-foot interface designed for D-pad navigation, living-room readability, and continuous playback.',
+    body: 'Install Zoff from Google Play on the TV. Open the app and enter your room name with the TV remote.',
   },
   {
     title: 'Samsung Tizen TV',
-    body: 'Dedicated big-screen app for Samsung Smart TVs with instant room joining and synced playback.',
+    body: 'Open Zoff on your Samsung TV and enter the same room name you use on your phone.',
   },
   {
     title: 'Chromecast & scan-to-join',
-    body: 'Cast straight from your phone or browser, and let guests scan the on-screen QR code to add songs.',
+    body: 'Open a room on your phone or in a supported browser. Select Cast, pick your TV and let guests scan the room code to join.',
   },
 ];
 
@@ -33,11 +36,15 @@ export function TvShowcase() {
             id="tv-and-cast-heading"
             className="font-pixel text-3xl leading-tight tracking-tight normal-case sm:text-4xl"
           >
-            Put the queue on the big screen.
+            Set up Zoff on TV or Chromecast.
           </h2>
           <p className="text-theme-muted mt-4 leading-relaxed sm:text-lg">
-            Let the TV play the music videos while everyone in the room queues
-            songs and votes from their phones.
+            Use one screen for playback while friends vote on their phones. You
+            can also{' '}
+            <TextLink to="/discovery/cinema">
+              host a YouTube watch party
+            </TextLink>
+            .
           </p>
 
           <ul className="mt-6 space-y-3">
@@ -55,6 +62,13 @@ export function TvShowcase() {
               </li>
             ))}
           </ul>
+          <LinkButton
+            to={tvPlayStoreUrl}
+            variant="tertiary"
+            className="mt-5 min-h-11"
+          >
+            Get Zoff TV on Google Play
+          </LinkButton>
         </div>
 
         <figure className="min-w-0 lg:col-span-7">

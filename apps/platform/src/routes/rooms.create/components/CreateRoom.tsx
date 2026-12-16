@@ -13,6 +13,7 @@ import {
   SegmentedToggle,
 } from '@vibes/ui/web';
 import { SitePage } from '../../../components/layout/SitePage';
+import { TextLink } from '../../../components/layout/TextLink';
 import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
 import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';
 import { useCreateRoom } from '../hooks/useCreateRoom';
@@ -126,8 +127,9 @@ export function CreateRoom() {
               : 'Create a music room'}
           </h1>
           <p className="text-theme-muted mt-2.5 max-w-2xl text-sm leading-relaxed sm:text-base">
-            Name it, pick the rules, and share the link. Friends join in their
-            browser or any Zoff app.
+            {roomType === 'WATCH'
+              ? 'Share one link to watch YouTube in sync. Choose a host to pause and seek for everyone, or let the video queue play automatically.'
+              : 'Name your room, choose your music sources and share the link. Friends can add songs and vote from a browser or the Zoff app.'}
           </p>
         </header>
 
@@ -174,7 +176,7 @@ export function CreateRoom() {
               </nav>
               <p className="text-theme-subtle mt-2.5 text-xs leading-relaxed">
                 {roomType === 'WATCH'
-                  ? 'Queue YouTube videos and watch them in sync together.'
+                  ? 'Choose YouTube videos that allow embedded playback. Availability can vary by country.'
                   : 'Queue songs from YouTube and SoundCloud and listen together.'}
               </p>
             </section>
@@ -400,7 +402,10 @@ export function CreateRoom() {
                   ? roomType === 'WATCH'
                     ? 'Server mode keeps videos playing in sync automatically for everyone.'
                     : 'Server mode auto-plays music 24/7 like a shared radio room.'
-                  : 'Host mode lets the room host control play, pause, and skips for everyone.'}
+                  : 'Host mode lets the room host control play, pause, and skips for everyone.'}{' '}
+                <TextLink to="/discovery/rooms#room-modes">
+                  Compare playback modes
+                </TextLink>
               </p>
             </section>
           </div>
@@ -509,6 +514,12 @@ export function CreateRoom() {
                 checked={settings.public}
                 onChange={handlePublicRoomChange}
               />
+              <Link
+                to="/faq#public-unlisted"
+                className="text-theme focus-visible:ring-secondary mt-3 inline-block rounded text-xs underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                How public and unlisted rooms work
+              </Link>
             </section>
 
             {error && (

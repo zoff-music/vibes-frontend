@@ -1,10 +1,11 @@
+import { useURLLocation } from '@kasperrt/smolter/preact';
 import {
   ArrowRightIcon,
   LinkButton,
   SearchIcon,
   TableOfContents,
 } from '@vibes/ui/web';
-import { useMemo, useState } from 'preact/compat';
+import { useEffect, useMemo, useState } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { faqTopics } from '../../../seo/pages/faq';
 import { FaqItem } from './FaqItem';
@@ -15,6 +16,20 @@ function matches(query: string, text: string) {
 
 export function FaqPage() {
   const [query, setQuery] = useState('');
+  const { hash } = useURLLocation();
+  // The server never receives a fragment, so the initial router state may
+  // have no hash even when the browser has scrolled to a question.
+  useEffect(() => {
+    const openAnswer = (fragment: string) => {
+      if (!fragment) return;
+      const answer = document.getElementById(fragment.slice(1));
+      if (answer instanceof HTMLDetailsElement) answer.open = true;
+    };
+    const onHashChange = () => openAnswer(window.location.hash);
+    openAnswer(hash || window.location.hash);
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [hash]);
   const term = query.trim().toLowerCase();
   const topics = useMemo(
     () =>
@@ -49,11 +64,11 @@ export function FaqPage() {
           HELP &amp; FAQ
         </p>
         <h1 className="font-pixel text-4xl leading-tight tracking-tight normal-case sm:text-5xl">
-          Questions, answered
+          Zoff FAQ
         </h1>
         <p className="text-theme-muted mx-auto mt-4 max-w-xl leading-relaxed sm:text-lg">
-          Everything about listening and watching together on Zoff: rooms, the
-          shared queue, settings and devices.
+          Find out how to share a music room, host a YouTube watch party, manage
+          the queue or connect your devices.
         </p>
         <search className="mx-auto mt-7 block max-w-xl">
           <label htmlFor="faq-search" className="sr-only">
@@ -96,7 +111,7 @@ export function FaqPage() {
               id={topic.id}
               aria-labelledby={`${topic.id}-heading`}
               tabIndex={-1}
-              className="scroll-mt-8 focus:outline-none"
+              className="scroll-mt-16 focus:outline-none [&_details]:scroll-mt-16"
             >
               <h2
                 id={`${topic.id}-heading`}

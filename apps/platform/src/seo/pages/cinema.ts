@@ -11,15 +11,30 @@ export const page: ProductPage = {
   introduction:
     'Bring your friends to a free YouTube watch party with a shared queue, synchronized playback and chat. Plan a night of short films, documentaries or everyone’s favourite videos, whether you are together or miles apart.',
   actionLabel: 'Plan a watch night',
-  sections: [
+  steps: [
     {
-      title: 'Pass the link around',
-      body: 'A room link brings everyone to the same queue. No account is needed, and each room has its own permissions for adding videos and controlling playback.',
+      title: 'Plan the lineup',
+      body: 'Start a Watch room and add the first video. Leave room for friends to add picks or turn on Admins only add for a fixed programme.',
+      guide: { to: '/discovery/videos', label: 'Set up the video queue' },
     },
     {
-      title: 'Give the night a direction',
-      body: 'Let everyone contribute, or let a host curate the lineup. The aim is a queue that feels shared without interrupting the video every time somebody finds something new.',
+      title: 'Set up the big screen',
+      body: 'On the main screen, open Share Room and choose Cinema mode. Guests can scan the room QR code to join and vote. Keep sound on one device.',
+      guide: {
+        to: '/discovery/apps#tv-and-cast',
+        label: 'Set up a TV or Chromecast',
+      },
     },
+    {
+      title: 'Bring in remote friends',
+      body: 'Send the same room link to friends watching elsewhere. They follow along on their own screens and can chat beside the video. Use Host mode to pause together for breaks.',
+      guide: {
+        to: '/discovery/watching',
+        label: 'Watch together on separate screens',
+      },
+    },
+  ],
+  questions: [
     {
       title: 'One screen or several?',
       body: 'For friends on a sofa, use Cinema mode on the main screen and add videos from your phone. For friends elsewhere, each person follows the room on their own device.',

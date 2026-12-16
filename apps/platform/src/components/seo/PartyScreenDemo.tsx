@@ -6,11 +6,8 @@ import {
 import { AnimatePresence, MotionConfig, m as motion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
 import { QRCodeSVG } from 'qrcode.react';
-import { watchDemoPlaylistItems } from './preview';
-
-const video = watchDemoPlaylistItems[0];
-
 import { MusicDemo } from './MusicDemo';
+import { queueDemoPlaylistItems, watchDemoPlaylistItems } from './preview';
 import { useShowcaseMotion } from './useShowcaseMotion';
 
 const counts = [2, 3, 5, 6];
@@ -18,9 +15,14 @@ const counts = [2, 3, 5, 6];
 // Party screen on a TV: the video plays big and friends scan in to join.
 interface PartyScreenDemoProps {
   autoplay?: boolean;
+  watch?: boolean;
 }
 
-export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
+export function PartyScreenDemo({
+  autoplay = true,
+  watch = false,
+}: PartyScreenDemoProps) {
+  const video = watch ? watchDemoPlaylistItems[0] : queueDemoPlaylistItems[0];
   const { ref, state, actions } = useShowcaseMotion(autoplay);
   const [tick, setTick] = useState(0);
   const [positionMs, setPositionMs] = useState(96_000);
@@ -42,15 +44,15 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
       window.clearInterval(interval);
       window.clearInterval(clock);
     };
-  }, [state.playing]);
+  }, [state.playing, video.duration]);
 
   return (
     <MotionConfig reducedMotion="user">
       <MusicDemo
         elementRef={ref}
-        label="Party screen"
-        detail="Put the room on a TV with a QR code friends scan to join, add videos and vote."
-        caption="Put it on the TV. Friends scan the code to join from their phones."
+        label={watch ? 'Cinema mode preview' : 'Party mode preview'}
+        detail="Guests can scan a room code on the big screen to join the queue and vote."
+        caption="This example QR code opens room setup."
         paused={state.paused}
         onToggle={actions.toggle}
         presentation="stage"
@@ -82,7 +84,7 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
                   >
                     <ListenerCount
                       count={count}
-                      roomType="WATCH"
+                      roomType={watch ? 'WATCH' : 'MUSIC'}
                       variant="inline"
                     />
                   </motion.span>
@@ -103,7 +105,11 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
             <div className="border-theme bg-theme-surface mt-3 flex items-center gap-4 rounded-2xl border p-3 sm:gap-5 sm:p-4">
               <div className="relative inline-flex shrink-0 overflow-hidden rounded-2xl bg-white p-2">
                 <QRCodeSVG
-                  value="https://zoff.me/afterhours"
+                  value={
+                    watch
+                      ? 'https://zoff.me/rooms/create?type=watch'
+                      : 'https://zoff.me/rooms/create'
+                  }
                   size={88}
                   bgColor="#ffffff"
                   fgColor="#000000"
@@ -128,7 +134,9 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
                   afterhours
                 </p>
                 <p className="text-theme-muted mt-1 text-xs">
-                  Add videos and vote from your phone
+                  {watch
+                    ? 'Add videos and vote from your phone'
+                    : 'Request songs and vote from your phone'}
                 </p>
               </div>
             </div>

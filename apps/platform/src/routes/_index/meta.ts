@@ -5,6 +5,7 @@ import {
   pageMetadata,
   playStoreUrl,
   siteUrl,
+  tvPlayStoreUrl,
 } from '../../seo/metadata';
 
 export const meta: MetaFunction = () => {
@@ -38,7 +39,12 @@ export const meta: MetaFunction = () => {
         },
         isAccessibleForFree: true,
         image: new URL(publicAssetUrl('logo.png'), siteUrl).href,
-        sameAs: [appStoreUrl, playStoreUrl, 'https://github.com/zoff-music'],
+        sameAs: [
+          appStoreUrl,
+          playStoreUrl,
+          tvPlayStoreUrl,
+          'https://github.com/zoff-music',
+        ],
         offers: {
           '@type': 'Offer',
           price: '0',

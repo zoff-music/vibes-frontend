@@ -3,30 +3,38 @@ import type { ProductPage } from '../productPages';
 export const page: ProductPage = {
   slug: 'watching',
   label: 'Watch together',
-  title: 'How to Watch Videos Together Online | Zoff',
+  title: 'Watch YouTube Together Online with Friends | Zoff',
   description:
     'Learn how to watch YouTube with friends in sync: create a Zoff room, share the link, add videos and start watching. Free, with no account or extension.',
-  heading: 'Watch Videos together.',
+  heading: 'Watch YouTube together.',
   accent: 'In sync, on every screen.',
   introduction:
-    'Zoff brings YouTube videos, synchronized playback and chat into one shared room. Friends can join from different places and watch on their own screens, without installing a browser extension.',
+    'Watch the same YouTube video in sync on separate screens. Send friends a room link to join the video and chat in their browser. No extension needed.',
   actionLabel: 'Start watching together',
-  sections: [
+  steps: [
     {
-      title: 'Create a room and invite your friends',
-      body: 'Choose Watch, enter a room name and start the room. Copy its link and send it to your friends. Everyone opens the same link in their browser; no Zoff account is required.',
+      title: 'Create a Watch room',
+      body: 'Name the room. Pick Host mode to pause and seek for everyone, or leave Server mode on to play through the queue automatically.',
     },
     {
-      title: 'Add a video and watch in sync',
-      body: 'Open Add, search YouTube or paste a video link, and add it to the shared queue. Each friend may need to press Click to play to enable sound. The room shares its current video and playback position, so you can follow along without counting down in another app.',
+      title: 'Add a YouTube video',
+      body: 'Choose Add video and search YouTube or paste a video link. Friends can add their own picks and vote on what plays next.',
+      guide: { to: '/discovery/videos', label: 'Build a shared YouTube queue' },
     },
+    {
+      title: 'Invite friends by link',
+      body: 'Open Share Room and send the link. Each friend joins at the current point in the video. Tap Play if the browser needs a click to start sound.',
+      guide: { to: '/discovery/cinema', label: 'Host a YouTube watch party' },
+    },
+  ],
+  questions: [
     {
       title: 'Can we watch together on phones and computers?',
       body: 'Yes. Open the same Watch room link in a supported mobile or desktop browser. Keep the room open while watching. Browser autoplay and background restrictions still apply, so returning to a backgrounded tab may require another tap to resume.',
     },
     {
       title: 'Who controls playback?',
-      body: 'In Host mode, the host controls play, pause, seeking and skipping. In Server mode, the room advances through its queue automatically. Room permissions determine who can add videos and skip; friends can also vote on queued videos.',
+      body: 'In Host mode, the host controls play, pause, seeking and skipping. In Server mode, the room advances through its queue automatically. Room permissions determine who can add videos and skip. Friends can also vote on queued videos.',
     },
     {
       title: 'Is watching together free?',

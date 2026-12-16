@@ -7,7 +7,7 @@ export function WatchIntroduction() {
   return (
     <div className="w-full">
       <CommunityStats />
-      <HowItWorks watch />
+      <HowItWorks />
       {/* Below the fold everywhere; first paint does not need its styles. */}
       <div data-critical="defer">
         <RoomDemoSection watch />

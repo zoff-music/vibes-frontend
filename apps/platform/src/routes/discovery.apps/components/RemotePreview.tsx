@@ -8,19 +8,24 @@ const LazyRemotePlayerDemo = lazy(() =>
   })),
 );
 
-interface RemotePreviewProps {
-  showAppsLink?: boolean;
-}
-
-export function RemotePreview({ showAppsLink = true }: RemotePreviewProps) {
+export function RemotePreview() {
   return (
     <FeatureSection
       id="remote"
-      title="Big sound. Small remote."
-      description="Let a TV or computer play the room. Pair your phone to play, pause, skip or seek without leaving the sofa."
-      {...(showAppsLink && {
-        link: { to: '/discovery/apps', label: 'Apps and remotes' },
-      })}
+      title="Pair your phone as a remote."
+      description="On your TV or computer, enable Remote Control. Scan the pairing QR code with your phone to control playback without starting a second audio stream."
+      note={
+        <>
+          Can’t scan the code?{' '}
+          <a
+            href="/remotes/join"
+            className="text-theme focus-visible:ring-secondary rounded underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
+          >
+            Pair a remote manually
+          </a>{' '}
+          with the Remote ID and pairing code shown on the player.
+        </>
+      }
     >
       <DeferredContent
         fallback={<div aria-hidden="true" className="h-180 sm:h-130" />}

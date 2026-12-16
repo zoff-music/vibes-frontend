@@ -28,19 +28,19 @@ export const productNavigation = [
 export const watchNavigation = [
   {
     slug: 'watching',
-    label: 'Watch videos together',
+    label: 'Watch YouTube together',
     caption:
       'Share one link to watch in sync. When the host pauses or jumps ahead, everyone follows.',
   },
   {
     slug: 'cinema',
-    label: 'Host a watch party',
+    label: 'Host a YouTube watch party',
     caption:
       'Plan a movie night, put the room on a big screen and chat with friends as you watch.',
   },
   {
     slug: 'videos',
-    label: 'Pick the next video',
+    label: 'Build a shared YouTube queue',
     caption:
       'Add YouTube videos to a shared queue and vote on what comes next without interrupting playback.',
   },

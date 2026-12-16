@@ -63,6 +63,7 @@ export function LiveRoomDemo({
         >
           <div
             ref={ref}
+            data-nosnippet=""
             data-phase={state.phase}
             className={classNames(
               '@container relative isolate min-w-0 overflow-hidden rounded-2xl border border-theme bg-theme shadow-2xl',
@@ -294,18 +295,9 @@ export function LiveRoomDemo({
           </div>
 
           <figcaption className="text-theme-muted mt-3 flex min-h-11 items-center justify-between gap-3 px-1 text-sm">
-            <AnimatePresence initial={false} mode="wait">
-              <motion.span
-                key={state.caption}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2 }}
-                className="min-w-0 truncate"
-              >
-                {state.caption}
-              </motion.span>
-            </AnimatePresence>
+            <span data-nosnippet="" className="min-w-0 text-pretty">
+              {state.caption}
+            </span>
             <button
               type="button"
               onClick={actions.toggle}

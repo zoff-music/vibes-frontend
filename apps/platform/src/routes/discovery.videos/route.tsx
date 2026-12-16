@@ -16,6 +16,10 @@ export default function Guide() {
             Video queue preview
           </h2>
           <LiveRoomDemo watch variant="queue" />
+          <p className="text-theme-muted mt-2 text-xs leading-relaxed">
+            Example queue with YouTube thumbnails from Fred again.., Tycho and
+            Pink Floyd. The preview plays no videos.
+          </p>
         </section>
       }
     >

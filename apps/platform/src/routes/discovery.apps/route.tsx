@@ -88,7 +88,7 @@ export default function Guide() {
 
         <TvShowcase />
 
-        <RemotePreview showAppsLink={false} />
+        <RemotePreview />
 
         <section
           aria-labelledby="guide-questions-heading"
@@ -107,7 +107,7 @@ export default function Guide() {
             <GuideLink to="/faq">All questions</GuideLink>
           </div>
           <div className="border-theme bg-theme-surface min-w-0 overflow-hidden rounded-2xl border lg:col-span-3">
-            {page.sections.slice(2).map((section) => (
+            {page.questions.map((section) => (
               <Accordion
                 key={section.title}
                 variant="row"

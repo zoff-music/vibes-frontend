@@ -42,6 +42,7 @@ export function MusicDemo({
     >
       <div
         data-demo-content
+        data-nosnippet=""
         className={classNames(
           'relative min-h-0 min-w-0 flex-1 rounded-3xl',
           // Only framed demos clip; a stage lets device shadows fall naturally.
