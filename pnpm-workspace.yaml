@@ -2,7 +2,7 @@ packages:
   - apps/*
   - packages/*
 catalog:
-  '@kasperrt/smolter': 0.6.2
+  '@kasperrt/smolter': 0.6.3
   '@tailwindcss/vite': 4.3.5
   tailwindcss: 4.3.5
 overrides:
@@ -31,6 +31,6 @@ allowBuilds:
   esbuild: true
   protobufjs: true
 minimumReleaseAgeExclude:
-  - '@kasperrt/smolter@0.6.2'
+  - '@kasperrt/smolter@0.6.3'
 patchedDependencies:
   react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch
