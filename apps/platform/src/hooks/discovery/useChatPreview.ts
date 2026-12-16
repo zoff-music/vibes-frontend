@@ -3,6 +3,11 @@ import { usePageVisibility } from '@vibes/shared';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'preact/compat';
 
+import {
+  queueDemoPlaylistItems,
+  watchDemoPlaylistItems,
+} from '../../components/seo/preview';
+
 const messages: RoomMessage[] = [
   {
     id: 'hello',
@@ -19,7 +24,7 @@ const messages: RoomMessage[] = [
     name: 'Sam',
     isAdmin: false,
     kind: 'added',
-    text: 'Velvet keys',
+    text: queueDemoPlaylistItems[0].title,
     createdAt: 1789848010000,
   },
   {
@@ -28,7 +33,7 @@ const messages: RoomMessage[] = [
     name: 'Lou',
     isAdmin: false,
     kind: 'voted',
-    text: 'Velvet keys',
+    text: queueDemoPlaylistItems[0].title,
     createdAt: 1789848020000,
   },
   {
@@ -46,7 +51,7 @@ const messages: RoomMessage[] = [
     name: 'Sam',
     isAdmin: false,
     kind: 'skipvoted',
-    text: 'Streetlight swing',
+    text: queueDemoPlaylistItems[1].title,
     createdAt: 1789848040000,
   },
   {
@@ -55,7 +60,7 @@ const messages: RoomMessage[] = [
     name: 'Mia',
     isAdmin: true,
     kind: 'skipped',
-    text: 'Streetlight swing',
+    text: queueDemoPlaylistItems[1].title,
     createdAt: 1789848050000,
   },
   {
@@ -64,7 +69,7 @@ const messages: RoomMessage[] = [
     name: 'Mia',
     isAdmin: true,
     kind: 'deleted',
-    text: 'After the last train',
+    text: queueDemoPlaylistItems[2].title,
     createdAt: 1789848060000,
   },
   {
@@ -93,12 +98,12 @@ const firstLoopedPhase = 3;
 
 const watchCopy: Record<string, string> = {
   hello: 'Wait for the view around this corner.',
-  added: 'Beyond the city lights',
-  voted: 'Beyond the city lights',
+  added: watchDemoPlaylistItems[0].title,
+  voted: watchDemoPlaylistItems[0].title,
   reply: 'That looks unreal. Where is this?',
-  skipvoted: 'The long way home',
-  skipped: 'The long way home',
-  deleted: 'Another late night',
+  skipvoted: watchDemoPlaylistItems[1].title,
+  skipped: watchDemoPlaylistItems[1].title,
+  deleted: watchDemoPlaylistItems[2].title,
   renamed: 'Front row',
   again: 'One more film?',
 };

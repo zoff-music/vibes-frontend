@@ -25,8 +25,8 @@ export const page: ProductPage = {
       body: 'No. Music generates music playlists; Watch looks for videos around your idea. Inside a room, its fixed type determines which generation flow and providers are available.',
     },
     {
-      title: 'What do the preview films represent?',
-      body: 'They are original illustrative scenes, not videos fetched from YouTube or recommendations returned by AI. They demonstrate the visual direction and shared playback interaction.',
+      title: 'Where do the preview videos come from?',
+      body: 'The demos use YouTube thumbnails from Fred again.., Tycho and Pink Floyd. They show how a queue works without playing videos or requesting AI recommendations.',
     },
   ],
 };

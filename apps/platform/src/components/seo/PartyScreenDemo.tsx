@@ -1,8 +1,15 @@
-import { ListenerCount, PlaybackProgress } from '@vibes/ui/web';
+import {
+  ListenerCount,
+  PlaybackProgress,
+  ProviderAttributionMark,
+} from '@vibes/ui/web';
 import { AnimatePresence, MotionConfig, m as motion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
 import { QRCodeSVG } from 'qrcode.react';
-import { WatchLandscape, watchPalettes } from './live/WatchLandscape';
+import { watchDemoPlaylistItems } from './preview';
+
+const video = watchDemoPlaylistItems[0];
+
 import { MusicDemo } from './MusicDemo';
 import { useShowcaseMotion } from './useShowcaseMotion';
 
@@ -26,7 +33,9 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
       setTick((value) => (value + 1) % counts.length);
     }, 2200);
     const clock = window.setInterval(() => {
-      setPositionMs((value) => (value >= 470_000 ? 96_000 : value + 250));
+      setPositionMs((value) =>
+        value >= video.duration * 1000 ? 96_000 : value + 250,
+      );
     }, 250);
 
     return () => {
@@ -49,11 +58,18 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
         <div aria-hidden="true" inert className="px-2 pt-2 pb-4 sm:px-6">
           <div className="rounded-2xl border-8 border-[#1a1226] bg-[#0b0814] p-2 shadow-xl sm:p-3">
             <div className="relative aspect-video overflow-hidden rounded-2xl bg-black">
-              <WatchLandscape
-                palette={watchPalettes[0]}
-                playing={state.playing}
+              <img
+                src={video.thumbnailUrl}
+                className="size-full object-cover"
+                alt=""
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-transparent" />
+              <div className="absolute top-3 left-3 rounded-lg bg-black/60 p-2">
+                <ProviderAttributionMark
+                  provider="youtube"
+                  title={video.title}
+                />
+              </div>
               <span className="absolute top-3 right-3 rounded-full bg-black/50 px-3 py-1 text-white">
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span
@@ -74,11 +90,11 @@ export function PartyScreenDemo({ autoplay = true }: PartyScreenDemoProps) {
               </span>
               <div className="absolute right-4 bottom-3 left-4 text-white">
                 <p className="font-pixel truncate text-base sm:text-xl">
-                  Beyond the city lights
+                  {video.publisher} · {video.title}
                 </p>
                 <div className="mt-1 [&_.text-theme-muted]:text-white/70">
                   <PlaybackProgress
-                    durationMs={480_000}
+                    durationMs={video.duration * 1000}
                     positionMs={positionMs}
                   />
                 </div>

@@ -3,7 +3,7 @@ import { usePageVisibility } from '@vibes/shared';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'preact/compat';
 import {
-  queueDemoOpeningArtwork,
+  openingVideos,
   queueDemoPlaylistItems,
   watchDemoPlaylistItems,
 } from '../preview';
@@ -251,9 +251,7 @@ export function useLiveRoomDemo(watch: boolean) {
   const opening: PlaylistItem = {
     ...source[0],
     id: 'demo-playing',
-    title: watch ? 'Night drive' : 'The warm-up',
-    duration: 214,
-    ...(!watch && { thumbnailUrl: queueDemoOpeningArtwork }),
+    ...(watch ? openingVideos.watch : openingVideos.music),
   };
   const votes = (id: string) =>
     baseVotes[id] +

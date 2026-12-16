@@ -12,7 +12,7 @@ import { AnimatePresence, MotionConfig, m as motion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
 import { DemoTabs } from './live/DemoChrome';
 import { MusicDemo } from './MusicDemo';
-import { queueDemoOpeningArtwork, queueDemoPlaylistItems } from './preview';
+import { importedVideos, queueDemoPlaylistItems } from './preview';
 import { useShowcaseMotion } from './useShowcaseMotion';
 
 type Step = 'empty' | 'pasted' | 'preview' | 'adding' | 'queued' | 'filling';
@@ -39,25 +39,9 @@ const steps: { step: Step; duration: number; caption: string }[] = [
 ];
 
 const playlistLink = 'youtube.com/playlist?list=PL7late-night';
-const artwork = [
-  ...queueDemoPlaylistItems.map((item) => item.thumbnailUrl),
-  queueDemoOpeningArtwork,
-];
-const tracks = [
-  'Neon after rain',
-  'Last bus home',
-  'Slow city lights',
-  'Midnight radio',
-  'Taillights',
-  'Somewhere warm',
-];
-const imported = tracks.map((title, index) => ({
-  ...queueDemoPlaylistItems[0],
+const imported = importedVideos.map((item, index) => ({
+  ...item,
   id: `import-${index}`,
-  title,
-  publisher: 'Late night drive',
-  thumbnailUrl: artwork[index % artwork.length],
-  voteCount: 0,
 }));
 const total = 24;
 
