@@ -86,7 +86,7 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
   );
 
   return (
-    <>
+    <div data-nosnippet="">
       {featured.length > 0 && (
         <section aria-label="Live now" className="mb-5">
           <h2 className="text-theme mb-2 font-sans text-base font-bold tracking-normal normal-case">
@@ -109,6 +109,6 @@ export const RoomBrowserResults = memo(function RoomBrowserResults({
           </ul>
         </>
       )}
-    </>
+    </div>
   );
 });

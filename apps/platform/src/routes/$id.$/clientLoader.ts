@@ -12,6 +12,7 @@ import type { PlaybackStateV2 } from '@vibes/shared';
 import { isDesktopShell } from '../../root/clientRootData';
 import { loadWebRoomView } from '../../utils/warmRoomEntry';
 import type { RoomLoaderData } from './loader';
+import { redirectRetiredGuide } from './utils/retiredGuides';
 import {
   getRetainedRoomData,
   loadRoomPanel,
@@ -25,6 +26,7 @@ export async function clientLoader({
   reason,
 }: ClientLoaderFunctionArgs): Promise<RoomLoaderData | Response> {
   const roomId = params.id;
+  redirectRetiredGuide(request, roomId);
 
   if (!roomId) {
     return redirect('/rooms/create');

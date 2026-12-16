@@ -1,30 +1,30 @@
-interface HowItWorksProps {
-  watch?: boolean;
-}
+import { TextLink } from '../../../components/layout/TextLink';
 
-// A real sequence, so it keeps its numbers. No widgets: the room demo below is
-// the page's one moving moment.
-export function HowItWorks({ watch = false }: HowItWorksProps) {
+export function HowItWorks() {
   const steps = [
-    { title: 'Make a room.', body: 'A name. A link. You’re in.' },
     {
-      title: 'Bring your people.',
-      body: 'Share the link, not your headphones.',
+      title: 'Start a room',
+      body: (
+        <>
+          Name your <TextLink to="/rooms/create">music room</TextLink> or{' '}
+          <TextLink to="/rooms/create?type=watch">YouTube watch room</TextLink>.
+        </>
+      ),
     },
     {
-      title: watch ? 'Watch it together.' : 'Find your next favourite.',
-      body: watch
-        ? 'Everyone adds. Everyone watches.'
-        : 'Everyone adds. Everyone listens.',
+      title: 'Invite your friends',
+      body: 'Share the link or QR code. Friends join in their browser to listen or watch in sync.',
+    },
+    {
+      title: 'Pick what plays next',
+      body: 'Add YouTube videos or queue songs from YouTube and SoundCloud. Vote and chat as you go.',
     },
   ];
 
   return (
     <section
       id="how-it-works"
-      aria-label={
-        watch ? 'Start watching together' : 'Start listening together'
-      }
+      aria-label="How to listen or watch together"
       className="py-6 sm:py-8"
     >
       <ol className="grid gap-5 sm:grid-cols-3 sm:gap-8">

@@ -1,10 +1,21 @@
+import { readFile } from 'node:fs/promises';
 import type { PublicRoomV3 } from '@vibes/models';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sitemapPaths } from '../src/routes/sitemap[.]xml/utils/paths';
+import { tvPlayStoreUrl } from '../src/seo/metadata';
+import { productPages } from '../src/seo/productPages';
+import { watchPages } from '../src/seo/watchPages';
 import { build } from './build';
 
 const origin = 'https://zoff.me';
 const guides = sitemapPaths.filter((path) => path.startsWith('/discovery/'));
+
+function pageLinks(html: string, path: string) {
+  return Array.from(
+    html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g),
+    ([, href]) => new URL(href.replaceAll('&amp;', '&'), origin + path).href,
+  );
+}
 
 beforeEach(() => {
   vi.stubEnv('CONTACT_EMAIL', 'contact@example.test');
@@ -76,6 +87,8 @@ it.each(sitemapPaths)(
     expect(head).not.toMatch(/name="robots"[^>]*noindex/i);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     if (path === '/rooms/explore') {
+      expect(html).toContain('Explore public music and watch rooms');
+      expect(pageLinks(html, path)).toContain(`${origin}/rooms/create`);
       const artwork = html.match(/<img [^>]*data-artwork[^>]*>/g) ?? [];
       expect(artwork).toHaveLength(3);
       expect(artwork[0]).toContain('loading="eager"');
@@ -101,6 +114,17 @@ it.each(sitemapPaths)(
     for (const destination of destinations)
       expect(guides).toContain(destination);
     if (path === '/') {
+      expect(pageLinks(html, path)).toContain(`${origin}/rooms/create`);
+      expect(pageLinks(html, path)).toContain(
+        `${origin}/rooms/create?type=watch`,
+      );
+      expect(html).toContain(
+        'aria-label="Listen to music and watch videos together."',
+      );
+      expect(html).toContain('aria-label="How to listen or watch together"');
+      expect(html).toMatch(
+        /<div data-nosnippet[^>]*class="grid [^>]+>.*?Example track/s,
+      );
       expect(destinations).toContain('/discovery/watching');
       expect(html).toContain('Always free');
       expect(html).toContain('aria-label="Open YouTube"');
@@ -109,12 +133,184 @@ it.each(sitemapPaths)(
   },
 );
 
+it('publishes four distinct sharing images with matching descriptions and dimensions', async () => {
+  const cards = new Set<string>();
+  for (const [paths, label] of [
+    [['/', '/faq', '/rooms/explore'], 'Zoff.me'],
+    [['/discovery/apps'], 'Zoff apps'],
+    [
+      [
+        '/rooms/create',
+        '/discovery/listening',
+        '/discovery/queue',
+        '/discovery/rooms',
+      ],
+      'Listen to music together',
+    ],
+    [
+      [
+        '/rooms/create?type=watch',
+        '/discovery/watching',
+        '/discovery/cinema',
+        '/discovery/videos',
+      ],
+      'Watch YouTube together',
+    ],
+  ] as const) {
+    const group = new Set<string>();
+    for (const path of paths) {
+      const html = await (
+        await build.default(new Request(origin + path))
+      ).text();
+      const image =
+        html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? '';
+      const alt =
+        html.match(/property="og:image:alt" content="([^"]+)"/)?.[1] ?? '';
+      expect(image).toMatch(/^https:\/\/.+\.png$/);
+      expect(alt).toContain(label);
+      expect(html).toContain(`name="twitter:image" content="${image}"`);
+      expect(html).toContain(`name="twitter:image:alt" content="${alt}"`);
+      expect(html).toContain('property="og:image:width" content="1200"');
+      expect(html).toContain('property="og:image:height" content="630"');
+      group.add(image);
+    }
+    expect(group.size).toBe(1);
+    for (const image of group) {
+      cards.add(image);
+      const filename = new URL(image).pathname.split('/').pop();
+      const png = await readFile(
+        new URL(`../dist/client/assets/${filename}`, import.meta.url),
+      );
+      expect(png.toString('ascii', 1, 4)).toBe('PNG');
+      expect(png.readUInt32BE(16)).toBe(1200);
+      expect(png.readUInt32BE(20)).toBe(630);
+    }
+  }
+  expect(cards.size).toBe(4);
+});
+
 it('attributes only YouTube in the Watch entry and keeps the shared home canonical', async () => {
   const response = await build.default(new Request(`${origin}/?type=watch`));
   const html = await response.text();
   expect(response.status).toBe(200);
   expect(html).toContain(`<link rel="canonical" href="${origin}/"`);
+  expect(html).toContain(
+    'aria-label="Listen to music and watch videos together."',
+  );
+  expect(html).toContain('aria-label="How to listen or watch together"');
+  expect(pageLinks(html, '/')).toContain(`${origin}/rooms/create`);
+  expect(pageLinks(html, '/')).toContain(`${origin}/rooms/create?type=watch`);
   expect(html).toContain('aria-label="Open YouTube"');
   expect(html).not.toContain('aria-label="Open SoundCloud"');
   expect(html).toContain('Always free');
+});
+
+it.each([
+  ['/discover/listen-together', '/discovery/listening'],
+  ['/discover/shared-music-queue', '/discovery/queue'],
+  ['/discover/music-room', '/discovery/rooms'],
+  ['/discover/apps', '/discovery/apps'],
+  ['/discover/tv', '/discovery/apps#tv-and-cast'],
+  ['/discovery/tvs', '/discovery/apps#tv-and-cast'],
+  ['/discovery/watch-together', '/discovery/watching'],
+  ['/discovery/watch-party', '/discovery/cinema'],
+  ['/discovery/watch-queue', '/discovery/videos'],
+  ['/discover/party-music', '/discovery/queue#party-requests'],
+  ['/discovery/parties', '/discovery/queue#party-requests'],
+])(
+  'permanently redirects %s in one hop and preserves the query',
+  async (from, to) => {
+    const query = '?from=old%20link&list=a&list=b';
+    const destination = new URL(to, origin);
+    const response = await build.default(new Request(origin + from + query));
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe(
+      destination.pathname + query + destination.hash,
+    );
+    expect(sitemapPaths).toContain(destination.pathname);
+    const target = await build.default(new Request(destination));
+    expect(target.status).toBe(200);
+    if (destination.hash)
+      expect(await target.text()).toContain(
+        `id="${destination.hash.slice(1)}"`,
+      );
+  },
+);
+
+it.each([
+  '/discover/missing',
+  '/discovery/parties/more',
+  '/some-room/watch-queue',
+])('leaves unrelated missing paths at 404 for %s', async (path) => {
+  const response = await build.default(new Request(origin + path));
+  expect(response.status).toBe(404);
+  expect(response.headers.has('location')).toBe(false);
+});
+
+it.each([
+  ['/rooms/create?name=test&ref=home', '/rooms/create', false],
+  ['/rooms/create?name=test&type=watch', '/rooms/create?type=watch', false],
+  ['/rooms/explore?type=watch', '/rooms/explore', false],
+  ['/rooms/explore?type=music', '/rooms/explore', false],
+  ['/rooms/explore?type=watch&q=test', '/rooms/explore', true],
+  ['/rooms/explore?live=true', '/rooms/explore', true],
+  ['/rooms/explore?from=0', '/rooms/explore', true],
+] as const)(
+  'consolidates %s without changing the selected room type',
+  async (path, canonical, excluded) => {
+    const response = await build.default(new Request(origin + path));
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain(
+      `<link rel="canonical" href="${origin}${canonical}"`,
+    );
+    expect(/name="robots"[^>]*noindex/i.test(html)).toBe(excluded);
+    if (path.includes('type=watch')) {
+      expect(html).toContain(
+        path.startsWith('/rooms/create')
+          ? 'Create a watch room'
+          : 'Explore public YouTube watch rooms',
+      );
+    }
+  },
+);
+
+it.each([...productPages, ...watchPages])(
+  'keeps setup instructions out of FAQ markup on $slug',
+  async (guide) => {
+    const response = await build.default(
+      new Request(`${origin}/discovery/${guide.slug}`),
+    );
+    const html = await response.text();
+    const graph = html.match(
+      /<script type="application\/ld\+json">([^<]+)<\/script>/,
+    )?.[1];
+    expect(graph).toBeDefined();
+    const entries: { '@type': string; mainEntity?: unknown }[] = JSON.parse(
+      graph ?? '{}',
+    )['@graph'];
+    expect(
+      entries.find((node) => node['@type'] === 'FAQPage')?.mainEntity,
+    ).toEqual(
+      guide.questions.map(({ title, body }) => ({
+        '@type': 'Question',
+        name: title,
+        acceptedAnswer: { '@type': 'Answer', text: body },
+      })),
+    );
+  },
+);
+
+it.each([
+  ['/discovery/listening', '/discovery/apps#mobile-apps'],
+  ['/discovery/listening', '/discovery/apps#remote'],
+  ['/discovery/watching', '/discovery/videos'],
+  ['/discovery/cinema', '/discovery/apps#tv-and-cast'],
+  ['/discovery/apps', tvPlayStoreUrl],
+  ['/discovery/apps', '/remotes/join'],
+  ['/faq', '/discovery/videos'],
+  ['/faq', '/discovery/queue#party-requests'],
+])('links %s directly to %s before hydration', async (path, target) => {
+  const html = await (await build.default(new Request(origin + path))).text();
+  expect(pageLinks(html, path)).toContain(new URL(target, origin).href);
 });

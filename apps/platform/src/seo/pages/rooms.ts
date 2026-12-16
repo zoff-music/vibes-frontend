@@ -3,26 +3,38 @@ import type { ProductPage } from '../productPages';
 export const page: ProductPage = {
   slug: 'rooms',
   label: 'Your room',
-  title: 'Create a Free Music Room with Your Own Rules | Zoff',
+  title: 'Music Room Settings, Permissions and Playback Modes | Zoff',
   description:
-    'Create a free music room with your own playback and queue rules. Choose who adds and skips, share the link or embed your player. No account needed.',
-  heading: 'Create a music room.',
+    'Choose who can add songs or skip, compare Host and Server modes, and decide whether to list your room publicly or share it by link.',
+  heading: 'Music room settings and permissions.',
   accent: 'Your people. Your rules.',
   introduction:
-    'An open queue for friends, or a soundtrack you curate. Choose who adds and skips, how playback runs, and put the room on your website.',
-  actionLabel: 'Make a room',
-  sections: [
+    'Let guests pick the next song, keep skips for admins or put one host in charge of playback. Try the settings in the demo to see what changes for a guest.',
+  actionLabel: 'Create a music room',
+  steps: [
     {
-      title: 'Make it yours, then share it.',
-      body: 'Choose a name, your music providers and an admin password. Send the room link. Friends do not need the password to listen.',
+      title: 'Invite guests',
+      body: 'Anyone with the room name or link can join and vote. Keep the room unlisted to leave it out of public results. Guests can still join without an admin password.',
+      guide: { to: '/faq#public-unlisted', label: 'Public and unlisted rooms' },
     },
     {
-      title: 'Keep control of the controls.',
-      body: 'Your admin password protects settings and queue management. Let everyone add and skip, or reserve those actions for admins. Other rooms stay unchanged.',
+      title: 'Set admin permissions',
+      body: 'Set an admin password to protect the room rules. To take requests, let everyone add songs and reserve skips for admins.',
+      guide: {
+        to: '/discovery/queue#party-requests',
+        label: 'Take requests at a party',
+      },
     },
+    {
+      title: 'Choose who leads',
+      body: 'A host can pause, seek and skip for everyone in Host mode. In Server mode, the queue advances on its own. Hosting and admin access are separate.',
+      guide: { to: '#room-modes', label: 'Try both playback modes' },
+    },
+  ],
+  questions: [
     {
       title: 'Public or unlisted?',
-      body: 'Public rooms appear in Browse; active ones can appear on the homepage. This requires an admin password. Unlisted rooms stay out of Browse, but anyone with their link or name can still join.',
+      body: 'Public rooms appear in Explore and can appear on the homepage. Listing a room requires an admin password. Unlisted rooms stay out of Explore, but anyone with their link or name can still join.',
     },
     {
       title: 'Can someone else help manage the room?',

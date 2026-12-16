@@ -81,12 +81,11 @@ export function MobileShowcase({ system }: MobileShowcaseProps) {
             id="mobile-apps-heading"
             className="font-pixel text-3xl leading-tight tracking-tight normal-case sm:text-4xl"
           >
-            The room in your pocket.
+            Get Zoff for iPhone, iPad or Android.
           </h2>
           <p className="text-theme-muted mt-4 leading-relaxed sm:text-lg">
-            Adaptive layouts for iPhone, iPad, and Android phones and tablets.
-            Join any room, cast to a TV, or switch into remote mode from the
-            couch.
+            Open a room link to listen or watch with friends. Add to the queue,
+            cast to a TV or use your phone as a remote.
           </p>
         </div>
 

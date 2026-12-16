@@ -2,6 +2,7 @@ import { Accordion, ArrowRightIcon, LinkButton } from '@vibes/ui/web';
 import type { ReactNode } from 'preact/compat';
 import type { ProductPage } from '../../seo/productPages';
 import { SitePage } from '../layout/SitePage';
+import { TextLink } from '../layout/TextLink';
 import { ExploreZoff } from './ExploreZoff';
 import { GuideLink } from './FeatureSection';
 
@@ -66,24 +67,37 @@ export function ProductPageContent({
 
         {downloads}
 
-        <section
+        <ol
           aria-label="How it works"
-          className="border-theme grid gap-4 border-t py-10 sm:grid-cols-2 sm:gap-5 sm:py-14"
+          className="border-theme grid gap-4 border-t py-10 sm:gap-5 sm:py-14 md:grid-cols-3"
         >
-          {page.sections.slice(0, 2).map((section) => (
-            <div
+          {page.steps.map((section, index) => (
+            <li
               key={section.title}
-              className="border-theme bg-theme-surface rounded-2xl border p-6"
+              className="border-theme bg-theme-surface flex flex-col items-start rounded-2xl border p-5 lg:p-6"
             >
-              <h2 className="font-pixel text-xl leading-tight normal-case sm:text-2xl">
+              <span
+                aria-hidden="true"
+                className="font-pixel bg-secondary/10 dark:text-secondary mb-3 grid size-7 place-items-center rounded-lg text-sm text-cyan-800"
+              >
+                {index + 1}
+              </span>
+              <h2 className="font-pixel text-xl leading-tight text-balance normal-case lg:text-2xl">
                 {section.title}
               </h2>
               <p className="text-theme-muted mt-3 text-sm leading-relaxed sm:text-base">
                 {section.body}
               </p>
-            </div>
+              {section.guide && (
+                <p className="mt-auto pt-4 text-sm">
+                  <TextLink to={section.guide.to}>
+                    {section.guide.label}
+                  </TextLink>
+                </p>
+              )}
+            </li>
           ))}
-        </section>
+        </ol>
 
         {children}
 
@@ -104,7 +118,7 @@ export function ProductPageContent({
             <GuideLink to="/faq">All questions</GuideLink>
           </div>
           <div className="border-theme bg-theme-surface min-w-0 overflow-hidden rounded-2xl border lg:col-span-3">
-            {page.sections.slice(2).map((section) => (
+            {page.questions.map((section) => (
               <Accordion
                 key={section.title}
                 variant="row"
@@ -116,6 +130,14 @@ export function ProductPageContent({
               >
                 <p className="text-theme-muted max-w-3xl text-sm leading-relaxed">
                   {section.body}
+                  {section.guide && (
+                    <>
+                      {' '}
+                      <TextLink to={section.guide.to}>
+                        {section.guide.label}
+                      </TextLink>
+                    </>
+                  )}
                 </p>
               </Accordion>
             ))}

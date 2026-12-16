@@ -7,5 +7,5 @@ export const meta: MetaFunction = () =>
     '/discovery/videos',
     page.title,
     page.description,
-    page.sections.slice(2),
+    page.questions,
   );

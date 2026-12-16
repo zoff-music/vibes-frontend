@@ -5,7 +5,8 @@ import { sitemapPaths } from './paths.ts';
 
 const routes = new URL('../../', import.meta.url);
 
-function routeDirectory(path: string) {
+function routeDirectory(url: string) {
+  const [path] = url.split('?');
   return path === '/' ? '_index' : path.slice(1).replaceAll('/', '.');
 }
 
@@ -18,6 +19,13 @@ test('every sitemap path is a real page route', () => {
       `${path} has no page metadata`,
     );
   }
+});
+
+test('only the Watch setup has a dedicated query URL', () => {
+  assert.deepEqual(
+    sitemapPaths.filter((path) => path.includes('?')),
+    ['/rooms/create?type=watch'],
+  );
 });
 
 test('the sitemap lists each page once and every discovery guide', () => {

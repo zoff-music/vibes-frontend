@@ -294,31 +294,23 @@ screen.
 
 ### Public product pages and search metadata
 
-The homepage and `/rooms/create` have route-specific titles, descriptions,
-canonical URLs and social previews. `/discovery/listening`,
-`/discovery/queue`, `/discovery/rooms`,
-`/discovery/apps` are server-rendered product pages. The apps guide includes
-TV, casting and phone remotes; `/discovery/tvs` and `/discover/tv` permanently
-redirect there. Explore uses four cards in a two-column grid. The
-`/discovery/` prefix avoids claiming existing single-segment room names.
+The homepage, room setup, Explore and the seven guides under `/discovery/`
+have server-rendered titles, descriptions, canonical URLs and social previews.
+The prefix leaves single-segment room names available. Dynamic room lists,
+counts and sample tracks use `data-nosnippet` to keep changing text out of
+search descriptions.
 
-The previous `/discover/` URLs permanently redirect to the corresponding
-`/discovery/` page, preserving query parameters. The party guide is folded into
-the homepage voting demo: `/discover/party-music` and `/discovery/parties`
-redirect directly to `/#voting`, preserving query parameters. Navigation,
-canonical URLs,
-structured data and the sitemap use only the new paths. Unknown guide names
-return 404.
-
-Watch guides use `/discovery/watching`, `/discovery/cinema` and
-`/discovery/videos`. Their previous hyphenated URLs permanently redirect
-to these paths, preserving query parameters. Navigation, canonical URLs,
-structured data and the sitemap use the unhyphenated paths. Policy URLs are
-unchanged.
+The room wildcard checks `src/routes/$id.$/utils/retiredGuides.ts` before
+resolving a panel or loading a room. Both loaders use the same exact matches
+and preserve the query in a single 301 redirect. The two TV links land on
+`/discovery/apps#tv-and-cast`. Both former party guides land on
+`/discovery/queue#party-requests`. The homepage still accepts `/#voting`.
+Other unknown guide names return 404. Keep redirects out of the sitemap.
 
 Product copy lives in topic modules under `src/seo/pages/`; `productPages.ts`
 and `watchPages.ts` collect those modules for the sitemap. Each discovery topic
-has its own route module, importing only its copy and previews. Shared page
+has its own route module, importing only its copy and previews. Guide `steps`
+are instructions. Only the visible `questions` populate FAQ markup. Shared page
 layouts accept preview slots rather than importing every showcase. Direct visits
 still render complete content and metadata on the server; client navigation
 loads the matched route without a static-copy loader request. Visible guide
@@ -340,7 +332,7 @@ with stable canonical `@id` references to the same website and application.
 Non-home pages have a two-step BreadcrumbList from the homepage to the current
 page, matching the site's actual navigation without inventing an intermediate
 `/discovery` landing page. Descriptions reuse the page's existing metadata.
-Keep query parameters out of these identities, including room-name prefill.
+Only the distinct Watch setup page retains `?type=watch` in its identity.
 Do not add this product markup to live rooms, embeds, operational routes, or
 error pages. Do not invent ratings, reviews, or unsupported search actions.
 The application identity is valid Schema.org markup; Google software-app rich
@@ -351,14 +343,18 @@ and [software-app requirements](https://developers.google.com/search/docs/appear
 Actual room pages use `noindex, follow`, including party/share variants and
 the missing-loader-data fallback, while retaining their social-preview metadata.
 Keep room URLs crawlable in `robots.txt` so crawlers can read the directive.
-Room-creation URLs with `?name=` retain their form prefill and declare the clean
-`https://zoff.me/rooms/create` URL as canonical. Do not remove useful query
-parameters or apply `noindex` to these alternate product-page URLs.
+The two room setup destinations are `/rooms/create` and
+`/rooms/create?type=watch`. Both are in the sitemap. Names and tracking
+parameters stay out of canonicals without clearing the form. Music and Watch
+filters on Explore share `/rooms/explore` as their canonical. Search, pagination
+and live filter URLs also carry `noindex, follow`.
 
-Social metadata uses a content-hashed PNG from `src/assets/social-card.png`;
-its editable vector source is alongside it. Regenerate the PNG at 1200×630
-after changing the SVG. Verify page metadata in server-rendered HTML, including
-canonical URLs without tracking parameters, rather than relying on hydration.
+Open Graph and Twitter use the same content-hashed PNG and alternative text
+for each of the general, Music, Watch and Apps previews. After editing
+`src/assets/social-card.svg`, run `pnpm --filter @vibes/platform social-cards`
+with Playwright Chromium installed. This exports four 1200×630 PNGs using
+the bundled font, homepage artwork and app screenshots. Rebuild before running
+the platform tests, which verify the assets referenced by the server output.
 
 The homepage and each discovery page link to six distinct guides under
 “Ways to use Zoff”. The homepage header already links to Apps. A guide
@@ -616,7 +612,6 @@ readers in both themes, independent of the decorative light/dark image choice.
 Documentation screenshots live in `docs/screenshots/`; refresh them from the
 actual browser UI and keep the organization profile in `zoff-music/.github`
 in sync. Retain explicit image dimensions and lazy loading where appropriate.
-The social-card SVG uses the circular logo and bundled MSW98UI font.
 
 `SiteLayout` owns the shared header, navigation, personal settings and footer.
 `SitePage` owns the content grid; `SiteHero` supplies the common heading scale,
@@ -681,7 +676,10 @@ the emitted Tailwind stylesheet into a Beasties extraction plan
 (`dist/client/.vite/critical-css.json`). `startServer` (`mode.criticalCss`)
 inlines, per document, only the rules its markup can match, and the root loads
 the full stylesheet without blocking first paint. It is enabled by default; set
-`CRITICAL_CSS=false` to fall back to the blocking stylesheet.
+`CRITICAL_CSS=false` to fall back to the blocking stylesheet. The FAQ and
+six static guides bypass request-time processing. `server/prerender.ts` uses
+the same extraction plan for each of their three theme variants. Set the
+flag at build time to change the generated files.
 
 - The build drops rules that cannot affect first paint: `:hover`, `:focus*`,
   `:active`, `::view-transition-*` and transition timing utilities (dropped

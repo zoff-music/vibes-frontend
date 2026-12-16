@@ -234,7 +234,10 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         className="min-h-20"
       >
         {visibleRooms.length > 0 && (
-          <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            data-nosnippet=""
+            className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {visibleRooms.map((room, index) => (
               <div key={room.id} className="min-w-0">
                 <PublicRoomTile

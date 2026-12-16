@@ -34,7 +34,7 @@ export const RoomDemoSection = memo(function RoomDemoSection({
             {watch ? 'One video, every screen.' : 'One queue, every screen.'}
           </h2>
         </div>
-        <div className="min-w-0 lg:col-span-2">
+        <div id="voting" className="min-w-0 scroll-mt-16 lg:col-span-2">
           <p className="text-theme-muted max-w-xl leading-relaxed text-pretty sm:text-lg">
             {watch
               ? 'Everyone opens the same link and watches the same YouTube video at the same moment. Add videos, vote on what plays next and chat, on any screen.'
@@ -42,7 +42,7 @@ export const RoomDemoSection = memo(function RoomDemoSection({
           </p>
           <GuideLink to={watch ? '/discovery/watching' : '/discovery/queue'}>
             {watch
-              ? 'How watching together works'
+              ? 'How to watch YouTube together'
               : 'How the shared queue works'}
           </GuideLink>
         </div>

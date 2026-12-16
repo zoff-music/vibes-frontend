@@ -69,7 +69,7 @@ const phases: DemoPhase[] = [
   {
     id: 'joinIn',
     duration: 1900,
-    caption: '…and she’s in, at the same point in the song.',
+    caption: '…and joins at the same moment as you.',
     progress: [0.52, 0.54],
     guest: 'room',
   },
@@ -132,7 +132,7 @@ const phases: DemoPhase[] = [
   {
     id: 'added',
     duration: 1500,
-    caption: 'Everyone will hear it soon.',
+    caption: 'Your pick is in the queue.',
     progress: [0.63, 0.66],
     modal: 'added',
   },
@@ -187,7 +187,7 @@ const phases: DemoPhase[] = [
   {
     id: 'handoff',
     duration: 3000,
-    caption: '…the most voted plays next, in sync for everyone.',
+    caption: '…the pick with the most votes plays next.',
     progress: [0, 0.03],
   },
   { id: 'reset', duration: 600, caption: '', progress: [0.03, 0.035] },
@@ -202,7 +202,6 @@ const ownVotePhase = indexOf('ownVoted');
 const guestVotePhase = indexOf('guestVote');
 const handoffPhase = indexOf('handoff');
 const resetPhase = indexOf('reset');
-const staticPhase = ownVotePhase;
 
 const baseVotes: Record<string, number> = {
   'demo-1': 1,
@@ -223,8 +222,7 @@ export function useLiveRoomDemo(watch: boolean) {
   const [myVotes, setMyVotes] = useState<string[]>([]);
   const [announcement, setAnnouncement] = useState('');
   const playing = hydrated && inView && visible && !reducedMotion && !paused;
-  const shown = reducedMotion ? staticPhase : phase;
-  const current = phases[shown];
+  const current = phases[phase];
 
   useEffect(() => setHydrated(true), []);
 
@@ -255,22 +253,22 @@ export function useLiveRoomDemo(watch: boolean) {
   };
   const votes = (id: string) =>
     baseVotes[id] +
-    (id === added.id && shown >= ownVotePhase ? 1 : 0) +
-    (id === added.id && shown >= guestVotePhase ? 1 : 0) +
+    (id === added.id && phase >= ownVotePhase ? 1 : 0) +
+    (id === added.id && phase >= guestVotePhase ? 1 : 0) +
     Number(myVotes.includes(id));
   const items = source
     .filter((item) => item.id in baseVotes)
-    .filter((item) => item.id !== added.id || shown >= addedPhase)
+    .filter((item) => item.id !== added.id || phase >= addedPhase)
     .map((item) => ({ ...item, voteCount: votes(item.id) }))
     .sort(
       (a, b) =>
         b.voteCount - a.voteCount ||
         Date.parse(a.addedAt) - Date.parse(b.addedAt),
     );
-  const handedOff = shown >= handoffPhase;
-  const ownVote = shown === ownVotePhase && playing;
-  const guestVote = shown === guestVotePhase && playing;
-  const listeners = shown >= joinMorePhase ? 3 : shown >= joinInPhase ? 2 : 1;
+  const handedOff = phase >= handoffPhase;
+  const ownVote = phase === ownVotePhase && playing;
+  const guestVote = phase === guestVotePhase && playing;
+  const listeners = phase >= joinMorePhase ? 3 : phase >= joinInPhase ? 2 : 1;
 
   function vote(id: string) {
     setPaused(true);
@@ -289,7 +287,7 @@ export function useLiveRoomDemo(watch: boolean) {
     ref,
     state: {
       cycle,
-      phase: shown,
+      phase,
       phaseDuration: current.duration,
       playing,
       paused: paused || reducedMotion,
@@ -298,17 +296,21 @@ export function useLiveRoomDemo(watch: boolean) {
       current: handedOff ? items[0] : opening,
       queue: handedOff ? items.slice(1) : items,
       listeners,
-      joining: playing && (shown === joinInPhase || shown === joinMorePhase),
-      unread: (shown >= addedPhase ? 1 : 0) + (shown >= guestVotePhase ? 1 : 0),
-      caption: announcement || current.caption || phases[0].caption,
+      joining: playing && (phase === joinInPhase || phase === joinMorePhase),
+      unread: (phase >= addedPhase ? 1 : 0) + (phase >= guestVotePhase ? 1 : 0),
+      caption:
+        announcement ||
+        (reducedMotion
+          ? 'Vote for what you want to play next.'
+          : current.caption || phases[0].caption),
       announcement,
       progress: current.progress[1],
       previousProgress: current.progress[0],
       guest: playing ? (current.guest ?? null) : null,
       guestVotingId: guestVote ? added.id : null,
-      resetting: shown === resetPhase,
+      resetting: phase === resetPhase,
       modal: playing ? (current.modal ?? 'closed') : 'closed',
-      typing: playing && shown === typingPhase,
+      typing: playing && phase === typingPhase,
       query: added.title.toLowerCase(),
       added,
       pointer: playing ? (current.pointer ?? null) : null,

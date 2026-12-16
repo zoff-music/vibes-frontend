@@ -21,11 +21,11 @@ export function GenerationGuide({
     <FeatureSection
       id="ai-playlists"
       title={
-        watch ? 'One small idea. A whole evening.' : 'A mood is a good start.'
+        watch ? 'Start a video queue with AI.' : 'Start a playlist with AI.'
       }
       description={
         watch
-          ? 'Describe what you feel like watching. AI suggests a first lineup of YouTube videos, then everyone adds, votes and changes it.'
+          ? 'Try “a trip through the solar system”. Zoff suggests YouTube videos for your Watch room. Review the picks, remove any that miss the mark and let friends vote on the rest.'
           : 'Not sure what goes first? Describe a mood or a genre. AI finds a starting queue, then you and your friends take it from there.'
       }
       link={{

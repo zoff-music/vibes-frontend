@@ -1,8 +1,10 @@
 import type { PlaylistItem } from '@vibes/models';
+import { classNames } from '@vibes/shared';
 import {
   ListenerCount,
   NowPlayingPlaylistItem,
   PlaybackProgress,
+  ProviderAttributionMark,
 } from '@vibes/ui/web';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { useEffect, useState } from 'preact/compat';
@@ -156,25 +158,34 @@ function MiniNowPlaying({
         </div>
       )}
       {!compact && (
-        <NowPlayingPlaylistItem
-          playlistItem={playlistItem}
-          isPlaying
-          providerLink={false}
-          animate={false}
-          showStatus={false}
-          density="compact"
-        />
+        <div className="hidden @xs:block">
+          <NowPlayingPlaylistItem
+            playlistItem={playlistItem}
+            isPlaying
+            providerLink={false}
+            animate={false}
+            showStatus={false}
+            density="compact"
+          />
+        </div>
       )}
-      {compact && (
-        <div className="min-w-0 px-1">
-          <p className="text-theme truncate text-xs font-semibold">
-            {playlistItem.title}
-          </p>
+      {/* The full player row leaves no space for its title on narrow laptops. */}
+      <div className={classNames('min-w-0 px-1', !compact && '@xs:hidden')}>
+        <p className="text-theme truncate text-xs font-semibold">
+          {playlistItem.title}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-1">
           <p className="text-theme-muted text-2xs mt-0.5 truncate">
             {listeners} {watch ? 'watching' : 'listening'}
           </p>
+          {!compact && (
+            <ProviderAttributionMark
+              provider={playlistItem.sourceType}
+              title={playlistItem.title}
+            />
+          )}
         </div>
-      )}
+      </div>
       <div className="mt-2">
         <PlaybackProgress
           durationMs={durationMs}

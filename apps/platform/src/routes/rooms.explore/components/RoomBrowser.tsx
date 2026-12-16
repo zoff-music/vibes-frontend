@@ -15,6 +15,7 @@ import {
   useState,
 } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
+import { TextLink } from '../../../components/layout/TextLink';
 import {
   type LibraryTab,
   LibraryTabs,
@@ -37,8 +38,9 @@ const emptyMessages: Record<Exclude<ExploreTab, 'discover'>, string> = {
 
 const pages: Record<ExploreTab, { title: string; description: string }> = {
   discover: {
-    title: 'Discover',
-    description: '',
+    title: 'Explore public music and watch rooms',
+    description:
+      'Join a room to follow its playback and vote on what plays next.',
   },
   recent: {
     title: 'Recent Rooms',
@@ -86,6 +88,13 @@ export function RoomBrowser({
   const previousPage = useRef(search.from);
   const [exploreTab, setExploreTab] = useState<ExploreTab>('discover');
   const isDiscover = exploreTab === 'discover';
+  const watch = search.roomType === 'WATCH';
+  const heading =
+    isDiscover && search.roomType
+      ? watch
+        ? 'Explore public YouTube watch rooms'
+        : 'Explore public music rooms'
+      : pages[exploreTab].title;
   const resultsRef = useRoomListRef(
     'explore',
     result === undefined,
@@ -217,20 +226,33 @@ export function RoomBrowser({
       <div className="pt-8 pb-12 sm:pt-10 sm:pb-16">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="font-pixel text-theme text-2xl leading-tight text-balance normal-case sm:text-3xl">
-            {pages[exploreTab].title}
+            {heading}
           </h1>
-          <p
+          <span
             role="status"
             aria-live="polite"
             aria-atomic="true"
+            data-nosnippet=""
             className="text-theme-subtle min-h-4 text-xs tabular-nums"
           >
             {summary}
-          </p>
+          </span>
         </div>
         {pages[exploreTab].description && (
           <p className="text-theme-muted mt-1.5 max-w-2xl text-sm leading-relaxed text-pretty">
             {pages[exploreTab].description}
+            {isDiscover && (
+              <>
+                {' '}
+                Or{' '}
+                <TextLink
+                  to={watch ? '/rooms/create?type=watch' : '/rooms/create'}
+                >
+                  start your own room
+                </TextLink>{' '}
+                and invite friends with a link.
+              </>
+            )}
           </p>
         )}
 

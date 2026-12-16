@@ -7,8 +7,8 @@ export const meta: MetaFunction = ({ location }) => {
   if (watch) {
     return pageMetadata(
       '/rooms/create?type=watch',
-      'Create a Shared Watch Room | Zoff',
-      'Create a free watch room with synchronized YouTube playback, a shared video queue, voting and host controls. Share a link and watch together.',
+      'Create a YouTube Watch Room | Zoff',
+      'Start a free YouTube watch room. Choose who controls playback, invite friends with a link and vote on videos in a shared queue. No extension needed.',
     );
   }
 

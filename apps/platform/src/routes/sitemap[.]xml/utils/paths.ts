@@ -9,6 +9,7 @@ import { watchPages } from '../../../seo/watchPages';
 export const sitemapPaths: readonly string[] = [
   '/',
   '/rooms/create',
+  '/rooms/create?type=watch',
   '/rooms/explore',
   ...productPages.map((page) => `/discovery/${page.slug}`),
   ...watchPages.map((page) => `/discovery/${page.slug}`),

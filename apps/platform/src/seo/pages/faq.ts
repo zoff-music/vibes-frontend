@@ -12,9 +12,9 @@ export interface FaqTopic {
   questions: FaqQuestion[];
 }
 
-export const faqTitle = 'Zoff FAQ | Listening and Watching Together | Zoff';
+export const faqTitle = 'Zoff FAQ | Music Rooms, Watch Parties and Devices';
 export const faqDescription =
-  'Answers about Zoff: free shared music and YouTube rooms, the voting queue, room settings, apps, TVs, remotes and what plays where.';
+  'Learn how to join a Zoff room, import playlists, vote on songs and videos, host a YouTube watch party or pair a phone with your TV.';
 
 export const faqTopics: FaqTopic[] = [
   {
@@ -67,21 +67,24 @@ export const faqTopics: FaqTopic[] = [
         id: 'where-music-comes-from',
         question: 'Where do the songs and videos come from?',
         answer:
-          'Songs and videos play from YouTube and SoundCloud through their official players. Zoff does not host or copy any media.',
+          'Music rooms play tracks from YouTube and SoundCloud. Watch rooms play YouTube videos only. Zoff uses the official players and does not host or copy the media.',
       },
       {
         id: 'how-voting-works',
         question: 'How does voting work?',
         answer:
           'Anyone in the room can vote for queued songs and videos. Votes move favourites up without interrupting what is playing, and the most voted item plays next for everyone.',
-        guide: { to: '/discovery/queue', label: 'The shared queue' },
+        guide: {
+          to: '/discovery/videos',
+          label: 'Build a shared YouTube queue',
+        },
       },
       {
         id: 'import-playlist',
         question: 'Can I import a whole playlist?',
         answer:
           'If Playlist Import is enabled, paste a YouTube playlist link into search, check the preview and confirm. Music rooms also support SoundCloud playlists when SoundCloud is enabled. Zoff skips unsupported or restricted items.',
-        guide: { to: '/discovery/queue', label: 'The shared queue' },
+        guide: { to: '/discovery/queue', label: 'Import a music playlist' },
       },
       {
         id: 'ai-playlists',
@@ -154,13 +157,17 @@ export const faqTopics: FaqTopic[] = [
         question: 'Do we need an extension or YouTube Premium?',
         answer:
           'No. Videos play through YouTube’s official embedded player in the browser or app, with no extension and no shared screen.',
-        guide: { to: '/discovery/watching', label: 'Watching together' },
+        guide: { to: '/discovery/watching', label: 'Watch YouTube together' },
       },
       {
         id: 'which-videos',
         question: 'Which videos can we add?',
         answer:
           'Most YouTube videos, including long ones. Live streams, upcoming broadcasts, made-for-kids videos and videos that disable embedding are excluded, and age or country limits still apply.',
+        guide: {
+          to: '/discovery/videos',
+          label: 'YouTube playlist imports and restrictions',
+        },
       },
       {
         id: 'netflix',
@@ -186,8 +193,11 @@ export const faqTopics: FaqTopic[] = [
         id: 'tv',
         question: 'Can we play a room on a TV?',
         answer:
-          'Yes. Use the Android TV app, cast to Chromecast from a supported browser or app, or open the party screen on any big screen so people scan a code to join.',
-        guide: { to: '/discovery/apps', label: 'Apps and devices' },
+          'Yes. Open Zoff on Android TV, Google TV or Samsung TV, or cast from a supported browser or app. Enter the room name on the TV and use your phone to add songs or videos.',
+        guide: {
+          to: '/discovery/apps#tv-and-cast',
+          label: 'Set up a TV or Chromecast',
+        },
       },
       {
         id: 'remote',
@@ -201,6 +211,10 @@ export const faqTopics: FaqTopic[] = [
         question: 'We are in the same room. Should everyone play it?',
         answer:
           'Use one device for sound. Everyone else can still add and vote from their phones, or pair a phone as the remote.',
+        guide: {
+          to: '/discovery/queue#party-requests',
+          label: 'Take song requests by QR code',
+        },
       },
       {
         id: 'keep-playing',

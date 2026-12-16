@@ -4,6 +4,12 @@
 
 # Vibes Frontend
 
+This is the TypeScript workspace for [Zoff](https://zoff.me). Share a room link
+to [listen to music together](https://zoff.me/discovery/listening) or
+[watch YouTube in sync](https://zoff.me/discovery/watching). Anyone can join
+for free, add to a [shared queue](https://zoff.me/discovery/queue) and vote on
+what plays next. Use a browser or [get the Zoff apps](https://zoff.me/discovery/apps).
+
 ## Development runtimes
 
 The DOM apps use Preact and `@kasperrt/smolter/preact`, with flat route modules
@@ -48,10 +54,6 @@ The reusable `security.yaml` workflow runs Semgrep and `pnpm audit` in parallel
 before every upstream `main` release build. PRs do not trigger workflows. Semgrep
 findings, scan errors, and dependency advisories rated moderate or higher block
 publishing. Neither scan has publishing permissions or deployment secrets.
-
-The TypeScript workspace for [Zoff](https://zoff.me): free shared music rooms
-for YouTube and SoundCloud, with no listener account required. Build a queue
-together, vote on songs, chat, and listen on the web, phones, tablets, and TVs.
 
 ## Applications
 

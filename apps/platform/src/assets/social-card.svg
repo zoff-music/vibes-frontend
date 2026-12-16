@@ -1,33 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1260" viewBox="0 0 2400 1260" font-family="MSW98UI">
+  <title>Zoff sharing cards</title>
   <defs>
-    <radialGradient id="record-glow"><stop stop-color="#ff2e97" stop-opacity=".12"/><stop offset="1" stop-color="#ff2e97" stop-opacity="0"/></radialGradient>
-    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 3H4" stroke="#ffffff" stroke-opacity=".018"/></pattern>
+    <!-- The same 620 × 251 panorama and rail opening as the homepage, at 2x. -->
+    <clipPath id="rail"><rect x="600" y="466" width="436" height="96"/></clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".5" stop-color="#110a2b"/>
+      <stop offset="1" stop-color="#110a2b" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="day-sky" x2="0" y2="1">
+      <stop offset=".5" stop-color="#bbbaff"/>
+      <stop offset="1" stop-color="#bbbaff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#160a2c"/>
+      <stop offset=".44" stop-color="#160a2c" stop-opacity=".98"/>
+      <stop offset=".7" stop-color="#160a2c" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#160a2c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="day-shade">
+      <stop stop-color="#fff1fa"/>
+      <stop offset=".44" stop-color="#fff1fa" stop-opacity=".98"/>
+      <stop offset=".7" stop-color="#fff1fa" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#fff1fa" stop-opacity="0"/>
+    </linearGradient>
+    <g id="night" image-rendering="pixelated">
+      <rect width="1200" height="630" fill="#110a2b"/>
+      <image href="night-train/skyline-dark.webp" x="-20" y="128" width="1240" height="502"/>
+      <rect width="1200" height="240" fill="url(#sky)"/>
+    </g>
+    <image id="train" href="night-train/train.webp" width="1272" height="88" image-rendering="pixelated"/>
+    <image id="logo" href="logo-header-128.webp" width="128" height="128"/>
+    <g id="brand">
+      <use href="#logo" transform="translate(66 69) scale(.61)"/>
+      <text x="158" y="126" font-size="46" letter-spacing="-1">zoff.me</text>
+    </g>
+    <clipPath id="phone"><rect width="302" height="656" rx="37"/></clipPath>
   </defs>
-  <rect width="1200" height="630" fill="#120b1e"/>
-  <ellipse cx="933" cy="268" rx="300" ry="285" fill="url(#record-glow)"/>
-  <g fill="none" stroke-width="1">
-    <path d="M0 452H1200M0 493H1200M0 539H1200M0 591H1200" stroke="#00d9ff" opacity=".12"/>
-    <path d="M-120 630L420 428M120 630L480 428M360 630L540 428M600 630V428M840 630L660 428M1080 630L720 428M1320 630L780 428" stroke="#ff2e97" opacity=".18"/>
-  </g>
-  <path d="M64 46H310" stroke="#ff2e97" stroke-width="3"/>
-  <path d="M310 46H1136" stroke="#00d9ff" stroke-opacity=".35"/>
-  <g font-family="MSW98UI">
-    <text x="64" y="106" fill="#bfa8d6" font-size="22" letter-spacing="3">ZOFF / SHARED MUSIC ROOMS</text>
-    <text x="67" y="240" fill="#00d9ff" font-size="76">Good music.</text>
-    <text x="63" y="238" fill="#ff2e97" font-size="76">Good music.</text>
-    <text x="65" y="237" fill="#f6ebff" font-size="76">Good music.</text>
-    <text x="64" y="327" fill="#f6ebff" font-size="76">Better together.</text>
-    <text x="66" y="389" fill="#bfa8d6" font-size="28">One room. Everyone’s soundtrack.</text>
-  </g>
-  <circle cx="933" cy="268" r="176" fill="none" stroke="#67427e" stroke-opacity=".35"/>
-  <circle cx="933" cy="268" r="166" fill="none" stroke="#00d9ff" stroke-opacity=".2" stroke-dasharray="2 10"/>
-  <image href="../../public/logo.png" x="777" y="112" width="312" height="312"/>
-  <g font-family="MSW98UI">
-    <text x="933" y="468" fill="#bfa8d6" font-size="18" letter-spacing="3" text-anchor="middle">LISTEN TOGETHER</text>
-    <path d="M64 518H1136" stroke="#67427e" stroke-opacity=".65"/>
-    <circle cx="71" cy="569" r="6" fill="#00d9ff"/>
-    <text x="91" y="577" fill="#f6ebff" font-size="25">Free. No account required.</text>
-    <text x="1136" y="580" fill="#00d9ff" font-size="38" text-anchor="end">zoff.me</text>
-  </g>
-  <rect width="1200" height="630" fill="url(#scanlines)" pointer-events="none"/>
+  <svg id="card" width="1200" height="630">
+    <use href="#night"/>
+    <g clip-path="url(#rail)"><use href="#train" x="520" y="474"/></g>
+    <use href="#logo" x="374" y="49"/>
+    <text x="529" y="151" font-size="106" letter-spacing="-3" fill="#fff6ff">zoff.me</text>
+  </svg>
+  <svg id="music" x="1200" width="1200" height="630" fill="#2a153c">
+    <rect width="1200" height="630" fill="#bbbaff"/>
+    <image href="night-train/skyline-light.webp" x="-20" y="128" width="1240" height="502" image-rendering="pixelated"/>
+    <rect width="1200" height="240" fill="url(#day-sky)"/>
+    <g clip-path="url(#rail)"><use href="#train" x="200" y="474"/></g>
+    <rect width="780" height="630" fill="url(#day-shade)"/>
+    <use href="#brand"/>
+    <text x="66" y="294" font-size="90" letter-spacing="-3">Listen to music</text>
+    <text x="66" y="399" font-size="100" letter-spacing="-3" fill="#aa005b">together.</text>
+  </svg>
+  <svg id="watch" y="630" width="1200" height="630" fill="#fff6ff">
+    <use href="#night"/>
+    <g clip-path="url(#rail)"><use href="#train" x="472" y="474"/></g>
+    <rect width="780" height="630" fill="url(#shade)"/>
+    <use href="#brand"/>
+    <text x="66" y="294" font-size="90" letter-spacing="-3">Watch YouTube</text>
+    <text x="66" y="399" font-size="100" letter-spacing="-3" fill="#21d9fe">together.</text>
+  </svg>
+  <svg id="apps" x="1200" y="630" width="1200" height="630" fill="#fff6ff">
+    <rect width="1200" height="630" fill="#1e1432"/>
+    <use href="#brand" y="64"/>
+    <text x="64" y="358" font-size="108" letter-spacing="-4">Zoff apps</text>
+    <g transform="translate(543 60)">
+      <rect x="-7" y="-7" width="316" height="670" rx="43" fill="#0c0712"/>
+      <image href="product/mobile-player.webp" width="302" height="656" clip-path="url(#phone)"/>
+    </g>
+    <g transform="translate(874 -126)">
+      <rect x="-7" y="-7" width="316" height="670" rx="43" fill="#0c0712"/>
+      <image href="product/mobile-rooms.webp" width="302" height="656" clip-path="url(#phone)"/>
+    </g>
+  </svg>
 </svg>

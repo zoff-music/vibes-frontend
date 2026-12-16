@@ -323,6 +323,31 @@ it('locks just the join controls while another room is opening', async () => {
   expect(getComputedStyle(link).pointerEvents).toBe('auto');
 });
 
+it('cycles between listening and watching without replacing the room entry', async () => {
+  await page.viewport(390, 844);
+  mount();
+  const heading = page.getByRole('heading', {
+    name: 'Listen to music and watch videos together.',
+    level: 1,
+  });
+  const hero = heading.element();
+  const input = page.getByRole('combobox');
+  const field = input.element();
+  const visibleHeadline = () =>
+    hero.querySelector('.sr-only') ? '' : hero.textContent;
+  expect(visibleHeadline()).toBe('Listen to music together.');
+  await input.fill('night train');
+  for (const phrase of [
+    'Watch videos together.',
+    'Listen to music together.',
+  ]) {
+    await expect.poll(visibleHeadline, { timeout: 12_000 }).toBe(phrase);
+    expect(heading.element()).toBe(hero);
+    expect(input.element()).toBe(field);
+    await expect.element(input).toHaveValue('night train');
+  }
+});
+
 it('respects a change in reduced motion while the homepage is open', async () => {
   const original = window.matchMedia.bind(window);
   const motion = new EventTarget();

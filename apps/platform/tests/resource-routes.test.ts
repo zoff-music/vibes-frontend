@@ -53,7 +53,7 @@ test('llms.txt is a short index of public pages with direct links for both room 
   assert.equal(new Set(links).size, links.length);
   for (const url of [music, watch, faq]) assert.ok(links.includes(url), url);
   for (const url of links) {
-    assert.ok(pages.has(url) || url === watch || url === faq, url);
+    assert.ok(pages.has(url) || url === faq, url);
   }
 });
 

@@ -36,6 +36,7 @@ function StatsSummary({ stats }: CommunityStatsProps) {
   return (
     <section
       aria-label="Zoff community statistics"
+      data-nosnippet=""
       className="border-theme mt-10 border-y py-6 sm:mt-14 sm:py-8"
     >
       <dl className="grid grid-cols-3 items-start text-center">

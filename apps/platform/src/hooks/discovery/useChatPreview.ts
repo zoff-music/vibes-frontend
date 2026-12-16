@@ -156,10 +156,8 @@ export function useChatPreview(watch = false, autoplay = true) {
         setPhase(enabled ? firstLoopedPhase : messages.length);
       },
       phase,
-      messages:
-        reducedMotion && watch
-          ? conversation.slice(-6)
-          : conversation.slice(Math.max(0, count - 6), count),
+      // Reduced motion keeps the server-rendered conversation in place.
+      messages: conversation.slice(Math.max(0, count - 6), count),
     },
   };
 }
