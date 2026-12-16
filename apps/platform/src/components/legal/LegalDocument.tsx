@@ -57,7 +57,7 @@ export function LegalDocument({
     <SitePage>
       <SiteHero
         id="policy-heading"
-        eyebrow="POLICIES"
+        className="mt-8 sm:mt-12"
         title={title}
         description={description}
         footer={
@@ -72,7 +72,7 @@ export function LegalDocument({
                   to={policy.path}
                   className={({ isActive }) =>
                     classNames(
-                      'flex min-h-12 items-center justify-center rounded-xl border px-3 py-3 font-pixel text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary sm:px-5',
+                      'flex min-h-11 items-center justify-center rounded-xl border px-1 py-2.5 sm:px-5 font-pixel text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
                       isActive
                         ? 'border-secondary/50 bg-secondary/10 text-theme'
                         : 'border-theme bg-theme-surface text-theme-muted hover:border-secondary/50 hover:text-theme',
@@ -83,14 +83,14 @@ export function LegalDocument({
                 </NavLink>
               ))}
             </nav>
-            <p className="text-theme-subtle text-xs">
+            <p className="text-theme-subtle w-full text-center text-xs sm:w-auto sm:text-left">
               Last updated: {updatedAt}
             </p>
           </>
         }
       />
 
-      <div className="grid items-start gap-6 pt-10 sm:pt-16 lg:grid-cols-4 lg:gap-10">
+      <div className="grid items-start gap-6 pt-6 sm:pt-8 lg:grid-cols-4 lg:gap-10 lg:pt-10">
         <aside className="hidden lg:sticky lg:top-6 lg:block">
           <TableOfContents
             label="On this page"
