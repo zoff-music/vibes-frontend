@@ -68,8 +68,8 @@
   );
 }
 .night-city {
-  --night-header-shade: linear-gradient(#f5edffb3, #f5edff80 38%, transparent);
-  --night-sky: #e0dfff;
+  --night-header-shade: linear-gradient(#f5f5ffbd, #f5f5ff70 38%, transparent);
+  --night-sky: #e7f5ff;
   background-color: var(--night-sky);
   @variant dark {
     --night-header-shade: linear-gradient(
@@ -83,9 +83,9 @@
 .night-shade {
   background: linear-gradient(
     180deg,
-    #f6edff1a,
-    #fff0fc38 49%,
-    transparent 58%
+    #f9f5ff33,
+    #f9f5ff88 52%,
+    transparent 61%
   );
   @variant dark {
     background: linear-gradient(
@@ -123,9 +123,17 @@
      first paint, then leave the track empty between departures. */
   width: calc(636 / 218 * 100%);
   height: calc(44 / 48 * 100%);
+  /* Daytime carriages share a sprite with the express on the lower row. */
   background:
-    url("../../assets/night-train/train.webp?no-inline") left / 100% 100%
+    url("../../assets/night-train/day-train.svg?no-inline") top left / 100% 200%
     no-repeat;
+  @variant dark {
+    background-image: url("../../assets/night-train/train.webp?no-inline");
+    background-size: 100% 100%;
+    &::before {
+      background-image: url("../../assets/night-train/express.webp?no-inline");
+    }
+  }
   animation: night-travel 28s linear -6s infinite;
 }
 /* Keep the rail and the express livery on the same fade. Display changes
@@ -142,9 +150,8 @@
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    url("../../assets/night-train/express.webp?no-inline") left / 100% 100%
-    no-repeat;
+  background: inherit;
+  background-position: bottom left;
 }
 .night-sparks {
   mask-image: linear-gradient(to right, transparent, black 9% 91%, transparent);
@@ -254,13 +261,13 @@
   }
   .night-shade {
     background:
-      linear-gradient(180deg, #eef0fffa, #eef0ffb5 10%, transparent 24%),
+      linear-gradient(180deg, #e7f5ff, #e7f5ff99 9%, transparent 23%),
       linear-gradient(
         90deg,
-        #fff0f7,
-        #fff0f8f8 20%,
-        #ffe9f5ed 33%,
-        #ffe3f2d6 45%,
+        #f8f3ff,
+        #f8f3fffa 20%,
+        #f3f5fff2 33%,
+        #e7f5ffdb 45%,
         transparent 63%
       );
     @variant dark {

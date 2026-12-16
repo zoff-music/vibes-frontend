@@ -388,8 +388,10 @@ handle scrolls between the two sections. Keep browser scrolling, focus
 navigation and links available without scroll timeline support.
 
 The server sends a responsive `picture` with the saved theme or the system
-colour scheme. A single portrait or landscape WebP supplies the static
-skyline. Keep artwork, the train sprites and sparks in the hashed Vite build.
+colour scheme. Light mode uses the same daytime SVG for both sizes, with
+the `#portrait` view on phones. The daytime train sprite has the local train
+on top and the express below. Dark mode keeps separate portrait and landscape
+WebPs and its own train sprites. Keep artwork and sparks in the hashed Vite build.
 The artwork and gradients keep the foreground readable in both themes.
 Check contrast against the rendered sky at small phone and tablet widths,
 including the links at the edge of the illustration.
@@ -398,7 +400,7 @@ Reserve a row for provider marks directly below the form as providers load.
 Opening the playlist generator fades in the spark trail and keeps the train
 at express speed until the prompt closes. Submitting gives it an extra boost.
 The train runs whenever the scene is visible. Moving a mouse gently pans the
-skyline and stars, and clicking the sky launches fireworks. Reduced motion
+skyline and, at night, the stars. Clicking the sky launches fireworks. Reduced motion
 disables the moving scenery, typing, fireworks
 and sticky scroll effect. The room form remains usable throughout.
 

@@ -30,7 +30,7 @@ export const NightTrain = memo(function NightTrain({
         className="night-panorama absolute inset-x-0 bottom-0 mx-auto aspect-[2/3] w-full max-w-[100rem] [image-rendering:pixelated] sm:aspect-[620/251]"
       >
         <Skyline />
-        <div className="night-lights absolute top-[20%] right-[7%] h-[28%] w-[23%] sm:right-1/2 sm:w-[15%]" />
+        <div className="night-lights absolute top-[20%] right-[7%] hidden h-[28%] w-[23%] sm:right-1/2 sm:w-[15%] dark:block" />
         <div className="night-rail absolute overflow-hidden">
           <div ref={train} className="night-cars absolute bottom-0 left-0" />
           <div className="night-sparks absolute inset-0">
@@ -121,7 +121,7 @@ function Skyline() {
         height={480}
         fetchPriority="high"
         src={portrait[scheme]}
-        className="absolute inset-0 size-full object-cover object-bottom"
+        className="absolute inset-0 size-full"
       />
     </picture>
   );

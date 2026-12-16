@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 636 88" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <title>Daytime local and express trains</title>
+  <defs>
+    <g id="window">
+      <path fill="#374c70" d="M0 0h6v5H0z"/>
+      <path fill="#6792ae" d="M0 1h5v3H0z"/>
+      <path fill="#a6c8d7" d="M0 1h3v1H2v1H1v1H0z"/>
+    </g>
+    <g id="doors">
+      <path fill="#8796a9" d="M0 0h8v14H0z"/>
+      <path fill="#bdc8d1" d="M1 1h3v12H1zM5 1h2v12H5z"/>
+      <path fill="#3d5675" d="M1 2h2v6H1zM5 2h2v6H5z"/>
+      <path fill="#7196b1" d="M1 3h2v2H1zM5 3h2v2H5z"/>
+      <path d="M1 10h3v1H1zM5 10h2v1H5z"/>
+    </g>
+    <g id="car">
+      <path fill="#56617d" d="M7 0h13v2H7zM48 1h29v1H48z"/>
+      <path fill="#acb4c1" d="M7 0h11v1H7zM48 1h25v1H48z"/>
+      <path fill="#2a3657" d="M0 3h87v17H0z"/>
+      <path fill="#d3d9db" d="M1 4h85v13H1z"/>
+      <path fill="#f5e9d6" d="M2 2h83v1H2zM1 5h85v8H1z"/>
+      <path fill="#7b89a0" d="M2 17h83v1H2z"/>
+      <path d="M1 4h85v1H1zM0 13h87v3H0z"/>
+      <path fill="currentColor" d="M0 13h87v1H0z"/>
+      <use href="#window" x="3" y="6"/>
+      <use href="#window" x="11" y="6"/>
+      <use href="#doors" x="18" y="4"/>
+      <use href="#window" x="27" y="6"/>
+      <use href="#window" x="35" y="6"/>
+      <use href="#window" x="43" y="6"/>
+      <use href="#window" x="51" y="6"/>
+      <use href="#doors" x="58" y="4"/>
+      <use href="#window" x="67" y="6"/>
+      <use href="#window" x="75" y="6"/>
+    </g>
+    <g id="train">
+      <use href="#car" x="81"/>
+      <use href="#car" x="170"/>
+      <use href="#car" x="259"/>
+      <use href="#car" x="348"/>
+      <use href="#car" x="437"/>
+      <use href="#car" x="526"/>
+      <!-- The cab and tail lamps have no halo in sunlight. -->
+      <path d="M81 4h9v12h-9z"/>
+      <path fill="#2f415f" d="M81 6h7v5h-7z"/>
+      <path fill="#7098b6" d="M81 6h5v1h-1v1h-1v1h-1v1h-2z"/>
+      <path fill="#ffe1a0" d="M80 11h3v2h-3z"/>
+      <path fill="#af4056" d="M611 8h2v4h-2z"/>
+      <!-- Passengers behind the tinted glass. -->
+      <path fill="#384d6e" d="M95 9h2v2h-2zM125 9h2v2h-2zM136 9h2v2h-2zM158 9h2v2h-2zM173 9h2v2h-2zM182 9h2v2h-2zM199 9h2v2h-2zM208 9h2v2h-2zM216 9h2v2h-2zM222 9h2v2h-2z
+        M264 9h2v2h-2zM271 9h2v2h-2zM290 9h2v2h-2zM298 9h2v2h-2zM311 9h2v2h-2zM355 9h2v2h-2zM379 9h2v2h-2zM386 9h2v2h-2zM416 9h2v2h-2z
+        M444 9h2v2h-2zM474 9h2v2h-2zM489 9h2v2h-2zM505 9h2v2h-2zM514 9h2v2h-2zM555 9h2v2h-2zM561 9h2v2h-2zM569 9h2v2h-2zM578 9h2v2h-2zM595 9h2v2h-2zM602 9h2v2h-2z"/>
+    </g>
+  </defs>
+  <use href="#train" y="20" fill="#ba435f" color="#df7d79"/>
+  <use href="#train" y="64" fill="#157f93" color="#6fc3c8"/>
+</svg>

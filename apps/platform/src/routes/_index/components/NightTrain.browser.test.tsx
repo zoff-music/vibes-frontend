@@ -1,8 +1,10 @@
+import { useThemeStore } from '@vibes/shared/themeStore';
 import { SiteFooter, SiteHeader, SiteLayout } from '@vibes/ui/web';
 import { type ComponentChildren, render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '../../../index.css';
+import { landscape, portrait } from '../../../constants/skyline';
 import { warmRoomEntry } from '../../../utils/warmRoomEntry';
 import type { HomeLoaderData } from '../loader';
 import { HomeScreen } from './HomeScreen';
@@ -87,6 +89,68 @@ afterEach(() => {
   root.remove();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('aligns the headline and room entry with the room list at every screen size', async () => {
+  mount();
+  const heading = page.getByRole('heading', { level: 1 }).element();
+  const entry = page.getByRole('region', { name: 'Join a room' }).element();
+  const rooms = page
+    .getByRole('region', { name: 'Rooms', exact: true })
+    .element();
+
+  for (const width of [390, 768, 1024, 1536]) {
+    await page.viewport(width, 900);
+    const { left, right } = rooms.getBoundingClientRect();
+    expect(heading.getBoundingClientRect().left).toBe(left);
+    expect(heading.getBoundingClientRect().right).toBe(right);
+    expect(entry.getBoundingClientRect().left).toBe(left);
+  }
+});
+
+it('switches the skyline and both trains together without restarting travel', async ({
+  onTestFinished,
+}) => {
+  const { setTheme, themeId } = useThemeStore.getState();
+  onTestFinished(() => setTheme(themeId));
+  setTheme('light');
+  await page.viewport(390, 800);
+  mount();
+
+  const art = root.querySelector<HTMLImageElement>('.night-panorama img');
+  const cars = root.querySelector('.night-cars');
+  const stars = root.querySelector('.night-lights');
+  if (!art || !cars || !stars) throw new Error('Missing train scenery');
+  const travel = trainAnimation();
+  const checkSkyline = async (asset: string) => {
+    await expect
+      .poll(() => art.currentSrc)
+      .toBe(new URL(asset, document.baseURI).href);
+    await art.decode();
+  };
+
+  await checkSkyline(portrait.light);
+  expect(getComputedStyle(stars).display).toBe('none');
+  const day = getComputedStyle(cars).backgroundImage;
+  expect(day).toContain('day-train.svg');
+  await page.viewport(1280, 800);
+  await checkSkyline(landscape.light);
+  await button('Toggle AI playlist generation').click();
+  const express = () => getComputedStyle(cars, '::before');
+  await expect.poll(() => express().opacity).toBe('1');
+  expect(express().backgroundImage).toBe(day);
+  expect(express().backgroundPosition).not.toBe(
+    getComputedStyle(cars).backgroundPosition,
+  );
+
+  setTheme('dark');
+  await checkSkyline(landscape.dark);
+  expect(getComputedStyle(stars).display).not.toBe('none');
+  expect(getComputedStyle(cars).backgroundImage).toContain('train.webp');
+  expect(express().backgroundImage).toContain('express.webp');
+  await page.viewport(390, 800);
+  await checkSkyline(portrait.dark);
+  expect(trainAnimation()).toBe(travel);
 });
 
 it.each([390, 1280])(
