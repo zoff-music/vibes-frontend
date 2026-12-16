@@ -1,6 +1,6 @@
 import '@vibes/tailwind/styles.css';
 import type { PlaybackStateV2 } from '@vibes/models';
-import { usePlaybackStore } from '@vibes/shared';
+import { PlaybackActivityProvider, usePlaybackStore } from '@vibes/shared';
 import { hydrate, render } from 'preact';
 import { act } from 'preact/test-utils';
 import renderToString from 'preact-render-to-string';
@@ -76,7 +76,67 @@ afterEach(() => {
   root.remove();
   delete window.YT;
   instances.length = 0;
+  vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+it('requires local YouTube playback before reporting activity and stops while buffering or failed', async () => {
+  window.YT = { Player: PlayerDouble };
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  usePlaybackStore.getState().resetPlaybackState(
+    {
+      currentPlaylistItem: {
+        id: 'playing-item',
+        sourceId: 'playing-video',
+        sourceType: 'youtube',
+        title: 'Video',
+        duration: 900,
+        thumbnailUrl: '',
+        addedAt: '2026-01-01T00:00:00Z',
+      },
+      isPlaying: true,
+      positionMs: 0,
+      updatedAt: new Date().toISOString(),
+      serverTimeMs: Date.now(),
+    },
+    'server',
+  );
+  root = document.createElement('div');
+  document.body.append(root);
+  const activity = vi.fn(() => 240_000);
+  await act(() => {
+    render(
+      <PlaybackActivityProvider value={activity}>
+        <VideoPlayer fill allowUnmutedAutoplay />
+      </PlaybackActivityProvider>,
+      root,
+    );
+  });
+  await expect.poll(() => instances.length).toBe(1);
+  expect(activity).not.toHaveBeenCalled();
+  const player = instances[0]!;
+  const { events } = player.configuration;
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  await act(async () => {
+    events.onReady({ target: player });
+    // PlayerDouble delivers the SDK's PLAYING state on a microtask.
+    await Promise.resolve();
+  });
+  expect(activity).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(240_000);
+  expect(activity).toHaveBeenCalledTimes(2);
+  player.state = 3;
+  await act(() => events.onStateChange({ data: 3 }));
+  vi.advanceTimersByTime(240_000);
+  expect(activity).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    player.playVideo();
+    await Promise.resolve();
+  });
+  expect(activity).toHaveBeenCalledTimes(3);
+  await act(() => events.onError({ data: 153 }));
+  vi.advanceTimersByTime(240_000);
+  expect(activity).toHaveBeenCalledTimes(3);
 });
 
 it.each([

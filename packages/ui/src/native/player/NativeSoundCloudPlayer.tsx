@@ -1,4 +1,4 @@
-import { safeWrap, safeWrapAsync } from '@vibes/shared';
+import { safeWrap, safeWrapAsync, usePlaybackProgress } from '@vibes/shared';
 import {
   type RefObject,
   useCallback,
@@ -66,6 +66,10 @@ export function NativeSoundCloudPlayer({
   const loadedTrackUrl = useRef(initialTrackUrl);
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(isPlaying);
+  const reportProgress = usePlaybackProgress(
+    sourceId,
+    ready && isPlaying && !blocked,
+  );
   const trackUrl = getSoundCloudTrackUrl(sourceId, providerUrl);
   const widgetHeight = Math.min(height, widgetHeightPixels);
   const artworkHeight = Math.max(0, height - widgetHeight);
@@ -205,6 +209,7 @@ export function NativeSoundCloudPlayer({
           return;
         }
 
+        reportProgress?.(message.positionMs);
         onLocalPositionObserved?.(message.positionMs);
 
         return;
@@ -231,6 +236,7 @@ export function NativeSoundCloudPlayer({
       onLocalPositionObserved,
       onLocalSeek,
       onPlayingChange,
+      reportProgress,
     ],
   );
 

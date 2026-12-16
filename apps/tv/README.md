@@ -163,11 +163,17 @@ bottom-right corner; its logo uses flex centering instead of CSS transforms.
 
 The installed app uses package ID `ZoffMusic0` (Tizen requires ten characters).
 YouTube playback loads `https://zoff.me/resources/tv/<id>?video=VIDEO_ID&start=SECONDS`
-inside the player area. That script-free page embeds the official YouTube
+inside the player area. That page embeds the official YouTube
 player, giving it the same `https://zoff.me/` referrer as the web app. Direct
 `file:` embeds fail with error 153; a localhost wrapper fixes that error but
 still causes some videos to be rejected. The hosted page does not proxy media,
 and the TV app needs no local service or application-launch privilege.
+
+For active sessions with analytics enabled, `activity=1` loads a small
+listener for the official player state. The wrapper reports only playing or
+inactive to the TV app. Older clients and opted-out sessions keep the
+script-free page. The app sends a non-interactive analytics event every
+four minutes during confirmed playback.
 
 The unlisted path is defined once as `TV_PLAYER_PATH` in
 `packages/shared/src/tv-player.ts`. It reduces casual discovery; it is not

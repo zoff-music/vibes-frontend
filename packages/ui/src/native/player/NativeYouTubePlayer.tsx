@@ -1,4 +1,4 @@
-import { safeWrap, safeWrapAsync } from '@vibes/shared';
+import { safeWrap, safeWrapAsync, usePlaybackProgress } from '@vibes/shared';
 import {
   type RefObject,
   useCallback,
@@ -54,6 +54,7 @@ export function NativeYouTubePlayer({
   const initialSourceId = useRef(sourceId).current;
   const loadedSourceId = useRef(sourceId);
   const [ready, setReady] = useState(false);
+  const reportProgress = usePlaybackProgress(sourceId, ready && isPlaying);
   const playerHtml = useMemo(
     () => getPlayerHtml(initialSourceId),
     [initialSourceId],
@@ -171,6 +172,7 @@ export function NativeYouTubePlayer({
         return;
       }
 
+      reportProgress?.(observedPositionMs);
       onLocalPositionObserved?.(observedPositionMs);
       const positionSeconds = observedPositionMs / millisecondsPerSecond;
       const previous = previousObservedPosition.current;
@@ -195,7 +197,7 @@ export function NativeYouTubePlayer({
       lastReportedSeekAt.current = observedAt;
       onLocalSeek(observedPositionMs);
     },
-    [onLocalPositionObserved, onLocalSeek],
+    [onLocalPositionObserved, onLocalSeek, reportProgress],
   );
 
   const handlePlayerMessage = useCallback(

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { TV_PLAYER_PATH } from '@vibes/shared/tv-player';
 import { afterEach, test, vi } from 'vitest';
 
@@ -45,6 +46,32 @@ test('a paused TV session loads its video with autoplay disabled', async () => {
     new Request(`${origin}${TV_PLAYER_PATH}?video=M7lc1UVf-VE&autoplay=0`),
   );
   assert.match(await response.text(), /embed\/M7lc1UVf-VE\?autoplay=0&amp;/);
+});
+
+test('the optional TV playback listener has a scoped CSP and uses the official embed', async () => {
+  const response = await handle(
+    new Request(
+      `${origin}${TV_PLAYER_PATH}?activity=1&video=M7lc1UVf-VE&autoplay=0&start=12`,
+    ),
+  );
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(
+    html,
+    /embed\/M7lc1UVf-VE\?autoplay=0&amp;.*start=12&amp;enablejsapi=1&amp;origin=https%3A%2F%2Fzoff.me/,
+  );
+  assert.match(
+    html,
+    /<script async src="https:\/\/www.youtube.com\/iframe_api">/,
+  );
+  const script = html.match(/<script>([\s\S]+?)<\/script>/)?.[1];
+  assert(script);
+  const hash = createHash('sha256').update(script).digest('base64');
+  const policy = response.headers.get('content-security-policy') ?? '';
+  assert(
+    policy.includes(`script-src 'sha256-${hash}' https://www.youtube.com`),
+  );
+  assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval|frame-ancestors/);
 });
 
 test('player route rejects invalid or repeated input without reflecting it into HTML', async () => {

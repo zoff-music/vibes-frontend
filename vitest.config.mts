@@ -36,6 +36,7 @@ export default defineConfig({
             '**/node_modules/**',
             'apps/embed/src/**/*.browser.test.tsx',
             'apps/platform/src/**/*.browser.test.tsx',
+            'apps/tv/src/**/*.browser.test.tsx',
             'packages/ui/src/web/**/*.browser.test.tsx',
             '**/players/integration.test.ts',
             '**/players/live.test.ts',
@@ -63,9 +64,10 @@ export default defineConfig({
           maxConcurrency: 4,
         },
       })),
-      ...['embed', 'platform'].map((app) => ({
+      ...['embed', 'platform', 'tv'].map((app) => ({
         root,
         plugins: [tailwindcss()],
+        optimizeDeps: { include: ['preact/test-utils', 'preact/compat'] },
         resolve: { alias: aliases },
         oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
         test: {
