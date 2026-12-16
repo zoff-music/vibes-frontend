@@ -1,4 +1,5 @@
 import { classNames } from '@vibes/shared';
+import { issueReportLink } from '@vibes/ui/shared';
 import { ExternalLinkIcon, ProviderMark } from '@vibes/ui/web';
 import { useEffect, useState } from 'preact/compat';
 import zoffLogo from '../../assets/logo-header-128.webp';
@@ -23,6 +24,7 @@ const links = [
     description: 'Rooms, playback, and getting started.',
     href: 'https://zoff.me/faq',
   },
+  { ...issueReportLink, id: 'setting-report-issue' },
   {
     label: 'Privacy Policy',
     description: 'How Zoff handles your information.',
@@ -74,10 +76,11 @@ export function AboutSettings() {
 
       <DesktopUpdateSettings />
       <FormSection id="setting-about-help" title="Explore & Support">
-        {links.map(({ label, description, href }) => (
+        {links.map((link) => (
           <a
-            key={href}
-            href={href}
+            key={link.href}
+            {...('id' in link && { id: link.id })}
+            href={link.href}
             target="_blank"
             rel="noopener noreferrer"
             className={classNames(
@@ -87,10 +90,10 @@ export function AboutSettings() {
           >
             <span className="min-w-0 flex-1">
               <span className="text-theme text-ui block font-medium">
-                {label}
+                {link.label}
               </span>
               <span className="text-theme-muted text-caption mt-0.5 block">
-                {description}
+                {link.description}
               </span>
             </span>
             <ExternalLinkIcon className="text-theme-muted size-4 shrink-0" />

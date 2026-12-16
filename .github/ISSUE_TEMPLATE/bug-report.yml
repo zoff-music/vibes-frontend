@@ -1,0 +1,46 @@
+name: Report an issue
+description: Tell us about something that went wrong in Zoff.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Reports are public.** Leave out private room names and links, passwords, pairing codes and personal details, including in screenshots.
+        [Report a security vulnerability privately](https://zoff.me/security) or [check for an existing issue](https://github.com/zoff-music/vibes-frontend/issues).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did this happen?
+      options:
+        - Zoff website
+        - Mac app
+        - Windows app
+        - Linux app
+        - iPhone or iPad
+        - Android phone or tablet
+        - TV app
+        - Chromecast
+        - Remote control
+        - Embedded player
+        - Admin
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: What did you expect to happen, and what happened instead?
+      placeholder: I voted for a song in a Music room. The vote count stayed at zero until I refreshed the page.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: If it only happened once, tell us what you did just before it happened.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser or app version
+      placeholder: For example, iPhone 15 with Safari on iOS 18

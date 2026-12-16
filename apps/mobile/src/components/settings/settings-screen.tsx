@@ -1,7 +1,7 @@
 import type { SessionProfile } from '@vibes/models';
-import { classNames } from '@vibes/shared';
+import { classNames, safeWrapAsync } from '@vibes/shared';
 import { NativePressable as Pressable } from '@vibes/ui/native';
-import { getProviderDisplayName } from '@vibes/ui/shared';
+import { getProviderDisplayName, issueReportLink } from '@vibes/ui/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Switch, Text, View } from 'react-native';
 import {
@@ -64,6 +64,14 @@ export function SettingsScreen() {
   const loadedProfile = useInitialData().profile;
   const [profile, setProfile] = useState(loadedProfile);
   const { showToast } = useToast();
+
+  const reportIssue = async () => {
+    const [error] = await safeWrapAsync(Linking.openURL(issueReportLink.href));
+    if (error)
+      showToast(
+        'Could not open GitHub. Try the Report an issue link on zoff.me.',
+      );
+  };
 
   useEffect(() => {
     if (!loadedProfile) return;
@@ -300,6 +308,13 @@ export function SettingsScreen() {
                         <SectionLabel label="About" />
                         <Card>
                           <MobileReleaseNotes />
+                          <View className="bg-mobile-border dark:bg-mobile-dark-border h-px" />
+                          <SettingsRow
+                            label={issueReportLink.label}
+                            description={issueReportLink.description}
+                            onPress={reportIssue}
+                            testID="settings-report-issue"
+                          />
                           <View className="bg-mobile-border dark:bg-mobile-dark-border h-px" />
                           <SettingsRow
                             description="Playback uses each provider’s official embedded player."

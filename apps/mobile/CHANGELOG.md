@@ -5,6 +5,18 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.3 - 2026-12-16
+
+### Features
+
+- Report a bug on GitHub from Settings › About.
+
+### Fixes
+
+- Switch between tabs on your phone without waiting for a transition.
+- Chat hides moderation actions that aren't available for a listener.
+- Zoff’s usage reports now count active listening without adding extra page views.
+
 ## 0.11.2 - 2026-12-11
 
 ### Features

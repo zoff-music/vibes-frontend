@@ -4,6 +4,17 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.25 - 2026-12-16
+
+### Features
+
+- Report a bug on GitHub from Settings › About, or search Settings for “bug”.
+
+### Fixes
+
+- Chat hides moderation actions that aren't available for a listener.
+- Zoff’s usage reports now count active listening without adding extra page views.
+
 ## 0.1.24 - 2026-12-15
 
 ### Fixes
