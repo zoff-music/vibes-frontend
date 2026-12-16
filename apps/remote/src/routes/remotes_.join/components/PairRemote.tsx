@@ -27,7 +27,7 @@ export function PairRemote() {
   } = usePairRemote();
 
   return (
-    <main className="relative z-10 mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 lg:py-16">
+    <main className="relative z-10 mx-auto w-full max-w-7xl px-3 py-10 sm:px-5 lg:py-16">
       <section
         className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
         aria-labelledby="pair-heading"

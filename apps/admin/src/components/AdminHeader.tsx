@@ -35,47 +35,49 @@ export function AdminHeader() {
         }
         navigationLabel="Admin navigation"
         navigation={
+          data?.session.authorized && (
+            <>
+              <NavLink
+                to="/admin/overview"
+                end
+                prefetch="intent"
+                className={siteNavigationClassName}
+              >
+                Overview
+              </NavLink>
+              <NavLink
+                to="/admin/rooms"
+                prefetch="intent"
+                className={siteNavigationClassName}
+              >
+                Rooms
+              </NavLink>
+              <NavLink
+                to="/admin/users"
+                prefetch="intent"
+                className={siteNavigationClassName}
+              >
+                Users
+              </NavLink>
+              <NavLink
+                to="/admin/logs"
+                prefetch="intent"
+                className={siteNavigationClassName}
+              >
+                Logs
+              </NavLink>
+              <NavLink
+                to="/admin/reactions"
+                prefetch="intent"
+                className={siteNavigationClassName}
+              >
+                Reactions
+              </NavLink>
+            </>
+          )
+        }
+        actions={
           <>
-            {data?.session.authorized && (
-              <>
-                <NavLink
-                  to="/admin/overview"
-                  end
-                  prefetch="intent"
-                  className={siteNavigationClassName}
-                >
-                  Overview
-                </NavLink>
-                <NavLink
-                  to="/admin/rooms"
-                  prefetch="intent"
-                  className={siteNavigationClassName}
-                >
-                  Rooms
-                </NavLink>
-                <NavLink
-                  to="/admin/users"
-                  prefetch="intent"
-                  className={siteNavigationClassName}
-                >
-                  Users
-                </NavLink>
-                <NavLink
-                  to="/admin/logs"
-                  prefetch="intent"
-                  className={siteNavigationClassName}
-                >
-                  Logs
-                </NavLink>
-                <NavLink
-                  to="/admin/reactions"
-                  prefetch="intent"
-                  className={siteNavigationClassName}
-                >
-                  Reactions
-                </NavLink>
-              </>
-            )}
             {data?.session.authorized && (
               <span
                 aria-hidden="true"
@@ -91,10 +93,10 @@ export function AdminHeader() {
               <IconButton
                 aria-label="Open settings"
                 onClick={() => setShowSettings(true)}
-                className="size-8 border-transparent!"
+                className="size-10 border-transparent!"
                 variant="ghost"
               >
-                <SettingsIcon className="h-4 w-4" />
+                <SettingsIcon className="h-5 w-5" />
               </IconButton>
             </Tooltip>
           </>

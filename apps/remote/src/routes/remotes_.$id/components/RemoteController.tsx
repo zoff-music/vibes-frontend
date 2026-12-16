@@ -61,7 +61,7 @@ export function RemoteController() {
   }
 
   return (
-    <main className="relative z-10 mx-auto min-h-screen max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+    <main className="relative z-10 mx-auto min-h-screen w-full max-w-7xl px-3 py-6 sm:px-5 sm:py-8">
       <header className="border-theme bg-theme-surface flex items-center justify-between gap-4 rounded-2xl border px-5 py-4 shadow-xs">
         <div className="min-w-0">
           <p className="text-theme-muted text-xs font-medium">
