@@ -32,7 +32,9 @@ export function useRoomSetupScene({
   const positionMs = changedPlaylistItem
     ? 0
     : setupId === 'repeating'
-      ? 207600 + Math.min(elapsed, ACTION_TIME_MS)
+      ? currentPlaylistItem.duration * 1000 -
+        ACTION_TIME_MS +
+        Math.min(elapsed, ACTION_TIME_MS)
       : 45000 + Math.min(elapsed, ACTION_TIME_MS);
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export function useRoomSetupScene({
       : 'Skipping is locked to admins.';
 
     if (changedPlaylistItem)
-      caption = 'Streetlight swing is playing for everyone.';
+      caption = `${currentPlaylistItem.title} is playing for everyone.`;
   }
 
   if (setupId === 'repeating') {

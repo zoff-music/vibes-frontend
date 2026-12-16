@@ -24,9 +24,10 @@ export function ListeningScene({
   playing,
   watch = false,
 }: ListeningSceneProps) {
-  const { state } = usePlaybackPreview(false, playing);
-  const joined = useJoinLoop(playing);
   const source = watch ? watchDemoPlaylistItems : queueDemoPlaylistItems;
+  const { state } = usePlaybackPreview(false, playing, source);
+  const joined = useJoinLoop(playing);
+
   const playlistItem = source[state.track % source.length];
   const listeners = joined ? 2 : 1;
 

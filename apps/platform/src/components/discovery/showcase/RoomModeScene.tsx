@@ -24,13 +24,10 @@ export function RoomModeScene({
   playing,
   watch = false,
 }: RoomModeSceneProps) {
-  const { state, actions } = usePlaybackPreview(hostMode, playing);
   const source = watch ? watchDemoPlaylistItems : queueDemoPlaylistItems;
-  const playlistItem = {
-    ...source[state.track % source.length],
-    duration: state.durationMs / 1000,
-  };
+  const { state, actions } = usePlaybackPreview(hostMode, playing, source);
 
+  const playlistItem = source[state.track % source.length];
   return (
     <div className="min-w-0">
       <NowPlayingPlaylistItem

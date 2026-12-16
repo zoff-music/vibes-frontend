@@ -13,39 +13,17 @@ import { useGeneratedPlaylistPreview } from './useGeneratedPlaylistPreview';
 
 interface GeneratedPlaylistSceneProps {
   prompt: string;
+  start: number;
   playing: boolean;
   watch?: boolean;
 }
 
 const noop = () => {};
 
-function titlesFor(prompt: string, watch: boolean) {
-  if (watch) {
-    if (prompt.includes('solar'))
-      return [
-        'A little further out',
-        'The rings of Saturn',
-        'Until the stars fade',
-      ];
-
-    if (prompt.includes('films'))
-      return ['The last light', 'A different ending', 'Five minutes from home'];
-
-    return ['Beyond the city lights', 'Midnight in motion', 'Nowhere to rush'];
-  }
-
-  if (prompt.includes('Disco'))
-    return ['Kitchen disco', 'After the party', 'One more dance'];
-
-  if (prompt.includes('focus'))
-    return ['Soft edges', 'A little headspace', 'Quiet hours'];
-
-  return ['Velvet keys', 'Streetlight swing', 'After the last train'];
-}
-
 // The Add dialog in AI mode, then the queue filling in.
 export function GeneratedPlaylistScene({
   prompt,
+  start,
   playing,
   watch = false,
 }: GeneratedPlaylistSceneProps) {
@@ -53,7 +31,7 @@ export function GeneratedPlaylistScene({
   const { state } = useGeneratedPlaylistPreview(prompt, playing);
   const generating = state.phase === 'searching';
   const filling = state.phase === 'arriving' || state.phase === 'ready';
-  const titles = titlesFor(prompt, watch);
+
   const source = watch ? watchDemoPlaylistItems : queueDemoPlaylistItems;
   const message =
     playlistGenerationMessages[
@@ -139,32 +117,30 @@ export function GeneratedPlaylistScene({
                 transition={{ duration: state.reducedMotion ? 0 : 0.25 }}
                 className="flex flex-col gap-2"
               >
-                {source.slice(0, state.count).map((playlistItem, index) => (
-                  <motion.li
-                    key={playlistItem.id}
-                    initial={{
-                      opacity: state.reducedMotion ? 1 : 0,
-                      y: state.reducedMotion ? 0 : 14,
-                    }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: state.reducedMotion ? 0 : 0.4,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="pointer-events-none"
-                  >
-                    <QueueItem
-                      playlistItem={{
-                        ...playlistItem,
-                        title: titles[index],
-                        ...(watch && { publisher: 'Preview film' }),
+                {[...source.slice(start), ...source.slice(0, start)]
+                  .slice(0, state.count)
+                  .map((playlistItem, index) => (
+                    <motion.li
+                      key={playlistItem.id}
+                      initial={{
+                        opacity: state.reducedMotion ? 1 : 0,
+                        y: state.reducedMotion ? 0 : 14,
                       }}
-                      position={index + 1}
-                      providerLink={false}
-                      density="compact"
-                    />
-                  </motion.li>
-                ))}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: state.reducedMotion ? 0 : 0.4,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="pointer-events-none"
+                    >
+                      <QueueItem
+                        playlistItem={playlistItem}
+                        position={index + 1}
+                        providerLink={false}
+                        density="compact"
+                      />
+                    </motion.li>
+                  ))}
               </motion.ol>
             )}
           </AnimatePresence>

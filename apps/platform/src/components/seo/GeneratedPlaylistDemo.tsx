@@ -5,15 +5,15 @@ import { MusicDemo } from './MusicDemo';
 import { useShowcaseMotion } from './useShowcaseMotion';
 
 const ideas = [
-  { label: 'Jazz', prompt: 'Jazz after midnight' },
-  { label: 'Disco', prompt: 'Disco in the kitchen' },
-  { label: 'Focus', prompt: 'Instrumental focus beats' },
+  { label: 'Fred again..', prompt: 'Start with Fred again..' },
+  { label: 'Tycho', prompt: 'Start with Tycho' },
+  { label: 'Pink Floyd', prompt: 'Start with Pink Floyd' },
 ];
 
 const watchIdeas = [
-  { label: 'Night walks', prompt: 'Beautiful places after dark' },
-  { label: 'Short films', prompt: 'Short films with a twist' },
-  { label: 'Space', prompt: 'A trip through the solar system' },
+  { label: 'Live', prompt: 'Open with Pink Floyd live' },
+  { label: 'Montana', prompt: 'Open with Tycho’s Montana' },
+  { label: 'Fred again..', prompt: 'Open with Fred again..' },
 ];
 
 interface GeneratedPlaylistDemoProps {
@@ -64,6 +64,7 @@ export function GeneratedPlaylistDemo({
         <ContentTransition transitionKey={`${idea.prompt}-${revision}`}>
           <GeneratedPlaylistScene
             watch={watch}
+            start={selected}
             prompt={idea.prompt}
             playing={state.playing}
           />

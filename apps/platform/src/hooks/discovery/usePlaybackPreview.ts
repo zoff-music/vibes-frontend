@@ -1,13 +1,17 @@
+import type { PlaylistItem } from '@vibes/models';
 import { useEffect, useState } from 'preact/compat';
 
-const durationMs = 210000;
-
-export function usePlaybackPreview(hostMode: boolean, playing: boolean) {
+export function usePlaybackPreview(
+  hostMode: boolean,
+  playing: boolean,
+  source: PlaylistItem[],
+) {
   const [clock, setClock] = useState({
     track: 0,
-    position: hostMode ? 45000 : 202000,
+    position: hostMode ? 45000 : source[0].duration * 1000 - 8000,
     tick: 0,
   });
+  const durationMs = source[clock.track % source.length].duration * 1000;
   const [manualPause, setManualPause] = useState(false);
   const phase = clock.tick % 10000;
   const hostPause = hostMode && phase >= 2000 && phase < 4000;
@@ -38,7 +42,7 @@ export function usePlaybackPreview(hostMode: boolean, playing: boolean) {
     }, 250);
 
     return () => window.clearInterval(timer);
-  }, [playing, manualPause, hostMode]);
+  }, [playing, manualPause, hostMode, durationMs]);
 
   function togglePlayback() {
     if (hostPause) {
@@ -59,7 +63,11 @@ export function usePlaybackPreview(hostMode: boolean, playing: boolean) {
   }
 
   return {
-    state: { ...clock, durationMs, isPlaying: !manualPause && !hostPause },
+    state: {
+      ...clock,
+      durationMs,
+      isPlaying: !manualPause && !hostPause,
+    },
     actions: { togglePlayback, skip },
   };
 }

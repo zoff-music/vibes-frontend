@@ -1,6 +1,5 @@
 import type { PlaylistItem } from '@vibes/models';
 import { AnimatePresence, m as motion } from 'framer-motion';
-import { WatchLandscape, watchPalettes } from './WatchLandscape';
 
 interface LiveRoomStageProps {
   playlistItem: PlaylistItem;
@@ -8,15 +7,6 @@ interface LiveRoomStageProps {
   watch: boolean;
 }
 
-const watchSlots: Record<string, number> = {
-  'demo-1': 0,
-  'demo-2': 1,
-  'demo-3': 2,
-  'demo-4': 3,
-};
-
-// Stands in for the provider player: a film for Watch, and for Music the
-// artwork-on-blur look of a typical YouTube track.
 export function LiveRoomStage({
   playlistItem,
   playing,
@@ -34,9 +24,10 @@ export function LiveRoomStage({
         aria-hidden="true"
       >
         {watch && (
-          <WatchLandscape
-            palette={watchPalettes[watchSlots[playlistItem.id] ?? 3]}
-            playing={playing}
+          <img
+            src={playlistItem.thumbnailUrl}
+            alt=""
+            className="size-full object-cover"
           />
         )}
         {!watch && (
