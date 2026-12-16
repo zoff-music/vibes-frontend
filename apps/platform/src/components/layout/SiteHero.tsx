@@ -5,7 +5,6 @@ interface SiteHeroProps {
   id: string;
   title: ReactNode;
   description: ReactNode;
-  eyebrow?: ReactNode;
   children?: ReactNode;
   aside?: ReactNode;
   footer?: ReactNode;
@@ -18,7 +17,6 @@ export function SiteHero({
   id,
   title,
   description,
-  eyebrow,
   children,
   aside,
   footer,
@@ -55,11 +53,6 @@ export function SiteHero({
             centered && 'md:mx-auto md:w-full md:text-center',
           )}
         >
-          {eyebrow && (
-            <p className="font-pixel text-2xs tracking-label dark:text-primary mb-3 text-pink-700">
-              {eyebrow}
-            </p>
-          )}
           <h1
             id={id}
             className={classNames(
@@ -95,9 +88,10 @@ export function SiteHero({
       {footer && (
         <div
           className={classNames(
-            'flex flex-wrap items-center gap-x-6 gap-y-2 px-6 sm:px-10 lg:px-12',
-            centered && 'justify-center pb-8 sm:pb-10',
-            !centered && 'justify-between border-theme border-t py-3.5',
+            'flex flex-wrap items-center gap-x-6 gap-y-4 px-6',
+            centered && 'justify-center pb-8 sm:px-10 sm:pb-10 lg:px-12',
+            !centered &&
+              'justify-between border-theme border-t py-5 sm:px-8 sm:py-6 lg:px-10',
           )}
         >
           {footer}
