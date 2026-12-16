@@ -1,4 +1,4 @@
-import { useLoaderData } from '@kasperrt/smolter/preact';
+import { Link, useLoaderData } from '@kasperrt/smolter/preact';
 import { Accordion } from '@vibes/ui/web';
 import { ExploreZoff } from '../../components/discovery/ExploreZoff';
 import { GuideLink } from '../../components/discovery/FeatureSection';
@@ -60,13 +60,14 @@ export default function Guide() {
                 className="border-theme mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t pt-4 text-xs font-medium"
               >
                 {platformAnchors.map((anchor) => (
-                  <a
+                  <Link
                     key={anchor.href}
-                    href={anchor.href}
+                    to={anchor.href}
+                    prefetch="none"
                     className="text-theme-muted hover:text-theme focus-visible:ring-secondary rounded transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {anchor.label}
-                  </a>
+                  </Link>
                 ))}
               </nav>
             </div>

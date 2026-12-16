@@ -1,4 +1,4 @@
-import { Await } from '@kasperrt/smolter/preact';
+import { Await, Link } from '@kasperrt/smolter/preact';
 import { ArrowRightIcon, LinkButton } from '@vibes/ui/web';
 import { appStoreUrl, playStoreUrl } from '../../../seo/metadata';
 import {
@@ -117,12 +117,13 @@ function DesktopAction({ system, appleSilicon, version }: DesktopActionProps) {
           </>
         )}
         {' · '}
-        <a
-          href="#desktop-downloads"
+        <Link
+          to="#desktop-downloads"
+          prefetch="none"
           className="hover:text-theme focus-visible:outline-secondary underline underline-offset-2 focus-visible:outline-2"
         >
           Other platforms
-        </a>
+        </Link>
       </p>
     </>
   );
