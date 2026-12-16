@@ -502,12 +502,14 @@ labels. Playback sliders announce elapsed time and duration. Voting pauses the
 queue tour so the focused item remains available. Switching between room names
 and AI prompts moves focus to the new input.
 
-Product demos use placeholder songs and artwork in a room named `electro`.
+The `electro` and `afterhours` demos use local YouTube thumbnails from Fred again..,
+Tycho and Pink Floyd. Each WebP filename is the original YouTube video ID.
+Keep each thumbnail with its title, artist and duration in `components/seo/preview.ts`.
 Reuse `QueueItem`, `NowPlayingPlaylistItem`, `PlaybackProgress`, `EmbedQueuePlaylistItem` and
 `SegmentedToggle` from `@vibes/ui/web`. Demo state stays in app-owned hooks;
 it never sends provider requests or changes a real room. Do not introduce
 alternate players, queue rows, equalizers or toggle implementations. Keep
-provider links disabled for placeholder songs. The queue and playlist demos
+provider links disabled for demo songs. The queue and playlist demos
 use Framer Motion; playback follows local timers. Music showcases have a labelled
 canvas and a pause/resume control. Keep its header, content and caption dimensions
 stable, including the lazy placeholder. Queue and chat rows move with transforms
