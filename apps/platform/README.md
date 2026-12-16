@@ -750,9 +750,18 @@ Platform and Admin send events to `/api/v1/activities`; the backend forwards
 them to the configured Plausible instance without application cookies or credentials.
 Automatic SPA pageviews, outbound links and tagged events remain enabled.
 Do Not Track, Global Privacy Control and `localStorage.plausible_ignore = 'true'`
-disable browser analytics. Mobile and Android TV send pageviews to the same
+disable browser analytics. Mobile and Android TV send events to the same
 activities endpoint on their configured API origin. Embedded, Cast, remote and
 Tizen pages on other origins use the existing direct collector.
+
+Plausible's [current visitor count](https://github.com/plausible/analytics/blob/v3.2.1/lib/plausible/stats/current_visitors.ex)
+uses the last five minutes and excludes automatic `engagement` events.
+During active playback, clients send a non-interactive `Playback` event every
+four minutes with the room URL and the same properties as a pageview. This
+keeps listeners visible across short tracks without adding pageviews. The
+player must report playback or advancing positions. An open room, preloaded
+player or remote controller alone sends no playback events. After a long
+pause the first confirmed playback sends one event, with no catch-up burst.
 
 In the Plausible settings for `zoff.me`, add the custom properties below under
 **Custom Properties**. In the dashboard, select a surface first, then use

@@ -5,6 +5,7 @@ import {
   resolvePlaylistItemArtwork,
   safeWrap,
   usePageVisibility,
+  usePlaybackProgress,
   usePlaybackStore,
 } from '@vibes/shared';
 import {
@@ -196,6 +197,17 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [isPlaybackStarting, setIsPlaybackStarting] = useState(true);
   const [playbackStartDeadline, setPlaybackStartDeadline] = useState(0);
+  const reportProgress = usePlaybackProgress(
+    providerPlaylistItem?.sourceId,
+    isActive && isPlaying && isReady && !needsUserGesture,
+  );
+  const reportProgressRef = useRef(reportProgress);
+  useLayoutEffect(() => {
+    reportProgressRef.current = reportProgress;
+    return () => {
+      reportProgressRef.current = undefined;
+    };
+  }, [reportProgress]);
 
   useLayoutEffect(() => {
     setIsPlaybackStarting(true);
@@ -380,6 +392,9 @@ const SoundCloudPlayerComponent: React.FC<Props> = ({
 
     widget.bind(soundCloud.Widget.Events.PLAY_PROGRESS, (event?: unknown) => {
       if (!isSoundCloudProgressEvent(event)) return;
+
+      if (!prewarmingRef.current && !loadingSourceIdRef.current)
+        reportProgressRef.current?.(event.currentPosition);
 
       containerRef.current?.setAttribute(
         'data-provider-position-ms',

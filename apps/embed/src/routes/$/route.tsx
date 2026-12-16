@@ -1,5 +1,10 @@
 import { useLoaderData } from '@kasperrt/smolter/preact';
-import { getRoomAnalyticsPath, plausibleClient } from '@vibes/api';
+import {
+  getRoomAnalyticsPath,
+  type PlausiblePageview,
+  plausibleClient,
+} from '@vibes/api';
+import { PlaybackActivityProvider, usePlaybackHeartbeat } from '@vibes/shared';
 import { useEffect } from 'preact/compat';
 import { clientAction } from './clientAction';
 import { EmbedRoomView } from './components/room-view';
@@ -12,19 +17,30 @@ export { EmbedRoomHydrateFallback as HydrateFallback } from './components/hydrat
 export { embedRoomMeta as meta } from './meta';
 export { clientAction, shouldRevalidate };
 
+function embedPageview(roomId: string): PlausiblePageview {
+  return {
+    path: getRoomAnalyticsPath(roomId),
+    surface: 'embed',
+    app_platform: 'browser',
+    embed_context: window.self === window.top ? 'standalone' : 'iframe',
+  };
+}
+
 export default function EmbedRoomRoute() {
   const loaderData = useLoaderData<typeof loader>();
 
   useEffect(() => {
-    void plausibleClient.trackPageview({
-      path: getRoomAnalyticsPath(loaderData.roomId),
-      surface: 'embed',
-      app_platform: 'browser',
-      embed_context: window.self === window.top ? 'standalone' : 'iframe',
-    });
+    void plausibleClient.trackPageview(embedPageview(loaderData.roomId));
   }, [loaderData.roomId]);
+  const heartbeat = usePlaybackHeartbeat(loaderData.roomId, (roomId) =>
+    plausibleClient.trackPlayback(embedPageview(roomId)),
+  );
 
-  return <EmbedRoomView loaderData={loaderData} />;
+  return (
+    <PlaybackActivityProvider value={heartbeat}>
+      <EmbedRoomView loaderData={loaderData} />
+    </PlaybackActivityProvider>
+  );
 }
 
 export { loader } from './loader';

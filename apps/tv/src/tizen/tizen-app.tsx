@@ -5,6 +5,7 @@ import {
 } from '@kasperrt/smolter/preact';
 import {
   getRoomAnalyticsPath,
+  type PlausiblePageview,
   plausibleClient,
   useRoomEventsV3,
 } from '@vibes/api';
@@ -18,8 +19,10 @@ import {
   type RoomV2,
 } from '@vibes/models';
 import {
+  PlaybackActivityProvider,
   safeWrap,
   synchronizeServerClock,
+  usePlaybackHeartbeat,
   usePlaybackStore,
 } from '@vibes/shared';
 import {
@@ -95,18 +98,22 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
       return next;
     });
   }, [room]);
-  useEffect(() => {
-    const path = loaderData.roomId
-      ? getRoomAnalyticsPath(loaderData.roomId)
-      : '/tv';
-    void plausibleClient.trackPageview({
-      path,
+  const pageview = useMemo<PlausiblePageview>(
+    () => ({
+      path: loaderData.roomId ? getRoomAnalyticsPath(loaderData.roomId) : '/tv',
       surface: 'tv',
       app_platform: 'tizen',
       device_class: 'tv',
       app_version: appConfig.expo.version,
-    });
-  }, [loaderData.roomId]);
+    }),
+    [loaderData.roomId],
+  );
+  useEffect(() => {
+    void plausibleClient.trackPageview(pageview);
+  }, [pageview]);
+  const heartbeat = usePlaybackHeartbeat(loaderData.roomId, () =>
+    plausibleClient.trackPlayback(pageview),
+  );
   useEffect(() => {
     const snapshot = loaderData.snapshot;
     setRoom(snapshot?.room ?? null);
@@ -226,7 +233,9 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
   return (
     <main className="bg-tv-background font-heading text-tv-text relative h-full overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_100%,rgba(255,46,151,0.14),transparent_35%),radial-gradient(circle_at_90%_0%,rgba(0,217,255,0.08),transparent_30%)]" />
-      {screen}
+      <PlaybackActivityProvider value={heartbeat}>
+        {screen}
+      </PlaybackActivityProvider>
     </main>
   );
 }

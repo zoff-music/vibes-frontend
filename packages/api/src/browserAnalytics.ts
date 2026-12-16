@@ -1,10 +1,11 @@
 import {
   init,
   type PlausibleRequestPayload,
+  track,
 } from '@plausible-analytics/tracker';
 import { safeWrap } from '@vibes/shared/wrap';
 
-import { analyticsDisabled } from './plausible';
+import { analyticsDisabled, getRoomAnalyticsPath } from './plausible';
 
 export type DesktopAnalyticsWindowKind = 'main' | 'floating' | 'tray';
 
@@ -20,6 +21,18 @@ export interface BrowserAnalyticsOptions {
 }
 
 const canonicalOrigin = 'https://zoff.me';
+
+export function trackBrowserPlayback(roomId: string) {
+  if (typeof window === 'undefined' || analyticsDisabled()) return;
+  // The persistent player can outlive its route. Use the playing room, never
+  // the query string or the page currently covering the player.
+  safeWrap(() =>
+    track('Playback', {
+      interactive: false,
+      url: canonicalOrigin + getRoomAnalyticsPath(roomId),
+    }),
+  );
+}
 
 export function buildDesktopAnalyticsProperties(
   desktop: BrowserAnalyticsDesktopContext,

@@ -5,6 +5,7 @@ import {
   type PlaylistItem,
   safeWrap,
   usePageVisibility,
+  usePlaybackActivity,
   usePlaybackStore,
 } from '@vibes/shared';
 import {
@@ -1448,6 +1449,14 @@ const VideoPlayerSession = ({
   );
 
   const isVideoVisible = isYouTubeActive && (!youtubeHidden || !!error);
+
+  usePlaybackActivity(
+    shouldPlay &&
+      isReady &&
+      !error &&
+      !showClickToPlay &&
+      playerState === YOUTUBE_STATE_PLAYING,
+  );
 
   useEffect(() => {
     onVideoVisibleChange?.(isVideoVisible);

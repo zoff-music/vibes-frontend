@@ -18,13 +18,14 @@ export function RoomRuntime() {
 
   return (
     <PhoneNavigationProvider>
-      <MobileAnalytics />
       {hasActiveSession && playerPreferenceLoaded && playerEnabled && (
         <ActiveRoomKeepAwake />
       )}
-      {room && playerPreferenceLoaded && playerEnabled && (
-        <PersistentRoomPlayer />
-      )}
+      <MobileAnalytics>
+        {room && playerPreferenceLoaded && playerEnabled && (
+          <PersistentRoomPlayer />
+        )}
+      </MobileAnalytics>
       <DeviceOrientationLock />
       <AppTabs />
       <PhoneNavigation />

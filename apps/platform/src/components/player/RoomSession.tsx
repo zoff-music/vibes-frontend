@@ -3,7 +3,13 @@ import {
   useNavigate,
   useRouter,
 } from '@kasperrt/smolter/preact';
-import { safeWrapAsync, showToast } from '@vibes/shared';
+import { trackBrowserPlayback } from '@vibes/api/browserAnalytics';
+import {
+  PlaybackActivityProvider,
+  safeWrapAsync,
+  showToast,
+  usePlaybackHeartbeat,
+} from '@vibes/shared';
 import {
   lazy,
   Suspense,
@@ -56,6 +62,10 @@ export function RoomSession() {
   const retain = isDesktop ? !isFloatingWindow && !floatOut : enabled;
   const [retained, setRetained] = useState<RoomLoaderData | null>(null);
   const current = active ? data : retain ? retained : null;
+  const heartbeat = usePlaybackHeartbeat(
+    current?.room.id,
+    trackBrowserPlayback,
+  );
   const hasRoom = Boolean(current);
   // Client navigation already loaded the view. Render it in the snapshot
   // instead of suspending for a second import. Keep the same component for
@@ -157,19 +167,21 @@ export function RoomSession() {
 
   return (
     <Suspense fallback={null}>
-      {current && (
-        <RoomView
-          loaderData={current}
-          minimized={!active}
-          persistent={isDesktop || enabled}
-          floating={isFloatingWindow}
-          {...(canPopOut && { onPopOut: handlePopOut })}
-          onClose={() => {
-            lastRoomRef.current = null;
-            setRetained(null);
-          }}
-        />
-      )}
+      <PlaybackActivityProvider value={heartbeat}>
+        {current && (
+          <RoomView
+            loaderData={current}
+            minimized={!active}
+            persistent={isDesktop || enabled}
+            floating={isFloatingWindow}
+            {...(canPopOut && { onPopOut: handlePopOut })}
+            onClose={() => {
+              lastRoomRef.current = null;
+              setRetained(null);
+            }}
+          />
+        )}
+      </PlaybackActivityProvider>
     </Suspense>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { createPlausibleClient } from '../src/plausible';
+import { createPlausibleClient, getRoomAnalyticsPath } from '../src/plausible';
 
 test('sends native pageviews and device properties through the configured activities proxy', async () => {
   const fetcher = vi.fn(
@@ -34,3 +34,58 @@ test('sends native pageviews and device properties through the configured activi
     },
   });
 });
+
+test.each([
+  {
+    label: 'native proxy',
+    options: { apiOrigin: 'https://api.example.test', userAgent: 'ZoffTV/1' },
+    endpoint: 'https://api.example.test/api/v1/activities',
+    platform: 'android-tv',
+  },
+  {
+    label: 'direct collector',
+    options: {},
+    endpoint: 'https://analytics.zoff.me/api/event',
+    platform: 'tizen',
+  },
+] as const)(
+  'sends non-interactive playback with pageview properties via $label',
+  async ({ options, endpoint, platform }) => {
+    const fetcher = vi.fn(
+      async (_request: Request) => new Response(null, { status: 202 }),
+    );
+    const client = createPlausibleClient({ ...options, fetcher });
+    const pageview = {
+      path: getRoomAnalyticsPath(' Live / Test '),
+      surface: 'tv',
+      app_platform: platform,
+      app_version: '1',
+      device_class: 'tv',
+    } as const;
+    await client.trackPageview(pageview);
+    await client.trackPlayback(pageview);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const [first] = fetcher.mock.calls[0];
+    const [request] = fetcher.mock.calls[1];
+    expect(request.url).toBe(endpoint);
+    expect(request.method).toBe('POST');
+    expect(request.credentials).toBe('omit');
+    expect(request.headers.get('User-Agent')).toBe(
+      first.headers.get('User-Agent'),
+    );
+    const body = await request.json();
+    expect(body).toEqual({
+      ...(await first.json()),
+      n: 'Playback',
+      i: false,
+      interactive: false,
+    });
+    expect(body.u).toBe('https://zoff.me/live%20%2F%20test');
+    expect(body.p).toEqual({
+      surface: 'tv',
+      app_platform: platform,
+      app_version: '1',
+      device_class: 'tv',
+    });
+  },
+);
