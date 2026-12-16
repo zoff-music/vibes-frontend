@@ -1,6 +1,15 @@
-import type { RoomRestriction } from '@vibes/models';
+import type { RoomMember, RoomRestriction } from '@vibes/models';
 import { useEffect, useState } from 'react';
 import { getEstimatedServerTimeMs } from '../utils/serverClock';
+
+export function canModerateListener(
+  member: RoomMember | undefined,
+  restriction: RoomRestriction | undefined,
+) {
+  if (restriction?.action === 'ban') return true;
+  if (!member) return Boolean(restriction);
+  return !member.isAdmin && !member.isModerator;
+}
 
 export function restrictionLabel(
   restriction: RoomRestriction | undefined,

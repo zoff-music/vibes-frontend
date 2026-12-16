@@ -15,16 +15,26 @@ export const restrictionSchema = v.object({
 });
 export type RoomRestriction = v.InferOutput<typeof restrictionSchema>;
 
-export const moderationLogSchema = v.array(
-  v.object({
-    ...moderationRequestSchema.entries,
-    id: v.number(),
-    roomName: v.string(),
-    actorName: v.string(),
-    name: v.string(),
-    actorId: v.string(),
-    roomId: v.string(),
-    createdAt: v.number(),
-  }),
-);
+export const moderationSearchSchema = v.object({
+  from: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  to: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+});
+
+export const moderationLogSchema = v.object({
+  ...moderationSearchSchema.entries,
+  total: v.number(),
+  count: v.number(),
+  entries: v.array(
+    v.object({
+      ...moderationRequestSchema.entries,
+      id: v.number(),
+      roomName: v.string(),
+      actorName: v.string(),
+      name: v.string(),
+      actorId: v.string(),
+      roomId: v.string(),
+      createdAt: v.number(),
+    }),
+  ),
+});
 export type ModerationLog = v.InferOutput<typeof moderationLogSchema>;
