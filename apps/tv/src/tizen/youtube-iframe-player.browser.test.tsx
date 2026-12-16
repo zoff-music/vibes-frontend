@@ -50,42 +50,65 @@ function update(sourceId: string, isPlaying = true) {
   return root.querySelector('iframe')!;
 }
 
-it('requires state from the current trusted frame and stops on a track change or pause', () => {
+it('accepts playback only on the current player port and closes it on a track change or pause', ({
+  onTestFinished,
+}) => {
   const frame = update('M7lc1UVf-VE');
   expect(frame.src).toContain('activity=1');
   const target = frame.contentWindow!;
   const send = vi.spyOn(target, 'postMessage').mockImplementation(() => {});
+  const channels: MessageChannel[] = [];
+  vi.stubGlobal(
+    'MessageChannel',
+    class extends MessageChannel {
+      constructor() {
+        super();
+        channels.push(this);
+      }
+    },
+  );
+  onTestFinished(() => {
+    for (const channel of channels) channel.port2.close();
+  });
   frame.dispatchEvent(new Event('load'));
+  const first = channels[0]!;
+  const closeFirst = vi.spyOn(first.port1, 'close');
   expect(send).toHaveBeenCalledExactlyOnceWith(
     'zoff:tv:activity',
     window.location.origin,
+    [first.port2],
   );
-  function signal(
-    data: string,
-    source: Window = target,
-    origin = window.location.origin,
-  ) {
+  function signal(channel: MessageChannel, data: string) {
     act(() => {
-      window.dispatchEvent(
-        new MessageEvent('message', { source, origin, data }),
-      );
+      channel.port1.dispatchEvent(new MessageEvent('message', { data }));
     });
   }
-  signal('zoff:tv:playing', window);
-  signal('zoff:tv:playing', target, 'https://example.org');
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      source: target,
+      origin: window.location.origin,
+      data: 'zoff:tv:playing',
+    }),
+  );
   vi.advanceTimersByTime(300_000);
   expect(activity).not.toHaveBeenCalled();
-  signal('zoff:tv:playing');
+  signal(first, 'zoff:tv:playing');
   expect(activity).toHaveBeenCalledOnce();
-  signal('zoff:tv:inactive');
+  signal(first, 'zoff:tv:inactive');
   vi.advanceTimersByTime(300_000);
   expect(activity).toHaveBeenCalledOnce();
-  signal('zoff:tv:playing');
+  signal(first, 'zoff:tv:playing');
   update('dQw4w9WgXcQ');
+  expect(closeFirst).toHaveBeenCalledOnce();
+  frame.dispatchEvent(new Event('load'));
+  const next = channels[1]!;
+  const closeNext = vi.spyOn(next.port1, 'close');
+  signal(first, 'zoff:tv:playing');
   vi.advanceTimersByTime(300_000);
   expect(activity).toHaveBeenCalledTimes(2);
-  signal('zoff:tv:playing');
+  signal(next, 'zoff:tv:playing');
   update('dQw4w9WgXcQ', false);
+  expect(closeNext).toHaveBeenCalledOnce();
   vi.advanceTimersByTime(300_000);
   expect(activity).toHaveBeenCalledTimes(3);
 });

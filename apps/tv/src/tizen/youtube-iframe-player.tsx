@@ -39,32 +39,36 @@ export function YouTubeIframePlayer({
 
   useLayoutEffect(() => {
     setPlayingSource(null);
-    if (!reportsActivity) return;
-    const receive = (event: MessageEvent<unknown>) => {
-      if (
-        !frame.current ||
-        event.source !== frame.current.contentWindow ||
-        event.origin !== playerOrigin
-      )
-        return;
-      if (event.data === 'zoff:tv:playing') setPlayingSource(source);
-      if (event.data === 'zoff:tv:inactive') setPlayingSource(null);
+    const player = frame.current;
+    if (!reportsActivity || !player || typeof MessageChannel === 'undefined')
+      return;
+
+    let port: MessagePort | undefined;
+    const subscribe = () => {
+      port?.close();
+      setPlayingSource(null);
+      const target = player.contentWindow;
+      if (!target) return;
+      const { port1, port2 } = new MessageChannel();
+      port = port1;
+      port1.onmessage = (event: MessageEvent<unknown>) => {
+        if (port !== port1) return;
+        if (event.data === 'zoff:tv:playing') setPlayingSource(source);
+        if (event.data === 'zoff:tv:inactive') setPlayingSource(null);
+      };
+      target.postMessage('zoff:tv:activity', playerOrigin, [port2]);
     };
-    window.addEventListener('message', receive);
-    return () => window.removeEventListener('message', receive);
+    player.addEventListener('load', subscribe);
+    return () => {
+      player.removeEventListener('load', subscribe);
+      port?.close();
+      port = undefined;
+    };
   }, [reportsActivity, source]);
 
   return (
     <iframe
       ref={frame}
-      onLoad={() => {
-        setPlayingSource(null);
-        if (reportsActivity)
-          frame.current?.contentWindow?.postMessage(
-            'zoff:tv:activity',
-            playerOrigin,
-          );
-      }}
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
       allowFullScreen
       className="absolute inset-0 block h-full min-h-[200px] w-full min-w-[200px] border-0 bg-black"
