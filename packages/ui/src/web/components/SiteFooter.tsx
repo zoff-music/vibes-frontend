@@ -1,4 +1,5 @@
 import type { ReactNode } from 'preact/compat';
+import { issueReportLink } from '../../shared/issueReport';
 
 export interface SiteFooterLink {
   href: string;
@@ -54,7 +55,7 @@ export function SiteFooter({
 }
 
 export const siteFooterLinks: SiteFooterLink[] = [
-  { href: 'https://github.com/zoff-music', label: 'GitHub', external: true },
+  { ...issueReportLink, external: true },
   { href: 'https://x.com/zoffmusic', label: 'X', external: true },
   { href: '/api/swagger/index.html', label: 'API docs' },
   { href: '/security', label: 'Security' },

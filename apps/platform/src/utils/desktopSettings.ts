@@ -1,4 +1,5 @@
 import { useRoomStore } from '@vibes/shared';
+import { issueReportLink } from '@vibes/ui/shared';
 import { useDesktopUiStore } from '../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../stores/persistentPlayerStore';
 
@@ -286,6 +287,13 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
     title: 'Zoff Help & FAQ',
     description: 'Open Zoff documentation and troubleshooting',
     keywords: ['support', 'faq', 'docs', 'privacy', 'terms'],
+  },
+  {
+    id: 'setting-report-issue',
+    tab: 'about',
+    title: issueReportLink.label,
+    description: issueReportLink.description,
+    keywords: ['bug', 'bugs', 'issues', 'feedback', 'support', 'problem'],
   },
 ];
 
