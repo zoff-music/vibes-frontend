@@ -24,7 +24,7 @@ export function AdminLayout({ children }: LayoutProps) {
   if (!session.authorized || !session.user) return <>{children}</>;
 
   return (
-    <div className="text-theme relative mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
+    <div className="text-theme relative mx-auto w-full max-w-7xl px-3 py-8 sm:px-5">
       <div className="space-y-8">
         <div className="border-theme flex flex-wrap items-center justify-between gap-4 border-b pb-5">
           <p className="text-theme text-lg font-semibold">
