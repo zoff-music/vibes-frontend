@@ -2,6 +2,7 @@ import { type LoaderFunctionArgs, redirect } from '@kasperrt/smolter/preact';
 import { getHttpError } from '@vibes/api';
 import type { ModerationLog } from '@vibes/models';
 import { getServerApi } from '../../http.server';
+import { logPageSize, logPageUrl } from './utils/page';
 
 export interface AdminLogsLoaderData {
   moderationLog: ModerationLog;
@@ -10,12 +11,17 @@ export interface AdminLogsLoaderData {
 export async function loader({
   request,
 }: LoaderFunctionArgs): Promise<AdminLogsLoaderData | Response> {
+  const from = Number(new URL(request.url).searchParams.get('from') ?? 0);
+  const to = from + logPageSize - 1;
+  if (!Number.isSafeInteger(from) || from < 0 || !Number.isSafeInteger(to)) {
+    throw new Response('Invalid log range', { status: 400 });
+  }
   const serverApi = getServerApi(request);
   const cookieHeader = request.headers.get('cookie');
   const headers = cookieHeader ? { Cookie: cookieHeader } : undefined;
   const [error, moderationLog] = await serverApi.get(
     '/admin/restrictions',
-    null,
+    { $search: { from, to } },
     {
       signal: request.signal,
       headers,
@@ -35,5 +41,12 @@ export async function loader({
     });
   }
 
+  if (from > 0 && from >= moderationLog.total) {
+    const lastPage = Math.max(
+      0,
+      Math.ceil(moderationLog.total / logPageSize) - 1,
+    );
+    return redirect(logPageUrl(lastPage * logPageSize));
+  }
   return { moderationLog };
 }

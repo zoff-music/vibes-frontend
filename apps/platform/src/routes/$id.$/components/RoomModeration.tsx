@@ -1,6 +1,10 @@
 import { useFetcher } from '@kasperrt/smolter/preact';
 import type { ModerationRequest, RoomRestriction } from '@vibes/models';
-import { restrictionLabel, useRoomStore } from '@vibes/shared';
+import {
+  canModerateListener,
+  restrictionLabel,
+  useRoomStore,
+} from '@vibes/shared';
 import { Button, CloseIcon, IconButton } from '@vibes/ui/web';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/compat';
 import type { RoomActionData } from '../utils/actions/clientAction';
@@ -41,7 +45,7 @@ interface Props {
 
 export function RoomModeration({
   roomId,
-  canModerate,
+  canModerate: hasPermission,
   now,
   target,
   restriction,
@@ -98,6 +102,7 @@ export function RoomModeration({
     .filter(Boolean)
     .join(' · ');
   const banned = restriction?.action === 'ban';
+  const canModerate = hasPermission && canModerateListener(member, restriction);
   const allowed = { timeout: !status, ban: !banned, unban: banned };
   const [choice, setChoice] = useState<Action | null>(null);
   const confirming = canModerate && choice && allowed[choice] ? choice : null;

@@ -1,6 +1,7 @@
 import { useRoomMessages } from '@vibes/api';
 import type { ModerationRequest } from '@vibes/models';
 import {
+  canModerateListener,
   classNames,
   restrictionLabel,
   useChatTimeline,
@@ -89,7 +90,13 @@ export function RoomChatPanel({
 
   const selectName = (userId: string, name: string) => {
     const restriction = restrictions?.find((item) => item.userId === userId);
-    if (!room?.isAdmin || userId === room.userId) {
+    const member = members?.members.find((item) => item.userId === userId);
+    if (
+      !room?.isAdmin ||
+      label ||
+      userId === room.userId ||
+      !canModerateListener(member, restriction)
+    ) {
       Alert.alert(name, restrictionLabel(restriction, now) || 'Room listener');
       return;
     }
