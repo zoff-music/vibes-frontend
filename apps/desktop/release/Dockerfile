@@ -118,9 +118,13 @@ RUN mkdir -p apps/desktop/src-tauri/src \
 
 COPY --chown=builder:builder . .
 
+# Fail here if the Xcode job's artifacts didn't make it into the build context.
+RUN test -s apps/desktop/release/macos/intents/libZoffIntents.dylib \
+    && test -s apps/desktop/release/macos/intents/Metadata.appintents/extract.actionsdata
+
 # JavaScript dependencies and the Platform client bundle are built here.
 RUN --mount=type=cache,id=zoff-pnpm-store,target=/home/builder/.local/share/pnpm/store,uid=10001,gid=10001 \
-    pnpm install --frozen-lockfile --filter '@vibes/desktop...' --filter '@vibes/platform...' \
+    pnpm install --frozen-lockfile --filter '@vibes/desktop...' --filter '@vibes/platform...' --filter 'zoff...' \
     && pnpm --filter @vibes/platform build
 
 ENV CARGO_NET_OFFLINE=true

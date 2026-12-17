@@ -9,12 +9,14 @@ on:
     branches: ["main"]
     paths:
       - "apps/desktop/**"
+      - "apps/raycast/**"
       - "apps/platform/**"
       - "packages/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/workflows/desktop-release.yaml"
+      - ".github/workflows/desktop-intents.yaml"
       - ".github/workflows/security.yaml"
       - ".github/workflows/tests.yaml"
   workflow_dispatch:
@@ -78,8 +80,15 @@ jobs:
           appendFileSync(process.env.GITHUB_OUTPUT, `version=${version ?? ''}\nrelease=${release}\n`);
           JS
 
-  desktop-builder:
+  # Xcode supplies the universal App Intents library and metadata. The VM
+  # links the desktop binaries and signs each app with its nested library.
+  app-intents:
     needs: [security, tests, desktop-version]
+    if: needs.desktop-version.outputs.release == 'true'
+    uses: ./.github/workflows/desktop-intents.yaml
+
+  desktop-builder:
+    needs: [security, tests, desktop-version, app-intents]
     if: needs.desktop-version.outputs.release == 'true'
     permissions:
       contents: read
@@ -98,6 +107,10 @@ jobs:
             !/promo.png
             !/docs/
             !/apps/*/docs/
+      - uses: actions/download-artifact@v5
+        with:
+          name: zoff-app-intents
+          path: apps/desktop/release/macos/intents
       - name: Free runner disk for the builder image
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - name: Image tag

@@ -12,7 +12,8 @@ updates and persistent settings. A small typed bridge exposes those operations t
 
 ## Local development
 
-Install Rust (stable), Xcode Command Line Tools, Node and pnpm. From the workspace:
+Install Rust (stable), Node and pnpm. Mac builds also need Xcode 26 or newer
+with the macOS SDK and App Intents tools selected. From the workspace root, run
 
 ```sh
 pnpm install
@@ -34,6 +35,54 @@ Node runtime, checkout or package manager is needed or shipped.
 `open -n -a Zoff --args --route=/electro`. Zoff runs as a single instance: a
 second launch focuses the running app and hands it the route.
 Local builds are unsigned development builds. Distribution requires the signing and release workflow described below.
+
+## Spotlight, Shortcuts and Raycast
+
+Open Zoff Desktop and join a room. You can return to the library or switch
+apps. If the floating player is open, commands go to its room.
+
+- **Search and Add to Zoff** finds songs and videos. Enter at least three
+  characters, choose a result and press Return. Raycast has a source picker.
+  In Apple’s picker, prefix the query with `sc:` to search SoundCloud in a
+  Music room that has it enabled.
+- **Add Link to Zoff** queues one YouTube video or SoundCloud track. Use this
+  action for a saved shortcut that should always add the same item.
+- **Skip in Zoff** follows the room’s permissions. It casts a vote in rooms
+  that use votes and reports the current count.
+
+Search for Zoff in Shortcuts or in Spotlight on macOS 26 and later. Both
+use the actions built into the Mac app. For Raycast, get the [extension from
+the Apps page](https://zoff.me/discovery/apps#mac-launchers) and open the
+download with a version of Raycast that supports `.rayext` bundles. See the
+[Raycast setup guide](../raycast/README.md) for development and updates.
+
+### Other launchers
+
+On macOS and Linux, a launcher can call the running app’s command-line client.
+Point `zoff` at the executable in your installed copy. For example, on macOS
+
+```sh
+zoff=/Applications/Zoff.app/Contents/MacOS/zoff-desktop
+"$zoff" --launcher status
+"$zoff" --launcher search "night train" youtube
+"$zoff" --launcher search "night train" soundcloud
+"$zoff" --launcher add "<id from the selected result>"
+"$zoff" --launcher add "https://youtu.be/dQw4w9WgXcQ"
+"$zoff" --launcher skip
+```
+
+Every command returns one line of JSON. Status includes `room` and `sources`.
+Search returns `room` and `items`. Pass a result’s `id` as an argument to
+`add`. IDs are single-use and expire when the player changes rooms or newer
+searches displace them. Add and skip return `message`, including duplicate
+and vote outcomes. Errors return `error` with exit code 1. After a timeout,
+check the room before trying again.
+
+Launchers connect over a Unix socket in a private directory under Zoff’s
+application data. Other programs running as the same OS user can use these
+controls. The socket accepts no room target, credentials or arbitrary queue
+metadata. Zoff’s player submits the same room actions used by its controls.
+There are no launcher routes on the loopback HTTP server.
 
 ## Shared server and persistence
 
@@ -141,6 +190,7 @@ pnpm lint
 pnpm typecheck
 pnpm --filter @vibes/desktop validate
 pnpm --filter @vibes/desktop validate:native
+pnpm --dir apps/raycast validate
 pnpm --filter @vibes/platform test
 ```
 
@@ -173,8 +223,8 @@ pnpm --filter @vibes/platform test
 
 ## Versions and updates
 
-Run `pnpm --filter @vibes/desktop version:set X.Y.Z` to update package.json,
-Tauri config, Cargo.toml and Cargo.lock together. Add a
+Run `pnpm --filter @vibes/desktop version:set X.Y.Z` to update the Desktop and
+Raycast manifests, Tauri config, Cargo.toml and Cargo.lock together. Add a
 `## X.Y.Z - YYYY-MM-DD` entry with `### Features` / `### Fixes` bullets to the
 top of [CHANGELOG.md](./CHANGELOG.md), then commit the reviewed source.
 
@@ -214,18 +264,25 @@ runs it with credentials and hosts the result:
 2. `release/Dockerfile` bundles every pinned toolchain (Rust with Linux, Windows
    and macOS targets, `cargo-xwin`, NSIS/LLVM, `osxcross`, `rcodesign`,
    `libdmg-hfsplus`, `hfsprogs`, Python DMG helpers, Node for the build),
-   `node_modules`, the Platform client build and fetched Cargo crates. No
-   macOS runner or signing credential is used in GitHub Actions.
+   `node_modules`, the Platform client build and fetched Cargo crates.
+   `desktop-intents.yaml` builds the universal Swift library and Spotlight
+   metadata with Xcode on a macOS runner. The Linux builder includes those
+   files. Signing credentials stay on the VM.
 3. Flux pins the image in `vibes-infra`, which runs it once as a Kubernetes Job
    on the VM. It mounts the OpenBao credentials as files, attaches a persistent
    build-cache volume (`ZOFF_BUILD_CACHE`) for Cargo and `cargo-xwin`, and
    attaches the download volume.
 4. `release/release.sh` does the rest:
    - Skips unless the version is newer than the live feed.
+   - Builds `Zoff-Raycast.rayext` with Raycast’s CLI, checks the archive and
+     creates a standalone `Zoff-Raycast-Import.zip` for folder imports.
+     It signs both downloads with the Tauri key and records their URLs and
+     signatures under `extensions.raycast` and `extensions.raycastImport` in the feed.
    - Builds the Linux AppImage, the Windows NSIS installer (cross-compiled), and
      both macOS targets (`aarch64-apple-darwin` Apple Silicon and
      `x86_64-apple-darwin` Intel) cross-compiled with `osxcross`.
-   - Assembles `Zoff.app`, signs it with a Developer ID Application certificate,
+   - Assembles `Zoff.app` with the App Intents library and metadata, signs
+     the app and library with a Developer ID Application certificate,
      submits it to Apple and staples its accepted notarization ticket. Creates the
      styled drag-to-Applications `.dmg` (`release/package-macos.py`) with
      1x/2x Retina background, custom volume icon, and Finder `.DS_Store` layout.
@@ -233,7 +290,8 @@ runs it with credentials and hosts the result:
    - Signs every update (including macOS `.app.tar.gz`) with the Tauri key.
    - Publishes `vX.Y.Z/`, the stable download links and `latest.json` to
      `https://assets.zoff.me/desktop/`. `latest.json` is written last, and the
-     Apps page shows download links only once it exists.
+     Apps page shows the Raycast download only when the feed advertises
+     the signed extension for that exact version.
 
 Published macOS builds require `APPLE_SIGNING_P12` (binary PKCS#12),
 `APPLE_SIGNING_P12_PASSWORD` (plain password file), and `APPLE_NOTARY_API_KEY`
@@ -251,9 +309,11 @@ To regenerate the background, edit and render it at 660×400 and 1320×800 as
 combines them into a two-page Retina TIFF (72 DPI and 144 DPI).
 
 Add new build dependencies to the Dockerfile, never to `vibes-infra`. Never
-reuse a published version. To test the builder locally:
+reuse a published version. To test the builder locally, generate the Swift
+artifacts with Xcode before sending the build context to Docker.
 
 ```sh
+bash apps/desktop/macos/build-intents.sh
 docker build --platform linux/amd64 -f apps/desktop/release/Dockerfile .
 ```
 

@@ -1,3 +1,7 @@
+import type {
+  DesktopLauncherReply,
+  DesktopLauncherRequest,
+} from '@vibes/models';
 import { safeWrap, safeWrapAsync, showToast } from '@vibes/shared';
 
 /** Mirrors the native context menu entries in the desktop shell. */
@@ -117,6 +121,9 @@ interface ZoffDesktopBridge {
   ) => Promise<DesktopSettings | null>;
   openAccessibilitySettings: () => Promise<void>;
   nowPlaying: (state: DesktopNowPlaying) => void;
+  onLauncherRequest?: (
+    handle: (request: DesktopLauncherRequest) => Promise<DesktopLauncherReply>,
+  ) => () => void;
   /**
    * open: pop the room's player out into the floating window.
    * close: close the floating window. return: from the floating window, bring

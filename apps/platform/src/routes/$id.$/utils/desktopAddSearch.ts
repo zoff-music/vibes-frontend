@@ -1,8 +1,27 @@
-import type { Providers, RoomType } from '@vibes/models';
-import type { SourceType } from '@vibes/shared';
+import type {
+  AddPlaylistItemRequest,
+  ProviderItem,
+  Providers,
+  RoomType,
+} from '@vibes/models';
+import { parseISODuration, type SourceType } from '@vibes/shared';
 import { orderedProviders } from '../../../components/queue/useAddToQueue';
 
 export type AddModalTab = 'youtube' | 'soundcloud' | 'link' | 'ai';
+
+export function desktopPlaylistItem(
+  item: ProviderItem,
+): AddPlaylistItemRequest {
+  return {
+    publisher: item.publisher ?? 'Unknown',
+    duration: item.durationSeconds ?? parseISODuration(item.duration),
+    sourceId: item.id,
+    sourceType: item.source,
+    thumbnailUrl: item.thumbnailUrl,
+    title: item.title,
+    ...(item.providerUrl && { providerUrl: item.providerUrl }),
+  };
+}
 
 export interface ResolvedRoomProviders {
   readonly available: readonly SourceType[];

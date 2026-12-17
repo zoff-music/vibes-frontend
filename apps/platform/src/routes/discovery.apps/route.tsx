@@ -48,7 +48,7 @@ export default function Guide() {
               <DownloadHero
                 system={system}
                 appleSilicon={appleSilicon}
-                version={data.version}
+                release={data.release}
               />
 
               <p className="text-theme-subtle mt-3 text-xs">
@@ -81,7 +81,7 @@ export default function Guide() {
         <DesktopDownloads
           system={system}
           appleSilicon={appleSilicon}
-          version={data.version}
+          release={data.release}
         />
 
         <MobileShowcase system={system} />

@@ -1,4 +1,5 @@
 import { Await, Link } from '@kasperrt/smolter/preact';
+import type { PublishedDesktopRelease } from '@vibes/api';
 import { ArrowRightIcon, LinkButton } from '@vibes/ui/web';
 import { appStoreUrl, playStoreUrl } from '../../../seo/metadata';
 import {
@@ -9,38 +10,38 @@ import {
   orderedDownloads,
   type System,
 } from '../utils/downloads';
-import type { DesktopVersion } from '../utils/publishedVersion';
+import type { DesktopReleaseData } from '../utils/publishedRelease';
 import { SystemIcon } from './SystemIcon';
 
 interface DownloadHeroProps {
   system: System;
   appleSilicon: boolean;
   /** The published desktop version; null until its files are live. */
-  version: DesktopVersion;
+  release: DesktopReleaseData;
 }
 
 /** The page's main action: the right download for the visitor's device. */
 export function DownloadHero({
   system,
   appleSilicon,
-  version,
+  release,
 }: DownloadHeroProps) {
   return (
     <div className="mt-7 max-w-sm">
       {isDesktopSystem(system) && (
         <Await
-          resolve={version}
+          resolve={release}
           fallback={
             <div role="status" className="text-theme-muted h-20 text-sm">
               Checking for the latest release…
             </div>
           }
         >
-          {(release: string | null) => (
+          {(published: PublishedDesktopRelease | null) => (
             <DesktopAction
               system={system}
               appleSilicon={appleSilicon}
-              version={release}
+              version={published?.version ?? null}
             />
           )}
         </Await>

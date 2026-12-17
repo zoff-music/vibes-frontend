@@ -4,7 +4,11 @@ const version = process.argv[2];
 if (!version || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
   throw new Error('Usage: pnpm --filter @vibes/desktop version:set X.Y.Z');
 }
-for (const file of ['package.json', 'src-tauri/tauri.conf.json']) {
+for (const file of [
+  'package.json',
+  'src-tauri/tauri.conf.json',
+  '../raycast/package.json',
+]) {
   const contents = JSON.parse(await readFile(file, 'utf8')) as {
     version: string;
   };

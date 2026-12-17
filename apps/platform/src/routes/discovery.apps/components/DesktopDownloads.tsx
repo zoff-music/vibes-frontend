@@ -1,4 +1,5 @@
 import { Await } from '@kasperrt/smolter/preact';
+import type { PublishedDesktopRelease } from '@vibes/api';
 import { classNames } from '@vibes/shared';
 import { ArrowRightIcon, ExternalLinkIcon, LinkButton } from '@vibes/ui/web';
 import {
@@ -10,7 +11,7 @@ import {
   releaseNotesUrl,
   type System,
 } from '../utils/downloads';
-import type { DesktopVersion } from '../utils/publishedVersion';
+import type { DesktopReleaseData } from '../utils/publishedRelease';
 import { DesktopScreenshots } from './DesktopScreenshots';
 import { SystemIcon } from './SystemIcon';
 
@@ -18,7 +19,7 @@ interface DesktopDownloadsProps {
   system: System;
   appleSilicon: boolean;
   /** The published desktop version; null until its files are live. */
-  version: DesktopVersion;
+  release: DesktopReleaseData;
 }
 
 const desktopHighlights = [
@@ -44,7 +45,7 @@ const desktopHighlights = [
 export function DesktopDownloads({
   system,
   appleSilicon,
-  version,
+  release,
 }: DesktopDownloadsProps) {
   return (
     <section
@@ -69,7 +70,7 @@ export function DesktopDownloads({
           </p>
         </div>
         <p className="text-theme-muted text-sm leading-relaxed lg:col-span-2">
-          <Await resolve={version} fallback="Checking for the latest release…">
+          <Await resolve={release} fallback="Checking for the latest release…">
             {updateNote}
           </Await>
         </p>
@@ -100,10 +101,16 @@ export function DesktopDownloads({
             system={id}
             current={system === id}
             appleSilicon={appleSilicon}
-            version={version}
+            release={release}
           />
         ))}
       </ul>
+
+      <Await resolve={release} fallback={null}>
+        {(published: PublishedDesktopRelease | null) =>
+          published?.raycast && <MacLaunchers raycast={published.raycast} />
+        }
+      </Await>
 
       <LinkButton
         to={releaseNotesUrl}
@@ -119,12 +126,79 @@ export function DesktopDownloads({
   );
 }
 
-function updateNote(version: string | null) {
-  if (!version) {
+interface MacLaunchersProps {
+  raycast: NonNullable<PublishedDesktopRelease['raycast']>;
+}
+
+function MacLaunchers({ raycast }: MacLaunchersProps) {
+  return (
+    <section
+      id="mac-launchers"
+      aria-labelledby="mac-launchers-heading"
+      className="border-theme mt-10 scroll-mt-16 border-y py-8"
+    >
+      <h3
+        id="mac-launchers-heading"
+        className="font-pixel text-2xl normal-case"
+      >
+        Control your room from your Mac
+      </h3>
+      <p className="text-theme-muted mt-3 max-w-2xl text-sm leading-relaxed">
+        Join a room in Zoff Desktop. Search for a song or video, queue a link,
+        or skip without switching windows. If your room votes on skips, you’ll
+        cast a vote.
+      </p>
+      <div className="mt-6 grid gap-6 md:grid-cols-2 md:gap-12">
+        <div>
+          <h4 className="text-theme font-sans text-base font-semibold normal-case">
+            Spotlight and Shortcuts
+          </h4>
+          <p className="text-theme-muted mt-2 text-sm leading-relaxed">
+            Search for Zoff in Shortcuts or press ⌘ Space on macOS 26 or later.
+            Choose Search and Add to Zoff, Add Link to Zoff, or Skip in Zoff.
+            Start a search with <code>sc:</code> for SoundCloud in Music rooms.
+          </p>
+        </div>
+        <div>
+          <h4 className="text-theme font-sans text-base font-semibold normal-case">
+            Raycast
+          </h4>
+          <p className="text-theme-muted mt-2 text-sm leading-relaxed">
+            Open the downloaded .rayext in Raycast, then search for Zoff. Select
+            a result and press Return to add it to the queue.
+          </p>
+          <LinkButton
+            to={raycast.bundle}
+            variant="tertiary"
+            className="mt-4 min-h-11 gap-3 rounded-xl"
+          >
+            Download Zoff for Raycast
+            <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
+          </LinkButton>
+          {raycast.project && (
+            <p className="text-theme-muted mt-3 text-xs leading-relaxed">
+              If the file won’t open, unzip the{' '}
+              <a
+                href={raycast.project}
+                className="hover:text-theme focus-visible:outline-secondary underline underline-offset-2 focus-visible:outline-2"
+              >
+                import folder
+              </a>{' '}
+              and choose it in Raycast’s Import Extension command.
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function updateNote(release: PublishedDesktopRelease | null) {
+  if (!release) {
     return 'The desktop apps are on their way. Download links appear here as soon as they are ready.';
   }
 
-  return `Version ${version}. The app tells you when an update is out; one click installs it and restarts.`;
+  return `Version ${release.version}. When an update is ready, you can install it and restart with one click.`;
 }
 
 interface SystemCardProps {
@@ -132,14 +206,14 @@ interface SystemCardProps {
   current: boolean;
   appleSilicon: boolean;
   /** The published version; null until its files are live. */
-  version: DesktopVersion;
+  release: DesktopReleaseData;
 }
 
 function SystemCard({
   system,
   current,
   appleSilicon,
-  version,
+  release: publication,
 }: SystemCardProps) {
   const release = desktopReleases[system];
   const downloads = orderedDownloads(system, appleSilicon);
@@ -173,7 +247,7 @@ function SystemCard({
       </p>
       <div className="mt-auto flex flex-col gap-2 pt-6">
         <Await
-          resolve={version}
+          resolve={publication}
           fallback={downloads.map((download) => (
             <div
               key={download.file}
@@ -182,7 +256,7 @@ function SystemCard({
             />
           ))}
         >
-          {(published: string | null) => (
+          {(published: PublishedDesktopRelease | null) => (
             <>
               {!published && (
                 <p className="border-theme text-theme-muted flex min-h-11 items-center rounded-xl border border-dashed px-4 text-sm">
@@ -193,7 +267,7 @@ function SystemCard({
                 downloads.map((download, index) => (
                   <LinkButton
                     key={download.file}
-                    to={downloadUrl(published, download.file)}
+                    to={downloadUrl(published.version, download.file)}
                     variant={current && index === 0 ? 'primary' : 'tertiary'}
                     contentAlignment="between"
                     className="min-h-11 gap-3"

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "zoff",
+  "title": "Zoff",
+  "description": "Find music and videos, add to the queue, and skip in your active Zoff Desktop room.",
+  "version": "0.1.27",
+  "private": true,
+  "icon": "zoff-6f1d1dc7d3a3.png",
+  "author": "kasperrt",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Music",
+    "Productivity"
+  ],
+  "commands": [
+    {
+      "name": "search",
+      "title": "Search and Add to Zoff",
+      "description": "Search a room source or paste a track link, then press Return to queue a result.",
+      "mode": "view",
+      "keywords": [
+        "song",
+        "video",
+        "YouTube",
+        "SoundCloud",
+        "queue"
+      ]
+    },
+    {
+      "name": "add-link",
+      "title": "Add Link to Zoff",
+      "description": "Queue a YouTube video or SoundCloud track in your active room.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "link",
+          "type": "text",
+          "placeholder": "YouTube or SoundCloud link",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "skip",
+      "title": "Skip in Zoff",
+      "description": "Skip the current song or video, or vote to skip if the room uses voting.",
+      "mode": "no-view",
+      "keywords": [
+        "next",
+        "vote"
+      ]
+    }
+  ],
+  "scripts": {
+    "dev": "ray develop",
+    "build": "ray build -e dist -o dist",
+    "bundle": "ray bundle --exit-on-error --non-interactive",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --error-on-warnings src package.json tsconfig.json",
+    "test": "pnpm --workspace-root exec vitest run --project raycast",
+    "validate": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+  },
+  "dependencies": {
+    "@raycast/api": "2.17.1",
+    "@vibes/models": "workspace:*",
+    "@vibes/shared": "workspace:*",
+    "react": "19.3.1",
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

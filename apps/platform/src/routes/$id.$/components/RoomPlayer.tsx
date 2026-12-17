@@ -47,6 +47,7 @@ import {
   playerViewportClass,
 } from '../utils/playerLayout';
 import type { DesktopInspectorToggles } from './DesktopInspectorToggles';
+import type { DesktopLauncher } from './DesktopLauncher';
 
 const importSoundCloudPlayer = () =>
   import('@vibes/ui/web/player/SoundCloudPlayer');
@@ -57,6 +58,7 @@ interface RoomPlayerProps {
     TransportBar: typeof DesktopTransportBar;
     FloatingBar: typeof FloatingPlayerBar;
     InspectorToggles: typeof DesktopInspectorToggles;
+    Launcher: typeof DesktopLauncher;
   };
   /** Desktop: a page covers the stage, so the player floats in the corner. */
   pip?: boolean;
@@ -479,7 +481,7 @@ export const RoomPlayer = React.memo(
         }
 
         submittedRoom.current = roomId;
-        playbackFetcher.submit(
+        return playbackFetcher.submit(
           {
             intent: 'skip',
             ...(providerErrorRef.current?.roomId === roomId &&
@@ -719,6 +721,21 @@ export const RoomPlayer = React.memo(
 
     return (
       <div data-room-player-surface className={playerSurfaceClass[layout]}>
+        {desktopControls && displayRoom && (
+          <desktopControls.Launcher
+            key={roomId}
+            room={displayRoom}
+            providers={providers}
+            canAdd={
+              !restricted &&
+              (isAdmin || !displayRoom.settings.onlyAdminAddPlaylistItems)
+            }
+            canSkip={canSkipPlaylistItem}
+            hasItem={Boolean(currentPlaylistItem)}
+            isSkipping={isSkipPending}
+            skip={skip}
+          />
+        )}
         {hasHostPlaybackAuthority && (
           <AutoSkipHandler
             currentPlaylistItem={currentPlaylistItem}

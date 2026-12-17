@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-launcher-reply"
+description = "Enables the launcher_reply command without any pre-configured scope."
+commands.allow = ["launcher_reply"]
+
+[[permission]]
+identifier = "deny-launcher-reply"
+description = "Denies the launcher_reply command without any pre-configured scope."
+commands.deny = ["launcher_reply"]

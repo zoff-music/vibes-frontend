@@ -4,6 +4,14 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.27 - 2026-12-17
+
+### Features
+
+- On Mac, search for a song or video, add a link, or skip in your active room from Shortcuts or Spotlight on macOS 26 and later. If the room uses voting, Skip casts your vote.
+- Download the Zoff extension for Raycast from the Apps page to search YouTube or SoundCloud, queue a result with Return, and skip without switching windows.
+- Other launchers on macOS and Linux can search, add and skip with the Zoff command line.
+
 ## 0.1.26 - 2026-12-17
 
 ### Fixes

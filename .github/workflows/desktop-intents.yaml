@@ -1,0 +1,29 @@
+name: desktop-intents
+
+on:
+  pull_request:
+    paths:
+      - "apps/desktop/macos/**"
+      - ".github/workflows/desktop-intents.yaml"
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  app-intents:
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/desktop/macos
+      - run: bash apps/desktop/macos/build-intents.sh
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: zoff-app-intents
+          path: apps/desktop/release/macos/intents
+          if-no-files-found: error
+          retention-days: 1

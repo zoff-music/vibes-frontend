@@ -69,6 +69,7 @@ import type { RoomActionData } from '../utils/actions/clientAction';
 import {
   type AddModalTab,
   defaultAddTab,
+  desktopPlaylistItem,
   resolveRoomProviders,
   searchProviderForTab,
 } from '../utils/desktopAddSearch';
@@ -611,15 +612,7 @@ export function DesktopAddPage({
     playlistItemFetcher.submit(
       {
         intent: 'addPlaylistItem',
-        playlistItem: {
-          publisher: item.publisher,
-          duration: parseISODuration(item.duration),
-          sourceId: item.id,
-          sourceType: item.source,
-          thumbnailUrl: item.thumbnailUrl,
-          title: item.title,
-          ...(item.providerUrl && { providerUrl: item.providerUrl }),
-        },
+        playlistItem: desktopPlaylistItem(item),
       },
       { action: actionUrl, encType: 'application/json', method: 'post' },
     );
@@ -640,15 +633,7 @@ export function DesktopAddPage({
       {
         intent: 'addPlaylist',
         playlist: {
-          playlistItems: previewPlaylist.items.map((item) => ({
-            publisher: item.publisher,
-            duration: parseISODuration(item.duration),
-            sourceId: item.id,
-            sourceType: item.source,
-            thumbnailUrl: item.thumbnailUrl,
-            title: item.title,
-            ...(item.providerUrl && { providerUrl: item.providerUrl }),
-          })),
+          playlistItems: previewPlaylist.items.map(desktopPlaylistItem),
         },
       },
       { action: actionUrl, encType: 'application/json', method: 'post' },
