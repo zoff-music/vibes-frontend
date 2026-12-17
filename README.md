@@ -43,17 +43,16 @@ require their respective devices or development clients.
 Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, and
 `pnpm --filter @vibes/shared test:navigation` to check the workspace.
 
-Production images are published by the per-app `*-release.yaml` workflows on
-pushes to `main` in `zoff-music/vibes-frontend`, including PR merges and direct
-commits. Each workflow builds that exact pushed commit, retains its app-specific
-path filters and `ASSET_ORIGIN` setting, and
-uses a private temporary Docker configuration removed after success or failure.
-Forks, other branches, unmerged PR closures, and manual dispatches cannot publish.
+On pushes to `main` in `zoff-music/vibes-frontend`, `release.yaml` detects
+which apps changed. Web, native source and desktop releases share the same
+Semgrep scan, dependency audit and tests. Pull requests run checks separately.
+Release images require successful checks. Web builds use the production
+`ASSET_ORIGIN`, while Desktop embeds the local assets already built for tests.
 
-The reusable `security.yaml` workflow runs Semgrep and `pnpm audit` in parallel
-before every upstream `main` release build. PRs do not trigger workflows. Semgrep
-findings, scan errors, and dependency advisories rated moderate or higher block
-publishing. Neither scan has publishing permissions or deployment secrets.
+A desktop version bump also publishes the [desktop release inputs](apps/desktop/README.md#release-pipeline).
+Flux pins their digest and the self-hosted Linux VM builds and signs the
+apps and Raycast downloads. The manual `desktop-release.yaml` entry point on
+`main` runs just the desktop release path and leaves published versions intact.
 
 ## Applications
 
@@ -64,7 +63,7 @@ publishing. Neither scan has publishing permissions or deployment secrets.
 | [Embed](apps/embed/README.md) | Preact + Smolter SSR room player for embedding on other sites |
 | [Remote](apps/remote/README.md) | Preact + Smolter SSR paired controller for another Zoff player |
 | [Cast](apps/cast/README.md) | Standalone Vite/Preact + Smolter receiver running in the Google Cast runtime, not an SSR app |
-| [Desktop](apps/desktop/README.md) | Tauri 2 desktop app bundling Platform, Node, native menus, a floating player, and signed updates for macOS, Windows and Linux |
+| [Desktop](apps/desktop/README.md) | Tauri 2 shell with embedded Platform, native menus, a floating player, launcher commands and signed updates for macOS, Windows and Linux |
 | [Mobile](apps/mobile/README.md) | Native-only Expo Router app for iOS and Android phones and tablets |
 | [TV](apps/tv/README.md) | One TV product with an Expo Android TV renderer and a DOM-based Samsung Tizen renderer |
 

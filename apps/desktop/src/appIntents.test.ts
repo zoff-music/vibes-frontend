@@ -155,3 +155,67 @@ it('fails the build if an action or its searchable query disappears', () => {
     'needs the Zoff search query',
   );
 });
+
+// Drive the real Swift query with independent, uncancelled callbacks. The
+// probe handles its own --launcher calls, without touching a running room.
+it.runIf(process.platform === 'darwin')(
+  'launches only the settled Spotlight search and suppresses cleared input',
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'zoff-typing-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const probe = path.join(dir, 'Probe.swift');
+    const binary = path.join(dir, 'probe');
+    writeFileSync(
+      probe,
+      `
+import AppIntents
+import Foundation
+
+@main struct Probe {
+    static func main() async throws {
+        let args = CommandLine.arguments
+        if args.count > 1 {
+            guard Array(args.dropFirst()) == ["--launcher", "search", "night train"] else {
+                print(#"{"error":"Partial query reached the launcher"}"#)
+                return
+            }
+            print(#"{"items":[{"id":"sample","title":"Test","publisher":"Channel","source":"youtube","duration":"2:00"}]}"#)
+            return
+        }
+        func type(_ prompts: [String]) async throws -> [Int] {
+            var requests: [Task<Int, Error>] = []
+            for prompt in prompts {
+                requests.append(Task { try await ZoffItemQuery().entities(matching: prompt).count })
+                try await Task.sleep(nanoseconds: 50_000_000)
+            }
+            var counts: [Int] = []
+            for request in requests { counts.append(try await request.value) }
+            return counts
+        }
+        print(try await type(["nig", "night", "night tra", "night train", "night train"]))
+        print(try await type(["delete", "de"]))
+    }
+}
+`,
+    );
+    const compiled = spawnSync(
+      'xcrun',
+      [
+        'swiftc',
+        '-parse-as-library',
+        '-module-name',
+        'Zoff',
+        path.resolve(import.meta.dirname, '../macos/ZoffIntents.swift'),
+        probe,
+        '-o',
+        binary,
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(compiled.status, compiled.stderr).toBe(0);
+    const result = spawnSync(binary, [], { encoding: 'utf8' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout.trim()).toBe('[0, 0, 0, 0, 1]\n[0, 0]');
+  },
+  60_000,
+);

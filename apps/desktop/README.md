@@ -36,6 +36,15 @@ Node runtime, checkout or package manager is needed or shipped.
 second launch focuses the running app and hands it the route.
 Local builds are unsigned development builds. Distribution requires the signing and release workflow described below.
 
+### App icon
+
+The full-bleed artwork is in `resources/zoff-94e7009b30f3.png`. To regenerate
+the desktop sizes, run `pnpm exec tauri icon resources/zoff-94e7009b30f3.png --output <temporary-directory>`
+from `apps/desktop`. Copy the top-level PNG, ICO and ICNS files into
+`src-tauri/icons`. Keep the separate monochrome tray artwork. Raycast uses a
+copy of the 512 px `icon.png` named with the first 12 hex digits of its SHA-256
+in `apps/raycast/assets`, referenced by its package manifest.
+
 ## Spotlight, Shortcuts and Raycast
 
 Open Zoff Desktop and join a room. You can return to the library or switch
@@ -55,6 +64,11 @@ use the actions built into the Mac app. For Raycast, get the [extension from
 the Apps page](https://zoff.me/discovery/apps#mac-launchers) and open the
 download with a version of Raycast that supports `.rayext` bundles. See the
 [Raycast setup guide](../raycast/README.md) for development and updates.
+
+The active player shares identical launcher searches for five seconds. While
+you type, it sends only the most recent waiting query and spaces searches
+for each source at least a second apart. A short server cooldown triggers one
+retry for the current search only. Queue changes and skips are never retried.
 
 ### Other launchers
 
@@ -253,45 +267,46 @@ Only the main app’s exact localhost origin has updater and restart permissions
 
 ## Release pipeline
 
-This repository owns everything needed to build a release. `vibes-infra` only
-runs it with credentials and hosts the result:
-
-1. Bumping the version on `main` (or changing `release/`) triggers
-   `desktop-release.yaml`, which publishes the self-contained Linux builder image
-   `ghcr.io/zoff-music/vibes-frontend/desktop` using GitHub Actions BuildKit
-   layer caching. It runs separately from the web `release.yaml`, so it never
-   delays a Platform deploy. Run it by hand from the Actions tab to rebuild.
-2. `release/Dockerfile` bundles every pinned toolchain (Rust with Linux, Windows
-   and macOS targets, `cargo-xwin`, NSIS/LLVM, Linux Swift, `osxcross`, `rcodesign`,
-   `libdmg-hfsplus`, `hfsprogs`, Python DMG helpers, Node for the build),
-   `node_modules`, the Platform client build and fetched Cargo crates.
-   The build context excludes local macOS binaries and metadata. Signing
-   credentials stay on the VM.
-3. Flux pins the image in `vibes-infra`, which runs it once as a Kubernetes Job
-   on the VM. It mounts the OpenBao credentials as files, attaches a persistent
-   build-cache volume (`ZOFF_BUILD_CACHE`) for Cargo and `cargo-xwin`, and
-   attaches the download volume.
-4. `release/release.sh` does the rest:
-   - Skips unless the version is newer than the live feed.
-   - Compiles the Swift App Intents for Apple Silicon and Intel on the Linux VM.
-     `macos/build-intents.sh` uses the macOS SDK from `osxcross`, links both
-     libraries with LLVM and combines them with `lipo`. Both architectures
-     must agree on the actions before Spotlight metadata is generated.
-   - Builds `Zoff-Raycast.rayext` with Raycast’s CLI, checks the archive and
-     creates a standalone `Zoff-Raycast-Import.zip` for folder imports.
+1. On a version bump or a change to `apps/desktop/release/` on `main`,
+   `release.yaml` runs security checks and tests once for all apps. The tests
+   stage the exact Platform client, shell, bridge, tray and theme they built
+   alongside tracked release sources. To retry from Actions, run
+   `desktop-release.yaml` on `main`. This uses the same checks and desktop jobs.
+2. In parallel, `desktop-toolchain` looks up a Linux compiler image by the
+   hash of the Dockerfile, manifests, lockfiles and patches. Only the release
+   versions in the Desktop and Raycast manifests are normalized. The real
+   versions are restored in the release layer. A miss rebuilds the changed
+   layers using the previous registry cache. The toolchain includes Rust,
+   Swift, osxcross, cargo-xwin, NSIS, LLVM, signing and packaging tools, Node,
+   the required workspace dependencies and downloaded crates.
+3. Once checks pass, `desktop-image` adds the release files to that exact
+   toolchain digest with BuildKit's `COPY --link`. Only the resulting
+   `ghcr.io/zoff-music/vibes-frontend/desktop:main-<timestamp>-<commit>`
+   tag matches Flux. Flux pins its digest in `vibes-infra`. The self-hosted
+   runner starts a single Kubernetes Job per digest on the Linux VM, with
+   OpenBao credentials, the build cache and the download volume mounted.
+4. On the VM, `release/release.sh` performs the following steps.
+   - Skip versions already published or superseded by the live feed.
+   - Reuse a verified unsigned App Intents library and metadata from
+     `ZOFF_BUILD_CACHE` when the Swift source, metadata generator and toolchain
+     recipe match. Otherwise compile both architectures using Linux Swift,
+     the macOS SDK from osxcross, LLVM and lipo. Both must agree on the actions.
+     With a warm Rust cache this runs alongside the Linux and Windows builds.
+   - Build `Zoff-Raycast.rayext` with Raycast’s CLI, check the archive and
+     create a standalone `Zoff-Raycast-Import.zip` for folder imports.
      It signs both downloads with the Tauri key and records their URLs and
      signatures under `extensions.raycast` and `extensions.raycastImport` in the feed.
-   - Builds the Linux AppImage, the Windows NSIS installer (cross-compiled), and
+   - Build the Linux AppImage, the Windows NSIS installer (cross-compiled), and
      both macOS targets (`aarch64-apple-darwin` Apple Silicon and
      `x86_64-apple-darwin` Intel) cross-compiled with `osxcross`.
-   - Assembles `Zoff.app` with the App Intents library and metadata, signs
-     the app and library with a Developer ID Application certificate,
-     submits it to Apple and staples its accepted notarization ticket. Creates the
+   - Package each Mac build as soon as its binary is ready. Each job signs
+     the app and App Intents library with a Developer ID Application certificate,
+     submits the app to Apple and staples its accepted ticket. It creates the
      styled drag-to-Applications `.dmg` (`release/package-macos.py`) with
      1x/2x Retina background, custom volume icon, and Finder `.DS_Store` layout.
      The DMG is then signed, notarized and stapled too.
-   - Signs every update (including macOS `.app.tar.gz`) with the Tauri key.
-   - Publishes `vX.Y.Z/`, the stable download links and `latest.json` to
+   - Sign every update (including macOS `.app.tar.gz`) with the Tauri key.
+   - Wait for both Mac packages to succeed, then publish `vX.Y.Z/`, the stable download links and `latest.json` to
      `https://assets.zoff.me/desktop/`. `latest.json` is written last, and the
      Apps page shows the Raycast download only when the feed advertises
      the signed extension for that exact version.
@@ -316,7 +331,13 @@ reuse a published version. To test the release compiler without signing
 credentials, build the image and run just the App Intents step on Linux.
 
 ```sh
-docker build --platform linux/amd64 -t zoff-builder -f apps/desktop/release/Dockerfile .
+pnpm --filter @vibes/platform build
+pnpm --filter @vibes/desktop build:shell
+work=$(mktemp -d)
+python3 apps/desktop/release/prepare-image.py dependencies "$work/dependencies"
+python3 apps/desktop/release/prepare-image.py payload "$work/payload"
+docker build --platform linux/amd64 -t zoff-toolchain -f apps/desktop/release/Dockerfile "$work/dependencies"
+docker build --platform linux/amd64 --build-arg TOOLCHAIN=zoff-toolchain -t zoff-builder -f apps/desktop/release/payload.Dockerfile "$work/payload"
 docker run --rm --platform linux/amd64 --network none --entrypoint bash zoff-builder apps/desktop/macos/build-intents.sh
 ```
 

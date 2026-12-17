@@ -1,6 +1,7 @@
 import {
   getAPIErrorResponse,
   getHttpError,
+  getRateLimitDelayMs,
   getRateLimitMessage,
 } from '@vibes/api';
 import type {
@@ -14,6 +15,8 @@ export async function createErrorData(
 ) {
   const apiError = error ? await getAPIErrorResponse(error) : null;
   const status = error ? getHttpError(error)?.response.status : null;
+  const retryAfterMs =
+    intent === 'search' && error ? getRateLimitDelayMs(error) : null;
 
   let permissionError: string | null = null;
 
@@ -47,6 +50,7 @@ export async function createErrorData(
   }
 
   return {
+    ...(retryAfterMs !== null && { retryAfterMs }),
     error:
       permissionError ??
       (error && getRateLimitMessage(error)) ??

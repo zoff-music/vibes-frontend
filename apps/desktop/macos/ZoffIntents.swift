@@ -66,6 +66,24 @@ struct ZoffItem: AppEntity {
     }
 }
 
+// Spotlight can create a separate query instance for every keystroke without
+// cancelling the previous tasks. Debounce across those instances before
+// starting a CLI process or spending the room's provider search allowance.
+private actor SpotlightInput {
+    static let shared = SpotlightInput()
+    private var generation = 0
+
+    func settled(_ text: String) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        generation &+= 1
+        let current = generation
+        // Clearing the field also supersedes a previously valid query.
+        guard text.count >= 3 else { return false }
+        try? await Task.sleep(nanoseconds: 450_000_000)
+        return !Task.isCancelled && generation == current
+    }
+}
+
 struct ZoffItemQuery: EntityStringQuery {
     private func results(_ arguments: [String]) async throws -> [ZoffItem] {
         let reply = try await request(arguments)
@@ -81,9 +99,7 @@ struct ZoffItemQuery: EntityStringQuery {
         var query = string.trimmingCharacters(in: .whitespacesAndNewlines)
         let soundCloud = query.lowercased().hasPrefix("sc:")
         if soundCloud { query = String(query.dropFirst(3)).trimmingCharacters(in: .whitespaces) }
-        guard query.count >= 3 else { return [] }
-        // Spotlight cancels earlier queries as the user continues typing.
-        try await Task.sleep(nanoseconds: 350_000_000)
+        guard await SpotlightInput.shared.settled(query) else { return [] }
         return try await results(soundCloud ? ["search", query, "soundcloud"] : ["search", query])
     }
 

@@ -42,6 +42,17 @@ const INVALID_LINK = 'Enter a YouTube video or SoundCloud track link.';
 const TIMED_OUT = 'This launcher request timed out. Please try again.';
 const RESULT_LIMIT = 20;
 const HISTORY_LIMIT = 100;
+// The API allows one search per second per provider. Leave some margin
+// for requests taking different amounts of time to reach the server.
+const SEARCH_INTERVAL_MS = 1100;
+const REUSE_SEARCH_MS = 5000;
+const MAX_RETRY_MS = 2000;
+
+interface LauncherSearch {
+  key: string;
+  validUntil: number;
+  result: Promise<DesktopLauncherReply>;
+}
 
 function describe(id: string, item: ProviderItem): DesktopLauncherItem {
   const url = getProviderItemUrl(item.source, item.id, item.providerUrl);
@@ -124,28 +135,14 @@ function unavailable(source: SourceType | undefined) {
 export function createDesktopLauncher(current: () => LauncherRoom | null) {
   const owner = current()?.id;
   const selections = new Map<string, ProviderItem>();
+  const nextSearch = new Map<SourceType, number>();
+  let latest: LauncherSearch | undefined;
   let mutating = false;
 
-  const search = async (
-    room: LauncherRoom,
-    command: Extract<DesktopLauncherCommand, { action: 'search' }>,
-  ): Promise<DesktopLauncherReply> => {
-    const prompt = command.query.trim();
-    if (prompt.length < MINIMUM_SEARCH_QUERY_LENGTH) {
-      return {
-        error: `Enter at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters to search.`,
-      };
-    }
-    const link = lookup(prompt);
-    if (!link && /^https?:\/\//i.test(prompt)) return { error: INVALID_LINK };
-    const provider = link?.provider ?? command.provider ?? room.sources[0];
-    if (!provider || !room.sources.includes(provider))
-      return unavailable(provider);
-    const data = await submit(
-      room,
-      link ?? { intent: 'search', prompt, provider },
-      'search',
-    );
+  function results(
+    provider: SourceType,
+    data: RoomActionData,
+  ): DesktopLauncherReply {
     if (data.error) return { error: data.error };
     const active = current();
     if (!active || active.id !== owner) return { error: CHANGED };
@@ -165,6 +162,84 @@ export function createDesktopLauncher(current: () => LauncherRoom | null) {
       selections.delete(oldest);
     }
     return { room: active.name, items };
+  }
+
+  const search = async (
+    room: LauncherRoom,
+    command: Extract<DesktopLauncherCommand, { action: 'search' }>,
+    expiresAt: number,
+  ): Promise<DesktopLauncherReply> => {
+    const prompt = command.query.trim().replace(/\s+/g, ' ');
+    if (prompt.length < MINIMUM_SEARCH_QUERY_LENGTH) {
+      return {
+        error: `Enter at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters to search.`,
+      };
+    }
+    const link = lookup(prompt);
+    if (!link && /^https?:\/\//i.test(prompt)) return { error: INVALID_LINK };
+    const provider = link?.provider ?? command.provider ?? room.sources[0];
+    if (!provider || !room.sources.includes(provider))
+      return unavailable(provider);
+    // Text searches are case-insensitive. Provider URLs can contain
+    // case-sensitive video IDs, so keep those exact.
+    const key = JSON.stringify([
+      provider,
+      link ? prompt : prompt.toLowerCase(),
+    ]);
+    if (latest?.key === key && latest.validUntil > Date.now())
+      return latest.result;
+
+    // Spotlight may ask for the same text multiple times or let an older
+    // query finish after another keystroke. Only the newest waiter should
+    // spend the next search slot. All launchers share this player's fetcher.
+    const run = async (): Promise<DesktopLauncherReply> => {
+      let retried = false;
+      const superseded = { room: room.name, items: [] };
+      while (latest === request) {
+        const delay = link ? 0 : (nextSearch.get(provider) ?? 0) - Date.now();
+        if (Date.now() + Math.max(0, delay) >= expiresAt)
+          return { error: TIMED_OUT };
+        if (delay > 0)
+          await new Promise((resolve) => setTimeout(resolve, delay));
+        if (latest !== request) return superseded;
+        const active = current();
+        if (!active || active.id !== owner) return { error: CHANGED };
+        if (!active.sources.includes(provider)) return unavailable(provider);
+        if (Date.now() >= expiresAt) return { error: TIMED_OUT };
+        if (!link) nextSearch.set(provider, Date.now() + SEARCH_INTERVAL_MS);
+        const data = await submit(
+          active,
+          link ?? { intent: 'search', prompt, provider },
+          'search',
+        );
+        const delayMs = data.retryAfterMs;
+        if (!link && delayMs) {
+          nextSearch.set(
+            provider,
+            Math.max(nextSearch.get(provider) ?? 0, Date.now() + delayMs),
+          );
+          if (
+            !retried &&
+            delayMs <= MAX_RETRY_MS &&
+            Date.now() + delayMs < expiresAt
+          ) {
+            retried = true;
+            continue;
+          }
+        }
+        return latest === request ? results(provider, data) : superseded;
+      }
+      return superseded;
+    };
+    const request: LauncherSearch = {
+      key,
+      validUntil: expiresAt,
+      result: Promise.resolve(latest?.result).then(run),
+    };
+    latest = request;
+    const reply = await request.result;
+    request.validUntil = 'items' in reply ? Date.now() + REUSE_SEARCH_MS : 0;
+    return reply;
   };
 
   const add = async (
@@ -207,7 +282,7 @@ export function createDesktopLauncher(current: () => LauncherRoom | null) {
     if (data.error || !data.addPlaylistItem) {
       return { error: data.error ?? 'Could not add to the queue.' };
     }
-    selections.delete(value);
+    if (selections.delete(value) && latest) latest.validUntil = 0;
     const { outcome } = data.addPlaylistItem;
     if (outcome === 'duplicate_voted')
       return { message: 'Already queued, vote added' };
@@ -226,7 +301,7 @@ export function createDesktopLauncher(current: () => LauncherRoom | null) {
     if (room?.id !== roomId || roomId !== owner) return { error: CHANGED };
     if (command.action === 'status')
       return { room: room.name, sources: [...room.sources] };
-    if (command.action === 'search') return search(room, command);
+    if (command.action === 'search') return search(room, command, expiresAt);
     if (command.action === 'item') {
       const item = selections.get(command.id);
       if (!item || !room.sources.includes(item.source))

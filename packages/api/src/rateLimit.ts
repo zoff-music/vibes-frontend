@@ -55,6 +55,13 @@ export function getRateLimitMessage(error: Error) {
   return getRateLimitMessageFromResponse(response);
 }
 
+/** A missing Retry-After can also mean the browser couldn't read that header. */
+export function getRateLimitDelayMs(error: Error) {
+  const response = getHttpError(error)?.response;
+  if (response?.status !== RATE_LIMIT_STATUS) return null;
+  return (getRetryAfterSeconds(response) ?? 1) * 1000;
+}
+
 /** Preserve rate limits across SSR/data loaders instead of reporting an outage. */
 export function getRateLimitResponse(
   errors: readonly (Error | null | undefined)[],

@@ -9,6 +9,10 @@ on:
         type: string
         required: false
   workflow_call:
+    inputs:
+      desktop:
+        type: boolean
+        default: false
 
 concurrency:
   group: tests-${{ github.event.pull_request.number || github.run_id }}
@@ -83,6 +87,17 @@ jobs:
           wait "$types_pid" || validation_status=1
           wait "$tests_pid" || validation_status=1
           exit "$validation_status"
+      - name: Stage the tested desktop shell and release sources
+        if: inputs.desktop
+        run: python3 apps/desktop/release/prepare-image.py payload "$RUNNER_TEMP/desktop"
+      - uses: actions/upload-artifact@v4
+        if: inputs.desktop
+        with:
+          name: desktop-payload
+          path: ${{ runner.temp }}/desktop
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

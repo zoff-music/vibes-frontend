@@ -1,5 +1,5 @@
 import type { DesktopLauncherCommand, ProviderItem } from '@vibes/models';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDesktopLauncher, type LauncherRoom } from './desktopLauncher';
 
 const track: ProviderItem = {
@@ -34,6 +34,118 @@ function fixture() {
 }
 
 describe('Desktop launcher', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('shares pending and repeated Spotlight queries, then sends only the latest typed text', async () => {
+    vi.useFakeTimers();
+    const { run, room } = fixture();
+    const submit = vi.mocked(room.submit).mockResolvedValue({
+      data: { intent: 'search', searchResults: [track] },
+    });
+    const search = (query: string) =>
+      run({ action: 'search', query, provider: 'soundcloud' });
+    const first = search('  Night   train ');
+    const same = search('Night train');
+    const reply = await first;
+    expect(await same).toEqual(reply);
+    expect(await search('night TRAIN')).toEqual(reply);
+    expect(submit).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(350);
+    const earlier = search('Night train l');
+    await vi.advanceTimersByTimeAsync(350);
+    const last = search('Night train live');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(submit).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await earlier).toEqual({ room: room.name, items: [] });
+    expect(await last).toMatchObject({ items: [{ title: track.title }] });
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit).toHaveBeenLastCalledWith(
+      { intent: 'search', prompt: 'Night train live', provider: 'soundcloud' },
+      'search',
+    );
+  });
+
+  it('waits for Retry-After once and shares the retry with another launcher', async () => {
+    vi.useFakeTimers();
+    const { run, room } = fixture();
+    const submit = vi.mocked(room.submit);
+    submit
+      .mockResolvedValueOnce({
+        data: {
+          intent: 'search',
+          error: 'Try again later.',
+          retryAfterMs: 2000,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: { intent: 'search', searchResults: [track] },
+      });
+    const command = {
+      action: 'search',
+      query: 'train',
+      provider: 'soundcloud',
+    } as const;
+    const search = run(command);
+    await vi.advanceTimersByTimeAsync(1999);
+    const repeated = run(command);
+    expect(submit).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await search).toMatchObject({ items: [{ title: track.title }] });
+    expect(await repeated).toEqual(await search);
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it('limits retries, and never resubmits a mutation or a quota failure', async () => {
+    vi.useFakeTimers();
+    const { run, room } = fixture();
+    const submit = vi.mocked(room.submit);
+    submit.mockResolvedValue({
+      data: {
+        intent: 'search',
+        error: 'Too many searches.',
+        retryAfterMs: 1000,
+      },
+    });
+    const search = run({ action: 'search', query: 'train' });
+    await vi.runAllTimersAsync();
+    expect(await search).toEqual({ error: 'Too many searches.' });
+    expect(submit).toHaveBeenCalledTimes(2);
+    submit.mockResolvedValueOnce({
+      data: { intent: 'skip', error: 'Slow down.', retryAfterMs: 1000 },
+    });
+    expect(await run({ action: 'skip' })).toEqual({ error: 'Slow down.' });
+    submit.mockResolvedValueOnce({
+      data: { intent: 'search', error: 'Daily quota reached.' },
+    });
+    expect(
+      await run({ action: 'search', query: 'other', provider: 'soundcloud' }),
+    ).toEqual({ error: 'Daily quota reached.' });
+    expect(submit).toHaveBeenCalledTimes(4);
+  });
+
+  it.each(['room', 'source', 'expiry'])(
+    'drops a queued search after a change of %s',
+    async (change) => {
+      vi.useFakeTimers();
+      const { run, room } = fixture();
+      const submit = vi.mocked(room.submit).mockResolvedValue({
+        data: { intent: 'search', searchResults: [] },
+      });
+      await run({ action: 'search', query: 'night' });
+      const later = run(
+        { action: 'search', query: 'night train' },
+        Date.now() + (change === 'expiry' ? 900 : 15_000),
+      );
+      await vi.advanceTimersByTimeAsync(100);
+      if (change === 'room') room.id = 'other';
+      if (change === 'source') room.sources = ['soundcloud'];
+      await vi.runAllTimersAsync();
+      expect(await later).toHaveProperty('error');
+      expect(submit).toHaveBeenCalledOnce();
+    },
+  );
+
   it('searches one enabled provider and queues only a current selection with verified metadata', async () => {
     const { run, room } = fixture();
     const submit = vi.mocked(room.submit);

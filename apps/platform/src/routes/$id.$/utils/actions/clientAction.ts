@@ -49,6 +49,7 @@ export interface RoomActionData {
     token: CastingTokenResponse;
   };
   error?: string;
+  retryAfterMs?: number;
   errorAction?: 'adminLogin' | 'playlistAuth';
   intent: RoomActionIntent;
   generation?: RoomGenerationUpdate;
