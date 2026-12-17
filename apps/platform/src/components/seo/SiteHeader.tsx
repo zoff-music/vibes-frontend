@@ -16,11 +16,11 @@ import {
 } from '@vibes/ui/web';
 import { lazy, Suspense, useRef } from 'preact/compat';
 import { useDeviceSettings } from '../../hooks/useDeviceSettings';
-import { loadDeviceSettings } from '../../utils/homePanel';
+import { homeSettingsTab } from '../../utils/homePanel';
 import { routePrefetch } from '../../utils/routePrefetch';
 
 const LazyProfileSettingsModal = lazy(async () => {
-  const module = await loadDeviceSettings();
+  const module = await import('../profile/ProfileSettingsModal');
 
   return { default: module.ProfileSettingsModal };
 });
@@ -35,7 +35,7 @@ export function SiteHeader() {
     navigation.state === 'loading' &&
     destination &&
     destination !== pathname &&
-    destination !== '/settings/device';
+    !homeSettingsTab(destination);
   const {
     isOpen: showSettings,
     setOpen: setShowSettings,

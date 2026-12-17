@@ -11,13 +11,13 @@ import { useEffect } from 'preact/hooks';
 import { useExperience } from '../../hooks/useExperience';
 import { HomeScreen } from '../../routes/_index/components/HomeScreen';
 import type { loader } from '../../routes/_index/loader';
-import { retainHomeData } from '../../utils/homePanel';
+import { homeSettingsTab, retainHomeData } from '../../utils/homePanel';
 
 export function Home() {
   const loaderData = useLoaderData<typeof loader>();
   const { data } = loaderData;
   const experience = useExperience();
-  const settings = useURLLocation().pathname.endsWith('/settings/device');
+  const settings = Boolean(homeSettingsTab(useURLLocation().pathname));
   useEffect(
     () => retainHomeData(experience, loaderData, settings),
     [experience, loaderData, settings],

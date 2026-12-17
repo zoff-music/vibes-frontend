@@ -1,14 +1,16 @@
 import { classNames } from '@vibes/shared';
 import { CloseIcon, ResetIcon, SearchIcon } from '@vibes/ui/web';
 import type { ComponentChildren, RefObject } from 'preact';
-import { useEffect, useRef, useState } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/compat';
 import { useAppRootData } from '../../root/clientRootData';
 import {
+  desktopSettingsSearchItems,
   SETTINGS_TAB_LABELS,
   type SettingsSearchItem,
   type SettingsTab,
   searchDesktopSettings,
 } from '../../utils/desktopSettings';
+import { AgentSettings } from './AgentSettings';
 import {
   AppearanceSettings,
   GeneralSettings,
@@ -39,26 +41,32 @@ interface WebSettingsProps {
   children?: ComponentChildren;
 }
 
-type WebSection = 'room' | 'general' | 'appearance' | 'playback';
+const webSections = ['general', 'appearance', 'playback', 'agents'] as const;
+type WebSection = 'room' | (typeof webSections)[number];
 
 const sectionId = (section: WebSection) => `settings-section-${section}`;
 
 function sectionsFor(room: SettingsRoom | null): readonly WebSection[] {
-  if (room) return ['room', 'general', 'appearance', 'playback'];
-  return ['general', 'appearance', 'playback'];
+  return room ? ['room', ...webSections] : webSections;
 }
 
 function isWebSection(tab: SettingsTab): tab is WebSection {
-  return (
-    tab === 'room' ||
-    tab === 'general' ||
-    tab === 'appearance' ||
-    tab === 'playback'
-  );
+  return tab === 'room' || webSections.some((section) => section === tab);
 }
 
+const webSettingsSearchItems: readonly SettingsSearchItem[] = [
+  ...desktopSettingsSearchItems,
+  {
+    id: sectionId('agents'),
+    tab: 'agents',
+    title: 'MCP server and agent key',
+    description: 'Connect an MCP client and manage agent access.',
+    keywords: ['server', 'url', 'key', 'token', 'permissions'],
+  },
+];
+
 function webResults(query: string, hasRoom: boolean) {
-  return searchDesktopSettings(query, hasRoom).filter(
+  return searchDesktopSettings(query, hasRoom, webSettingsSearchItems).filter(
     (item) =>
       isWebSection(item.tab) &&
       item.id !== 'setting-sidebar' &&
@@ -118,14 +126,29 @@ export function WebSettings({
   const openingSectionRef = useRef(
     initialSection === sections[0] ? null : initialSection,
   );
-  useEffect(() => {
-    dialogRef.current?.focus({ preventScroll: true });
+  useLayoutEffect(() => {
     const opening = openingSectionRef.current;
-    if (!opening) return;
-    document.getElementById(sectionId(opening))?.scrollIntoView({
-      block: 'start',
-    });
+    const target = opening && document.getElementById(sectionId(opening));
+    (target ?? dialogRef.current)?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
   }, []);
+
+  // Switching between sidebar and phone layouts reflows every section above
+  // the agent controls. Keep their heading aligned with the top of the pane.
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root || active !== 'agents' || isSearching) return;
+    let width = root.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (root.offsetWidth === width) return;
+      width = root.offsetWidth;
+      document
+        .getElementById(sectionId(active))
+        ?.scrollIntoView({ block: 'start' });
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [active, isSearching]);
 
   // Highlight the section that owns the top of the list.
   useEffect(() => {
@@ -420,19 +443,21 @@ export function WebSettings({
               </span>
             </h2>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!hasChanges}
-                onClick={restore}
-                className={classNames(
-                  'text-theme-muted hover:bg-theme-hover hover:text-theme inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40',
-                  focusRing,
-                )}
-              >
-                <ResetIcon className="size-3.5" />
-                <span className="hidden sm:inline">Restore defaults</span>
-                <span className="sm:hidden">Reset</span>
-              </button>
+              {active !== 'agents' && (
+                <button
+                  type="button"
+                  disabled={!hasChanges}
+                  onClick={restore}
+                  className={classNames(
+                    'text-theme-muted hover:bg-theme-hover hover:text-theme inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40',
+                    focusRing,
+                  )}
+                >
+                  <ResetIcon className="size-3.5" />
+                  <span className="hidden sm:inline">Restore defaults</span>
+                  <span className="sm:hidden">Reset</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={dismiss}
@@ -456,7 +481,7 @@ export function WebSettings({
             {isSearching && <div className="p-3 sm:hidden">{resultList}</div>}
             <div
               className={classNames(
-                'mx-auto flex w-full max-w-2xl flex-col gap-12 px-4 pt-5 pb-16 sm:px-8 sm:pt-7',
+                'mx-auto flex h-full w-full max-w-2xl flex-col gap-12 px-4 pt-5 sm:px-8 sm:pt-7',
                 isSearching && 'max-sm:hidden',
               )}
             >
@@ -465,8 +490,9 @@ export function WebSettings({
                   key={section}
                   id={sectionId(section)}
                   data-section={section}
+                  tabIndex={-1}
                   aria-labelledby={`${sectionId(section)}-title`}
-                  className="flex scroll-mt-4 flex-col gap-6"
+                  className="flex shrink-0 scroll-mt-5 flex-col gap-6 outline-none last:min-h-full last:pb-16 sm:scroll-mt-7"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
@@ -497,6 +523,9 @@ export function WebSettings({
                     {section === 'general' && <GeneralSettings web />}
                     {section === 'appearance' && <AppearanceSettings web />}
                     {section === 'playback' && <PlaybackSettings />}
+                    {section === 'agents' && (
+                      <AgentSettings active={active === 'agents'} />
+                    )}
                   </div>
                 </section>
               ))}

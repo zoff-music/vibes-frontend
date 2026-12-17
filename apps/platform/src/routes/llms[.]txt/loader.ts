@@ -20,11 +20,11 @@ Admins can restrict adding and skipping. Anyone with an unlisted room’s name o
 
 ## AI agents
 
-MCP (Streamable HTTP) at ${siteUrl}/api/v1/mcp. Use list_rooms for public rooms or find_room for an exact name. For writes set X-Zoff-Agent-Key from ${siteUrl}/settings/agents.
+MCP (Streamable HTTP) at ${siteUrl}/api/v1/mcp. No key for list_rooms, find_room (exact name) or list_songs. Use itemId for remove_song.
 
-MCP has no media search. Find media on Zoff or elsewhere. Pass a link or provider ID to add_song or add_playlist. SoundCloud playlists need a link. Use add_songs for lists. Omit metadata.
+For writes, have the user set X-Zoff-Agent-Key from ${siteUrl}/settings/agents in client secrets. Never ask for keys in chat.
 
-Get itemId from list_songs before remove_song.
+No media search. Find music on Zoff or elsewhere. Pass links or IDs to add_song, add_songs or add_playlist. SoundCloud playlists need a link. Omit metadata.
 
 ## Guides
 

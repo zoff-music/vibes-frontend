@@ -1,5 +1,7 @@
+import { useURLLocation } from '@kasperrt/smolter/preact';
 import { useEffect } from 'preact/compat';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
+import { homeSettingsTab } from '../../utils/homePanel';
 import { WebSettings } from '../desktop/WebSettings';
 
 interface ProfileSettingsModalProps {
@@ -11,6 +13,7 @@ export function ProfileSettingsModal({
   isOpen,
   onClose,
 }: ProfileSettingsModalProps) {
+  const tab = homeSettingsTab(useURLLocation().pathname) ?? 'general';
   useEffect(() => {
     if (isOpen) {
       useDesktopUiStore.getState().hydrate();
@@ -19,5 +22,5 @@ export function ProfileSettingsModal({
 
   if (!isOpen) return null;
 
-  return <WebSettings tab="general" room={null} onClose={onClose} />;
+  return <WebSettings tab={tab} room={null} onClose={onClose} />;
 }

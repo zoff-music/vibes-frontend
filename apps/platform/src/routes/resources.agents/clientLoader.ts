@@ -14,17 +14,10 @@ export async function clientLoader({
   const options = { signal: request.signal, retry: 0, cacheRequest: false };
   const [error, status] = await api.get('/mcp/keys', null, options);
 
-  // A first visit can start here without a platform session. Only the
-  // ordinary profile endpoint can establish the browser's signed cookie.
+  // General settings already loads the profile and establishes the cookie
+  // on a first visit. Don't start a second session in parallel.
   if (error && getHttpError(error)?.response.status === 401) {
-    const [profileError, profile] = await api.get('/sessions', null, options);
-    if (!profileError && profile) return { status: { active: false } };
-    return {
-      error: await getRequestErrorMessage(
-        profileError,
-        'Could not load your Zoff session.',
-      ),
-    };
+    return { status: { active: false } };
   }
   if (error || !status) {
     return {

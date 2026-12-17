@@ -9,6 +9,7 @@ import {
   ResetIcon,
   SearchIcon,
   SettingsIcon,
+  SparklesIcon,
 } from '@vibes/ui/web';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/compat';
@@ -101,7 +102,7 @@ export function scrollAndPulseSettingTarget(targetId: string) {
   ).matches;
   target.scrollIntoView({
     behavior: reducedMotion ? 'auto' : 'smooth',
-    block: 'center',
+    block: target.hasAttribute('data-section') ? 'start' : 'center',
   });
   target.focus({ preventScroll: true });
   if (reducedMotion) return true;
@@ -638,6 +639,9 @@ export function SettingsSectionIcon({ tab, room }: SettingsSectionIconProps) {
   }
   if (tab === 'playback') {
     return <PlayIcon className="size-4 shrink-0 fill-current" />;
+  }
+  if (tab === 'agents') {
+    return <SparklesIcon className="size-4 shrink-0" />;
   }
   if (tab === 'room') {
     return (

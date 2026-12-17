@@ -1,6 +1,6 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import { getProviders } from '@vibes/api';
-import { getRetainedHomeData, loadDeviceSettings } from '../../utils/homePanel';
+import { getRetainedHomeData, homeSettingsTab } from '../../utils/homePanel';
 import { clientLoader as loadRooms } from '../resources.rooms/clientLoader';
 import type { HomeLoaderData } from './loader';
 
@@ -9,10 +9,11 @@ export async function clientLoader(
 ): Promise<HomeLoaderData> {
   const { request, params, reason } = args;
   const roomType = params.experience === 'watch' ? 'WATCH' : 'MUSIC';
-  const openingSettings = new URL(request.url).pathname.endsWith(
-    '/settings/device',
+  const openingSettings = Boolean(
+    homeSettingsTab(new URL(request.url).pathname),
   );
-  if (openingSettings) await loadDeviceSettings();
+  if (openingSettings)
+    await import('../../components/profile/ProfileSettingsModal');
   const retained = getRetainedHomeData(roomType, openingSettings);
   if (retained && (reason === 'navigation' || reason === 'prefetch'))
     return retained;

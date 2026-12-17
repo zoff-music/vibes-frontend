@@ -32,14 +32,14 @@ export function getRetainedHomeData(
     : undefined;
 }
 
-export function homePanelBase(pathname: string) {
-  const base = pathname.replace(/\/settings\/device\/?$/, '') || '/';
-
-  if (base === '/') return base;
-
+export function homeSettingsTab(pathname: string) {
+  if (/^\/settings\/agents\/?$/.test(pathname)) return 'agents';
+  if (/^\/settings\/device\/?$/.test(pathname)) return 'general';
   return undefined;
 }
 
-export function loadDeviceSettings() {
-  return import('../components/profile/ProfileSettingsModal');
+export function homePanelBase(pathname: string) {
+  if (pathname === '/' || homeSettingsTab(pathname)) return '/';
+
+  return undefined;
 }
