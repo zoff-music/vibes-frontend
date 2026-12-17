@@ -18,6 +18,14 @@ Admins can restrict adding and skipping. Anyone with an unlisted room’s name o
 - [Explore public rooms](${siteUrl}/rooms/explore)
 - [FAQ and troubleshooting (Markdown)](${siteUrl}/faq.md)
 
+## AI agents
+
+MCP (Streamable HTTP) at ${siteUrl}/api/v1/mcp. Use list_rooms for public rooms or find_room for an exact name. For writes set X-Zoff-Agent-Key from ${siteUrl}/settings/agents.
+
+MCP has no media search. Find media on Zoff or elsewhere. Pass a link or provider ID to add_song or add_playlist. SoundCloud playlists need a link. Use add_songs for lists. Omit metadata.
+
+Get itemId from list_songs before remove_song.
+
 ## Guides
 
 - [Listening across devices](${siteUrl}/discovery/listening)
