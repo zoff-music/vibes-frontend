@@ -1,3 +1,4 @@
+import { desktopDownloadRoot } from '@vibes/api';
 import { changelogUrl } from '@vibes/shared/changelog';
 import type { System } from '@vibes/shared/system';
 
@@ -17,8 +18,6 @@ export interface DesktopRelease {
   downloads: DesktopDownload[];
   help: string;
 }
-
-const downloadRoot = 'https://assets.zoff.me/desktop';
 
 export const releaseNotesUrl = changelogUrl('desktop');
 
@@ -56,7 +55,7 @@ export const desktopReleases: Record<DesktopSystem, DesktopRelease> = {
  * browser or CDN can serve a stale file or a 404 cached before it existed.
  */
 export function downloadUrl(version: string, file: string): string {
-  return `${downloadRoot}/v${version}/${file}`;
+  return `${desktopDownloadRoot}/v${version}/${file}`;
 }
 
 export function isDesktopSystem(system: System): system is DesktopSystem {

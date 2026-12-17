@@ -1,0 +1,158 @@
+{
+  "version": {
+    "platformFamily": "macOS",
+    "toolsVersion": "27C47",
+    "version": "3.0"
+  },
+  "catalog": {
+    "assistantEntities": [],
+    "assistantIntentNegativePhrases": [],
+    "assistantIntents": [],
+    "autoShortcuts": [],
+    "enums": [],
+    "generator": {
+      "name": "xcode-tools",
+      "version": "27C47"
+    },
+    "negativePhrases": [],
+    "shortcutTileColor": 14,
+    "version": 1
+  },
+  "action": {
+    "assistantDefinedSchemaTraits": [],
+    "assistantDefinedSchemas": [],
+    "authenticationPolicy": 0,
+    "availabilityAnnotations": {
+      "LNPlatformNameWildcard": {
+        "introducedVersion": "*"
+      }
+    },
+    "effectiveBundleIdentifiers": [],
+    "isAuthPolExplicit": false,
+    "isDiscoverable": true,
+    "mangledTypeNameByBundleIdentifier": {},
+    "mangledTypeNameByBundleIdentifierV2": {},
+    "openAppWhenRun": false,
+    "outputFlags": 4,
+    "presentationStyle": 0,
+    "requiredCapabilities": [],
+    "supportedModes": 1,
+    "systemProtocolMetadata": [],
+    "systemProtocolMetadataV2": [],
+    "systemProtocols": [],
+    "typeSpecificMetadata": [],
+    "visibilityMetadata": {
+      "assistantOnly": false,
+      "isDiscoverable": true
+    }
+  },
+  "parameters": {
+    "Foundation.URL": {
+      "capabilities": 0,
+      "dynamicOptionsSupport": 0,
+      "inputConnectionBehavior": 0,
+      "isInput": false,
+      "isOptional": false,
+      "resolvableInputTypes": [
+        {
+          "kindValue": 0,
+          "valueType": {
+            "primitive": {
+              "wrapper": {
+                "typeIdentifier": 0
+              }
+            }
+          }
+        },
+        {
+          "kindValue": 0,
+          "valueType": {
+            "primitive": {
+              "wrapper": {
+                "typeIdentifier": 11
+              }
+            }
+          }
+        }
+      ],
+      "typeSpecificMetadata": [],
+      "valueType": {
+        "primitive": {
+          "wrapper": {
+            "typeIdentifier": 11
+          }
+        }
+      }
+    },
+    "Zoff.ZoffItem": {
+      "capabilities": 0,
+      "dynamicOptionsSupport": 2,
+      "inputConnectionBehavior": 0,
+      "isInput": false,
+      "isOptional": false,
+      "resolvableInputTypes": [],
+      "typeSpecificMetadata": [],
+      "valueType": {
+        "entity": {
+          "wrapper": {
+            "typeName": "ZoffItem"
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "assistantDefinedSchemas": [],
+    "availabilityAnnotations": {
+      "LNPlatformNameWildcard": {
+        "introducedVersion": "*"
+      }
+    },
+    "defaultQueryIdentifier": "Zoff.ZoffItemQuery",
+    "effectiveBundleIdentifiers": [],
+    "entitySyncMetadata": {
+      "entitySyncType": 0
+    },
+    "fullyQualifiedTypeName": "Zoff.ZoffItem",
+    "mangledTypeNameByBundleIdentifier": {},
+    "properties": [],
+    "requiredCapabilities": [],
+    "systemProtocolMetadata": [],
+    "systemProtocolMetadataV2": [],
+    "transient": false,
+    "typeName": "ZoffItem",
+    "typeSpecificMetadata": [],
+    "visibilityMetadata": {
+      "assistantOnly": false,
+      "isDiscoverable": true
+    }
+  },
+  "query": {
+    "availabilityAnnotations": {
+      "LNPlatformNameWildcard": {
+        "introducedVersion": "*"
+      }
+    },
+    "capabilities": 70,
+    "defaultQueryForEntity": true,
+    "effectiveBundleIdentifiers": [],
+    "entityType": "ZoffItem",
+    "fullyQualifiedIdentifier": "Zoff.ZoffItemQuery",
+    "identifier": "ZoffItemQuery",
+    "mangledTypeNameByBundleIdentifier": {},
+    "parameters": [],
+    "queryType": "ZoffItemQuery",
+    "resultValueType": {
+      "entity": {
+        "wrapper": {
+          "typeName": "ZoffItem"
+        }
+      }
+    },
+    "sortingOptions": [],
+    "visibilityMetadata": {
+      "assistantOnly": false,
+      "isDiscoverable": true
+    }
+  }
+}

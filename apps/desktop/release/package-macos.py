@@ -116,6 +116,13 @@ def assemble_app(desktop_dir: Path, binary: Path, app_out: Path) -> str:
         raise PermissionError(f"Executable bit missing on {dst_binary}")
 
     shutil.copy2(desktop_dir / "src-tauri/icons/icon.icns", resources_dir / "icon.icns")
+    intents = desktop_dir / "release/macos/intents"
+    frameworks = contents / "Frameworks"
+    frameworks.mkdir()
+    library = frameworks / "libZoffIntents.dylib"
+    shutil.copy2(intents / library.name, library)
+    library.chmod(0o755)
+    shutil.copytree(intents / "Metadata.appintents", resources_dir / "Metadata.appintents")
 
     (contents / "Info.plist").write_bytes(build_info_plist(tauri_conf, executable_name, desktop_dir))
     return str(tauri_conf["productName"])

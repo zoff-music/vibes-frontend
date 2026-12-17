@@ -17,6 +17,7 @@ import { useDesktopRoomMenus } from '../hooks/useDesktopRoomMenus';
 import { useRoomView } from '../hooks/useRoomView';
 import type { RoomLoaderData } from '../loader';
 import { DesktopInspectorToggles } from './DesktopInspectorToggles';
+import { DesktopLauncher } from './DesktopLauncher';
 import { DesktopRoomPage } from './DesktopRoomPage';
 
 // Keep native window controls in the desktop entry, outside the web player bundle.
@@ -24,6 +25,7 @@ const desktopControls = {
   TransportBar: DesktopTransportBar,
   FloatingBar: FloatingPlayerBar,
   InspectorToggles: DesktopInspectorToggles,
+  Launcher: DesktopLauncher,
 };
 
 const DesktopSettings = lazy(async () => ({

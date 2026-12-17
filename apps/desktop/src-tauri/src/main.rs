@@ -3,6 +3,8 @@
 mod calls;
 mod cast;
 mod controls;
+#[cfg(unix)]
+mod launcher;
 #[cfg(target_os = "macos")]
 mod memory;
 mod menu;
@@ -857,6 +859,12 @@ async fn floating(
 }
 
 fn main() {
+    // A launcher is a short-lived client. Never activate a second app window.
+    #[cfg(unix)]
+    if std::env::args().nth(1).as_deref() == Some("--launcher") {
+        launcher::cli(std::env::args().skip(2).collect());
+    }
+
     // The loopback server and Cast mostly wait for I/O. Share two workers
     // with Tauri instead of starting one per logical CPU at login.
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -929,6 +937,10 @@ fn main() {
             popup::popup_menu,
             open_external,
             now_playing,
+            #[cfg(unix)]
+            launcher::launcher_connect,
+            #[cfg(unix)]
+            launcher::launcher_reply,
             floating,
             updates::desktop_update,
             tray_state,
@@ -947,6 +959,10 @@ fn main() {
             let listener = server::bind()
                 .map_err(|e| format!("Cannot start Zoff: port {} is in use ({e})", server::PORT))?;
             server::start(ui, listener)?;
+            #[cfg(unix)]
+            if let Err(error) = launcher::start(app.handle()) {
+                eprintln!("Zoff launcher unavailable: {error}");
+            }
             #[cfg(target_os = "macos")]
             {
                 app.manage(watchdog::Watchdog::default());
@@ -1012,6 +1028,8 @@ fn main() {
                 return;
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                #[cfg(unix)]
+                window.state::<launcher::Launcher>().detach(window.label());
                 if window.label() == "main" {
                     window.app_handle().state::<updates::Updates>().detach();
                 }

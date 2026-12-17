@@ -9,6 +9,7 @@ export * from './plausible';
 export * from './rateLimit';
 export * from './remoteEvents';
 export { createPublicRequestCache } from './requests/cache';
+export * from './requests/desktopRequests';
 export * from './requests/providerRequests';
 export * from './requests/remoteRequests';
 export * from './requests/roomRequests';

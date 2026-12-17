@@ -1,0 +1,10 @@
+{
+  "identifier": "launchers",
+  "description": "The room player may answer local launcher requests.",
+  "platforms": ["macOS", "linux"],
+  "windows": ["main", "floating"],
+  "remote": {
+    "urls": ["http://localhost:3018/*"]
+  },
+  "permissions": ["allow-launcher-connect", "allow-launcher-reply"]
+}

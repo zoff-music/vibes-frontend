@@ -59,7 +59,15 @@ beforeEach(() => {
       });
     }
     if (pathname.endsWith('/desktop/latest.json'))
-      return Response.json({ version: '0.1.0' });
+      return Response.json({
+        version: '0.1.27',
+        extensions: {
+          raycast: {
+            url: 'https://assets.zoff.me/desktop/v0.1.27/Zoff-Raycast.rayext',
+            signature: 'signed',
+          },
+        },
+      });
     return new Response(null, { status: 404 });
   });
 });
@@ -307,6 +315,10 @@ it.each([
   ['/discovery/watching', '/discovery/videos'],
   ['/discovery/cinema', '/discovery/apps#tv-and-cast'],
   ['/discovery/apps', tvPlayStoreUrl],
+  [
+    '/discovery/apps',
+    'https://assets.zoff.me/desktop/v0.1.27/Zoff-Raycast.rayext',
+  ],
   ['/discovery/apps', '/remotes/join'],
   ['/faq', '/discovery/videos'],
   ['/faq', '/discovery/queue#party-requests'],

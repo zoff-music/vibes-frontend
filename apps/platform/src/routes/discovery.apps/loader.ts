@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
+import { getDesktopRelease } from '@vibes/api';
 import { detectSystem } from '@vibes/shared/system';
-import { publishedDesktopVersion } from './utils/publishedVersion';
+import { publishedDesktopRelease } from './utils/publishedRelease';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   return {
@@ -8,6 +9,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
       request.headers.get('user-agent') ?? '',
       request.headers.get('sec-ch-ua-platform') ?? '',
     ),
-    version: await publishedDesktopVersion(),
+    release: await publishedDesktopRelease(getDesktopRelease),
   };
 }

@@ -1,0 +1,10 @@
+{
+  "bundle": {
+    "macOS": {
+      "frameworks": ["../release/macos/intents/libZoffIntents.dylib"]
+    },
+    "resources": {
+      "../release/macos/intents/Metadata.appintents/": "Metadata.appintents/"
+    }
+  }
+}

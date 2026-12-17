@@ -2,6 +2,10 @@
 declare const __ZOFF_RELEASE_NOTES__: string;
 
 import { Channel, invoke } from '@tauri-apps/api/core';
+import type {
+  DesktopLauncherReply,
+  DesktopLauncherRequest,
+} from '@vibes/models';
 import { safeWrapAsync } from '@vibes/shared/wrap';
 import { version } from '../src-tauri/tauri.conf.json';
 import { externalLink } from './links';
@@ -48,6 +52,34 @@ const isDragTarget = (target: EventTarget | null) =>
 
 const openExternal = (url: URL) =>
   void safeWrapAsync(invoke('open_external', { url: url.href }));
+
+// Keep one native channel per document. Room changes only replace the handler.
+function launcherRequests() {
+  type Handler = (
+    request: DesktopLauncherRequest,
+  ) => Promise<DesktopLauncherReply>;
+  let handle: Handler | null = null;
+  const channel = new Channel<DesktopLauncherRequest>();
+  channel.onmessage = async (request) => {
+    const [, reply] = await safeWrapAsync(
+      handle?.(request) ??
+        Promise.resolve({ error: 'Join a room in Zoff first.' }),
+    );
+    await safeWrapAsync(
+      invoke('launcher_reply', {
+        id: request.id,
+        reply: reply ?? { error: 'Zoff could not complete that action.' },
+      }),
+    );
+  };
+  void safeWrapAsync(invoke('launcher_connect', { channel }));
+  return (listener: Handler) => {
+    handle = listener;
+    return () => {
+      if (handle === listener) handle = null;
+    };
+  };
+}
 
 // WebKit only opens a window for a click it can still trace to the user, so
 // links opened after a native menu or an await did nothing, and plain clicks
@@ -104,6 +136,9 @@ if (window.top === window && location.origin === 'http://localhost:3018') {
       version,
       releaseNotes: __ZOFF_RELEASE_NOTES__,
       platform: navigator.platform,
+      ...(!navigator.platform.startsWith('Win') && {
+        onLauncherRequest: launcherRequests(),
+      }),
       ...(windows && { titleBar: windowsTitleBar() }),
       updateState: () => update,
       checkUpdate: () => invoke('desktop_update', { action: 'check' }),

@@ -21,7 +21,7 @@ release="v$version"
 # What's New in the app comes from this version's CHANGELOG.md entry; a
 # release without one stops here, before anything is built.
 release_notes=$(node "$desktop/src/releaseNotes.ts" "$version")
-downloads=(Zoff-macOS-Apple-Silicon.dmg Zoff-macOS-Intel.dmg Zoff-Windows-x64.exe Zoff-Linux-x64.AppImage)
+downloads=(Zoff-macOS-Apple-Silicon.dmg Zoff-macOS-Intel.dmg Zoff-Windows-x64.exe Zoff-Linux-x64.AppImage Zoff-Raycast.rayext Zoff-Raycast-Import.zip)
 
 log() { printf '\n==> %s\n' "$*"; }
 
@@ -39,6 +39,9 @@ newer() {
 }
 
 link_release() {
+  for name in "${downloads[@]}"; do
+    test -s "$output/$release/$name" || { echo "Missing release file $name" >&2; exit 1; }
+  done
   for name in "${downloads[@]}"; do
     ln -sfn "$release/$name" "$output/.$name.next"
     mv -Tf "$output/.$name.next" "$output/$name"
@@ -64,10 +67,6 @@ secret() { [ -s "$secrets/$1" ]; }
 for key in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD APPLE_SIGNING_P12 APPLE_SIGNING_P12_PASSWORD APPLE_NOTARY_API_KEY; do
   secret "$key" || { echo "Missing credential $key" >&2; exit 1; }
 done
-TAURI_SIGNING_PRIVATE_KEY=$(<"$secrets/TAURI_SIGNING_PRIVATE_KEY")
-TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$(<"$secrets/TAURI_SIGNING_PRIVATE_KEY_PASSWORD")
-export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 out="$work/$release"
@@ -85,6 +84,21 @@ export CI=true ZOFF_DESKTOP_RELEASE=1 APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true
 export CARGO_BUILD_JOBS=${ZOFF_BUILD_JOBS:-2} CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 overlay='{"bundle":{"createUpdaterArtifacts":true}}'
 cd "$desktop"
+
+log "Spotlight and Shortcuts (Apple Silicon and Intel)"
+bash macos/build-intents.sh
+
+log "Raycast extension"
+pnpm --dir ../raycast bundle --output "$out/Zoff-Raycast.rayext"
+unzip -tq "$out/Zoff-Raycast.rayext"
+python3 release/package-raycast.py "$out/Zoff-Raycast.rayext" "$out/Zoff-Raycast-Import.zip" "$version"
+unzip -tq "$out/Zoff-Raycast-Import.zip"
+
+TAURI_SIGNING_PRIVATE_KEY=$(<"$secrets/TAURI_SIGNING_PRIVATE_KEY")
+TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$(<"$secrets/TAURI_SIGNING_PRIVATE_KEY_PASSWORD")
+export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+pnpm exec tauri signer sign "$out/Zoff-Raycast.rayext" >/dev/null
+pnpm exec tauri signer sign "$out/Zoff-Raycast-Import.zip" >/dev/null
 
 # Prune previous bundle outputs so single() never matches an older version in a
 # shared CARGO_TARGET_DIR, and touch tauri.conf.json so zoff-desktop always
@@ -155,20 +169,20 @@ const updates = {
   'windows-x86_64': 'Zoff-Windows-x64.exe',
   'linux-x86_64': 'Zoff-Linux-x64.AppImage',
 };
-const platforms = Object.fromEntries(
-  Object.entries(updates).map(([key, file]) => [
-    key,
-    {
-      signature: fs.readFileSync(path.join(out, `${file}.sig`), 'utf8').trim(),
-      url: `${base}/${file}`,
-    },
-  ]),
-);
+const signedFile = file => ({
+  signature: fs.readFileSync(path.join(out, `${file}.sig`), 'utf8').trim(),
+  url: `${base}/${file}`,
+});
+const platforms = Object.fromEntries(Object.entries(updates).map(([key, file]) => [key, signedFile(file)]));
 const feed = {
   version,
   notes: process.env.ZOFF_RELEASE_NOTES,
   pub_date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
   platforms,
+  extensions: {
+    raycast: signedFile('Zoff-Raycast.rayext'),
+    raycastImport: signedFile('Zoff-Raycast-Import.zip'),
+  },
 };
 fs.writeFileSync(path.join(out, 'latest.json'), `${JSON.stringify(feed, null, 2)}\n`);
 JS

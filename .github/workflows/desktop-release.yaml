@@ -9,6 +9,7 @@ on:
     branches: ["main"]
     paths:
       - "apps/desktop/**"
+      - "apps/raycast/**"
       - "apps/platform/**"
       - "packages/**"
       - "package.json"
@@ -113,7 +114,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Self-contained Linux release builder: toolchains (including osxcross,
+      # Self-contained Linux release builder: toolchains (including Swift, osxcross,
       # rcodesign, libdmg-hfsplus and cargo-xwin), node_modules, the Platform
       # client build and fetched Cargo crates. The VM runs it
       # with credentials, build cache and the download volume.

@@ -60,3 +60,45 @@ with tempfile.TemporaryDirectory() as directory:
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
 });
+
+it('bundles the App Intents library and metadata before signing on the VM', () => {
+  const result = spawnSync(
+    'python3',
+    [
+      '-c',
+      `
+import ast, json, os, pathlib, plistlib, shutil, sys, tempfile
+from pathlib import Path
+source = Path(sys.argv[1])
+tree = ast.parse(source.read_text())
+tree.body = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in ('build_info_plist', 'assemble_app')]
+scope = dict(Path=Path, json=json, os=os, plistlib=plistlib, shutil=shutil, CATEGORY_MAP={})
+exec(compile(tree, str(source), 'exec'), scope)
+with tempfile.TemporaryDirectory() as directory:
+    desktop = Path(directory)
+    app = desktop / 'Zoff.app'
+    binary = desktop / 'zoff-desktop'
+    binary.write_text('test executable')
+    binary.chmod(0o755)
+    (desktop / 'src-tauri/icons').mkdir(parents=True)
+    (desktop / 'src-tauri/icons/icon.icns').write_text('icon')
+    shutil.copy2(source.parent.parent / 'src-tauri/tauri.conf.json', desktop / 'src-tauri')
+    intents = desktop / 'release/macos/intents'
+    (intents / 'Metadata.appintents').mkdir(parents=True)
+    (intents / 'Metadata.appintents/extract.actionsdata').write_text('actions')
+    (intents / 'Metadata.appintents/version.json').write_text('{}')
+    (intents / 'libZoffIntents.dylib').write_text('library')
+    scope['assemble_app'](desktop, binary, app)
+    library = app / 'Contents/Frameworks/libZoffIntents.dylib'
+    assert library.read_text() == 'library' and os.access(library, os.X_OK)
+    resources = app / 'Contents/Resources/Metadata.appintents'
+    assert (resources / 'extract.actionsdata').read_text() == 'actions'
+    assert (resources / 'version.json').read_text() == '{}'
+`,
+      fileURLToPath(new URL('../release/package-macos.py', import.meta.url)),
+    ],
+    { encoding: 'utf8' },
+  );
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+});
