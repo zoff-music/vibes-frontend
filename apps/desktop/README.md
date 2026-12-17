@@ -262,18 +262,21 @@ runs it with credentials and hosts the result:
    layer caching. It runs separately from the web `release.yaml`, so it never
    delays a Platform deploy. Run it by hand from the Actions tab to rebuild.
 2. `release/Dockerfile` bundles every pinned toolchain (Rust with Linux, Windows
-   and macOS targets, `cargo-xwin`, NSIS/LLVM, `osxcross`, `rcodesign`,
+   and macOS targets, `cargo-xwin`, NSIS/LLVM, Linux Swift, `osxcross`, `rcodesign`,
    `libdmg-hfsplus`, `hfsprogs`, Python DMG helpers, Node for the build),
    `node_modules`, the Platform client build and fetched Cargo crates.
-   `desktop-intents.yaml` builds the universal Swift library and Spotlight
-   metadata with Xcode on a macOS runner. The Linux builder includes those
-   files. Signing credentials stay on the VM.
+   The build context excludes local macOS binaries and metadata. Signing
+   credentials stay on the VM.
 3. Flux pins the image in `vibes-infra`, which runs it once as a Kubernetes Job
    on the VM. It mounts the OpenBao credentials as files, attaches a persistent
    build-cache volume (`ZOFF_BUILD_CACHE`) for Cargo and `cargo-xwin`, and
    attaches the download volume.
 4. `release/release.sh` does the rest:
    - Skips unless the version is newer than the live feed.
+   - Compiles the Swift App Intents for Apple Silicon and Intel on the Linux VM.
+     `macos/build-intents.sh` uses the macOS SDK from `osxcross`, links both
+     libraries with LLVM and combines them with `lipo`. Both architectures
+     must agree on the actions before Spotlight metadata is generated.
    - Builds `Zoff-Raycast.rayext` with Raycast’s CLI, checks the archive and
      creates a standalone `Zoff-Raycast-Import.zip` for folder imports.
      It signs both downloads with the Tauri key and records their URLs and
@@ -309,13 +312,21 @@ To regenerate the background, edit and render it at 660×400 and 1320×800 as
 combines them into a two-page Retina TIFF (72 DPI and 144 DPI).
 
 Add new build dependencies to the Dockerfile, never to `vibes-infra`. Never
-reuse a published version. To test the builder locally, generate the Swift
-artifacts with Xcode before sending the build context to Docker.
+reuse a published version. To test the release compiler without signing
+credentials, build the image and run just the App Intents step on Linux.
 
 ```sh
-bash apps/desktop/macos/build-intents.sh
-docker build --platform linux/amd64 -f apps/desktop/release/Dockerfile .
+docker build --platform linux/amd64 -t zoff-builder -f apps/desktop/release/Dockerfile .
+docker run --rm --platform linux/amd64 --network none --entrypoint bash zoff-builder apps/desktop/macos/build-intents.sh
 ```
+
+The release needs no macOS runner or prebuilt Swift files. The Linux Swift
+compiler emits the type names, localized strings and parameter summaries.
+`macos/metadata.py` fills the static fields from `macos/metadata-template.json`,
+which records the Xcode metadata format for the current types of actions and
+parameters. When adding a new type, compare both files in
+`release/macos/intents/Metadata.appintents` with the output of the same script
+on a Mac. Native development builds use Xcode’s metadata processor directly.
 
 Supported release targets: macOS 13.5+ Apple Silicon and Intel (DMG), Windows x64
 (NSIS), Linux x64 (AppImage, built on Ubuntu 24.04, so glibc 2.39+). Linux auto-updates require a writable AppImage;

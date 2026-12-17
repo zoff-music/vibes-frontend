@@ -6,6 +6,17 @@
 
 FROM crazymax/osxcross:26.1-r0-ubuntu@sha256:832e027d26eefd7189b9f742d363f629716bc5592e5b1427b11953f903422a64 AS osxcross
 
+# Match the Swift interfaces in the osxcross SDK. Keep the compiler and its
+# runtime, excluding Linux module maps that conflict with the Darwin SDK.
+FROM swift:6.2.1-noble@sha256:0e4716bd34384d22963a63afbdbc93be3129dfd0753185aa1ded27755abdcae8 AS swift
+RUN set -eu; out=/opt/swift; lib="$out/lib/swift"; cd /usr; \
+    mkdir -p "$out/bin" "$lib/clang" \
+    && cp /usr/bin/swift-frontend "$out/bin/" \
+    && cp -r /usr/lib/swift/shims "$lib/" \
+    && cp -r /usr/lib/swift/clang/include "$lib/clang/" \
+    && ldd /usr/bin/swift-frontend | awk '$3 ~ /\/lib\/swift\// {print $3}' \
+       | xargs realpath --relative-to=/usr | xargs cp --parents -t "$out"
+
 FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 AS libdmg
 ARG LIBDMG_COMMIT=fa1f1561cad074f5bd75811d3914a4d6191679e1
 ARG LIBDMG_SHA256=edfd8feffd2a4115405116ab1d96e3f25e00e7be7a334ac1851aff02077844e1
@@ -116,11 +127,9 @@ RUN mkdir -p apps/desktop/src-tauri/src \
     && cargo fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml \
     && rm -rf apps/desktop/src-tauri/src
 
+COPY --from=swift /opt/swift /opt/swift
+RUN /opt/swift/bin/swift-frontend -version && test -x /usr/bin/ld64.lld-18
 COPY --chown=builder:builder . .
-
-# Fail here if the Xcode job's artifacts didn't make it into the build context.
-RUN test -s apps/desktop/release/macos/intents/libZoffIntents.dylib \
-    && test -s apps/desktop/release/macos/intents/Metadata.appintents/extract.actionsdata
 
 # JavaScript dependencies and the Platform client bundle are built here.
 RUN --mount=type=cache,id=zoff-pnpm-store,target=/home/builder/.local/share/pnpm/store,uid=10001,gid=10001 \

@@ -63,5 +63,4 @@ test-results
 **/target
 apps/desktop/.cache
 apps/desktop/src-tauri/gen
-apps/desktop/release/macos/*
-!apps/desktop/release/macos/intents
+apps/desktop/release/macos

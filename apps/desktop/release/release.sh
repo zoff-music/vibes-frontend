@@ -85,6 +85,9 @@ export CARGO_BUILD_JOBS=${ZOFF_BUILD_JOBS:-2} CARGO_PROFILE_RELEASE_LTO=false CA
 overlay='{"bundle":{"createUpdaterArtifacts":true}}'
 cd "$desktop"
 
+log "Spotlight and Shortcuts (Apple Silicon and Intel)"
+bash macos/build-intents.sh
+
 log "Raycast extension"
 pnpm --dir ../raycast bundle --output "$out/Zoff-Raycast.rayext"
 unzip -tq "$out/Zoff-Raycast.rayext"
