@@ -16,13 +16,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('returns the published version from the update feed', async () => {
+it('returns a cached publication synchronously on repeat navigation', async () => {
   fetchMock.mockResolvedValue(Response.json({ version: '0.0.1' }));
   expect(await publishedDesktopRelease(getDesktopRelease)).toEqual({
     version: '0.0.1',
     raycast: null,
   });
-  expect(await publishedDesktopRelease(getDesktopRelease)).toEqual({
+  expect(publishedDesktopRelease(getDesktopRelease)).toEqual({
     version: '0.0.1',
     raycast: null,
   });
