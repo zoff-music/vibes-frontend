@@ -7,9 +7,7 @@ export function useDeviceSettings() {
   const navigate = useNavigate();
   const [localOpen, setLocalOpen] = useState(false);
   const base = homePanelBase(location.pathname);
-  const isOpen = base
-    ? location.pathname.endsWith('/settings/device')
-    : localOpen;
+  const isOpen = base ? location.pathname !== base : localOpen;
   const href = (open: boolean) => {
     const url = new URL(
       typeof window === 'undefined' ? location.href : window.location.href,

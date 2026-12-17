@@ -1,3 +1,5 @@
+import { homePanelBase } from './homePanel';
+
 interface NavigationPage {
   url: string;
   path?: string;
@@ -9,10 +11,10 @@ export function shouldTransitionPage(
   previous: NavigationPage,
   next: NavigationPage,
 ) {
-  const from =
-    new URL(previous.url).pathname.replace(/\/settings\/device\/?$/, '') || '/';
-  const to =
-    new URL(next.url).pathname.replace(/\/settings\/device\/?$/, '') || '/';
+  const previousPath = new URL(previous.url).pathname;
+  const nextPath = new URL(next.url).pathname;
+  const from = homePanelBase(previousPath) ?? previousPath;
+  const to = homePanelBase(nextPath) ?? nextPath;
   if (from === to) return false;
   // Panels in the same room retain the live provider and focused inputs.
   if (

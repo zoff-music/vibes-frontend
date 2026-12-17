@@ -13,7 +13,9 @@ export function shouldRevalidate({
 
   if (
     formAction &&
-    new URL(formAction, currentUrl).pathname === '/resources/profile' &&
+    ['/resources/profile', '/resources/agents'].includes(
+      new URL(formAction, currentUrl).pathname,
+    ) &&
     formMethod?.toUpperCase() === 'POST'
   ) {
     return false;

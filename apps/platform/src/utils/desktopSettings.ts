@@ -7,6 +7,7 @@ export type SettingsTab =
   | 'general'
   | 'appearance'
   | 'playback'
+  | 'agents'
   | 'remote'
   | 'room'
   | 'shortcuts'
@@ -25,6 +26,7 @@ export const SETTINGS_TAB_LABELS: Readonly<Record<SettingsTab, string>> = {
   general: 'General',
   appearance: 'Appearance',
   playback: 'Playback',
+  agents: 'AI agents',
   remote: 'Remote Control',
   room: 'Room',
   shortcuts: 'Shortcuts',
@@ -300,6 +302,7 @@ export const desktopSettingsSearchItems: readonly SettingsSearchItem[] = [
 export function searchDesktopSettings(
   query: string,
   hasRoom: boolean,
+  items: readonly SettingsSearchItem[] = desktopSettingsSearchItems,
 ): SettingsSearchItem[] {
   const terms = query
     .trim()
@@ -308,9 +311,7 @@ export function searchDesktopSettings(
     .filter((term) => term.length > 0);
   if (terms.length === 0) return [];
 
-  const available = desktopSettingsSearchItems.filter(
-    (item) => !item.requiresRoom || hasRoom,
-  );
+  const available = items.filter((item) => !item.requiresRoom || hasRoom);
 
   const scored: { item: SettingsSearchItem; score: number }[] = [];
   for (const item of available) {

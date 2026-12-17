@@ -2,6 +2,7 @@ import { useFetcher, useURLLocation } from '@kasperrt/smolter/preact';
 import { useEffect, useRef, useState } from 'preact/compat';
 import { useAutoRejoinStore } from '../../../stores/autoRejoinStore';
 import { usePersistentPlayerStore } from '../../../stores/persistentPlayerStore';
+import { homeSettingsTab } from '../../../utils/homePanel';
 import { getPreviousPath } from '../../../utils/navigationHistory';
 import {
   clearRoomReminder,
@@ -16,7 +17,7 @@ interface ReturnToRoomProps {
 
 export function ReturnToRoom({ onJoinRoom }: ReturnToRoomProps) {
   const location = useURLLocation();
-  const settingsOpen = location.pathname.endsWith('/settings/device');
+  const settingsOpen = Boolean(homeSettingsTab(location.pathname));
   const { data, load } = useFetcher<typeof clientLoader>();
   // Apply the preference on arrival, never while editing settings on this visit.
   const [autoRejoin] = useState(() => useAutoRejoinStore.getState().enabled);
