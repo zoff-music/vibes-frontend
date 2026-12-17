@@ -1,6 +1,6 @@
 import { safeWrap, safeWrapAsync, showToast } from '@vibes/shared';
 
-/** Mirrors `NativeMenuItem` in apps/desktop/src/bridge.ts. */
+/** Mirrors the native context menu entries in the desktop shell. */
 export interface NativeMenuItem {
   id?: string;
   label?: string;
@@ -37,10 +37,6 @@ export interface DesktopNowPlaying {
   canPlay: boolean;
   canSkip: boolean;
 }
-
-/** Commands the tray sends to whichever window is playing. */
-export type DesktopPlaybackCommand =
-  'play-pause' | 'next' | 'open' | `volume:${number}`;
 
 export interface DesktopUpdateState {
   status:
@@ -79,7 +75,10 @@ export type DesktopCastEvent =
  * Chrome and the mobile apps use.
  */
 export interface DesktopCast {
-  devices: () => Promise<DesktopCastDevice[]>;
+  startDiscovery: (
+    onDevices: (devices: DesktopCastDevice[]) => void,
+  ) => Promise<void>;
+  stopDiscovery: () => Promise<void>;
   connect: (
     deviceId: string,
     onEvent: (event: DesktopCastEvent) => void,
@@ -102,7 +101,7 @@ export interface WindowsTitleBar {
 interface ZoffDesktopBridge {
   readonly platform: string;
   readonly titleBar?: WindowsTitleBar;
-  updateState: () => DesktopUpdateState;
+  updateState: () => DesktopUpdateState | null;
   checkUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;
   readonly version: string;
@@ -118,12 +117,6 @@ interface ZoffDesktopBridge {
   ) => Promise<DesktopSettings | null>;
   openAccessibilitySettings: () => Promise<void>;
   nowPlaying: (state: DesktopNowPlaying) => void;
-  /** Tray window only: the playing window's latest state. */
-  trayState?: () => Promise<DesktopNowPlaying | null>;
-  /** Tray window only: control the playing window or open the main window. */
-  trayCommand?: (command: DesktopPlaybackCommand) => Promise<void>;
-  /** Tray window only: fit the popover window to its content. */
-  trayResize?: (height: number) => Promise<void>;
   /**
    * open: pop the room's player out into the floating window.
    * close: close the floating window. return: from the floating window, bring

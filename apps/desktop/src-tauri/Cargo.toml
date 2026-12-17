@@ -1,6 +1,6 @@
 [package]
 name = "zoff-desktop"
-version = "0.1.25"
+version = "0.1.26"
 edition = "2021"
 
 [build-dependencies]
@@ -8,7 +8,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6", "dynamic-acl", "x11", "dbus", "macos-private-api", "tray-icon", "image-png"] }
-serde = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 tauri-plugin-opener = "2"
 tauri-plugin-updater = "2"
@@ -23,9 +23,16 @@ hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 reqwest = { version = "0.13", default-features = false, features = ["stream", "rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-tokio = { version = "1", features = ["io-util", "macros", "net", "sync", "time"] }
-mdns-sd = { version = "0.22", default-features = false }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+mdns-sd = { version = "0.22", default-features = false, features = ["async"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "3"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
@@ -42,4 +49,3 @@ strip = true
 
 [dev-dependencies]
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

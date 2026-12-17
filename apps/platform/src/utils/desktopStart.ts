@@ -36,7 +36,7 @@ export function rejoinPath({
  * or the app asks for a safe start (`?safe`), it opens on Library instead.
  */
 export function startDesktopWindow() {
-  if (/ZoffFloating|ZoffTray/.test(navigator.userAgent)) return;
+  if (/ZoffFloating/.test(navigator.userAgent)) return;
 
   const url = new URL(location.href);
   const safe = url.searchParams.has('safe');

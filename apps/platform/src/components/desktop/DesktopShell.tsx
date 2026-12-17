@@ -1,25 +1,53 @@
 import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, safeWrap, useRoomStore } from '@vibes/shared';
-import { type ReactNode, useEffect } from 'preact/compat';
+import { lazy, type ReactNode, Suspense, useEffect } from 'preact/compat';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
+import { useRoomPreviewStore } from '../../stores/roomPreviewStore';
 import {
   isOnCurrentRoomPath,
   settingsTarget,
 } from '../../utils/desktopSettings';
 import { readLibrarySearch } from '../../utils/librarySearch';
 import { keepWindowTitle } from '../../utils/windowTitle';
-import { DesktopSettingsOverlay } from './DesktopSettingsOverlay';
 import { DesktopSidebar, librarySections } from './DesktopSidebar';
 import {
   DesktopToolbar,
   desktopAddFieldId,
   desktopSearchId,
 } from './DesktopToolbar';
-import { RoomPreviewPanel } from './RoomPreviewPanel';
 import { useArtworkPalette } from './useArtworkPalette';
 import { useWindowsTitleBar, WindowsCaptionButtons } from './WindowsTitleBar';
+
+const DesktopSettingsOverlay = lazy(async () => ({
+  default: (await import('./DesktopSettingsOverlay')).DesktopSettingsOverlay,
+}));
+const RoomPreviewPanel = lazy(async () => ({
+  default: (await import('./RoomPreviewPanel')).RoomPreviewPanel,
+}));
+
+// Neither panel needs its router subscriptions, fetchers or player/settings
+// code while browsing the Library with the panels closed.
+function DesktopPanels() {
+  const preview = useRoomPreviewStore((state) => Boolean(state.room));
+  const settings = useDesktopUiStore((state) => Boolean(state.settingsModal));
+
+  return (
+    <>
+      {preview && (
+        <Suspense fallback={null}>
+          <RoomPreviewPanel />
+        </Suspense>
+      )}
+      {settings && (
+        <Suspense fallback={null}>
+          <DesktopSettingsOverlay />
+        </Suspense>
+      )}
+    </>
+  );
+}
 
 interface DesktopShellProps {
   children: ReactNode;
@@ -239,8 +267,7 @@ export function DesktopShell({ children }: DesktopShellProps) {
         )}
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
-      <RoomPreviewPanel />
-      <DesktopSettingsOverlay />
+      <DesktopPanels />
       {titleBar && !cinema && <WindowsCaptionButtons bar={titleBar} />}
     </div>
   );

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { rowWindow } from './rowWindow';
+import { libraryWindow, rowWindow } from './rowWindow';
 
 describe('desktop list window', () => {
+  it('loads only the part of the Library visible below featured rooms', () => {
+    const below = libraryWindow(-600, 580, 58, 500);
+    expect(below).toEqual({ start: 0, end: 0 });
+    const first = libraryWindow(-348, 580, 58, 500, below);
+    expect(first).toEqual({ start: 0, end: 8 });
+    const full = libraryWindow(0, 580, 58, 500, first);
+    expect(full.end).toBe(14);
+    expect(libraryWindow(-348, 580, 58, 500, full)).toEqual(first);
+  });
+
   it('reuses a buffered window until scrolling reaches its margin', () => {
     const initial = rowWindow(0, 580, 58, 500);
     expect(initial).toEqual({ start: 0, end: 16 });

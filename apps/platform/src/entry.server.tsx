@@ -28,6 +28,15 @@ export const documentPreloads = [
 
 export const routes = fileRoutes;
 
+// The tray uses this markup and Platform's CSS, with no client application.
+export async function renderDesktopTray() {
+  const [{ renderToString }, { TrayPlayer }] = await Promise.all([
+    import('preact-render-to-string'),
+    import('./components/desktop/TrayPlayer'),
+  ]);
+  return renderToString(<TrayPlayer />);
+}
+
 export const handleDataRequest = (request: Request) =>
   dispatchRoute(request, routes);
 

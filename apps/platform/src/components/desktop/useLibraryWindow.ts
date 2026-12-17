@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/compat';
-import { rowWindow } from './rowWindow';
+import { isDesktopShell } from '../../root/clientRootData';
+import { libraryWindow } from './rowWindow';
 
 // h-14 rows with a 0.125rem gap. The list scrolls with the document,
 // below the toolbar and the (optional, responsive) Live Now cards.
@@ -7,7 +8,12 @@ export const libraryRowRem = 3.625;
 
 export function useLibraryWindow(total: number) {
   const list = useRef<HTMLUListElement>(null);
-  const [range, setRange] = useState({ start: 0, end: 18 });
+  // The list reserves its full height. Measure before first paint so rows
+  // outside that first window never issue thumbnail or playback requests.
+  const [range, setRange] = useState(() => ({
+    start: 0,
+    end: isDesktopShell() ? 0 : 18,
+  }));
 
   useLayoutEffect(() => {
     const element = list.current;
@@ -18,7 +24,7 @@ export function useLibraryWindow(total: number) {
     const update = () => {
       const top = window.scrollY - offset;
       const height = window.innerHeight;
-      setRange((prev) => rowWindow(top, height, rowHeight, total, prev));
+      setRange((prev) => libraryWindow(top, height, rowHeight, total, prev));
     };
     const measure = () => {
       offset = element.getBoundingClientRect().top + window.scrollY;

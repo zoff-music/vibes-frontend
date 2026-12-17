@@ -1,9 +1,7 @@
-import { castManager as googleCastManager } from './CastManager';
 import { isDesktopApp } from './constants';
-import { DesktopCastManager } from './DesktopCastManager';
 
-/** Chrome's Cast SDK on the web; the native Cast sender in the desktop app. */
+// Keep Chrome's sender and its local emulator out of desktop rooms.
 export const castManager = isDesktopApp()
-  ? new DesktopCastManager()
-  : googleCastManager;
+  ? new (await import('./DesktopCastManager')).DesktopCastManager()
+  : (await import('./CastManager')).castManager;
 export type { LocalCastMessage } from './types';

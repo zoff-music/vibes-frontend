@@ -8,7 +8,7 @@
 //! a send/disconnect pair.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     net::{IpAddr, SocketAddr},
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -17,6 +17,7 @@ use std::{
     time::Duration,
 };
 
+use futures_util::{stream, Stream, StreamExt};
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::ipc::Channel;
@@ -47,11 +48,12 @@ const RECEIVER_NAMESPACE: &str = "urn:x-cast:com.google.cast.receiver";
 const SENDER_ID: &str = "sender-zoff";
 const PLATFORM_ID: &str = "receiver-0";
 const MAX_FRAME: usize = 1 << 20;
+const PENDING_MESSAGES: usize = 16;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const HEARTBEAT: Duration = Duration::from_secs(5);
 const IDLE_TIMEOUT: Duration = Duration::from_secs(20);
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 struct Device {
     id: String,
     name: String,
@@ -83,30 +85,42 @@ pub enum CastEvent {
     Closed { reason: String },
 }
 
-enum Outgoing {
-    Message(String),
-    Stop,
-}
-
 struct ActiveSession {
     generation: u64,
-    outgoing: mpsc::UnboundedSender<Outgoing>,
+    outgoing: mpsc::Sender<String>,
 }
 
 #[derive(Default)]
 pub struct Cast {
-    browsing: Mutex<bool>,
-    devices: Arc<Mutex<HashMap<String, Device>>>,
+    discovery: Mutex<Option<Discovery>>,
     session: Arc<Mutex<Option<ActiveSession>>>,
     generation: AtomicU64,
 }
 
-impl Cast {
-    /// Starts Bonjour discovery on first use and returns what has resolved so far.
-    pub fn devices(&self) -> Result<Vec<CastDevice>, String> {
-        self.start_browsing()?;
-        let devices = self.devices.lock().map_err(|e| e.to_string())?;
-        let mut list: Vec<CastDevice> = devices
+/// A picker subscribes to snapshots. The connected receiver owns a separate
+/// session and does not need the Bonjour daemon once all pickers close.
+#[derive(Default)]
+struct Directory {
+    devices: HashMap<String, Device>,
+    subscribers: HashMap<String, Channel<Vec<CastDevice>>>,
+}
+
+impl Directory {
+    fn update(&mut self, fullname: String, resolved: Option<Device>) -> bool {
+        if let Some(device) = resolved {
+            if self.devices.get(&fullname) == Some(&device) {
+                return false;
+            }
+            self.devices.insert(fullname, device);
+            true
+        } else {
+            self.devices.remove(&fullname).is_some()
+        }
+    }
+
+    fn snapshot(&self) -> Vec<CastDevice> {
+        let mut list: Vec<CastDevice> = self
+            .devices
             .values()
             .map(|device| CastDevice {
                 id: device.id.clone(),
@@ -114,52 +128,125 @@ impl Cast {
                 model: device.model.clone(),
             })
             .collect();
-        list.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
-        list.dedup_by(|a, b| a.id == b.id);
-        Ok(list)
+        list.sort_by_cached_key(|device| device.name.to_lowercase());
+        let mut seen = HashSet::new();
+        list.retain(|device| seen.insert(device.id.clone()));
+        list
     }
+}
 
-    fn start_browsing(&self) -> Result<(), String> {
-        let mut browsing = self.browsing.lock().map_err(|e| e.to_string())?;
-        if *browsing {
-            return Ok(());
-        }
+struct Discovery {
+    daemon: mdns_sd::ServiceDaemon,
+    directory: Arc<Mutex<Directory>>,
+    task: tauri::async_runtime::JoinHandle<()>,
+}
+
+impl Discovery {
+    fn start() -> Result<Self, String> {
         let daemon = mdns_sd::ServiceDaemon::new().map_err(|e| e.to_string())?;
-        let receiver = daemon.browse(SERVICE_TYPE).map_err(|e| e.to_string())?;
-        let devices = self.devices.clone();
-        std::thread::Builder::new()
-            .name("zoff-cast-discovery".into())
-            .spawn(move || {
-                // Keeps the daemon alive for the app's lifetime.
-                let _daemon = daemon;
-                while let Ok(event) = receiver.recv() {
-                    let Ok(mut devices) = devices.lock() else {
-                        return;
-                    };
-                    match event {
-                        mdns_sd::ServiceEvent::ServiceResolved(service) => {
-                            if let Some(device) = device_from_service(&service) {
-                                devices.insert(service.fullname.clone(), device);
-                            }
-                        }
-                        mdns_sd::ServiceEvent::ServiceRemoved(_, fullname) => {
-                            devices.remove(&fullname);
-                        }
-                        _ => {}
+        let events = daemon.browse(SERVICE_TYPE).map_err(|e| {
+            let _ = daemon.shutdown();
+            e.to_string()
+        })?;
+        let directory = Arc::new(Mutex::new(Directory::default()));
+        let updates = directory.clone();
+        let task = tauri::async_runtime::spawn(async move {
+            while let Ok(event) = events.recv_async().await {
+                let (fullname, device) = match event {
+                    mdns_sd::ServiceEvent::ServiceResolved(service) => {
+                        let Some(device) = device_from_service(&service) else {
+                            continue;
+                        };
+                        (service.fullname.clone(), Some(device))
                     }
+                    mdns_sd::ServiceEvent::ServiceRemoved(_, fullname) => (fullname, None),
+                    _ => continue,
+                };
+                let (devices, subscribers) = {
+                    let Ok(mut current) = updates.lock() else {
+                        break;
+                    };
+                    if !current.update(fullname, device) {
+                        continue;
+                    }
+                    (
+                        current.snapshot(),
+                        current.subscribers.values().cloned().collect::<Vec<_>>(),
+                    )
+                };
+                for subscriber in subscribers {
+                    let _ = subscriber.send(devices.clone());
                 }
-            })
-            .map_err(|e| e.to_string())?;
-        *browsing = true;
+            }
+        });
+        Ok(Self {
+            daemon,
+            directory,
+            task,
+        })
+    }
+}
+
+impl Drop for Discovery {
+    fn drop(&mut self) {
+        self.task.abort();
+        let _ = self.daemon.shutdown();
+    }
+}
+
+impl Cast {
+    pub fn browse(&self, window: &str, channel: Channel<Vec<CastDevice>>) -> Result<(), String> {
+        let mut discovery = self.discovery.lock().map_err(|e| e.to_string())?;
+        let browser = match discovery.as_mut() {
+            Some(existing) => existing,
+            None => discovery.insert(Discovery::start()?),
+        };
+        let mut directory = browser.directory.lock().map_err(|e| e.to_string())?;
+        if let Err(error) = channel.send(directory.snapshot()) {
+            let unused = directory.subscribers.is_empty();
+            drop(directory);
+            if unused {
+                *discovery = None;
+            }
+            return Err(error.to_string());
+        }
+        directory.subscribers.insert(window.to_owned(), channel);
         Ok(())
     }
 
+    pub fn stop_browsing(&self, window: &str) {
+        let Ok(mut discovery) = self.discovery.lock() else {
+            return;
+        };
+        let Some(browser) = discovery.as_ref() else {
+            return;
+        };
+        let empty = {
+            let Ok(mut directory) = browser.directory.lock() else {
+                return;
+            };
+            directory.subscribers.remove(window);
+            directory.subscribers.is_empty()
+        };
+        if empty {
+            *discovery = None;
+        }
+    }
+
     fn device(&self, id: &str) -> Result<Device, String> {
-        let devices = self.devices.lock().map_err(|e| e.to_string())?;
-        devices
-            .values()
-            .find(|device| device.id == id)
-            .cloned()
+        let discovery = self.discovery.lock().map_err(|e| e.to_string())?;
+        discovery
+            .as_ref()
+            .and_then(|browser| {
+                browser
+                    .directory
+                    .lock()
+                    .ok()?
+                    .devices
+                    .values()
+                    .find(|device| device.id == id)
+                    .cloned()
+            })
             .ok_or_else(|| "That Cast device is no longer available".into())
     }
 
@@ -174,7 +261,7 @@ impl Cast {
         self.disconnect();
 
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        let (outgoing, rx) = mpsc::unbounded_channel();
+        let (outgoing, rx) = mpsc::channel(PENDING_MESSAGES);
         let (ready, ready_rx) = oneshot::channel();
         {
             let mut session = self.session.lock().map_err(|e| e.to_string())?;
@@ -216,21 +303,27 @@ impl Cast {
         }
     }
 
-    pub fn send(&self, message: String) -> Result<(), String> {
-        serde_json::from_str::<Value>(&message).map_err(|_| "Cast messages must be JSON")?;
-        let session = self.session.lock().map_err(|e| e.to_string())?;
-        let active = session.as_ref().ok_or("Not casting")?;
-        active
-            .outgoing
-            .send(Outgoing::Message(message))
+    pub async fn send(&self, message: String) -> Result<(), String> {
+        if message.len() > MAX_FRAME {
+            return Err("Cast message too large".into());
+        }
+        serde_json::from_str::<serde::de::IgnoredAny>(&message)
+            .map_err(|_| "Cast messages must be JSON")?;
+        let outgoing = {
+            let session = self.session.lock().map_err(|e| e.to_string())?;
+            session.as_ref().ok_or("Not casting")?.outgoing.clone()
+        };
+        outgoing
+            .send(message)
+            .await
             .map_err(|_| "The Cast session has ended".into())
     }
 
     pub fn disconnect(&self) {
         if let Ok(mut session) = self.session.lock() {
-            if let Some(active) = session.take() {
-                let _ = active.outgoing.send(Outgoing::Stop);
-            }
+            // Closing the sender lets the session drain accepted commands
+            // before sending STOP, even when its queue was full.
+            *session = None;
         }
     }
 }
@@ -272,7 +365,7 @@ fn device_from_service(service: &mdns_sd::ResolvedService) -> Option<Device> {
 
 async fn run_session(
     device: &Device,
-    mut outgoing: mpsc::UnboundedReceiver<Outgoing>,
+    mut outgoing: mpsc::Receiver<String>,
     ready: oneshot::Sender<Result<String, String>>,
     events: &Channel<CastEvent>,
 ) -> Result<(), String> {
@@ -289,8 +382,7 @@ async fn run_session(
         Err(error) => return Err(fail(&mut ready, error)),
     };
     let (reader, mut writer) = tokio::io::split(stream);
-    let (incoming_tx, mut incoming) = mpsc::unbounded_channel();
-    tauri::async_runtime::spawn(read_frames(reader, incoming_tx));
+    let mut incoming = std::pin::pin!(read_frames(reader));
 
     let mut request_id = 1_u64;
     let mut transport: Option<String> = None;
@@ -314,7 +406,7 @@ async fn run_session(
     let mut last_seen = Instant::now();
     loop {
         tokio::select! {
-            frame = incoming.recv() => {
+            frame = incoming.next() => {
                 let Some(frame) = frame else {
                     return Err(fail(&mut ready, "The Cast device closed the connection".into()));
                 };
@@ -359,11 +451,11 @@ async fn run_session(
                 }
             }
             command = outgoing.recv() => match command {
-                Some(Outgoing::Message(payload)) => {
+                Some(payload) => {
                     let Some(transport) = &transport else { continue };
                     write_frame(&mut writer, &encode_message(SENDER_ID, transport, ZOFF_NAMESPACE, &payload)).await?;
                 }
-                Some(Outgoing::Stop) | None => {
+                None => {
                     if !session_id.is_empty() {
                         request_id += 1;
                         let stop = json!({ "type": "STOP", "sessionId": session_id, "requestId": request_id });
@@ -373,7 +465,7 @@ async fn run_session(
                         let _ = write_json(&mut writer, transport, CONNECTION_NAMESPACE, &json!({ "type": "CLOSE" })).await;
                     }
                     let _ = write_json(&mut writer, PLATFORM_ID, CONNECTION_NAMESPACE, &json!({ "type": "CLOSE" })).await;
-                    let _ = writer.shutdown().await;
+                    let _ = timeout(IDLE_TIMEOUT, writer.shutdown()).await;
                     return Ok(());
                 }
             },
@@ -472,27 +564,22 @@ struct Frame {
     payload: String,
 }
 
-async fn read_frames<R: AsyncRead + Unpin>(mut reader: R, frames: mpsc::UnboundedSender<Frame>) {
-    loop {
-        let mut header = [0_u8; 4];
-        if reader.read_exact(&mut header).await.is_err() {
-            return;
+/// Keep a partial read alive across select! branches. Dropping the session
+/// drops the reader and its reusable buffer, even if the peer stays silent.
+fn read_frames(reader: impl AsyncRead + Unpin) -> impl Stream<Item = Frame> {
+    stream::unfold((reader, Vec::new()), |(mut reader, mut body)| async move {
+        loop {
+            let length = reader.read_u32().await.ok()? as usize;
+            if length > MAX_FRAME {
+                return None;
+            }
+            body.resize(length, 0);
+            reader.read_exact(&mut body).await.ok()?;
+            if let Some(frame) = decode_message(&body) {
+                return Some((frame, (reader, body)));
+            }
         }
-        let length = u32::from_be_bytes(header) as usize;
-        if length > MAX_FRAME {
-            return;
-        }
-        let mut body = vec![0_u8; length];
-        if reader.read_exact(&mut body).await.is_err() {
-            return;
-        }
-        let Some(frame) = decode_message(&body) else {
-            continue;
-        };
-        if frames.send(frame).is_err() {
-            return;
-        }
-    }
+    })
 }
 
 async fn write_json<W: AsyncWrite + Unpin>(
@@ -513,9 +600,9 @@ async fn write_frame<W: AsyncWrite + Unpin>(writer: &mut W, body: &[u8]) -> Resu
     let mut frame = Vec::with_capacity(body.len() + 4);
     frame.extend_from_slice(&(body.len() as u32).to_be_bytes());
     frame.extend_from_slice(body);
-    writer
-        .write_all(&frame)
+    timeout(IDLE_TIMEOUT, writer.write_all(&frame))
         .await
+        .map_err(|_| "The Cast device stopped reading messages")?
         .map_err(|e| format!("Lost connection to the Cast device ({e})"))
 }
 
@@ -601,6 +688,33 @@ fn decode_message(bytes: &[u8]) -> Option<Frame> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn discovery_only_publishes_changes_and_lists_each_receiver_once() {
+        let mut directory = Directory::default();
+        let receiver = Device {
+            id: "tv".into(),
+            name: "TV".into(),
+            model: "Test".into(),
+            address: "127.0.0.1:8009".parse().unwrap(),
+        };
+        assert!(directory.update("one".into(), Some(receiver.clone())));
+        assert!(!directory.update("one".into(), Some(receiver.clone())));
+        assert!(directory.update("two".into(), Some(receiver.clone())));
+        assert_eq!(directory.snapshot().len(), 1);
+        assert!(directory.update("one".into(), None));
+        assert!(!directory.update("one".into(), None));
+        assert!(directory.update(
+            "two".into(),
+            Some(Device {
+                name: "Den".into(),
+                ..receiver
+            })
+        ));
+        assert_eq!(directory.snapshot()[0].name, "Den");
+        assert!(directory.update("two".into(), None));
+        assert!(directory.snapshot().is_empty());
+    }
+
     /// A minimal Cast device: TLS with a self-signed certificate, LAUNCH →
     /// RECEIVER_STATUS, a Zoff receiver that says `receiverReady`, and STOP.
     async fn fake_receiver(
@@ -621,12 +735,11 @@ mod tests {
             .await
             .unwrap();
         let (reader, mut writer) = tokio::io::split(tls);
-        let (tx, mut frames) = mpsc::unbounded_channel();
-        tokio::spawn(read_frames(reader, tx));
+        let mut frames = std::pin::pin!(read_frames(reader));
         let reply = |source: &str, namespace: &str, payload: Value| {
             encode_message(source, SENDER_ID, namespace, &payload.to_string())
         };
-        while let Some(frame) = frames.recv().await {
+        while let Some(frame) = frames.next().await {
             let message: Value = serde_json::from_str(&frame.payload).unwrap_or(Value::Null);
             let body = match (frame.namespace.as_str(), message["type"].as_str()) {
                 (RECEIVER_NAMESPACE, Some("LAUNCH")) => {
@@ -666,6 +779,37 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn partial_cast_frames_survive_other_events_and_release_the_reader_on_drop() {
+        let (reader, mut peer) = tokio::io::duplex(1024);
+        let body = encode_message("tv", SENDER_ID, ZOFF_NAMESPACE, "hello");
+        let header = (body.len() as u32).to_be_bytes();
+        {
+            let mut frames = std::pin::pin!(read_frames(reader));
+            for part in [&header[..2], &header[2..], &body[..3]] {
+                peer.write_all(part).await.unwrap();
+                tokio::select! {
+                    biased;
+                    _ = frames.next() => panic!("Incomplete frame"),
+                    _ = std::future::ready(()) => {}
+                }
+            }
+            peer.write_all(&body[3..]).await.unwrap();
+            let frame = timeout(Duration::from_secs(1), frames.next())
+                .await
+                .unwrap();
+            assert_eq!(frame, decode_message(&body));
+        }
+        assert!(peer.write_all(&header).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn oversized_frames_are_rejected_before_reading_the_body() {
+        let header = (MAX_FRAME as u32 + 1).to_be_bytes();
+        let mut frames = std::pin::pin!(read_frames(&header[..]));
+        assert_eq!(frames.next().await, None);
+    }
+
+    #[tokio::test]
     async fn casts_to_the_zoff_receiver_over_tls() {
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
@@ -687,15 +831,14 @@ mod tests {
             }
             Ok(())
         });
-        let (outgoing, rx) = mpsc::unbounded_channel();
+        let (outgoing, rx) = mpsc::channel(PENDING_MESSAGES);
         let (ready, ready_rx) = oneshot::channel();
         let session = tokio::spawn(async move { run_session(&device, rx, ready, &channel).await });
 
         assert_eq!(ready_rx.await.unwrap(), Ok("session-1".to_owned()));
         outgoing
-            .send(Outgoing::Message(
-                r#"{"action":"joinRoom","roomId":"electro"}"#.into(),
-            ))
+            .send(r#"{"action":"joinRoom","roomId":"electro"}"#.into())
+            .await
             .unwrap();
         let join = received.recv().await.unwrap();
         assert_eq!(
@@ -718,7 +861,7 @@ mod tests {
         .await
         .expect("receiverReady forwarded to the webview");
 
-        outgoing.send(Outgoing::Stop).unwrap();
+        drop(outgoing);
         let stop = received.recv().await.unwrap();
         assert!(stop.payload.contains("session-1"));
         assert_eq!(session.await.unwrap(), Ok(()));

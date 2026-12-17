@@ -5,8 +5,15 @@ on:
     paths:
       - .github/workflows/desktop-windows.yaml
       - apps/desktop/src-tauri/src/main.rs
+      - apps/desktop/src-tauri/src/controls.rs
+      - apps/desktop/src-tauri/src/menu.rs
       - apps/desktop/src-tauri/src/tray.rs
+      - apps/desktop/src-tauri/src/webview2.rs
       - apps/desktop/src/bridge.ts
+      - apps/desktop/src/build.ts
+      - apps/desktop/src/nativeTheme.ts
+      - apps/desktop/src/tray.ts
+      - apps/desktop/src/windowActivity.ts
       - apps/desktop/src/windowsLifecycle.test.ts
       - apps/platform/src/components/desktop/WindowsTitleBar.tsx
 

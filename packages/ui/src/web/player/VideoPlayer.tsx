@@ -1168,6 +1168,17 @@ const VideoPlayerSession = ({
       ) {
         expectedPlayingStateRef.current = null;
       } else if (state === YOUTUBE_STATE_PAUSED) {
+        // A muted desktop player can emit PAUSED at zero during loadVideoById,
+        // before the incoming track reaches its start offset. Treating it as
+        // user input pauses the room and prevents a minimized player starting.
+        if (
+          autoplayOnly &&
+          pendingVideoIdRef.current &&
+          pendingVideoIdRef.current ===
+            playbackState.currentPlaylistItem?.sourceId
+        ) {
+          return;
+        }
         expectedPlayingStateRef.current = null;
 
         if (!isVisible && !isCastReceiver) return;
@@ -1182,6 +1193,7 @@ const VideoPlayerSession = ({
     [
       debugLog,
       allowUnmutedAutoplay,
+      autoplayOnly,
       canPlayAudio,
       isCastReceiver,
       isVisible,

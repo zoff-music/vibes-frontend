@@ -20,6 +20,7 @@ import React, {
   useRef,
   useState,
 } from 'preact/compat';
+import { isDesktopShell } from '../../root/clientRootData';
 import {
   desktopShortcut,
   type NativeMenuItem,
@@ -46,6 +47,8 @@ interface DesktopQueueListProps {
 }
 
 const DEFAULT_VIEWPORT_HEIGHT = 640;
+const QUEUE_OVERSCAN = 4;
+const emptyRange = { start: 0, end: 0 };
 const providerName = { youtube: 'YouTube', soundcloud: 'SoundCloud' } as const;
 
 /**
@@ -68,6 +71,11 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
 }: DesktopQueueListProps) {
   const total = playlistItems.length;
   const [{ range, artwork }, setViewport] = useState(() => {
+    // The list reserves its full height. Measure the desktop inspector
+    // before the first paint, before starting requests for any covers.
+    if (scrollRef && isDesktopShell()) {
+      return { range: emptyRange, artwork: emptyRange };
+    }
     const initial = rowWindow(
       0,
       DEFAULT_VIEWPORT_HEIGHT,
@@ -84,7 +92,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
     range.start === 0 && !filtered,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scroller = scrollRef?.current;
     if (!scroller || total === 0) return;
 
@@ -95,7 +103,7 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
     const measure = () => {
       frame = 0;
       const top = scroller.scrollTop;
-      const height = scroller.clientHeight || DEFAULT_VIEWPORT_HEIGHT;
+      const height = scroller.clientHeight;
       const now = performance.now();
       const speed = Math.abs(top - lastTop) / Math.max(1, now - lastTime);
       lastTop = top;
@@ -104,13 +112,16 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
       // Keep existing covers, but skip new decodes during a fast fling.
       const fast = speed > QUEUE_ROW_HEIGHT / 16;
       setViewport((prev) => {
-        const range = rowWindow(
-          top,
-          height,
-          QUEUE_ROW_HEIGHT,
-          total,
-          prev.range,
-        );
+        const range = height
+          ? rowWindow(
+              top,
+              height,
+              QUEUE_ROW_HEIGHT,
+              total,
+              prev.range,
+              QUEUE_OVERSCAN,
+            )
+          : emptyRange;
         const artwork = fast ? prev.artwork : range;
         if (prev.range === range && prev.artwork === artwork) return prev;
         return { range, artwork };

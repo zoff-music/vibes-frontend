@@ -4,6 +4,8 @@ export interface ShellAssets {
   stylesheet: string;
   font?: string;
   themeScript: string;
+  /** The native tray only needs the pre-rendered controls and stylesheet. */
+  tray?: string;
 }
 
 // Applies the saved theme before the first paint, matching the server's
@@ -25,27 +27,29 @@ const bootStyles = `#root:empty{position:fixed;inset:0;background:linear-gradien
  * rendering. `data-shell="desktop"` makes the client boot without hydration.
  */
 export function createShellDocument(assets: ShellAssets): string {
+  const tray = assets.tray;
   return [
     '<!doctype html>',
-    '<html lang="en" class="initial-control-paint page-transitions motion-safe:scroll-smooth" data-shell="desktop" data-playback-gesture-unlocked="true">',
+    tray
+      ? '<html lang="en" data-shell="desktop">'
+      : '<html lang="en" class="initial-control-paint page-transitions motion-safe:scroll-smooth" data-shell="desktop" data-playback-gesture-unlocked="true">',
     '<head>',
     '<meta charset="UTF-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
     '<title>Zoff</title>',
     `<script>${bootScript}</script>`,
     `<script>${assets.themeScript.trim()}</script>`,
-    `<script>${artworkScript}</script>`,
+    ...(tray ? [] : [`<script>${artworkScript}</script>`]),
     ...(assets.font
       ? [
           `<link rel="preload" href="${assets.font}" as="font" type="font/woff2" crossorigin="anonymous" />`,
         ]
       : []),
     `<link rel="stylesheet" href="${assets.stylesheet}" />`,
-    `<style>${bootStyles}</style>`,
-    ...assets.headTags,
+    ...(tray ? [] : [`<style>${bootStyles}</style>`, ...assets.headTags]),
     '</head>',
     '<body>',
-    '<div id="root"></div>',
+    tray ?? '<div id="root"></div>',
     '</body>',
     '</html>',
     '',

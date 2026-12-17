@@ -2,15 +2,26 @@
 #[cfg(target_os = "macos")]
 mod calls;
 mod cast;
+mod controls;
+#[cfg(target_os = "macos")]
 mod memory;
+mod menu;
+mod popup;
+mod native {
+    include!("../../dist/native.rs");
+}
 #[cfg(target_os = "macos")]
 mod relaunch;
 mod server;
 mod sharing;
 mod tray;
+mod updates;
+#[cfg(any(target_os = "macos", test))]
 mod watchdog;
+#[cfg(windows)]
+mod webview2;
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{webview::PageLoadEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt as AutostartExt;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
@@ -39,13 +50,13 @@ fn media_keys_trusted() -> bool {
 
 fn initial_background_color(floating: bool) -> tauri::window::Color {
     if floating {
-        return tauri::window::Color(18, 11, 30, 255);
+        return native::DARK;
     }
     #[cfg(target_os = "macos")]
     if !sharing::is_dark_appearance() {
-        return tauri::window::Color(246, 235, 255, 255);
+        return native::LIGHT;
     }
-    tauri::window::Color(18, 11, 30, 255)
+    native::DARK
 }
 
 fn is_allowed_embed_host(host: &str) -> bool {
@@ -99,36 +110,50 @@ impl Default for Settings {
 struct Preferences(Mutex<Settings>);
 
 #[derive(Default)]
-struct Playback(Mutex<std::collections::HashMap<String, bool>>);
-
-#[derive(Default)]
 struct PendingCommands(Mutex<Vec<String>>);
 
-/// The latest now-playing state each window reported, for the tray popover.
+/// One typed report drives the menu, tray, media keys and window lifecycle.
+#[derive(Clone, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct NowPlaying {
+    room_id: Option<String>,
+    room_name: Option<String>,
+    title: Option<String>,
+    publisher: Option<String>,
+    thumbnail_url: Option<String>,
+    duration_ms: f64,
+    position_ms: f64,
+    position_at: f64,
+    volume: f64,
+    is_playing: bool,
+    can_play: bool,
+    can_skip: bool,
+}
+
 #[derive(Default)]
-struct NowPlayingStates(Mutex<std::collections::HashMap<String, serde_json::Value>>);
+struct NowPlayingStates(Mutex<std::collections::HashMap<String, Arc<NowPlaying>>>);
 
 /// The playing window's state, when it is in a room.
-fn player_state(app: &tauri::AppHandle) -> Option<serde_json::Value> {
-    let label = player(app)?.label().to_owned();
+fn player_state(app: &tauri::AppHandle) -> Option<Arc<NowPlaying>> {
+    let window = player(app)?;
     let states = app.state::<NowPlayingStates>();
     let states = states.0.lock().ok()?;
     states
-        .get(&label)
-        .filter(|state| state.get("roomId").is_some_and(|id| id.is_string()))
+        .get(window.label())
+        .filter(|state| state.room_id.is_some())
         .cloned()
 }
 
 /// Whether any window is playing a room right now.
+#[cfg(target_os = "macos")]
 fn anything_playing(app: &tauri::AppHandle) -> bool {
     let states = app.state::<NowPlayingStates>();
     let Ok(states) = states.0.lock() else {
         return true;
     };
-    states.values().any(|state| {
-        state.get("roomId").is_some_and(|id| id.is_string())
-            && state.get("isPlaying").and_then(|playing| playing.as_bool()) == Some(true)
-    })
+    states
+        .values()
+        .any(|state| state.room_id.is_some() && state.is_playing)
 }
 
 /// Brings the playing window (floating or main) forward, or opens Zoff.
@@ -144,8 +169,8 @@ fn focus_player(app: &tauri::AppHandle) {
 }
 
 fn tray_window(window: &WebviewWindow) -> Result<(), String> {
-    trusted(window)?;
-    if window.label() == tray::LABEL {
+    // IPC can supply only the origin. Check the actual top-level page as well.
+    if window.label() == tray::LABEL && window.url().is_ok_and(|url| tray::is_page(&url)) {
         Ok(())
     } else {
         Err("Tray controls are only available to the tray".into())
@@ -154,11 +179,11 @@ fn tray_window(window: &WebviewWindow) -> Result<(), String> {
 
 #[tauri::command]
 fn tray_state(
-    app: tauri::AppHandle,
     window: WebviewWindow,
-) -> Result<Option<serde_json::Value>, String> {
+    on_state: tauri::ipc::Channel<tray::Event>,
+) -> Result<(), String> {
     tray_window(&window)?;
-    Ok(player_state(&app))
+    tray::connect(&window, on_state)
 }
 
 #[tauri::command]
@@ -183,7 +208,7 @@ fn tray_command(
         }
         return Ok(());
     }
-    if !["play-pause", "next"].contains(&command.as_str()) {
+    if !["play-pause", "next", "mute"].contains(&command.as_str()) {
         return Err("Unknown tray command".into());
     }
     run_playback_command(&app, &command)
@@ -259,14 +284,13 @@ fn sync_media_shortcuts(app: &tauri::AppHandle, enabled: bool) -> Result<bool, S
 
 fn run_playback_command(app: &tauri::AppHandle, command: &str) -> Result<(), String> {
     if let Some(target) = player(app) {
-        let state = app.state::<Playback>();
+        let state = app.state::<NowPlayingStates>();
         let active = state
             .0
             .lock()
             .map_err(|e| e.to_string())?
             .get(target.label())
-            .copied()
-            .unwrap_or(false);
+            .is_some_and(|state| state.room_id.is_some());
         dispatch(
             &target,
             if command == "play-pause" && !active {
@@ -292,49 +316,42 @@ fn run_playback_command(app: &tauri::AppHandle, command: &str) -> Result<(), Str
     Ok(())
 }
 
-/// Only replace the frame once the main UI has loaded. Keeping the native
-/// menu attached (but hidden) preserves its accelerators and dynamic items
-/// without adding a menu strip to the main window or the floating player.
+/// Show the custom frame once the main UI is ready. The hidden native menu
+/// supplies accelerators and the Zoff button's dynamic items.
 #[cfg(windows)]
 #[tauri::command]
-fn install_title_bar(window: WebviewWindow, rid: tauri::ResourceId) -> Result<(), String> {
+fn install_title_bar(window: WebviewWindow) -> Result<(), String> {
     trusted(&window)?;
     if window.label() != "main" {
         return Err("Title bar requires the main window".into());
     }
-    let menu = window
-        .resources_table()
-        .get::<tauri::menu::Menu<tauri::Wry>>(rid)
-        .map_err(|e| e.to_string())?;
-    window
-        .set_menu((*menu).clone())
-        .map_err(|e| e.to_string())?;
-    window.hide_menu().map_err(|e| e.to_string())?;
+    menu::install(&window).map_err(|e| e.to_string())?;
     window.set_decorations(false).map_err(|e| e.to_string())?;
     window.show().map_err(|e| e.to_string())
 }
 
+#[cfg(windows)]
 #[tauri::command]
-fn native_command(
-    app: tauri::AppHandle,
-    window: WebviewWindow,
-    command: String,
-) -> Result<(), String> {
+fn window_idle(window: WebviewWindow, idle: bool) -> Result<(), String> {
     trusted(&window)?;
-    if ![
-        "play-pause",
-        "next",
-        "previous",
-        "resume",
-        "volume-up",
-        "volume-down",
-        "mute",
-    ]
-    .contains(&command.as_str())
-    {
-        return Err("Unknown playback command".into());
+    if window.label() != "main" {
+        return Err("Expected the main window".into());
     }
-    run_playback_command(&app, &command)
+    webview2::idle_changed(&window, idle);
+    Ok(())
+}
+
+#[cfg(windows)]
+#[tauri::command]
+fn popup_app_menu(window: WebviewWindow, x: f64, y: f64) -> Result<(), String> {
+    trusted(&window)?;
+    if window.label() != "main" || !x.is_finite() || !y.is_finite() {
+        return Err("Expected a position in the main window".into());
+    }
+    let menu = window.menu().ok_or("Application menu unavailable")?;
+    window
+        .popup_menu_at(&menu, tauri::LogicalPosition::new(x, y))
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -425,29 +442,21 @@ fn open_external(app: tauri::AppHandle, window: WebviewWindow, url: String) -> R
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-fn share(
-    app: tauri::AppHandle,
-    window: WebviewWindow,
-    url: String,
-    x: Option<f64>,
-    y: Option<f64>,
-) -> Result<(), String> {
-    trusted(&window)?;
+fn share(window: &WebviewWindow, url: String, anchor: Option<(f64, f64)>) -> Result<(), String> {
+    trusted(window)?;
     let parsed: tauri::Url = url.parse().map_err(|_| "Invalid URL")?;
     if parsed.scheme() != "https" {
         return Err("Only HTTPS links can be opened".into());
     }
     #[cfg(target_os = "macos")]
     {
-        let _ = app;
-        let anchor = x.zip(y).filter(|(ax, ay)| ax.is_finite() && ay.is_finite());
-        sharing::show(&window, url, anchor)
+        sharing::show(window, url, anchor)
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (x, y);
-        app.opener()
+        let _ = anchor;
+        window
+            .opener()
             .open_url(url, None::<&str>)
             .map_err(|e| e.to_string())
     }
@@ -457,23 +466,25 @@ fn share(
 fn now_playing(
     app: tauri::AppHandle,
     window: WebviewWindow,
-    state: serde_json::Value,
+    state: NowPlaying,
 ) -> Result<(), String> {
     trusted(&window)?;
     if window.label() == tray::LABEL {
         return Err("The tray does not play".into());
     }
-    if let Ok(mut states) = app.state::<NowPlayingStates>().0.lock() {
-        states.insert(window.label().to_owned(), state.clone());
+    {
+        let reports = app.state::<NowPlayingStates>();
+        let mut states = reports.0.lock().map_err(|e| e.to_string())?;
+        if states.get(window.label()).map(Arc::as_ref) == Some(&state) {
+            return Ok(());
+        }
+        states.insert(window.label().to_owned(), Arc::new(state));
     }
-    app.state::<Playback>()
-        .0
-        .lock()
-        .map_err(|e| e.to_string())?
-        .insert(
-            window.label().to_owned(),
-            state.get("roomId").and_then(|v| v.as_str()).is_some(),
-        );
+    #[cfg(target_os = "macos")]
+    memory::playback_changed(&app);
+    #[cfg(windows)]
+    webview2::playback_changed(&window);
+    menu::sync(&app);
     tray::push(&app);
     Ok(())
 }
@@ -505,9 +516,20 @@ const FLOATING_MIN: (f64, f64) = (356.0, 244.0);
 fn cast_devices(
     window: WebviewWindow,
     cast: tauri::State<'_, cast::Cast>,
-) -> Result<Vec<cast::CastDevice>, String> {
+    on_devices: tauri::ipc::Channel<Vec<cast::CastDevice>>,
+) -> Result<(), String> {
     trusted(&window)?;
-    cast.devices()
+    cast.browse(window.label(), on_devices)
+}
+
+#[tauri::command]
+fn cast_stop_discovery(
+    window: WebviewWindow,
+    cast: tauri::State<'_, cast::Cast>,
+) -> Result<(), String> {
+    trusted(&window)?;
+    cast.stop_browsing(window.label());
+    Ok(())
 }
 
 #[tauri::command]
@@ -522,13 +544,13 @@ async fn cast_connect(
 }
 
 #[tauri::command]
-fn cast_send(
+async fn cast_send(
     window: WebviewWindow,
     cast: tauri::State<'_, cast::Cast>,
     message: String,
 ) -> Result<(), String> {
     trusted(&window)?;
-    cast.send(message)
+    cast.send(message).await
 }
 
 #[tauri::command]
@@ -618,19 +640,25 @@ fn build_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Resu
         builder = builder.with_webview_configuration(config);
     }
 
-    if !floating {
-        let pending_app = app.clone();
-        builder = builder.on_page_load(move |win, payload| {
-            if !matches!(payload.event(), PageLoadEvent::Finished) {
-                return;
+    let pending_app = app.clone();
+    builder = builder.on_page_load(move |win, payload| {
+        if matches!(payload.event(), PageLoadEvent::Started) {
+            // A full page navigation can discard the picker without unmounting it.
+            pending_app.state::<cast::Cast>().stop_browsing(win.label());
+            #[cfg(windows)]
+            if !floating {
+                webview2::idle_changed(&win, false);
             }
+        } else if !floating {
+            #[cfg(target_os = "macos")]
+            memory::playback_changed(&pending_app);
             if let Ok(mut pending) = pending_app.state::<PendingCommands>().0.lock() {
                 for cmd in pending.drain(..) {
                     dispatch(&win, &cmd);
                 }
             }
-        });
-    }
+        }
+    });
 
     if floating {
         // Picture-in-picture: borderless, above every app and on every Space,
@@ -674,19 +702,44 @@ fn build_window(app: &tauri::AppHandle, label: &str, route: &str) -> tauri::Resu
     }
     #[cfg(windows)]
     if !floating {
-        // Avoid flashing the system frame before the toolbar takes over.
-        // If the webview cannot start, still show a usable, decorated window.
-        let main = builder.visible(false).shadow(true).build()?;
+        // Restore the saved client size with the final frame. Removing the
+        // caption after restoring added its height again on every launch.
+        let main = builder
+            .visible(false)
+            .decorations(false)
+            .shadow(true)
+            .build()?;
+        webview2::fit_saved_height(&main);
+        webview2::follow_minimize(&main);
         let fallback = main.clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-            if matches!(fallback.is_visible(), Ok(false)) {
-                let _ = fallback.show();
-            }
+            let _ = fallback.clone().run_on_main_thread(move || {
+                if matches!(fallback.is_visible(), Ok(false)) {
+                    let _ = fallback.set_decorations(true);
+                    let _ = fallback.show();
+                }
+            });
         });
         return Ok(main);
     }
-    builder.build()
+    let window = builder.build()?;
+    #[cfg(target_os = "linux")]
+    if !floating {
+        // All windows share the WebKit context. Zoff navigates within one
+        // app and doesn't need a general-purpose browser's page cache.
+        window.with_webview(|view| {
+            use webkit2gtk::{CacheModel, WebContextExt, WebViewExt};
+            if let Some(context) = view.inner().context() {
+                context.set_cache_model(CacheModel::DocumentBrowser);
+            }
+        })?;
+    }
+    #[cfg(not(windows))]
+    if !floating {
+        menu::install(&window)?;
+    }
+    Ok(window)
 }
 
 /// `--route=/path` opens the main window at a local route (also used by a
@@ -734,12 +787,6 @@ fn show_main(app: &tauri::AppHandle, route: Option<String>) {
             }
         }
     });
-}
-
-#[tauri::command]
-fn relaunch(app: tauri::AppHandle, window: WebviewWindow) -> Result<(), String> {
-    trusted(&window)?;
-    restart(&app)
 }
 
 /// Restarts into an installed update as the same Dock app, not a second copy.
@@ -810,6 +857,15 @@ async fn floating(
 }
 
 fn main() {
+    // The loopback server and Cast mostly wait for I/O. Share two workers
+    // with Tauri instead of starting one per logical CPU at login.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .expect("Unable to start the desktop runtime");
+    tauri::async_runtime::set(runtime.handle().clone());
+
     let mut context = tauri::generate_context!();
     let ui = server::take_ui(&mut context);
     let saved = StateFlags::all().difference(StateFlags::VISIBLE);
@@ -821,12 +877,13 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             show_main(app, route_arg(&args));
         }))
-        .manage(Playback::default())
         .manage(PendingCommands::default())
         .manage(NowPlayingStates::default())
         .manage(tray::Tray::default())
+        .manage(popup::Popup::default())
+        .manage(updates::Updates::default())
         .manage(cast::Cast::default())
-        .manage(watchdog::Watchdog::default())
+        .on_menu_event(menu::handle)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -859,20 +916,26 @@ fn main() {
         )
         .invoke_handler(tauri::generate_handler![
             settings,
-            native_command,
+            #[cfg(windows)]
+            popup_app_menu,
             #[cfg(windows)]
             install_title_bar,
+            #[cfg(windows)]
+            window_idle,
+            controls::window_action,
+            controls::window_theme,
             update_settings,
             accessibility,
-            share,
+            popup::popup_menu,
             open_external,
             now_playing,
             floating,
-            relaunch,
+            updates::desktop_update,
             tray_state,
             tray_command,
             tray_resize,
             cast_devices,
+            cast_stop_discovery,
             cast_connect,
             cast_send,
             cast_disconnect
@@ -884,9 +947,10 @@ fn main() {
             let listener = server::bind()
                 .map_err(|e| format!("Cannot start Zoff: port {} is in use ({e})", server::PORT))?;
             server::start(ui, listener)?;
-            memory::watch(app.handle().clone(), anything_playing);
             #[cfg(target_os = "macos")]
             {
+                app.manage(watchdog::Watchdog::default());
+                app.manage(memory::IdleRelease::default());
                 watchdog::watch(app.handle().clone());
                 let handle = app.handle().clone();
                 calls::watch(move || {
@@ -925,6 +989,10 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(true)) {
+                window.app_handle().state::<watchdog::Watchdog>().focus();
+            }
             #[cfg(windows)]
             if window.label() == "main" {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -938,22 +1006,33 @@ fn main() {
             if window.label() == tray::LABEL {
                 if matches!(event, tauri::WindowEvent::Focused(false)) {
                     tray::blurred(window);
+                } else if matches!(event, tauri::WindowEvent::Destroyed) {
+                    tray::disconnect(window.app_handle());
                 }
                 return;
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                if window.label() == "main" {
+                    window.app_handle().state::<updates::Updates>().detach();
+                }
+                window
+                    .app_handle()
+                    .state::<cast::Cast>()
+                    .stop_browsing(window.label());
                 // A closed window's webview state is gone; return its memory.
+                #[cfg(target_os = "macos")]
                 tauri::async_runtime::spawn(async {
                     tokio::time::sleep(std::time::Duration::from_secs(2)).await;
                     server::relieve_memory();
                 });
-                if let Ok(mut playback) = window.app_handle().state::<Playback>().0.lock() {
-                    playback.remove(window.label());
-                }
                 if let Ok(mut states) = window.app_handle().state::<NowPlayingStates>().0.lock() {
                     states.remove(window.label());
                 }
+                #[cfg(target_os = "macos")]
+                memory::playback_changed(window.app_handle());
+                menu::sync(window.app_handle());
                 tray::push(window.app_handle());
+                #[cfg(target_os = "macos")]
                 if window.label() == "main" {
                     window.app_handle().state::<watchdog::Watchdog>().reset();
                 }

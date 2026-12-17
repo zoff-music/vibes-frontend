@@ -25,6 +25,15 @@ Add-Type -Name Window -Namespace Zoff -MemberDefinition @'
   public static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll")]
   public static extern bool IsIconic(IntPtr window);
+  [StructLayout(LayoutKind.Sequential)]
+  public struct Bounds {public int left, top, right, bottom;}
+  [DllImport("user32.dll")]
+  static extern bool GetClientRect(IntPtr window, out Bounds bounds);
+  public static string ContentSize(IntPtr window) {
+    Bounds bounds;
+    if (!GetClientRect(window, out bounds)) throw new System.InvalidOperationException();
+    return (bounds.right - bounds.left) + "x" + (bounds.bottom - bounds.top);
+  }
   [DllImport("user32.dll")]
   public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 '@
@@ -70,6 +79,7 @@ if ((Find-ZoffWindow) -ne [IntPtr]::Zero) { throw 'Background startup opened a w
 Invoke-ZoffShortcut
 Wait-Zoff 'first window' { (Find-ZoffWindow) -ne [IntPtr]::Zero }
 $main = Find-ZoffWindow
+$initialSize = [Zoff.Window]::ContentSize($main)
 [void][Zoff.Window]::PostMessage($main, 0x0112, [IntPtr]0xF020, [IntPtr]::Zero) # WM_SYSCOMMAND, SC_MINIMIZE
 Wait-Zoff 'minimize' { [Zoff.Window]::IsIconic($main) }
 Invoke-ZoffShortcut
@@ -78,7 +88,9 @@ Close-Zoff
 $app = Start-Process $exe -PassThru
 [void]$app.Handle
 Wait-Zoff 'fresh launch' { (Find-ZoffWindow) -ne [IntPtr]::Zero }
+$restoredSize = [Zoff.Window]::ContentSize((Find-ZoffWindow))
 Close-Zoff
+if ($restoredSize -ne $initialSize) { throw "Content size drifted from $initialSize to $restoredSize after reopen" }
 Write-Output 'Windows lifecycle passed'
 `,
       ],

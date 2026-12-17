@@ -196,13 +196,14 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
     const currentPlaylistItemData = useInitialSnapshot
       ? initialPlayback?.currentPlaylistItem
       : currentPlaylistItemFromStore;
-    const upcomingPlaylistItems = React.useMemo(
-      () =>
-        displayPlaylistItems.filter(
-          (item) => item.id !== currentPlaylistItemData?.id,
-        ),
-      [displayPlaylistItems, currentPlaylistItemData?.id],
-    );
+    const upcomingPlaylistItems = React.useMemo(() => {
+      // A queue snapshot can already exclude the playing item. Share its
+      // array in that case, especially for long playlists and vote updates.
+      const current = currentPlaylistItemData?.id;
+      if (!current || !displayPlaylistItems.some((item) => item.id === current))
+        return displayPlaylistItems;
+      return displayPlaylistItems.filter((item) => item.id !== current);
+    }, [displayPlaylistItems, currentPlaylistItemData?.id]);
     const visibleQueuedPlaylistItemCount = upcomingPlaylistItems.length;
     const queuedPlaylistItemCount =
       initialQueuedPlaylistItemCount ?? visibleQueuedPlaylistItemCount;
