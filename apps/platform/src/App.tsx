@@ -99,38 +99,34 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
       <ToastViewport compact={Boolean(rootData?.desktop)} />
       {!rootData?.desktop && <Background />}
 
-      {/* The tray popover only mirrors the playing window; it never plays. */}
-      {rootData?.tray && <Outlet />}
-      {!rootData?.tray && (
-        <RemoteControlProvider initialRemote={rootData?.remoteStatus}>
-          {rootData?.floating && (
-            <>
+      <RemoteControlProvider initialRemote={rootData?.remoteStatus}>
+        {rootData?.floating && (
+          <>
+            <RoomSession />
+            <Outlet>
+              <Routes fallback={<DesktopLoading />} />
+            </Outlet>
+          </>
+        )}
+        {rootData?.desktop && !rootData.floating && (
+          <Suspense fallback={<DesktopLoading />}>
+            <DesktopShell>
               <RoomSession />
               <Outlet>
                 <Routes fallback={<DesktopLoading />} />
               </Outlet>
-            </>
-          )}
-          {rootData?.desktop && !rootData.floating && (
-            <Suspense fallback={<DesktopLoading />}>
-              <DesktopShell>
-                <RoomSession />
-                <Outlet>
-                  <Routes fallback={<DesktopLoading />} />
-                </Outlet>
-              </DesktopShell>
-            </Suspense>
-          )}
-          {!rootData?.desktop && !rootData?.floating && (
-            <>
-              <RoomSession />
-              <SiteLayout>
-                <Outlet />
-              </SiteLayout>
-            </>
-          )}
-        </RemoteControlProvider>
-      )}
+            </DesktopShell>
+          </Suspense>
+        )}
+        {!rootData?.desktop && !rootData?.floating && (
+          <>
+            <RoomSession />
+            <SiteLayout>
+              <Outlet />
+            </SiteLayout>
+          </>
+        )}
+      </RemoteControlProvider>
     </MotionConfig>
   );
 });

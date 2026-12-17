@@ -13,6 +13,7 @@ import {
 } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { useExperience } from '../../../hooks/useExperience';
+import { isDesktopShell } from '../../../root/clientRootData';
 import type { HomeLoaderData } from '../loader';
 import { HeroHeadline } from './HeroHeadline';
 import { LegalAcknowledgement } from './LegalAcknowledgement';
@@ -98,11 +99,13 @@ export function HomeLanding({
         }}
         className="night-hero sticky top-0 isolate col-start-1 row-start-1"
       >
-        <NightTrain
-          powered={powered}
-          departures={departures}
-          running={running}
-        />
+        {!isDesktopShell() && (
+          <NightTrain
+            powered={powered}
+            departures={departures}
+            running={running}
+          />
+        )}
         <div className="pointer-events-none relative mx-auto max-w-7xl px-3 pt-[calc(3.5rem+6vw)] pb-[68.5vw] sm:px-5 sm:pt-[clamp(5.5rem,9.6vw,9rem)] sm:pb-16">
           <HeroHeadline
             key={swapKey}

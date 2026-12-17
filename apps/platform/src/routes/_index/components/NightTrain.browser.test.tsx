@@ -91,6 +91,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('keeps the web skyline out of the desktop shell without losing room entry', ({
+  onTestFinished,
+}) => {
+  document.documentElement.dataset.shell = 'desktop';
+  onTestFinished(() => {
+    delete document.documentElement.dataset.shell;
+  });
+  mount();
+  expect(root.querySelector('.night-city')).toBeNull();
+  expect(
+    page.getByRole('region', { name: 'Join a room' }).element(),
+  ).toBeTruthy();
+});
+
 it('aligns the headline and room entry with the room list at every screen size', async () => {
   mount();
   const heading = page.getByRole('heading', { level: 1 }).element();

@@ -412,9 +412,6 @@ importers:
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
-      '@tauri-apps/plugin-updater':
-        specifier: ^2.14.1
-        version: 2.14.1
       '@vibes/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -425,6 +422,9 @@ importers:
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
+      '@vibes/tailwind':
+        specifier: workspace:*
+        version: link:../../packages/tailwind
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -3688,9 +3688,6 @@ packages:
     resolution: {integrity: sha512-vWZwWKQonYVj82KWxLXXfY4v6wao53t+yFaDvwe+widsox7UJ2yJlzM/RKPFRyjNABkg9RTG6m7QprmZuyHk7g==}
     engines: {node: '>= 10'}
     hasBin: true
-
-  '@tauri-apps/plugin-updater@2.14.1':
-    resolution: {integrity: sha512-Hr7nlBm1wT6xbwzjZ/S36YULazu8MNlj5vvOwMl47fXI7HTa5Bjl1PbDEwVHaZTAKzE1VZsUy35UqnbrQxmYQw==}
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -9936,10 +9933,6 @@ snapshots:
       '@tauri-apps/cli-win32-arm64-msvc': 2.13.1
       '@tauri-apps/cli-win32-ia32-msvc': 2.13.1
       '@tauri-apps/cli-win32-x64-msvc': 2.13.1
-
-  '@tauri-apps/plugin-updater@2.14.1':
-    dependencies:
-      '@tauri-apps/api': 2.13.0
 
   '@types/babel__core@7.20.5':
     dependencies:

@@ -2,6 +2,7 @@ import type { CastDevice, PlaylistItem } from '@vibes/models';
 import {
   browserDebugLog,
   safeWrapAsync,
+  usePageVisibility,
   usePlaybackStore,
 } from '@vibes/shared';
 import {
@@ -54,12 +55,14 @@ export const DeviceSelector: React.FC<DeviceSelectorProps> = ({
   const isDev = import.meta.env.VITE_DEVELOPMENT_MODE === 'true';
   // The desktop app lists devices itself; there is no Chrome picker.
   const desktop = isDesktopApp();
+  const pageVisible = usePageVisibility();
+  const discovering = isOpen && (!desktop || (pageVisible && !isConnected));
 
   const [isConnecting, setIsConnecting] = useState<string | null>(null);
   const [isCasting, setIsCasting] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!discovering) return;
 
     const refreshOnOpen = async () => {
       browserDebugLog('[Cast] refreshing devices on open');
@@ -80,6 +83,9 @@ export const DeviceSelector: React.FC<DeviceSelectorProps> = ({
         console.error('Failed to force cast discovery:', forceErr);
       }
 
+      // Native discovery publishes the complete snapshot directly to the store.
+      if (desktop) return;
+
       const [discoverErr] = await safeWrapAsync(discoverDevices());
 
       if (discoverErr) {
@@ -87,8 +93,11 @@ export const DeviceSelector: React.FC<DeviceSelectorProps> = ({
       }
     };
 
-    refreshOnOpen();
-  }, [isOpen, isInitialized, initialize, discoverDevices]);
+    void refreshOnOpen();
+    return () => {
+      if ('stopDiscovery' in castManager) castManager.stopDiscovery();
+    };
+  }, [desktop, discovering, isInitialized, initialize, discoverDevices]);
 
   const handleDeviceSelect = async (device: CastDevice) => {
     setIsConnecting(device.id);

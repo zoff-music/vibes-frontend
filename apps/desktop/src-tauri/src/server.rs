@@ -17,8 +17,14 @@ use hyper::{
     Method, Request, Response, StatusCode,
 };
 use hyper_util::rt::TokioIo;
-use std::{borrow::Cow, convert::Infallible, io, sync::Arc, time::Duration};
-use tauri::{utils::assets::AssetKey, Assets, Context, Runtime};
+use std::{
+    borrow::Cow,
+    convert::Infallible,
+    io,
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
+use tauri::{utils::assets::AssetKey, Assets, Context, Runtime, Wry};
 
 pub const PORT: u16 = 3018;
 const API_ORIGIN: &str = "https://zoff.me";
@@ -36,8 +42,10 @@ struct State<R: Runtime> {
 /// Takes the UI Tauri embedded in the binary. Webviews load it from the
 /// loopback origin rather than Tauri's own protocol, and without compression
 /// each file is a static slice served without copying it onto the heap.
-pub fn take_ui<R: Runtime>(context: &mut Context<R>) -> Ui<R> {
-    Box::leak(context.set_assets(Box::new(NoAssets)))
+pub fn take_ui(context: &mut Context<Wry>) -> Ui<Wry> {
+    static UI: OnceLock<Box<dyn Assets<Wry>>> = OnceLock::new();
+    UI.get_or_init(|| context.set_assets(Box::new(NoAssets)))
+        .as_ref()
 }
 
 struct NoAssets;
@@ -82,15 +90,6 @@ pub fn start<R: Runtime>(ui: Ui<R>, listener: std::net::TcpListener) -> Result<(
         .map_err(|e| e.to_string())?;
     let state = Arc::new(State { ui, client });
 
-    // Freed allocations from page loads and API streams go back to the
-    // system instead of lingering in the allocator's free lists.
-    tauri::async_runtime::spawn(async {
-        let mut tick = tokio::time::interval(Duration::from_secs(30));
-        loop {
-            tick.tick().await;
-            relieve_memory();
-        }
-    });
     tauri::async_runtime::spawn(async move {
         let Ok(listener) = tokio::net::TcpListener::from_std(listener) else {
             eprintln!("Zoff: unable to serve on port {PORT}");
@@ -118,15 +117,15 @@ async fn handle<R: Runtime>(
     state: Arc<State<R>>,
     req: Request<Incoming>,
 ) -> Result<Response<Body>, Infallible> {
-    let path = req.uri().path().to_owned();
-    if path == "/api" || path.starts_with("/api/") || is_data_request(&path) {
+    let path = req.uri().path();
+    if path == "/api" || path.starts_with("/api/") || is_data_request(path) {
         return Ok(proxy(&state, req).await);
     }
     if req.method() != Method::GET && req.method() != Method::HEAD {
         return Ok(status(StatusCode::METHOD_NOT_ALLOWED));
     }
     let head = req.method() == Method::HEAD;
-    Ok(serve_asset(state.ui, &path, head))
+    Ok(serve_asset(state.ui, path, head))
 }
 
 /// Routes without a client loader (legal pages) load through the server
@@ -138,7 +137,9 @@ fn is_data_request(path: &str) -> bool {
 /// Files have an extension; every other path is a client route rendered by
 /// the shell document.
 fn is_file_path(path: &str) -> bool {
-    path.rsplit('/').next().is_some_and(|name| name.contains('.'))
+    path.rsplit('/')
+        .next()
+        .is_some_and(|name| name.contains('.'))
 }
 
 fn serve_asset<R: Runtime>(ui: Ui<R>, path: &str, head: bool) -> Response<Body> {
@@ -153,12 +154,14 @@ fn serve_asset<R: Runtime>(ui: Ui<R>, path: &str, head: bool) -> Response<Body> 
     let length = bytes.len();
     let body = match (head, bytes) {
         (true, _) => Empty::new().map_err(never).boxed(),
-        (false, Cow::Borrowed(bytes)) => Full::new(Bytes::from_static(bytes)).map_err(never).boxed(),
+        (false, Cow::Borrowed(bytes)) => {
+            Full::new(Bytes::from_static(bytes)).map_err(never).boxed()
+        }
         (false, Cow::Owned(bytes)) => Full::new(Bytes::from(bytes)).map_err(never).boxed(),
     };
     let cache = if path.starts_with("/assets/") {
         "public, max-age=31536000, immutable"
-    } else if file && !path.ends_with(".json") {
+    } else if file && !path.ends_with(".json") && !path.ends_with(".html") {
         "public, max-age=3600"
     } else {
         "no-cache"
@@ -206,8 +209,8 @@ extern "C" {
 
 /// Hands memory freed after page loads and closed windows back to the
 /// system, so the app's footprint tracks what it actually holds.
+#[cfg(target_os = "macos")]
 pub fn relieve_memory() {
-    #[cfg(target_os = "macos")]
     unsafe {
         malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
     }
@@ -228,13 +231,12 @@ fn is_hop_by_hop(name: &HeaderName) -> bool {
     )
 }
 
-async fn proxy<R: Runtime>(state: &State<R>, req: Request<Incoming>) -> Response<Body> {
-    let target = req
-        .uri()
-        .path_and_query()
-        .map_or("/", |value| value.as_str())
-        .to_owned();
+fn upstream_request(client: &reqwest::Client, req: Request<Incoming>) -> reqwest::RequestBuilder {
     let (parts, body) = req.into_parts();
+    let target = parts
+        .uri
+        .path_and_query()
+        .map_or("/", |value| value.as_str());
 
     let mut headers = HeaderMap::with_capacity(parts.headers.len());
     for (name, value) in &parts.headers {
@@ -249,26 +251,33 @@ async fn proxy<R: Runtime>(state: &State<R>, req: Request<Incoming>) -> Response
         headers.append(name.clone(), value.clone());
     }
     headers.insert(header::ORIGIN, HeaderValue::from_static(API_ORIGIN));
-    headers.insert(header::REFERER, HeaderValue::from_static("https://zoff.me/"));
+    headers.insert(
+        header::REFERER,
+        HeaderValue::from_static("https://zoff.me/"),
+    );
 
-    let mut request = state
-        .client
+    let mut request = client
         .request(parts.method.clone(), format!("{API_ORIGIN}{target}"))
         .headers(headers);
     if parts.method != Method::GET && parts.method != Method::HEAD {
-        let Ok(collected) = body.collect().await else {
-            return status(StatusCode::BAD_REQUEST);
-        };
-        request = request.body(collected.to_bytes());
+        // Preserve the HTTP size hint and let the upstream connection apply
+        // backpressure instead of holding the entire upload in the shell.
+        request = request.body(reqwest::Body::wrap(body));
     }
 
-    let upstream = match request.send().await {
+    request
+}
+
+async fn proxy<R: Runtime>(state: &State<R>, req: Request<Incoming>) -> Response<Body> {
+    let upstream = match upstream_request(&state.client, req).send().await {
         Ok(upstream) => upstream,
         Err(_) => {
             let mut response = Response::new(
-                Full::new(Bytes::from_static(br#"{"error":"Upstream API unreachable"}"#))
-                    .map_err(never)
-                    .boxed(),
+                Full::new(Bytes::from_static(
+                    br#"{"error":"Upstream API unreachable"}"#,
+                ))
+                .map_err(never)
+                .boxed(),
             );
             *response.status_mut() = StatusCode::BAD_GATEWAY;
             response.headers_mut().insert(
@@ -330,6 +339,45 @@ fn never(never: Infallible) -> io::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn uploads_forward_the_first_chunk_before_the_webview_finishes() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let client = reqwest::Client::new();
+        let (mut webview, socket) = tokio::io::duplex(1024);
+        let forwarded = tokio::sync::Notify::new();
+        let service = service_fn(|request| async {
+            let mut request = upstream_request(&client, request).build().unwrap();
+            assert_eq!(request.url().as_str(), "https://zoff.me/api/items?q=1");
+            let mut body = request.body_mut().take().unwrap();
+            assert_eq!(hyper::body::Body::size_hint(&body).exact(), Some(6));
+            let first = body.frame().await.unwrap().unwrap().into_data().unwrap();
+            assert_eq!(first, "abc");
+            forwarded.notify_one();
+            assert_eq!(body.collect().await.unwrap().to_bytes(), "def");
+            Ok::<_, Infallible>(status(StatusCode::NO_CONTENT))
+        });
+        let connection = http1::Builder::new().serve_connection(TokioIo::new(socket), service);
+        let upload = async {
+            webview
+                .write_all(b"POST /api/items?q=1 HTTP/1.1\r\nHost: localhost\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabc")
+                .await
+                .unwrap();
+            forwarded.notified().await;
+            webview.write_all(b"def").await.unwrap();
+            let mut reply = String::new();
+            webview.read_to_string(&mut reply).await.unwrap();
+            assert!(reply.starts_with("HTTP/1.1 204"));
+        };
+        tokio::time::timeout(Duration::from_secs(2), async {
+            let (result, ()) = tokio::join!(connection, upload);
+            result.unwrap();
+        })
+        .await
+        .expect("upload should not wait for the whole request");
+    }
 
     #[test]
     fn strips_only_the_secure_attribute() {

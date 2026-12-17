@@ -38,6 +38,7 @@ import { usePersistentPlayerVolume } from '../../../hooks/usePersistentPlayerVol
 import { useCastStore } from '../../../stores/castStore';
 import { useRoomPreviewStore } from '../../../stores/roomPreviewStore';
 import { useDesktopPlaybackCommands } from '../hooks/useDesktopPlaybackCommands';
+import { useReleasePausedPlayer } from '../hooks/useReleasePausedPlayer';
 import type { RoomActionData } from '../utils/actions/clientAction';
 import {
   playerLayout,
@@ -236,6 +237,13 @@ export const RoomPlayer = React.memo(
     const currentSourceType = currentPlaylistItem?.sourceType ?? null;
     const isSoundCloudTrack = currentSourceType === 'soundcloud';
     const isVideoTrack = currentSourceType === 'youtube';
+    const released = useReleasePausedPlayer(
+      desktop &&
+        !floating &&
+        !isConnected &&
+        !isPlaying &&
+        Boolean(currentPlaylistItem),
+    );
     const enabledSources = displayRoom?.settings.enabledSources ?? [];
     const preloadSoundCloudPlaylistItem =
       standbyItems?.find(
@@ -541,13 +549,16 @@ export const RoomPlayer = React.memo(
 
     /* 4. Effects */
     useEffect(() => {
-      if (!isVideoTrack) setIsVideoVisible(false);
+      if (!isVideoTrack || released) setIsVideoVisible(false);
+    }, [isVideoTrack, released]);
+
+    useEffect(() => {
       if (!currentPlaylistItem) return;
       const key = isSoundCloudTrack ? 'soundcloud' : 'video';
       setPlayerLoadErrors((prev) =>
         prev[key] ? { ...prev, [key]: null } : prev,
       );
-    }, [isVideoTrack, isSoundCloudTrack, currentPlaylistItem]);
+    }, [isSoundCloudTrack, currentPlaylistItem]);
 
     useEffect(() => {
       if (playbackFetcher.state !== 'idle' || !playbackFetcher.data) return;
@@ -687,15 +698,17 @@ export const RoomPlayer = React.memo(
       };
     }, [roomId]);
 
-    const mountVideo = !isConnected && (!desktop || isVideoTrack);
-    const mountSoundCloud = !isConnected && (!desktop || isSoundCloudTrack);
+    const mountLocalPlayer = !isConnected && !released;
+    const mountVideo = mountLocalPlayer && (!desktop || isVideoTrack);
+    const mountSoundCloud = mountLocalPlayer && (!desktop || isSoundCloudTrack);
     const isPlayerMissing =
       (isSoundCloudTrack && !SoundCloudPlayerComponent) ||
       (isVideoTrack && !VideoPlayerComponent);
     // Keep the server-rendered artwork in place until the video is visible.
     // When autoplay is blocked only the status changes to a play button.
     const showNowPlayingPanel =
-      !isConnected && (isPlayerMissing || (isVideoTrack && !isVideoVisible));
+      mountLocalPlayer &&
+      (isPlayerMissing || (isVideoTrack && !isVideoVisible));
     const currentPlayerError = isSoundCloudTrack
       ? playerLoadErrors.soundcloud
       : isVideoTrack

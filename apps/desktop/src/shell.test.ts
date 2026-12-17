@@ -47,3 +47,18 @@ it('omits the font preload when no font was found', () => {
   });
   expect(html).not.toContain('as="font"');
 });
+
+it('loads only the native tray controls and shared styles in the popover', () => {
+  const tray = '<main class="tray-player">Playback</main>';
+  const html = createShellDocument({
+    headTags: readHeadTags(viteDocument),
+    stylesheet: '/assets/index-123.css',
+    themeScript: 'window.theme = 1;',
+    tray,
+  });
+  expect(html).toContain(tray);
+  expect(html).toContain('href="/assets/index-123.css"');
+  expect(html).not.toContain('modulepreload');
+  expect(html).not.toContain('entry-abc.js');
+  expect(html).not.toContain('#root:empty');
+});

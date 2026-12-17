@@ -9,9 +9,5 @@
       "http://localhost:3018/*"
     ]
   },
-  "permissions": [
-    "updater:allow-check",
-    "updater:allow-download-and-install",
-    "allow-relaunch"
-  ]
+  "permissions": ["allow-desktop-update"]
 }

@@ -13,10 +13,9 @@ function clearPalette() {
 
 export function useArtworkPalette() {
   const enabled = useDesktopUiStore((state) => state.matchCoverColor);
-  const thumbnail = usePlaybackStore(
-    (state) => state.currentPlaylistItem?.thumbnailUrl,
+  const source = usePlaybackStore(
+    (state) => enabled && state.currentPlaylistItem?.thumbnailUrl,
   );
-  const source = enabled ? thumbnail : null;
 
   useEffect(() => clearPalette, []);
 
@@ -27,10 +26,20 @@ export function useArtworkPalette() {
     }
     let frame = 0;
     const root = document.documentElement;
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.onerror = clearPalette;
-    image.onload = () => {
+    let pending: HTMLImageElement | null = null;
+    const releaseImage = () => {
+      if (!pending) return;
+      pending.onload = null;
+      pending.onerror = null;
+      if (!pending.complete) pending.removeAttribute('src');
+      pending = null;
+    };
+
+    const sample = () => {
+      const image = pending;
+      if (!image) return;
+      // Don't keep a second full-resolution cover for the life of a track.
+      releaseImage();
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 32;
       const context = canvas.getContext('2d');
@@ -68,10 +77,25 @@ export function useArtworkPalette() {
       };
       frame = requestAnimationFrame(fade);
     };
-    image.src = source;
+    // A minimized room can change tracks many times. Only sample the latest
+    // cover when the window comes back.
+    const load = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', load);
+      pending = new Image();
+      pending.crossOrigin = 'anonymous';
+      pending.onerror = () => {
+        releaseImage();
+        clearPalette();
+      };
+      pending.onload = sample;
+      pending.src = source;
+    };
+    if (document.hidden) document.addEventListener('visibilitychange', load);
+    else load();
     return () => {
-      image.onload = null;
-      image.onerror = null;
+      document.removeEventListener('visibilitychange', load);
+      releaseImage();
       cancelAnimationFrame(frame);
     };
   }, [source]);

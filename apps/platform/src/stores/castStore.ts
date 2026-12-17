@@ -97,19 +97,25 @@ export const useCastStore = create<CastState>((set, get) => ({
     const castManager = await getCastManager();
 
     // Set up event listeners
-    castManager.onDeviceAvailable((device) => {
-      browserDebugLog('[Cast] store device available', device);
-      set((state) => {
-        // Remove existing device with same ID and add updated one
-        const filteredDevices = state.availableDevices.filter(
-          (d) => d.id !== device.id,
-        );
+    if ('onDevicesChanged' in castManager) {
+      castManager.onDevicesChanged((availableDevices) =>
+        set({ availableDevices }),
+      );
+    } else {
+      castManager.onDeviceAvailable((device) => {
+        browserDebugLog('[Cast] store device available', device);
+        set((state) => {
+          // Remove existing device with same ID and add updated one
+          const filteredDevices = state.availableDevices.filter(
+            (d) => d.id !== device.id,
+          );
 
-        return {
-          availableDevices: [...filteredDevices, device],
-        };
+          return {
+            availableDevices: [...filteredDevices, device],
+          };
+        });
       });
-    });
+    }
 
     castManager.onSessionStateChange((session) => {
       browserDebugLog('[Cast] store session state change', session);

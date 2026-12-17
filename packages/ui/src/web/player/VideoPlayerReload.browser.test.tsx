@@ -139,6 +139,65 @@ it('requires local YouTube playback before reporting activity and stops while bu
   expect(activity).toHaveBeenCalledTimes(3);
 });
 
+it('keeps a muted desktop handoff playing but accepts Pause on the new video', async () => {
+  window.YT = { Player: PlayerDouble };
+  const snapshot = (id: string, positionMs: number): PlaybackStateV2 => ({
+    currentPlaylistItem: {
+      id,
+      sourceId: id,
+      sourceType: 'youtube',
+      title: id,
+      duration: 240,
+      thumbnailUrl: '',
+      addedAt: '2026-01-01T00:00:00Z',
+    },
+    isPlaying: true,
+    positionMs,
+    updatedAt: new Date(Date.now() + positionMs).toISOString(),
+    serverTimeMs: Date.now(),
+  });
+  usePlaybackStore
+    .getState()
+    .resetPlaybackState(snapshot('first', 0), 'server');
+  const pause = vi.fn();
+  root = document.createElement('div');
+  document.body.append(root);
+  await act(() => {
+    render(
+      <VideoPlayer
+        fill
+        autoplayOnly
+        allowUnmutedAutoplay
+        volume={0}
+        onLocalPause={pause}
+      />,
+      root,
+    );
+  });
+  await expect.poll(() => instances.length).toBe(1);
+  const player = instances[0]!;
+  const { events } = player.configuration;
+  await act(() => events.onReady({ target: player }));
+  const load = vi.spyOn(player, 'loadVideoById').mockImplementation((id) => {
+    // WebView2 receives PAUSED for the incoming ID at zero before
+    // YouTube applies the requested offset and emits PLAYING.
+    player.videoId = id;
+    player.position = 0;
+    player.state = 2;
+    events.onStateChange({ data: 2 });
+  });
+  await act(() =>
+    usePlaybackStore
+      .getState()
+      .setPlaybackState(snapshot('second', 15_000), 'server'),
+  );
+  expect(load).toHaveBeenCalledWith('second', expect.any(Number));
+  expect(pause).not.toHaveBeenCalled();
+  await act(() => player.playVideo());
+  await act(() => player.pauseVideo());
+  expect(pause).toHaveBeenCalledOnce();
+});
+
 it.each([
   { playing: false, volume: 37, autoplayOnly: false },
   { playing: true, volume: 37, autoplayOnly: false },

@@ -19,6 +19,6 @@ await writeFile(
 const lock = await readFile('src-tauri/Cargo.lock', 'utf8');
 await writeFile(
   'src-tauri/Cargo.lock',
-  lock.replace(/(name = "zoff-desktop"\nversion = ")[^"]+/, `$1${version}`),
+  lock.replace(/(name = "zoff-desktop"\r?\nversion = ")[^"]+/, `$1${version}`),
 );
 console.log(`Desktop version set to ${version}`);

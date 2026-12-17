@@ -24,13 +24,6 @@ import {
 } from '../../utils/desktopBridge';
 import { CastEventBus } from './EventBus';
 
-const DISCOVERY_WAIT_MS = 3000;
-const DISCOVERY_POLL_MS = 300;
-const DEVICE_REFRESH_MS = 3000;
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 const toCastDevice = (device: DesktopCastDevice): CastDevice => ({
   id: device.id,
   name: device.name,
@@ -52,8 +45,8 @@ export class DesktopCastManager implements ICastManager {
   private devices: CastDevice[] = [];
   private currentSession: CastSession | null = null;
   private roomCredentials: { castToken: string; roomId: string } | null = null;
-  private browsing = false;
-  private refreshTimer: ReturnType<typeof setInterval> | null = null;
+  private subscription: ((devices: DesktopCastDevice[]) => void) | null = null;
+  private publishDevices: ((devices: CastDevice[]) => void) | null = null;
   private eventBus = new CastEventBus();
 
   private get native(): DesktopCast {
@@ -68,42 +61,38 @@ export class DesktopCastManager implements ICastManager {
   // ============================================================
 
   async discoverDevices(): Promise<CastDevice[]> {
-    if (!this.browsing) return [];
-
-    const deadline = Date.now() + DISCOVERY_WAIT_MS;
-    let devices = await this.native.devices();
-    while (devices.length === 0 && Date.now() < deadline) {
-      await wait(DISCOVERY_POLL_MS);
-      devices = await this.native.devices();
-    }
-    this.devices = devices.map(toCastDevice);
-
-    return [...this.devices];
+    return this.getAvailableDevices();
   }
 
   getAvailableDevices(): CastDevice[] {
     return [...this.devices];
   }
 
-  /** Starts Bonjour discovery and keeps the device list fresh. */
-  async forceDiscovery(): Promise<void> {
-    this.browsing = true;
-    if (this.refreshTimer) return;
-
-    this.refreshTimer = setInterval(() => {
-      void this.refreshDevices();
-    }, DEVICE_REFRESH_MS);
+  onDevicesChanged(publish: (devices: CastDevice[]) => void): void {
+    this.publishDevices = publish;
   }
 
-  private async refreshDevices() {
-    const [error, devices] = await safeWrapAsync(this.native.devices());
-    if (error || !devices) return;
+  /** Rust sends the initial list and subsequent changes, including removals. */
+  async forceDiscovery(): Promise<void> {
+    const receive = (snapshot: DesktopCastDevice[]) => {
+      if (this.subscription !== receive) return;
+      const known = new Set(this.devices.map((device) => device.id));
+      this.devices = snapshot.map(toCastDevice);
+      this.publishDevices?.(this.getAvailableDevices());
+      for (const device of this.devices) {
+        if (!known.has(device.id)) this.eventBus.notifyDeviceAvailable(device);
+      }
+    };
+    this.subscription = receive;
+    await this.native.startDiscovery(receive);
+  }
 
-    const known = new Set(this.devices.map((device) => device.id));
-    this.devices = devices.map(toCastDevice);
-    for (const device of this.devices) {
-      if (!known.has(device.id)) this.eventBus.notifyDeviceAvailable(device);
-    }
+  stopDiscovery(): void {
+    if (!this.subscription) return;
+    this.subscription = null;
+    this.devices = [];
+    this.publishDevices?.([]);
+    void safeWrapAsync(this.native.stopDiscovery());
   }
 
   prepareLocalReceiverWindow(): boolean {
@@ -314,9 +303,8 @@ export class DesktopCastManager implements ICastManager {
   }
 
   destroy(): void {
-    if (this.refreshTimer) clearInterval(this.refreshTimer);
-    this.refreshTimer = null;
-    this.browsing = false;
+    this.stopDiscovery();
+    this.publishDevices = null;
     if (this.currentSession) void safeWrapAsync(this.native.disconnect());
     this.currentSession = null;
     this.roomCredentials = null;

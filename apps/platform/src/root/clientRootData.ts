@@ -26,7 +26,6 @@ export function provisionalClientRootData(): RootLoaderData {
   return {
     desktop: true,
     floating: /ZoffFloating/.test(navigator.userAgent),
-    tray: /ZoffTray/.test(navigator.userAgent),
     criticalCss: false,
     castCapable: false,
     debug: false,

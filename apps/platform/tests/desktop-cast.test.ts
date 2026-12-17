@@ -7,9 +7,10 @@ function fakeCast() {
   const sent: Record<string, unknown>[] = [];
   let onEvent: (event: DesktopCastEvent) => void = () => {};
   const cast: DesktopCast = {
-    devices: vi.fn(async () => [
-      { id: 'tv-1', name: 'Living Room TV', model: 'Chromecast' },
-    ]),
+    startDiscovery: vi.fn<DesktopCast['startDiscovery']>(async (receive) => {
+      receive([{ id: 'tv-1', name: 'Living Room TV', model: 'Chromecast' }]);
+    }),
+    stopDiscovery: vi.fn(async () => {}),
     connect: vi.fn(async (deviceId, handler) => {
       onEvent = handler;
       return { sessionId: 's-1', deviceId, deviceName: 'Living Room TV' };
@@ -21,7 +22,10 @@ function fakeCast() {
   };
   vi.stubGlobal('window', { zoffDesktop: { cast } });
 
-  return { cast, sent, emit: (event: DesktopCastEvent) => onEvent(event) };
+  return {
+    cast,
+    receiver: { sent, emit: (event: DesktopCastEvent) => onEvent(event) },
+  };
 }
 
 afterEach(() => {
@@ -37,7 +41,7 @@ test('desktop discovery waits for the Cast panel before touching the network', a
   const manager = new DesktopCastManager();
 
   assert.deepEqual(await manager.discoverDevices(), []);
-  assert.equal(vi.mocked(cast.devices).mock.calls.length, 0);
+  assert.equal(vi.mocked(cast.startDiscovery).mock.calls.length, 0);
 
   await manager.forceDiscovery();
   const devices = await manager.discoverDevices();
@@ -46,10 +50,38 @@ test('desktop discovery waits for the Cast panel before touching the network', a
     [{ id: 'tv-1', name: 'Living Room TV', type: 'chromecast' }],
   );
   manager.destroy();
+  assert.equal(vi.mocked(cast.stopDiscovery).mock.calls.length, 1);
+});
+
+test('native discovery replaces snapshots, stops on close and ignores stale results', async () => {
+  const { cast } = fakeCast();
+  const manager = new DesktopCastManager();
+  const snapshots: string[][] = [];
+  manager.onDevicesChanged((devices) =>
+    snapshots.push(devices.map(({ id }) => id)),
+  );
+  await manager.forceDiscovery();
+  const publish = vi.mocked(cast.startDiscovery).mock.calls[0]?.[0];
+  assert.ok(publish);
+  publish([]);
+  assert.deepEqual(snapshots, [['tv-1'], []]);
+  manager.stopDiscovery();
+  manager.stopDiscovery();
+  assert.equal(vi.mocked(cast.stopDiscovery).mock.calls.length, 1);
+  await manager.forceDiscovery();
+  publish([{ id: 'stale', name: 'Old', model: 'Test' }]);
+  assert.deepEqual(
+    manager.getAvailableDevices().map(({ id }) => id),
+    ['tv-1'],
+  );
+  manager.destroy();
 });
 
 test('desktop casting hands the room to the custom receiver', async () => {
-  const { cast, sent, emit } = fakeCast();
+  const {
+    cast,
+    receiver: { sent, emit },
+  } = fakeCast();
   const manager = new DesktopCastManager();
   const sessions: CastSession[] = [];
   manager.onSessionStateChange((session) => sessions.push({ ...session }));
@@ -59,6 +91,10 @@ test('desktop casting hands the room to the custom receiver', async () => {
   const session = await manager.connectToDevice('tv-1');
   assert.equal(session.state, 'connected');
   assert.equal(session.deviceName, 'Living Room TV');
+
+  manager.stopDiscovery();
+  assert.equal(manager.isConnected(), true);
+  assert.equal(vi.mocked(cast.disconnect).mock.calls.length, 0);
 
   await manager.joinRoom('electro', 'token-1');
   assert.equal(sent[0]?.action, 'joinRoom');

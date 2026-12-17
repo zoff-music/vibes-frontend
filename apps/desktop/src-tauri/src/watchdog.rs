@@ -12,7 +12,10 @@ use std::time::{Duration, Instant};
 const UNRESPONSIVE: Duration = Duration::from_secs(12);
 
 #[derive(Default)]
-pub struct Watchdog(Mutex<Beats>);
+pub struct Watchdog {
+    beats: Mutex<Beats>,
+    focused: tokio::sync::Notify,
+}
 
 #[derive(Default)]
 struct Beats {
@@ -24,22 +27,26 @@ struct Beats {
 
 impl Watchdog {
     pub fn beat(&self) {
-        if let Ok(mut beats) = self.0.lock() {
+        if let Ok(mut beats) = self.beats.lock() {
             beats.beat = Some(Instant::now());
         }
     }
 
     /// A new main window starts over.
     pub fn reset(&self) {
-        if let Ok(mut beats) = self.0.lock() {
+        if let Ok(mut beats) = self.beats.lock() {
             *beats = Beats::default();
         }
+    }
+
+    pub fn focus(&self) {
+        self.focused.notify_one();
     }
 
     /// Whether the window in front of you has stopped answering. A window you
     /// just came back to gets a full grace period.
     fn frozen(&self, attending: bool, now: Instant) -> bool {
-        let Ok(mut beats) = self.0.lock() else {
+        let Ok(mut beats) = self.beats.lock() else {
             return false;
         };
         if !attending {
@@ -61,21 +68,24 @@ pub fn watch(app: tauri::AppHandle) {
     use tauri::Manager;
 
     tauri::async_runtime::spawn(async move {
+        let watchdog = app.state::<Watchdog>();
         loop {
             tokio::time::sleep(Duration::from_secs(2)).await;
-            let Some(main) = app.get_webview_window("main") else {
+            let main = app.get_webview_window("main").filter(|main| {
+                main.is_focused().unwrap_or(false)
+                    && main.is_visible().unwrap_or(false)
+                    && !main.is_minimized().unwrap_or(true)
+            });
+            let Some(main) = main else {
+                // Stay asleep while closed, minimized or in the background.
+                watchdog.frozen(false, Instant::now());
+                watchdog.focused.notified().await;
                 continue;
             };
-            let attending = main.is_visible().unwrap_or(false)
-                && !main.is_minimized().unwrap_or(true)
-                && main.is_focused().unwrap_or(false);
-            if attending {
-                // Runs between the page's own tasks, so a page stuck in one
-                // never answers. Timers do not matter: hidden or not, it runs.
-                let handle = app.clone();
-                let _ = main.eval_with_callback("0", move |_| handle.state::<Watchdog>().beat());
-            }
-            if !app.state::<Watchdog>().frozen(attending, Instant::now()) {
+            // Runs between the page's own tasks, so a page stuck in one never answers.
+            let handle = app.clone();
+            let _ = main.eval_with_callback("0", move |_| handle.state::<Watchdog>().beat());
+            if !watchdog.frozen(true, Instant::now()) {
                 continue;
             }
             let choice = alert(

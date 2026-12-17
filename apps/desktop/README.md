@@ -3,8 +3,8 @@
 Zoff Desktop is a Tauri 2 desktop app using each operating system’s webview. The application
 shares Platform's Preact/Smolter routes, room library, themes, Zustand stores,
 API/SSE clients, and official YouTube and SoundCloud players. Desktop-only Rust
-owns windows, macOS sharing, login items, media shortcuts and persistent native
-settings. A small typed bridge exposes those operations to the shared UI.
+owns windows, menus, macOS sharing, login items, media shortcuts, Cast discovery,
+updates and persistent settings. A small typed bridge exposes those operations to the shared UI.
 
 ![Zoff Desktop Discover library with live rooms and the public room table](./docs/discover.png)
 
@@ -67,9 +67,9 @@ shared Platform implementation; raw administrator passwords are not stored.
   after background startup. Right-click the icon for Now Playing or Open Zoff.
 - The main Windows window combines the sidebar toggle, Zoff menu (F10),
   history, room tools and caption buttons in one 52 px toolbar. The native
-  menu stays attached for shortcuts and opens from the Zoff button. Windows
-  keeps its system frame until the toolbar mounts. The floating player and
-  tray keep their own controls.
+  menu stays attached for shortcuts and opens from the Zoff button. Zoff
+  restores the saved size without a second caption. If the toolbar fails to
+  mount within two seconds, the system frame provides window controls.
 - On macOS the traffic lights sit in the toolbar and the initial window
   background follows the system appearance. Double-clicking empty toolbar
   space zooms or restores the main window.
@@ -90,7 +90,9 @@ shared Platform implementation; raw administrator passwords are not stored.
 - WebKit content processes use the `Zoff Web Content` Activity Monitor label on
   macOS versions supporting WebKit's process-name configuration. The loopback
   origin and persistent storage stay unchanged.
-- Light/dark appearance follows the shared application's theme.
+- Shell builds generate Rust background colors from the light and dark
+  `--theme-bg` rules in `@vibes/tailwind/base.css`. The shared stylesheet
+  supplies the rest of the colors, typography and animations.
 - The sidebar exposes Discover, Recent Rooms, Favourite Rooms and My Rooms.
 - Settings stays in the bottom-left and opens a floating two-pane modal with
   searchable sections over the live workspace. Add Song / Add Video opens a
@@ -107,8 +109,9 @@ shared Platform implementation; raw administrator passwords are not stored.
   Dock icon is clicked or Play is pressed. Optional media-key ownership checks
   real macOS Accessibility permission (`AXIsProcessTrusted`) and registers
   Play/Pause, Next and Previous.
-- Provider iframes receive no bridge. Native capabilities are limited to the two
-  named windows at the application's exact loopback origin.
+- Provider iframes receive no bridge. The main and floating windows have
+  separate capabilities at the application's exact loopback origin. The tray
+  can only read playback state, issue playback commands and resize itself.
 
 The official provider controls, branding, links and ads must remain unobstructed.
 YouTube's player remains at least 200 × 200 CSS pixels. WebKit's media configuration
@@ -119,7 +122,10 @@ click-to-play overlays.
 
 WebKit has no Google Cast SDK, so `src-tauri/src/cast.rs` is a native Cast v2
 sender. Opening the Cast panel starts Bonjour discovery of `_googlecast._tcp`
-devices; entering a room alone never triggers the macOS Local Network prompt.
+devices. Rust sends device changes to open pickers and stops discovery when
+the last picker closes or becomes hidden. Entering a room alone never
+triggers the macOS Local Network prompt. A Cast session can stay connected
+independently of discovery.
 Choosing a device opens a TLS connection to it, launches Zoff's custom
 receiver (`1FAF5D9F`, the same receiver Chrome and the mobile apps use) and
 relays JSON on `urn:x-cast:com.vibez.cast`. `DesktopCastManager` in Platform
@@ -145,19 +151,25 @@ pnpm --filter @vibes/platform test
 - Capabilities grant only the commands the bridge calls. Tauri compiles each
   granted command's remote URL pattern into regular expressions, so `core:default`
   alone cost the shell about 15 MB.
-- After a minute with nothing playing, Zoff asks its own web content processes to
-  drop compiled code and caches (`src-tauri/src/memory.rs`), the same work WebKit
-  does under system memory pressure. It never runs while audio plays.
-- The main view may be throttled while hidden or minimized but is never
-  suspended, so a room keeps playing. The floating player is never throttled.
-- Open-at-login (`--background`) skips creating the WebKit view until needed
-  (~20 MB, 0.00% CPU).
-- Measured locally across all processes (shell + WebKit GPU, web content and
-  networking), `phys_footprint`:
-  - Library idle: **~0.00% CPU**, **~108 MB** (shell ~28 MB)
-  - In a 490-song room (`/electro`): **~238 MB** (shell ~30 MB). About 110 MB of
-    web content and 25 MB of GPU memory there is the official YouTube embed
-    itself; WebKit runs provider frames inside the page's content process.
+- The shell shares two Tokio workers between Tauri, the loopback server and
+  Cast. Rust builds the application menu once and updates only changed controls.
+- On macOS, one minute without playback triggers a single WebKit cache
+  release. Playback cancels the pending release. No memory polling runs.
+- On Windows, WebView2 uses its low memory target when minimized and after
+  15 seconds without input. Interaction or restore requests the normal target.
+  The controller keeps drawing when needed to start a track or play muted video.
+- Linux uses WebKitGTK's document browser cache for the shared web context.
+- Hiding the main window keeps room playback and live updates running. After
+  30 seconds both hidden and paused, the provider frame is released until the
+  window returns or playback resumes. The floating player stays mounted.
+- The build renders Platform's tray controls to `tray.html` with the shared
+  stylesheet. Rust sends playback and progress through a channel only while
+  the popover is open. The popover loads no router or app stores and releases
+  its webview three seconds after closing. An empty tray opens Zoff directly.
+- Open at login (`--background`) defers creating a webview until it is needed.
+- Measure all app processes together. On Windows, report private working set
+  and committed memory separately. Compare the same window dimensions, room,
+  track, playback quality, input activity and time since launch.
 
 ## Versions and updates
 
@@ -175,8 +187,8 @@ same page.
 Use increasing stable SemVer versions. The About panel and native bridge use the
 Tauri version; release preparation rejects mismatched versions.
 
-Release builds check for updates 15 seconds after launch and then hourly. One
-poller runs in the main window, independent of room navigation. When a newer
+Rust checks for updates 15 seconds after the main window opens in a release
+build and then hourly while it remains open. When a newer
 release exists, the sidebar shows **Update Available** and Settings → About
 shows **Update & Restart** with the new version's What’s New. One click downloads the
 signed update with progress, installs it and restarts Zoff. Nothing downloads

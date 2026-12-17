@@ -4,6 +4,15 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.26 - 2026-12-17
+
+### Fixes
+
+- Zoff uses less memory in the Library and in rooms, and does less work when minimized. Music and video keep playing in the background.
+- On Windows, Zoff remembers your window size and fits the window back on screen if it grew too tall.
+- Closing the Cast picker stops device discovery while playback on your TV continues.
+- On Windows and Linux, the tray player uses less memory and frees it sooner when you close it.
+
 ## 0.1.25 - 2026-12-16
 
 ### Features

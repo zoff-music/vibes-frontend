@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-popup-app-menu"
+description = "Enables the popup_app_menu command without any pre-configured scope."
+commands.allow = ["popup_app_menu"]
+
+[[permission]]
+identifier = "deny-popup-app-menu"
+description = "Denies the popup_app_menu command without any pre-configured scope."
+commands.deny = ["popup_app_menu"]

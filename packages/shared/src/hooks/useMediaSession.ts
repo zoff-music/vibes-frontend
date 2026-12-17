@@ -36,8 +36,13 @@ export function useMediaSession({
   const duration = currentPlaylistItem?.duration ?? 0;
   const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
   const gecko = userAgent.includes('Firefox/');
+  // WebView2 uses the Media Session timeline like Chrome. Reuse the small
+  // silent loop across tracks instead of rebuilding a track-length WAV.
   const bridgeDuration =
-    gecko || userAgent.includes('ZoffDesktop/') ? duration : undefined;
+    gecko ||
+    (userAgent.includes('ZoffDesktop/') && !userAgent.includes('Windows NT'))
+      ? duration
+      : undefined;
   const title = currentPlaylistItem?.title;
   const publisher = currentPlaylistItem?.publisher;
   const thumbnailUrl = currentPlaylistItem?.thumbnailUrl;

@@ -37,11 +37,7 @@ function startDesktop() {
       desktop: {
         platform: bridge.platform,
         version: bridge.version,
-        windowKind: rootData.tray
-          ? 'tray'
-          : rootData.floating
-            ? 'floating'
-            : 'main',
+        windowKind: rootData.floating ? 'floating' : 'main',
       },
     });
   }

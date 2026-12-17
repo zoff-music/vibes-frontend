@@ -7,44 +7,49 @@
 //! memory pressure). Other apps' webviews are untouched, and nothing runs while
 //! audio is playing.
 
-use std::time::{Duration, Instant};
+use std::{sync::Mutex, time::Duration};
 
-use tauri::{AppHandle, Runtime};
+use tauri::{async_runtime, AppHandle, Manager};
 
 /// How long playback must have been stopped before memory is released.
 const QUIET_FOR: Duration = Duration::from_secs(60);
-const POLL: Duration = Duration::from_secs(15);
 
-/// Releases memory each time Zoff has been quiet for [`QUIET_FOR`].
-/// `playing` reports whether any window is currently playing.
-pub fn watch<R: Runtime>(app: AppHandle<R>, playing: fn(&AppHandle<R>) -> bool) {
-    std::thread::spawn(move || {
-        let mut quiet_since = Some(Instant::now());
-        let mut released = false;
-        loop {
-            std::thread::sleep(POLL);
-            if playing(&app) {
-                quiet_since = None;
-                released = false;
-                continue;
-            }
-            let since = *quiet_since.get_or_insert_with(Instant::now);
-            if !released && since.elapsed() >= QUIET_FOR {
-                released = true;
+#[derive(Default)]
+pub struct IdleRelease(Mutex<Option<async_runtime::JoinHandle<()>>>);
+
+/// Arm once per quiet period. Keep the completed handle until playback
+/// resumes so volume and metadata changes cannot schedule another release.
+pub fn playback_changed(app: &AppHandle) {
+    let idle = app.state::<IdleRelease>();
+    let Ok(mut task) = idle.0.lock() else {
+        return;
+    };
+    if crate::anything_playing(app) || app.webview_windows().is_empty() {
+        if let Some(pending) = task.take() {
+            pending.abort();
+        }
+    } else if task.is_none() {
+        let app = app.clone();
+        *task = Some(async_runtime::spawn(async move {
+            tokio::time::sleep(QUIET_FOR).await;
+            if !crate::anything_playing(&app) {
                 release(&app);
             }
-        }
-    });
+        }));
+    }
 }
 
 /// Asks every Zoff web content process to drop caches and compiled code.
-#[cfg(target_os = "macos")]
-pub fn release<R: Runtime>(app: &AppHandle<R>) {
+fn release(app: &AppHandle) {
     use objc2::{msg_send, runtime::AnyObject, sel};
-    use tauri::Manager;
 
     for window in app.webview_windows().into_values() {
-        let _ = window.with_webview(|webview| unsafe {
+        let app = app.clone();
+        let _ = window.with_webview(move |webview| unsafe {
+            // A new track may have started while waiting for the UI thread.
+            if crate::anything_playing(&app) {
+                return;
+            }
             let view = webview.inner() as *mut AnyObject;
             if view.is_null() {
                 return;
@@ -63,6 +68,3 @@ pub fn release<R: Runtime>(app: &AppHandle<R>) {
     }
     crate::server::relieve_memory();
 }
-
-#[cfg(not(target_os = "macos"))]
-pub fn release<R: Runtime>(_app: &AppHandle<R>) {}

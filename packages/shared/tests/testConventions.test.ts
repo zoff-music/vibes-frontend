@@ -19,7 +19,7 @@ test('all repository tests use package-owned TypeScript Vitest suites', () => {
   for (const file of files) {
     if (!/\.(test|spec)\.[cm]?[jt]sx?$|\.browser\.mjs$/.test(file)) continue;
     const source = readFileSync(file, 'utf8');
-    if (!/^(apps|packages)\//.test(file) || !/\.tsx?$/.test(file))
+    if (!/^(apps|packages)[\\/]/.test(file) || !/\.tsx?$/.test(file))
       violations.push(file);
     if (/from\s+['"]node:test['"]/.test(source)) violations.push(file);
     if (!/from\s+['"]vitest['"]/.test(source)) violations.push(file);

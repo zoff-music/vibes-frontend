@@ -3,15 +3,12 @@ import { classNames, safeWrapAsync } from '@vibes/shared';
 import { PersistentPlayerFrame } from '@vibes/ui/web';
 import { lazy, Suspense, useEffect, useRef } from 'preact/compat';
 import { DesktopQueueList } from '../../../components/desktop/DesktopQueueList';
-import {
-  DesktopSettings,
-  readSettingsTab,
-} from '../../../components/desktop/DesktopSettings';
 import { DesktopTransportBar } from '../../../components/desktop/DesktopTransportBar';
 import { FloatingPlayerBar } from '../../../components/desktop/FloatingPlayerBar';
 import { useCastStore } from '../../../stores/castStore';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { desktopBridge } from '../../../utils/desktopBridge';
+import { readSettingsTab } from '../../../utils/desktopSettings';
 import { DeferredRoomGenerationProgress as RoomGenerationProgress } from '../components/DeferredRoomGenerationProgress';
 import { RoomConnections } from '../components/RoomConnections';
 import { RoomPlayer } from '../components/RoomPlayer';
@@ -28,6 +25,11 @@ const desktopControls = {
   FloatingBar: FloatingPlayerBar,
   InspectorToggles: DesktopInspectorToggles,
 };
+
+const DesktopSettings = lazy(async () => ({
+  default: (await import('../../../components/desktop/DesktopSettings'))
+    .DesktopSettings,
+}));
 
 const LazyPartyScreenJoinCard = lazy(async () => {
   const module = await import('../components/PartyScreenJoinCard');
@@ -279,41 +281,43 @@ export function DesktopRoomView({
         </Suspense>
       )}
       {settingsModalOpen && (
-        <DesktopSettings
-          tab={readSettingsTab(location.search, 'room')}
-          room={displayRoom}
-          onClose={view.handleCloseSettings}
-          onSelect={(nextTab) =>
-            void navigate(`${location.pathname}?tab=${nextTab}`, {
-              replace: true,
-              preventScrollReset: true,
-            })
-          }
-        >
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="text-theme-muted flex min-h-32 items-center justify-center gap-2 text-xs"
-              >
-                <span className="border-theme border-t-primary size-4 animate-spin rounded-full border-2" />
-                Loading room settings…
-              </div>
+        <Suspense fallback={null}>
+          <DesktopSettings
+            tab={readSettingsTab(location.search, 'room')}
+            room={displayRoom}
+            onClose={view.handleCloseSettings}
+            onSelect={(nextTab) =>
+              void navigate(`${location.pathname}?tab=${nextTab}`, {
+                replace: true,
+                preventScrollReset: true,
+              })
             }
           >
-            <LazyRoomSettings
-              room={displayRoom}
-              isAdmin={view.isAdmin}
-              providers={loaderData.providers}
-              adminError={view.adminError}
-              adminPassword={view.adminPassword}
-              focusAdminLogin={view.focusAdminLogin}
-              isAuthenticating={view.isAuthenticating}
-              onAdminPasswordChange={view.setAdminPassword}
-              onJoinAdmin={view.handleJoinAdmin}
-            />
-          </Suspense>
-        </DesktopSettings>
+            <Suspense
+              fallback={
+                <div
+                  role="status"
+                  className="text-theme-muted flex min-h-32 items-center justify-center gap-2 text-xs"
+                >
+                  <span className="border-theme border-t-primary size-4 animate-spin rounded-full border-2" />
+                  Loading room settings…
+                </div>
+              }
+            >
+              <LazyRoomSettings
+                room={displayRoom}
+                isAdmin={view.isAdmin}
+                providers={loaderData.providers}
+                adminError={view.adminError}
+                adminPassword={view.adminPassword}
+                focusAdminLogin={view.focusAdminLogin}
+                isAuthenticating={view.isAuthenticating}
+                onAdminPasswordChange={view.setAdminPassword}
+                onJoinAdmin={view.handleJoinAdmin}
+              />
+            </Suspense>
+          </DesktopSettings>
+        </Suspense>
       )}
     </PersistentPlayerFrame>
   );

@@ -1,4 +1,3 @@
-const overscan = 6;
 const buffer = 2;
 
 interface RowWindow {
@@ -14,6 +13,7 @@ export function rowWindow(
   rowHeight: number,
   total: number,
   previous?: RowWindow,
+  overscan = 6,
 ): RowWindow {
   const scroll = Math.max(0, Math.min(top, total * rowHeight - height));
   const first = Math.floor(scroll / rowHeight);
@@ -31,4 +31,20 @@ export function rowWindow(
     start: Math.max(0, first - overscan),
     end: Math.min(total, end + overscan),
   };
+}
+
+// The Library scrolls with the document below the toolbar and featured rooms.
+// Each mounted row can start a playback request, so keep a smaller margin.
+export function libraryWindow(
+  top: number,
+  height: number,
+  rowHeight: number,
+  total: number,
+  previous?: RowWindow,
+): RowWindow {
+  const visibleHeight = height + Math.min(0, top);
+  if (visibleHeight <= 0)
+    return previous?.end === 0 ? previous : { start: 0, end: 0 };
+
+  return rowWindow(top, visibleHeight, rowHeight, total, previous, 4);
 }

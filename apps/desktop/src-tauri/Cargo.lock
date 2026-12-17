@@ -1049,6 +1049,8 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e139bc46ca777eb5efaf62df0ab8cc5fd400866427e56c68b22e414e53bd3be"
 dependencies = [
+ "futures-core",
+ "futures-sink",
  "spin",
 ]
 
@@ -5652,7 +5654,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zoff-desktop"
-version = "0.1.25"
+version = "0.1.26"
 dependencies = [
  "bytes",
  "futures-util",
@@ -5679,6 +5681,9 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokio",
  "tokio-rustls",
+ "webkit2gtk",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]
