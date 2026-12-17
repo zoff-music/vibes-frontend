@@ -122,6 +122,26 @@ it('aligns the headline and room entry with the room list at every screen size',
   }
 });
 
+it.for(['light', 'dark'] as const)(
+  'keeps the room sheet flush with the footer in %s mode',
+  (theme, { onTestFinished }) => {
+    const { setTheme, themeId } = useThemeStore.getState();
+    onTestFinished(() => setTheme(themeId));
+    setTheme(theme);
+    mount();
+    const sheet = root.querySelector('.night-sheet');
+    const layout = root.querySelector('.site-layout');
+    if (!sheet || !layout) throw new Error('Missing homepage layout');
+    const surface = getComputedStyle(sheet);
+    expect(getComputedStyle(layout).backgroundColor).toBe(
+      surface.backgroundColor,
+    );
+    // Ignore commas inside computed color functions.
+    const shadows = surface.boxShadow.split(/, (?![^(]*\))/);
+    for (const shadow of shadows) expect(shadow).toContain('inset');
+  },
+);
+
 it('switches the skyline and both trains together without restarting travel', async ({
   onTestFinished,
 }) => {
