@@ -314,6 +314,22 @@ export function GeneralSettings({ web = false }: SettingsVariantProps) {
             </p>
           )}
         </div>
+        {web && (
+          <FormRow
+            label="AI agents"
+            description="Connect an MCP client to this browser’s Zoff session."
+          >
+            <a
+              className={classNames(
+                'text-primary text-ui font-medium hover:underline',
+                focusRing,
+              )}
+              href="/settings/agents"
+            >
+              Manage access
+            </a>
+          </FormRow>
+        )}
       </FormSection>
 
       <DesktopSystemSettings />

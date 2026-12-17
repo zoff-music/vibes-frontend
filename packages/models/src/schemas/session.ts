@@ -59,6 +59,19 @@ export const sessionProfileSchema = /* @__PURE__ */ v.object({
 
 export type SessionProfile = v.InferOutput<typeof sessionProfileSchema>;
 
+export const mcpKeyStatusSchema = /* @__PURE__ */ v.object({
+  active: v.boolean(),
+});
+
+export type McpKeyStatus = v.InferOutput<typeof mcpKeyStatusSchema>;
+
+export const mcpKeySchema = /* @__PURE__ */ v.object({
+  key: v.pipe(v.string(), v.nonEmpty()),
+  expiresAt: v.string(),
+});
+
+export type McpKey = v.InferOutput<typeof mcpKeySchema>;
+
 export const updateSessionProfileRequestSchema = /* @__PURE__ */ v.object({
   name: v.pipe(
     v.string(),

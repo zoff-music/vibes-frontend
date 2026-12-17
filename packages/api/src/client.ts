@@ -27,6 +27,8 @@ import {
   generationStatusSchema,
   itemsQueryV3Schema,
   itemsResultV3Schema,
+  mcpKeySchema,
+  mcpKeyStatusSchema,
   messageResponseSchema,
   moderationRequestSchema,
   optionalSseQuerySchema,
@@ -168,6 +170,11 @@ const endpoints = {
   },
   '/generations/{id}': {
     get: { response: generationStatusSchema },
+  },
+  '/mcp/keys': {
+    get: { response: mcpKeyStatusSchema },
+    post: { request: emptyObjectSchema, response: mcpKeySchema },
+    delete: { response: mcpKeyStatusSchema },
   },
   '/sessions': {
     get: {
