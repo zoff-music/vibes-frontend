@@ -1,7 +1,7 @@
 import { emptyObjectSchema } from '@vibes/models';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createRequestClient, getHttpError } from '../src/client';
-import { getRateLimitResponse } from '../src/rateLimit';
+import { getRateLimitDelayMs, getRateLimitResponse } from '../src/rateLimit';
 
 const endpoints = {
   '/probe': { get: { response: emptyObjectSchema } },
@@ -31,6 +31,8 @@ test.each([400, 401, 403, 404, 408, 409, 422, 429, 500, 501, 503, 505])(
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(getHttpError(error)?.response.status).toBe(status);
     expect(getHttpError(error)?.response.headers.get('Retry-After')).toBe('30');
+    if (!error) throw new Error('Expected an HTTP error');
+    expect(getRateLimitDelayMs(error)).toBe(status === 429 ? 30_000 : null);
     const response = getRateLimitResponse([error]);
     if (status === 429) {
       expect(response?.status).toBe(429);

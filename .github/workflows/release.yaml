@@ -1,12 +1,16 @@
 name: release
 
 on:
+  # Manual desktop releases enter through desktop-release.yaml.
+  workflow_call:
   push:
     branches: ["main"]
     paths:
       - ".dockerignore"
       - ".github/workflows/security.yaml"
       - ".github/workflows/tests.yaml"
+      - "apps/desktop/src-tauri/tauri.conf.json"
+      - "apps/desktop/release/**"
       - "apps/platform/**"
       - "apps/admin/**"
       - "apps/cast/**"
@@ -29,37 +33,45 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: vibes-frontend-prod-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   security:
-    if: github.repository == 'zoff-music/vibes-frontend' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.repository == 'zoff-music/vibes-frontend' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/security.yaml
 
   tests:
+    needs: changed-apps
     uses: ./.github/workflows/tests.yaml
+    with:
+      desktop: ${{ needs.changed-apps.outputs.desktop == 'true' }}
 
   changed-apps:
     runs-on: ubuntu-24.04
     outputs:
       apps: ${{ steps.changed.outputs.apps }}
       any: ${{ steps.changed.outputs.any }}
+      desktop: ${{ steps.changed.outputs.desktop }}
+      native: ${{ steps.changed.outputs.native }}
+      stamp: ${{ steps.changed.outputs.stamp }}
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 2
         with:
           persist-credentials: false
           fetch-depth: 2
-          # This job compares tree entries and never builds the apps.
-          sparse-checkout: .github
+          sparse-checkout: apps/desktop/src-tauri/tauri.conf.json
+          sparse-checkout-cone-mode: false
       - id: changed
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event.before || '0000000000000000000000000000000000000000' }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
-          if [[ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+          # Flux orders images numerically. A slow earlier build must never
+          # outrank a newer main commit just because its checks finished last.
+          stamp=$(date -u -d "@$(git log -1 --format=%ct)" +%Y%m%d%H%M%S)
+          if [[ "$MANUAL" == true ]]; then stamp=$(date -u +%Y%m%d%H%M%S); fi
+          echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
+          if [[ ! "$BEFORE_SHA" =~ ^0+$ ]] && ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
             git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
           fi
           node --input-type=module <<'JS'
@@ -68,14 +80,154 @@ jobs:
           const apps = ['platform', 'admin', 'cast', 'embed', 'remote'];
           const before = process.env.BEFORE_SHA;
           const files = /^0+$/.test(before) ? ['package.json'] : execFileSync('git', ['diff', '--no-renames', '--name-only', before, process.env.RELEASE_SHA], { encoding: 'utf8' }).trim().split('\n');
+          const config = 'apps/desktop/src-tauri/tauri.conf.json';
+          const version = sha => JSON.parse(execFileSync('git', ['show', sha + ':' + config], {encoding: 'utf8'})).version;
+          const desktop = process.env.MANUAL === 'true' || /^0+$/.test(before)
+            || files.some(file => file.startsWith('apps/desktop/release/'))
+            || (files.includes(config) && version(before) !== version(process.env.RELEASE_SHA));
+          const native = files.some(file => !file.startsWith('apps/desktop/') && !file.startsWith('apps/raycast/'));
+          appendFileSync(process.env.GITHUB_OUTPUT, 'desktop=' + desktop + '\nnative=' + native + '\n');
           const shared = files.some(file => /^(packages\/|\.dockerignore$|\.github\/workflows\/|package\.json$|pnpm-|biome\.json$|tsconfig|vitest\.config|tailwind\.)/.test(file));
           const changed = apps.filter(app => shared || files.some(file => file.startsWith(`apps/${app}/`)));
           appendFileSync(process.env.GITHUB_OUTPUT, `apps=${JSON.stringify(changed)}\nany=${changed.length > 0}\n`);
           JS
 
+  # Resolve the compiler image alongside CI. Only desktop-image, after all
+  # checks pass, may publish a main-* tag picked up by Flux.
+  desktop-toolchain:
+    needs: changed-apps
+    if: github.repository == 'zoff-music/vibes-frontend' && github.ref == 'refs/heads/main' && needs.changed-apps.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: vibes-frontend-desktop-toolchain
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      repository: ${{ steps.image.outputs.repository }}
+      digest: ${{ steps.image.outputs.digest || steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v5
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /pnpm-*.yaml
+            /patches/
+            /apps/desktop/release/
+            /apps/desktop/src-tauri/Cargo.*
+            /apps/desktop/package.json
+            /apps/raycast/package.json
+            /packages/models/package.json
+            /packages/shared/package.json
+            /packages/tailwind/package.json
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Resolve the toolchain by dependency hash
+        id: image
+        shell: bash
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}/desktop"
+          key=$(python3 apps/desktop/release/prepare-image.py dependencies "$RUNNER_TEMP/dependencies")
+          tag="$repository:toolchain-$key"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if info=$(docker buildx imagetools inspect "$tag" 2>"$RUNNER_TEMP/inspect.log"); then
+            digest=$(awk '$1 == "Digest:" {print $2; exit}' <<< "$info")
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            echo "Reusing $tag at $digest"
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          elif ! grep -Eiq 'not found|manifest unknown|404' "$RUNNER_TEMP/inspect.log"; then
+            cat "$RUNNER_TEMP/inspect.log" >&2
+            exit 1
+          fi
+      - name: Free runner disk for a new toolchain
+        if: steps.image.outputs.digest == ''
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Set up Docker Buildx
+        if: steps.image.outputs.digest == ''
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build only changed toolchain layers
+        id: build
+        if: steps.image.outputs.digest == ''
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ${{ runner.temp }}/dependencies
+          file: apps/desktop/release/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          cache-from: type=registry,ref=${{ steps.image.outputs.repository }}:toolchain-cache
+          cache-to: type=inline
+          tags: |
+            ${{ steps.image.outputs.tag }}
+            ${{ steps.image.outputs.repository }}:toolchain-cache
+
+  desktop-image:
+    needs: [security, tests, changed-apps, desktop-toolchain]
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency:
+      group: vibes-frontend-desktop-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: desktop-payload
+          path: ${{ runner.temp }}/desktop
+      - name: Identify the tested release
+        id: image
+        working-directory: ${{ runner.temp }}/desktop
+        env:
+          REPOSITORY: ${{ needs.desktop-toolchain.outputs.repository }}
+          DIGEST: ${{ needs.desktop-toolchain.outputs.digest }}
+          STAMP: ${{ needs.changed-apps.outputs.stamp }}
+        shell: bash
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "toolchain=$REPOSITORY@$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "tag=$REPOSITORY:main-$STAMP-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          version=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Append the tested shell and release sources
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ${{ runner.temp }}/desktop
+          file: ${{ runner.temp }}/desktop/apps/desktop/release/payload.Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: TOOLCHAIN=${{ steps.image.outputs.toolchain }}
+          tags: ${{ steps.image.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/zoff-music/vibes-frontend
+            org.opencontainers.image.version=${{ steps.image.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
   native-source:
-    needs: [security, tests]
-    if: github.repository == 'zoff-music/vibes-frontend' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [security, tests, changed-apps]
+    if: github.repository == 'zoff-music/vibes-frontend' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changed-apps.outputs.native == 'true'
+    concurrency:
+      group: vibes-frontend-native-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
@@ -100,6 +252,7 @@ jobs:
         shell: bash
         env:
           RELEASE_SHA: ${{ github.sha }}
+          STAMP: ${{ needs.changed-apps.outputs.stamp }}
         run: |
           mkdir -p "$RUNNER_TEMP/native-source"
           # git archive would fetch excluded blobs again. Pack only clean, tracked files.
@@ -108,7 +261,7 @@ jobs:
             git sparse-checkout check-rules -z |
             tar -cf "$RUNNER_TEMP/native-source/source.tar" --null -T -
           cp .github/native-source.Dockerfile "$RUNNER_TEMP/native-source/Dockerfile"
-          echo "tag=ghcr.io/${GITHUB_REPOSITORY,,}/native:main-$(date -u +%Y%m%d%H%M%S)-${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
+          echo "tag=ghcr.io/${GITHUB_REPOSITORY,,}/native:main-$STAMP-$RELEASE_SHA" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Log in to GHCR
@@ -130,7 +283,11 @@ jobs:
 
   build:
     needs: [security, tests, changed-apps]
-    if: github.repository == 'zoff-music/vibes-frontend' && needs.changed-apps.outputs.any == 'true'
+    if: github.repository == 'zoff-music/vibes-frontend' && github.event_name == 'push' && needs.changed-apps.outputs.any == 'true'
+    # A new toolchain image must never hold up unrelated web deploys.
+    concurrency:
+      group: vibes-frontend-prod-${{ matrix.app }}-${{ github.ref }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -157,9 +314,10 @@ jobs:
         env:
           RELEASE_SHA: ${{ github.sha }}
           RELEASE_APP: ${{ matrix.app }}
+          STAMP: ${{ needs.changed-apps.outputs.stamp }}
         run: |
           image_repository="ghcr.io/${GITHUB_REPOSITORY,,}/${RELEASE_APP}"
-          image_version="main-$(date -u +%Y%m%d%H%M%S)-${RELEASE_SHA}"
+          image_version="main-$STAMP-$RELEASE_SHA"
           echo "sha=${image_repository}:${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
           echo "version=${image_repository}:${image_version}" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx

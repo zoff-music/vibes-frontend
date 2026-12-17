@@ -1,8 +1,6 @@
 # syntax=docker/dockerfile:1
-# Self-contained Zoff Desktop release builder, published to
-# ghcr.io/zoff-music/vibes-frontend/desktop. It carries every toolchain and
-# dependency already resolved so the VM only mounts signing credentials, the
-# build cache, and the download volume (see release.sh).
+# Version-independent toolchains and locked dependencies. prepare-image.py
+# makes this build context. The release layer is in payload.Dockerfile.
 
 FROM crazymax/osxcross:26.1-r0-ubuntu@sha256:832e027d26eefd7189b9f742d363f629716bc5592e5b1427b11953f903422a64 AS osxcross
 
@@ -17,7 +15,13 @@ RUN set -eu; out=/opt/swift; lib="$out/lib/swift"; cd /usr; \
     && ldd /usr/bin/swift-frontend | awk '$3 ~ /\/lib\/swift\// {print $3}' \
        | xargs realpath --relative-to=/usr | xargs cp --parents -t "$out"
 
-FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 AS libdmg
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 AS noble
+# Prefer the Ubuntu mirror used by the hosted Linux runner. Retain the public
+# archive as fallback and Ubuntu's signed index verification for both.
+RUN printf 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://archive.ubuntu.com/ubuntu/\tpriority:2\n' > /etc/apt/apt-mirrors.txt \
+    && sed -i 's|http://archive.ubuntu.com/ubuntu/|mirror+file:/etc/apt/apt-mirrors.txt|' /etc/apt/sources.list.d/ubuntu.sources
+
+FROM noble AS libdmg
 ARG LIBDMG_COMMIT=fa1f1561cad074f5bd75811d3914a4d6191679e1
 ARG LIBDMG_SHA256=edfd8feffd2a4115405116ab1d96e3f25e00e7be7a334ac1851aff02077844e1
 ENV DEBIAN_FRONTEND=noninteractive
@@ -34,7 +38,7 @@ RUN set -eu; cd /tmp \
     && mkdir /out && cp build/dmg/dmg build/hfs/hfsplus /out/ \
     && rm -rf /tmp/libdmg.tar.gz /tmp/src /tmp/build
 
-FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+FROM noble
 
 ARG NODE_VERSION=26.12.1
 ARG NODE_SHA256=0fd1eb7770598f52a21995edf6ed35fc690400fa437c2386af329519e9143132
@@ -49,12 +53,8 @@ ARG APPLE_CODESIGN_SHA256=dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781f
 ARG DS_STORE_VERSION=1.3.1
 ARG MAC_ALIAS_VERSION=2.2.2
 ARG PILLOW_VERSION=11.2.1
-ARG DESKTOP_VERSION=0.0.0
-ARG REVISION=unknown
 
-LABEL org.opencontainers.image.source=https://github.com/zoff-music/vibes-frontend \
-      org.opencontainers.image.version=${DESKTOP_VERSION} \
-      org.opencontainers.image.revision=${REVISION}
+LABEL org.opencontainers.image.source=https://github.com/zoff-music/vibes-frontend
 
 ENV DEBIAN_FRONTEND=noninteractive \
     RUSTUP_HOME=/opt/rustup \
@@ -120,21 +120,18 @@ RUN plugin="$HOME/.cache/tauri/NSIS-plugins/nsis_tauri_utils-0.6.1" \
     && echo "fc918620b9b0cf5166bf2d341e961c60a10b27161f668225e6bff41e5371a8b9  $plugin/Plugins/x86-unicode/nsis_tauri_utils.dll" | sha256sum -c - \
     && rm /tmp/nsis_tauri_utils.zip
 
-# Fetch all Cargo crates into /opt/cargo before copying the full repository.
+COPY --from=swift /opt/swift /opt/swift
+RUN /opt/swift/bin/swift-frontend -version && test -x /usr/bin/ld64.lld-18
+
+# Fetch all Cargo crates before installing JavaScript dependencies.
 COPY --chown=builder:builder apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/Cargo.lock apps/desktop/src-tauri/
 RUN mkdir -p apps/desktop/src-tauri/src \
     && touch apps/desktop/src-tauri/src/main.rs \
     && cargo fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml \
     && rm -rf apps/desktop/src-tauri/src
 
-COPY --from=swift /opt/swift /opt/swift
-RUN /opt/swift/bin/swift-frontend -version && test -x /usr/bin/ld64.lld-18
 COPY --chown=builder:builder . .
-
-# JavaScript dependencies and the Platform client bundle are built here.
 RUN --mount=type=cache,id=zoff-pnpm-store,target=/home/builder/.local/share/pnpm/store,uid=10001,gid=10001 \
-    pnpm install --frozen-lockfile --filter '@vibes/desktop...' --filter '@vibes/platform...' --filter 'zoff...' \
-    && pnpm --filter @vibes/platform build
+    pnpm install --frozen-lockfile --filter '@vibes/desktop...' --filter 'zoff...'
 
 ENV CARGO_NET_OFFLINE=true
-ENTRYPOINT ["bash", "/workspace/apps/desktop/release/release.sh"]

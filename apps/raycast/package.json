@@ -3,9 +3,9 @@
   "name": "zoff",
   "title": "Zoff",
   "description": "Find music and videos, add to the queue, and skip in your active Zoff Desktop room.",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "private": true,
-  "icon": "zoff-6f1d1dc7d3a3.png",
+  "icon": "zoff-ec79faeeb95b.png",
   "author": "kasperrt",
   "platforms": [
     "macOS"

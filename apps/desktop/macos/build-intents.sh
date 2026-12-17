@@ -11,6 +11,21 @@ minimum=13.5
 echo '["AppIntent","AppEntity","EntityQuery","EntityStringQuery"]' > "$work/protocols.json"
 
 if [[ $(uname -s) == Linux ]]; then
+    # Reuse only unsigned outputs from this source and compiler recipe. The
+    # distributor signs fresh copies in each app, never the cached files.
+    cache=
+    files=(libZoffIntents.dylib Metadata.appintents/extract.actionsdata Metadata.appintents/version.json)
+    if [[ -n ${ZOFF_BUILD_CACHE:-} ]]; then
+        key=$(sha256sum macos/{ZoffIntents.swift,build-intents.sh,metadata.py,metadata-template.json} release/Dockerfile | sha256sum)
+        cache="$ZOFF_BUILD_CACHE/intents/${key%% *}"
+        if [[ -s $cache/SHA256SUMS ]] && (cd "$cache" && sha256sum "${files[@]}" | cmp -s - SHA256SUMS); then
+            echo 'Reusing verified Spotlight and Shortcuts library and metadata'
+            mkdir -p "$output/Metadata.appintents"
+            for file in "${files[@]}"; do cp "$cache/$file" "$output/$file"; done
+            exit 0
+        fi
+    fi
+    if [[ ${1:-} == --restore-only ]]; then exit 1; fi
     sdk=/osxcross/SDK/MacOSX26.1.sdk
     # osxcross exposes libxml in two include paths. Hide the second module
     # declaration from Swift's Clang importer without modifying the SDK.
@@ -32,6 +47,11 @@ EOF
     cmp "$work/arm64.swiftconstvalues" "$work/x86_64.swiftconstvalues"
     python3 macos/metadata.py "$work/arm64.swiftconstvalues" "$output/Metadata.appintents"
     /osxcross/bin/lipo -create "$work/arm64.dylib" "$work/x86_64.dylib" -output "$output/libZoffIntents.dylib"
+    if [[ -n $cache ]]; then
+        mkdir -p "$cache/Metadata.appintents"
+        for file in "${files[@]}"; do cp "$output/$file" "$cache/$file"; done
+        (cd "$output" && sha256sum "${files[@]}") > "$cache/SHA256SUMS"
+    fi
     exit 0
 fi
 

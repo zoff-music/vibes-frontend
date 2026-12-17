@@ -4,6 +4,16 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.28 - 2026-12-17
+
+### Features
+
+- Zoff’s sunset and neon grid now fill the app icon all the way to the edges.
+
+### Fixes
+
+- Keep typing in Spotlight, Shortcuts or Raycast without getting a “Too many requests” alert between searches. Zoff waits for your latest search and retries once if the room asks it to slow down.
+
 ## 0.1.27 - 2026-12-17
 
 ### Features

@@ -8,7 +8,7 @@
 #   ZOFF_RELEASE_SECRETS directory of credential files (default /run/secrets/zoff):
 #     TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (required)
 #     APPLE_SIGNING_P12, APPLE_SIGNING_P12_PASSWORD, APPLE_NOTARY_API_KEY (required)
-#   ZOFF_BUILD_CACHE     optional persistent volume for Cargo target + cargo-xwin SDK
+#   ZOFF_BUILD_CACHE     optional persistent volume for Cargo, cargo-xwin and Swift outputs
 # Published version directories are immutable; latest.json is replaced last.
 set -euo pipefail
 
@@ -82,11 +82,14 @@ target_dir="${CARGO_TARGET_DIR:-$desktop/src-tauri/target}"
 export CI=true ZOFF_DESKTOP_RELEASE=1 APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true
 # Bounded for the shared VM: parallel codegen without a whole-program LTO link.
 export CARGO_BUILD_JOBS=${ZOFF_BUILD_JOBS:-2} CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-overlay='{"bundle":{"createUpdaterArtifacts":true}}'
+# The tested desktop UI is already in dist. Disable Tauri's local development
+# hook on every target so none of them rebuilds or replaces those files.
+shell_config='{"build":{"beforeBuildCommand":null}}'
+overlay='{"build":{"beforeBuildCommand":null},"bundle":{"createUpdaterArtifacts":true}}'
 cd "$desktop"
-
-log "Spotlight and Shortcuts (Apple Silicon and Intel)"
-bash macos/build-intents.sh
+for asset in native.rs bridge.js tray.js frontend/index.html frontend/tray.html; do
+  test -s "dist/$asset" || { echo "Missing tested desktop asset $asset" >&2; exit 1; }
+done
 
 log "Raycast extension"
 pnpm --dir ../raycast bundle --output "$out/Zoff-Raycast.rayext"
@@ -112,23 +115,57 @@ single() {
   printf '%s' "${matches[0]}"
 }
 
-log "Linux x64 AppImage"
-pnpm exec tauri build --ci --bundles appimage --config "$overlay"
-appimage=$(single "$target_dir/release/bundle/appimage/*.AppImage")
-cp "$appimage" "$out/Zoff-Linux-x64.AppImage"
-cp "$appimage.sig" "$out/Zoff-Linux-x64.AppImage.sig"
+build_linux_windows() {
+  log "Linux x64 AppImage"
+  pnpm exec tauri build --ci --bundles appimage --config "$overlay"
+  appimage=$(single "$target_dir/release/bundle/appimage/*.AppImage")
+  cp "$appimage" "$out/Zoff-Linux-x64.AppImage"
+  cp "$appimage.sig" "$out/Zoff-Linux-x64.AppImage.sig"
 
-log "Windows x64 installer"
-CARGO_NET_OFFLINE=false \
-  pnpm exec tauri build --ci --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis --config "$overlay"
-installer=$(single "$target_dir/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe")
-cp "$installer" "$out/Zoff-Windows-x64.exe"
-cp "$installer.sig" "$out/Zoff-Windows-x64.exe.sig"
+  log "Windows x64 installer"
+  CARGO_NET_OFFLINE=false \
+    pnpm exec tauri build --ci --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis --config "$overlay"
+  installer=$(single "$target_dir/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe")
+  cp "$installer" "$out/Zoff-Windows-x64.exe"
+  cp "$installer.sig" "$out/Zoff-Windows-x64.exe.sig"
+}
 
-for spec in aarch64:Apple-Silicon x86_64:Intel; do
+package_mac() {
+  local arch=$1 name="Zoff-macOS-$2" dir="$work/macos-$1"
+  mkdir -p "$dir"
+  /opt/dmgvenv/bin/python "$desktop/release/package-macos.py" \
+    --desktop-dir "$desktop" \
+    --binary "$target_dir/$arch-apple-darwin/release/zoff-desktop" \
+    --secrets-dir "$secrets" \
+    --app-out "$dir/Zoff.app" \
+    --dmg-out "$out/$name.dmg"
+  tar -czf "$out/$name.app.tar.gz" -C "$dir" Zoff.app
+  pnpm exec tauri signer sign "$out/$name.app.tar.gz" >/dev/null
+}
+
+# Keep Cargo builds serial on the shared VM. For a Swift cache miss, overlap
+# the single Swift compiler with Linux and Windows only if Rust is warm.
+log "Spotlight and Shortcuts (Apple Silicon and Intel)"
+built_linux_windows=false
+if ! bash macos/build-intents.sh --restore-only; then
+  if [[ -x $target_dir/release/zoff-desktop && -f $target_dir/x86_64-pc-windows-msvc/release/zoff-desktop.exe ]]; then
+    bash macos/build-intents.sh &
+    swift_pid=$!
+    build_linux_windows
+    built_linux_windows=true
+    wait "$swift_pid"
+  else
+    bash macos/build-intents.sh
+  fi
+fi
+
+# Each archive and DMG has its own workspace. Start notarization as soon as
+# its binary exists and join BOTH processes before touching the live feed.
+mac_pids=()
+mac_targets=(aarch64:Apple-Silicon x86_64:Intel)
+for spec in "${mac_targets[@]}"; do
   IFS=: read -r arch label <<<"$spec"
   target="$arch-apple-darwin"
-  name="Zoff-macOS-$label"
   log "macOS $arch ($label)"
   (
     export PATH="/osxcross/bin:$PATH"
@@ -144,19 +181,15 @@ for spec in aarch64:Apple-Silicon x86_64:Intel; do
       export AR_x86_64_apple_darwin=x86_64-apple-darwin25.1-ar
       export CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER=x86_64-apple-darwin25.1-clang
     fi
-    pnpm exec tauri build --ci --no-bundle --target "$target"
+    pnpm exec tauri build --ci --no-bundle --target "$target" --config "$shell_config"
   )
-  dir="$work/macos-$arch"
-  mkdir -p "$dir"
-  /opt/dmgvenv/bin/python "$desktop/release/package-macos.py" \
-    --desktop-dir "$desktop" \
-    --binary "$target_dir/$target/release/zoff-desktop" \
-    --secrets-dir "$secrets" \
-    --app-out "$dir/Zoff.app" \
-    --dmg-out "$out/$name.dmg"
-  tar -czf "$out/$name.app.tar.gz" -C "$dir" Zoff.app
-  pnpm exec tauri signer sign "$out/$name.app.tar.gz" >/dev/null
+  package_mac "$arch" "$label" &
+  mac_pids+=("$!")
 done
+if [[ $built_linux_windows == false ]]; then build_linux_windows; fi
+mac_status=0
+for pid in "${mac_pids[@]}"; do wait "$pid" || mac_status=1; done
+if ((mac_status)); then echo "macOS packaging failed" >&2; exit 1; fi
 
 log "Update feed"
 ZOFF_RELEASE_NOTES=$release_notes node - "$out" "$version" "$public_url/$release" <<'JS'
