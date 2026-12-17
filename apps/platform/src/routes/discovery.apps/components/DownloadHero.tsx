@@ -1,6 +1,6 @@
 import { Await, Link } from '@kasperrt/smolter/preact';
 import type { PublishedDesktopRelease } from '@vibes/api';
-import { ArrowRightIcon, LinkButton } from '@vibes/ui/web';
+import { ArrowRightIcon, Button, LinkButton } from '@vibes/ui/web';
 import { appStoreUrl, playStoreUrl } from '../../../seo/metadata';
 import {
   type DesktopSystem,
@@ -32,9 +32,7 @@ export function DownloadHero({
         <Await
           resolve={release}
           fallback={
-            <div role="status" className="text-theme-muted h-20 text-sm">
-              Checking for the latest release…
-            </div>
+            <DesktopAction system={system} appleSilicon={appleSilicon} />
           }
         >
           {(published: PublishedDesktopRelease | null) => (
@@ -80,51 +78,80 @@ export function DownloadHero({
 interface DesktopActionProps {
   system: DesktopSystem;
   appleSilicon: boolean;
-  version: string | null;
+  /** Omitted while loading. A resolved null means there is no download. */
+  version?: string | null;
 }
 
 function DesktopAction({ system, appleSilicon, version }: DesktopActionProps) {
   const release = desktopReleases[system];
   const [primary, alternative] = orderedDownloads(system, appleSilicon);
-  if (!version) return <DesktopComingSoon name={release.name} />;
+  if (version === null || !primary)
+    return <DesktopComingSoon name={release.name} />;
+
+  const label = (
+    <>
+      <span className="inline-flex items-center gap-3">
+        <SystemIcon system={system} className="size-5 shrink-0" />
+        Download for {release.name}
+      </span>
+      <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
+    </>
+  );
 
   return (
     <>
-      <LinkButton
-        to={downloadUrl(version, primary?.file ?? '')}
-        variant="primary"
-        contentAlignment="between"
-        className="min-h-12 w-full gap-3"
-      >
-        <span className="inline-flex items-center gap-3">
-          <SystemIcon system={system} className="size-5 shrink-0" />
-          Download for {release.name}
-        </span>
-        <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-      </LinkButton>
-      <p className="text-theme-muted mt-3 text-xs leading-relaxed">
-        {`Version ${version} · `}
-        {system === 'mac' && `${primary?.name} · `}
-        {release.requirement}
-        {alternative && (
-          <>
-            {' · '}
-            <a
-              href={downloadUrl(version, alternative.file)}
-              className="hover:text-theme focus-visible:outline-secondary underline underline-offset-2 focus-visible:outline-2"
-            >
-              {alternative.name} Mac
-            </a>
-          </>
-        )}
-        {' · '}
-        <Link
-          to="#desktop-downloads"
-          prefetch="none"
-          className="hover:text-theme focus-visible:outline-secondary underline underline-offset-2 focus-visible:outline-2"
+      {!version && (
+        <Button
+          disabled
+          aria-busy="true"
+          contentAlignment="between"
+          className="min-h-12 w-full gap-3 disabled:cursor-wait! disabled:opacity-100!"
         >
-          Other platforms
-        </Link>
+          {label}
+        </Button>
+      )}
+      {version && (
+        <LinkButton
+          to={downloadUrl(version, primary.file)}
+          variant="primary"
+          contentAlignment="between"
+          className="min-h-12 w-full gap-3"
+        >
+          {label}
+        </LinkButton>
+      )}
+      <p className="text-theme-muted mt-3 flex flex-wrap gap-x-3 text-xs leading-relaxed">
+        <span>
+          Version{' '}
+          <span className="inline-block min-w-[6ch] tabular-nums">
+            {version ?? '…'}
+          </span>
+          {' · '}
+          {system === 'mac' && `${primary.name} · `}
+          {release.requirement}
+        </span>
+        <span>
+          {alternative && (
+            <>
+              <a
+                {...(version && {
+                  href: downloadUrl(version, alternative.file),
+                })}
+                className="hover:text-theme focus-visible:outline-secondary underline underline-offset-2 focus-visible:outline-2"
+              >
+                {alternative.name} Mac
+              </a>
+              {' · '}
+            </>
+          )}
+          <Link
+            to="#desktop-downloads"
+            prefetch="none"
+            className="hover:text-theme focus-visible:outline-secondary underline underline-offset-2 focus-visible:outline-2"
+          >
+            Other platforms
+          </Link>
+        </span>
       </p>
     </>
   );

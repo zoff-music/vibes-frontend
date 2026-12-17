@@ -7,11 +7,15 @@ export type DesktopReleaseData =
 let cache: { release: PublishedDesktopRelease | null; expires: number } | null =
   null;
 
-export async function publishedDesktopRelease(read: typeof getDesktopRelease) {
+export function publishedDesktopRelease(
+  read: typeof getDesktopRelease,
+): DesktopReleaseData {
+  // An already-resolved promise still shows Smolter's fallback for one render.
   if (cache && cache.expires > Date.now()) return cache.release;
-  const [, release] = await read();
-  cache = { release, expires: Date.now() + (release ? 60_000 : 15_000) };
-  return release;
+  return read().then(([, release]) => {
+    cache = { release, expires: Date.now() + (release ? 60_000 : 15_000) };
+    return release;
+  });
 }
 
 export function resetPublishedDesktopRelease() {
