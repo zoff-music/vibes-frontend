@@ -4,15 +4,12 @@ import {
   useURLLocation,
 } from '@kasperrt/smolter/preact';
 import { useRoomStore } from '@vibes/shared';
-import {
-  DesktopSettings,
-  readSettingsTab,
-  type SettingsRoom,
-} from '../../components/desktop/DesktopSettings';
+import type { SettingsRoom } from '@vibes/ui/web';
+import { DesktopSettings } from '../../components/desktop/DesktopSettings';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
-import { settingsHref } from '../../utils/desktopSettings';
+import { readSettingsTab, settingsHref } from '../../utils/desktopSettings';
 import { PreferencesRoomSettings } from './components/PreferencesRoomSettings';
 import type { PreferencesLoaderData } from './utils/settingsRoom';
 

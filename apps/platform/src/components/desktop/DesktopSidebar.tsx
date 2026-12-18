@@ -1,7 +1,15 @@
 import { Link, useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, usePlaybackStore, useRoomStore } from '@vibes/shared';
 import { useThemeStore } from '@vibes/shared/themeStore';
-import { PlusIcon, SettingsIcon, SiteBrand } from '@vibes/ui/web';
+import type { SettingsTab } from '@vibes/ui/shared';
+import {
+  LibraryIcon,
+  type LibraryIconName,
+  PlusIcon,
+  roomToneText,
+  SettingsIcon,
+  SiteBrand,
+} from '@vibes/ui/web';
 import { useMemo } from 'preact/compat';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
@@ -13,7 +21,6 @@ import {
 } from '../../utils/desktopBridge';
 import {
   isOnCurrentRoomPath,
-  type SettingsTab,
   settingsTarget,
 } from '../../utils/desktopSettings';
 import { type LibraryTab, readLibrarySearch } from '../../utils/librarySearch';
@@ -26,8 +33,6 @@ import {
   toolButton,
   toolIdle,
 } from './desktopStyles';
-import { LibraryIcon, type LibraryIconName } from './LibraryIcon';
-import { roomToneText } from './roomTone';
 
 export const librarySections: readonly [LibraryTab, string, LibraryIconName][] =
   [

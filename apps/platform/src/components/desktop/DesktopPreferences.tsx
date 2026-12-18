@@ -1,12 +1,15 @@
-import { useFetcher } from '@kasperrt/smolter/preact';
-import { displayNameMaxLength } from '@vibes/models/limits';
-import { classNames, safeWrapAsync, showToast } from '@vibes/shared';
-import { useChatPreferenceStore } from '@vibes/shared/chatPreferenceStore';
-import { type ThemeId, useThemeStore } from '@vibes/shared/themeStore';
-import { CheckIcon, CircleHalfIcon, MoonIcon, SunIcon } from '@vibes/ui/web';
-import { useEffect, useRef, useState } from 'preact/compat';
+import { safeWrapAsync, showToast } from '@vibes/shared';
+import {
+  AccountSettings,
+  DeviceAppearance,
+  FormRow,
+  FormSection,
+  PushButton,
+  Switch,
+  useDeviceDefaultsRestore,
+} from '@vibes/ui/web';
+import { useEffect, useState } from 'preact/compat';
 import { useAppRootData } from '../../root/clientRootData';
-import type { ProfileRouteData } from '../../routes/resources.profile/clientLoader';
 import { useAutoRejoinStore } from '../../stores/autoRejoinStore';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
@@ -16,38 +19,6 @@ import {
   desktopBridge,
   desktopShortcut,
 } from '../../utils/desktopBridge';
-import {
-  FormRow,
-  FormSection,
-  PushButton,
-  Switch,
-  textField,
-} from './controls';
-import { focusRing } from './desktopStyles';
-
-interface ThemeCardOption {
-  readonly id: ThemeId;
-  readonly label: string;
-  readonly caption: string;
-}
-
-const themeCards: readonly ThemeCardOption[] = [
-  {
-    id: 'auto',
-    label: 'Auto',
-    caption: 'Match system',
-  },
-  {
-    id: 'light',
-    label: 'Light',
-    caption: 'Lavender light',
-  },
-  {
-    id: 'dark',
-    label: 'Dark',
-    caption: 'Plum night',
-  },
-];
 
 interface ShortcutRow {
   readonly label: string;
@@ -128,10 +99,7 @@ const playbackShortcuts: readonly ShortcutRow[] = [
 
 /** Tracks whether local desktop preferences differ from defaults and restores them. */
 export function useDesktopDefaultsRestore() {
-  const themeId = useThemeStore((state) => state.themeId);
-  const setTheme = useThemeStore((state) => state.setTheme);
-  const chatEnabled = useChatPreferenceStore((state) => state.enabled);
-  const setChatEnabled = useChatPreferenceStore((state) => state.setEnabled);
+  const device = useDeviceDefaultsRestore();
   const autoRejoin = useAutoRejoinStore((state) => state.enabled);
   const setAutoRejoin = useAutoRejoinStore((state) => state.setEnabled);
   const persistentPlayer = usePersistentPlayerStore((state) => state.enabled);
@@ -150,8 +118,7 @@ export function useDesktopDefaultsRestore() {
 
   const hasChanges =
     matchCoverColor ||
-    themeId !== 'auto' ||
-    !chatEnabled ||
+    device.hasChanges ||
     !autoRejoin ||
     persistentPlayer ||
     !sidebarOpen ||
@@ -159,13 +126,11 @@ export function useDesktopDefaultsRestore() {
 
   const restore = () => {
     setMatchCoverColor(false);
-    setTheme('auto');
-    setChatEnabled(true);
     setAutoRejoin(true);
     setPersistentPlayer(false);
     setSidebarOpen(true);
     setInspectorOpen(true);
-    showToast('Restored default preferences', 'success');
+    device.restore();
   };
 
   return { hasChanges, restore };
@@ -218,40 +183,19 @@ interface SettingsVariantProps {
 export function GeneralSettings({ web = false }: SettingsVariantProps) {
   const rootData = useAppRootData();
   const initialProfile = rootData?.sessionProfile ?? null;
-  const fetcher = useFetcher<ProfileRouteData>();
-  const [name, setName] = useState(initialProfile?.name ?? '');
-  const savedName = useRef(initialProfile?.name ?? '');
-  const wasSaving = useRef(false);
+  return (
+    <>
+      <AccountSettings
+        profilePath="/resources/profile"
+        initialProfile={initialProfile}
+      />
+      <DesktopSystemSettings />
+      <LibrarySettings web={web} />
+    </>
+  );
+}
 
-  useEffect(() => {
-    if (!initialProfile && fetcher.state === 'idle' && !fetcher.data) {
-      void fetcher.load('/resources/profile');
-    }
-  }, [fetcher, initialProfile]);
-
-  useEffect(() => {
-    const profile = fetcher.data?.profile;
-    if (!profile) return;
-    savedName.current = profile.name;
-    setName(profile.name);
-  }, [fetcher.data]);
-
-  useEffect(() => {
-    if (fetcher.state === 'submitting') {
-      wasSaving.current = true;
-      return;
-    }
-    if (fetcher.state !== 'idle' || !wasSaving.current) return;
-    wasSaving.current = false;
-    if (fetcher.data?.profile && !fetcher.data.error) {
-      showToast('Name saved', 'success');
-    }
-  }, [fetcher.data, fetcher.state]);
-
-  const saving = fetcher.state === 'submitting';
-  const loading = fetcher.state === 'loading' && !initialProfile;
-  const error = fetcher.data?.error;
-  const dirty = name.trim() !== savedName.current && name.trim().length > 0;
+export function LibrarySettings({ web = false }: SettingsVariantProps) {
   const rooms = useRoomLibraryStore((state) => state.rooms);
   const [mounted, setMounted] = useState(false);
 
@@ -268,94 +212,43 @@ export function GeneralSettings({ web = false }: SettingsVariantProps) {
   const adminCount = mounted ? rooms.filter((entry) => entry.admin).length : 0;
 
   return (
-    <>
-      <FormSection
-        title="Account"
-        description="Saved in your local Zoff session and used across every room you join."
+    <FormSection
+      title="Local Library"
+      description="Saved privately on this device alongside your persistent Zoff session cookies."
+    >
+      <FormRow
+        label="Recent rooms"
+        description={
+          web
+            ? 'Rooms you have visited in this browser.'
+            : 'Rooms you have visited from Zoff Desktop.'
+        }
       >
-        <div id="setting-display-name" tabIndex={-1} className="outline-none">
-          <fetcher.Form
-            method="post"
-            action="/resources/profile"
-            className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-          >
-            <label htmlFor="desktop-display-name" className="min-w-0 flex-1">
-              <span className="text-theme text-ui block font-medium">
-                Display name
-              </span>
-              <span className="text-theme-muted text-caption mt-0.5 block leading-snug">
-                Shown in room chat and each room’s People list.
-              </span>
-            </label>
-            <div className="flex w-full shrink-0 items-center gap-2 sm:w-64">
-              <input
-                id="desktop-display-name"
-                name="name"
-                required
-                maxLength={displayNameMaxLength}
-                disabled={loading || saving}
-                placeholder={loading ? 'Loading…' : 'Your name'}
-                value={name}
-                onInput={(event) => setName(event.currentTarget.value)}
-                className={textField}
-              />
-              <PushButton
-                type="submit"
-                variant={dirty ? 'primary' : 'secondary'}
-                disabled={!dirty || saving}
-              >
-                {saving ? 'Saving…' : 'Save'}
-              </PushButton>
-            </div>
-          </fetcher.Form>
-          {error && (
-            <p role="alert" className="text-error px-4 pb-3 text-xs">
-              {error}
-            </p>
-          )}
-        </div>
-      </FormSection>
-
-      <DesktopSystemSettings />
-
-      <FormSection
-        title="Local Library"
-        description="Saved privately on this device alongside your persistent Zoff session cookies."
+        <span className="text-theme-muted text-ui tabular-nums">
+          {recentCount}
+        </span>
+      </FormRow>
+      <FormRow
+        label="Favourite rooms"
+        description={
+          web
+            ? 'Pinned in your Favourites tab for one-click access.'
+            : 'Pinned in your sidebar for one-click access.'
+        }
       >
-        <FormRow
-          label="Recent rooms"
-          description={
-            web
-              ? 'Rooms you have visited in this browser.'
-              : 'Rooms you have visited from Zoff Desktop.'
-          }
-        >
-          <span className="text-theme-muted text-ui tabular-nums">
-            {recentCount}
-          </span>
-        </FormRow>
-        <FormRow
-          label="Favourite rooms"
-          description={
-            web
-              ? 'Pinned in your Favourites tab for one-click access.'
-              : 'Pinned in your sidebar for one-click access.'
-          }
-        >
-          <span className="text-theme-muted text-ui tabular-nums">
-            {favouriteCount}
-          </span>
-        </FormRow>
-        <FormRow
-          label="My rooms"
-          description="Rooms where this device has remembered admin access."
-        >
-          <span className="text-theme-muted text-ui tabular-nums">
-            {adminCount}
-          </span>
-        </FormRow>
-      </FormSection>
-    </>
+        <span className="text-theme-muted text-ui tabular-nums">
+          {favouriteCount}
+        </span>
+      </FormRow>
+      <FormRow
+        label="My rooms"
+        description="Rooms where this device has remembered admin access."
+      >
+        <span className="text-theme-muted text-ui tabular-nums">
+          {adminCount}
+        </span>
+      </FormRow>
+    </FormSection>
   );
 }
 
@@ -365,78 +258,13 @@ export function AppearanceSettings({ web = false }: SettingsVariantProps) {
   const setMatchCoverColor = useDesktopUiStore(
     (state) => state.setMatchCoverColor,
   );
-  const themeId = useThemeStore((state) => state.themeId);
-  const setTheme = useThemeStore((state) => state.setTheme);
   const sidebarOpen = useDesktopUiStore((state) => state.sidebarOpen);
   const setSidebarOpen = useDesktopUiStore((state) => state.setSidebarOpen);
   const inspectorOpen = useDesktopUiStore((state) => state.inspectorOpen);
   const setInspectorOpen = useDesktopUiStore((state) => state.setInspectorOpen);
-  const chatEnabled = useChatPreferenceStore((state) => state.enabled);
-  const setChatEnabled = useChatPreferenceStore((state) => state.setEnabled);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const activeTheme = mounted ? themeId : null;
-
   return (
-    <>
-      <FormSection
-        id="setting-theme"
-        title="Theme"
-        description="Choose how Zoff looks on this device."
-      >
-        <fieldset
-          aria-label="Theme"
-          className="m-0 grid grid-cols-3 gap-3 border-0 p-4"
-        >
-          {themeCards.map((card) => {
-            const active = activeTheme === card.id;
-            return (
-              <button
-                key={card.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTheme(card.id)}
-                className={classNames(
-                  'group flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors',
-                  focusRing,
-                  active &&
-                    'border-primary bg-primary/8 dark:bg-primary/14 shadow-xs',
-                  !active && 'border-theme bg-theme hover:bg-theme-hover',
-                )}
-              >
-                <ThemePreviewSwatch mode={card.id} />
-                <div className="flex items-center justify-between gap-1 px-0.5">
-                  <div className="min-w-0">
-                    <span className="text-theme text-ui flex items-center gap-1.5 font-medium">
-                      {card.id === 'auto' && (
-                        <CircleHalfIcon className="text-theme-muted size-3.5 shrink-0" />
-                      )}
-                      {card.id === 'light' && (
-                        <SunIcon className="text-theme-muted size-3.5 shrink-0" />
-                      )}
-                      {card.id === 'dark' && (
-                        <MoonIcon className="text-theme-muted size-3.5 shrink-0" />
-                      )}
-                      <span className="truncate">{card.label}</span>
-                    </span>
-                    <span className="text-theme-subtle text-caption block truncate">
-                      {card.caption}
-                    </span>
-                  </div>
-                  {active && (
-                    <span className="bg-primary text-on-primary inline-flex size-4 shrink-0 items-center justify-center rounded-full">
-                      <CheckIcon className="size-2.5" />
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </fieldset>
+    <DeviceAppearance
+      themeOptions={
         <FormRow
           id="setting-artwork"
           label="Match cover tint color"
@@ -448,127 +276,36 @@ export function AppearanceSettings({ web = false }: SettingsVariantProps) {
             onChange={setMatchCoverColor}
           />
         </FormRow>
-      </FormSection>
-
-      <FormSection
-        title="Workspace"
-        description={
-          web
-            ? 'Control room interface preferences.'
-            : 'Control which panels stay visible around the stage.'
-        }
-      >
-        {!web && (
-          <FormRow
-            id="setting-sidebar"
-            label="Show sidebar"
-            description="Keep Discover, Recent, Favourites, and My Rooms pinned on the left."
-          >
-            <Switch
+      }
+      workspaceOptions={
+        !web && (
+          <>
+            <FormRow
+              id="setting-sidebar"
               label="Show sidebar"
-              checked={sidebarOpen}
-              onChange={setSidebarOpen}
-            />
-          </FormRow>
-        )}
-        {!web && (
-          <FormRow
-            id="setting-inspector"
-            label="Show inspector"
-            description="Display Up Next, Chat, and People alongside the player."
-          >
-            <Switch
+              description="Keep Discover, Recent, Favourites, and My Rooms pinned on the left."
+            >
+              <Switch
+                label="Show sidebar"
+                checked={sidebarOpen}
+                onChange={setSidebarOpen}
+              />
+            </FormRow>
+            <FormRow
+              id="setting-inspector"
               label="Show inspector"
-              checked={inspectorOpen}
-              onChange={setInspectorOpen}
-            />
-          </FormRow>
-        )}
-        <FormRow
-          id="setting-show-chat"
-          label="Show chat"
-          description="Enable the Chat tab inside the room inspector."
-        >
-          <Switch
-            label="Show chat"
-            checked={chatEnabled}
-            onChange={setChatEnabled}
-          />
-        </FormRow>
-      </FormSection>
-    </>
-  );
-}
-
-interface ThemePreviewSwatchProps {
-  mode: ThemeId;
-}
-
-function ThemePreviewSwatch({ mode }: ThemePreviewSwatchProps) {
-  return (
-    <div
-      aria-hidden="true"
-      className="border-theme relative h-16 w-full overflow-hidden rounded-lg border"
-    >
-      {mode === 'light' && <LightSwatchPane className="size-full" />}
-      {mode === 'dark' && <DarkSwatchPane className="size-full" />}
-      {mode === 'auto' && (
-        <div className="grid size-full grid-cols-2">
-          <LightSwatchPane className="size-full" />
-          <DarkSwatchPane className="size-full" />
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface SwatchPaneProps {
-  className?: string;
-}
-
-function LightSwatchPane({ className }: SwatchPaneProps) {
-  return (
-    <div
-      className={classNames(
-        'flex flex-col justify-between bg-purple-50 p-2',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-1">
-        <span className="bg-primary size-1.5 rounded-full" />
-        <span className="h-1.5 w-8 rounded-full bg-purple-200" />
-      </div>
-      <div className="space-y-1">
-        <div className="h-2 w-full rounded bg-white shadow-2xs" />
-        <div className="flex gap-1">
-          <div className="bg-primary h-1.5 w-5 rounded-full" />
-          <div className="bg-secondary h-1.5 w-4 rounded-full" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DarkSwatchPane({ className }: SwatchPaneProps) {
-  return (
-    <div
-      className={classNames(
-        'bg-night flex flex-col justify-between p-2',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-1">
-        <span className="bg-primary size-1.5 rounded-full" />
-        <span className="h-1.5 w-8 rounded-full bg-white/15" />
-      </div>
-      <div className="space-y-1">
-        <div className="h-2 w-full rounded bg-white/10" />
-        <div className="flex gap-1">
-          <div className="bg-primary h-1.5 w-5 rounded-full" />
-          <div className="bg-secondary h-1.5 w-4 rounded-full" />
-        </div>
-      </div>
-    </div>
+              description="Display Up Next, Chat, and People alongside the player."
+            >
+              <Switch
+                label="Show inspector"
+                checked={inspectorOpen}
+                onChange={setInspectorOpen}
+              />
+            </FormRow>
+          </>
+        )
+      }
+    />
   );
 }
 

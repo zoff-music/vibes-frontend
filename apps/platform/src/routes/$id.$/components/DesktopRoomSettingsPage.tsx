@@ -4,19 +4,17 @@ import type {
   RoomSettingsV2,
   RoomUpdateV2,
   RoomV2,
-  SourceType,
 } from '@vibes/models';
 import { classNames, useRoomStore } from '@vibes/shared';
-import { CheckIcon } from '@vibes/ui/web';
-import { useCallback, useEffect } from 'preact/compat';
 import {
+  CheckIcon,
   FormRow,
   FormSection,
   PushButton,
-  Segmented,
-  Switch,
+  RoomPreferences,
   textField,
-} from '../../../components/desktop/controls';
+} from '@vibes/ui/web';
+import { useCallback, useEffect } from 'preact/compat';
 import { useAdminLoginFocus } from '../../../hooks/useAdminLoginFocus';
 import type { RoomActionData } from '../utils/actions/clientAction';
 
@@ -31,11 +29,6 @@ interface DesktopRoomSettingsProps {
   onAdminPasswordChange: (value: string) => void;
   onJoinAdmin: () => void;
 }
-
-const sourceNames: Record<SourceType, string> = {
-  youtube: 'YouTube',
-  soundcloud: 'SoundCloud',
-};
 
 /** The room tab in Settings: this room's settings, grouped like System Settings. */
 export function DesktopRoomSettings({
@@ -53,8 +46,6 @@ export function DesktopRoomSettings({
   const setRoom = useRoomStore((state) => state.setRoom);
   const adminPasswordRef = useAdminLoginFocus(focusAdminLogin);
   const locked = room.hasPassword && !isAdmin;
-  const watch = room.roomType === 'WATCH';
-  const items = watch ? 'videos' : 'songs';
 
   const updateRoom = useCallback(
     (update: RoomUpdateV2) => {
@@ -99,24 +90,6 @@ export function DesktopRoomSettings({
     }
   }, [adminPassword, room.hasPassword, room.settings, update]);
 
-  let publicDescription = 'List this room in Discover so anyone can find it.';
-  if (room.flagged) {
-    publicDescription =
-      'This room was flagged for its name or content and cannot be public.';
-  } else if (!room.hasPassword) {
-    publicDescription = 'Set an admin password before making the room public.';
-  } else if (!isAdmin) {
-    publicDescription = 'Log in as admin to change visibility.';
-  }
-
-  const toggleSource = (source: SourceType, enabled: boolean) => {
-    const sources = room.settings.enabledSources;
-    update({
-      enabledSources: enabled
-        ? [...sources, source]
-        : sources.filter((value) => value !== source),
-    });
-  };
   const saving = fetcher.state !== 'idle';
 
   const adminSection = (
@@ -204,150 +177,17 @@ export function DesktopRoomSettings({
           Saving…
         </span>
       </div>
-      <FormSection
-        title="Playback"
-        footer={
-          room.mode === 'host'
-            ? 'Host mode: the host’s player leads, and the host and admins decide skips.'
-            : `Server mode: Zoff keeps ${items} playing for everyone, around the clock.`
-        }
-      >
-        <FormRow id="setting-room-mode" label="Mode">
-          <Segmented
-            label="Room mode"
-            disabled={locked}
-            value={room.mode}
-            options={[
-              ['server', 'Server'],
-              ['host', 'Host'],
-            ]}
-            onChange={(mode) => updateRoom({ mode })}
-          />
-        </FormRow>
-        <FormRow
-          id="setting-room-skip-allowed"
-          label="Only admins can skip"
-          description={`Listeners can’t skip ${items}.`}
-        >
-          <Switch
-            label="Only admins can skip"
-            disabled={locked}
-            checked={!room.settings.skipAllowed}
-            onChange={(checked) => update({ skipAllowed: !checked })}
-          />
-        </FormRow>
-        <FormRow
-          id="setting-room-democratic-skip"
-          label="Vote to skip"
-          description={
-            room.mode === 'host'
-              ? 'The host decides skips in host mode.'
-              : 'Skipping needs votes from listeners.'
-          }
-        >
-          <Switch
-            label="Vote to skip"
-            disabled={locked || room.mode === 'host'}
-            checked={room.settings.democraticSkip}
-            onChange={(democraticSkip) => update({ democraticSkip })}
-          />
-        </FormRow>
-        <FormRow
-          id="setting-room-remove-on-play"
-          label="Remove after playing"
-          description={`Played ${items} leave the queue.`}
-        >
-          <Switch
-            label="Remove after playing"
-            disabled={locked}
-            checked={room.settings.removeOnPlay}
-            onChange={(removeOnPlay) => update({ removeOnPlay })}
-          />
-        </FormRow>
-      </FormSection>
-
-      <FormSection title="Queue">
-        <FormRow
-          id="setting-room-only-admin-add"
-          label="Only admins can add"
-          description={
-            !room.hasPassword && !adminPassword
-              ? 'Needs an admin password first.'
-              : `Listeners can vote but can’t add ${items}.`
-          }
-        >
-          <Switch
-            label="Only admins can add"
-            disabled={locked || (!room.hasPassword && !adminPassword)}
-            checked={room.settings.onlyAdminAddPlaylistItems ?? false}
-            onChange={(onlyAdminAddPlaylistItems) =>
-              update({ onlyAdminAddPlaylistItems })
-            }
-          />
-        </FormRow>
-        <FormRow
-          id="setting-room-allow-duplicates"
-          label="Allow duplicates"
-          description={`The same ${watch ? 'video' : 'song'} can be queued more than once.`}
-        >
-          <Switch
-            label="Allow duplicates"
-            disabled={locked}
-            checked={room.settings.allowDuplicates}
-            onChange={(allowDuplicates) => update({ allowDuplicates })}
-          />
-        </FormRow>
-        <FormRow
-          id="setting-room-playlist-import"
-          label="Playlist import"
-          description="Paste a playlist link to queue all of it."
-        >
-          <Switch
-            label="Playlist import"
-            disabled={locked}
-            checked={room.settings.playlistImport}
-            onChange={(playlistImport) => update({ playlistImport })}
-          />
-        </FormRow>
-        {providers.map((source, index) => {
-          const enabled = room.settings.enabledSources.includes(source);
-          const last = enabled && room.settings.enabledSources.length === 1;
-          return (
-            <FormRow
-              key={source}
-              {...(index === 0 && { id: 'setting-room-sources' })}
-              label={sourceNames[source]}
-              description={
-                last
-                  ? 'A room needs at least one source.'
-                  : `Allow ${items} from ${sourceNames[source]}.`
-              }
-            >
-              <Switch
-                label={`Allow ${sourceNames[source]}`}
-                disabled={locked || last}
-                checked={enabled}
-                onChange={(checked) => toggleSource(source, checked)}
-              />
-            </FormRow>
-          );
-        })}
-      </FormSection>
-
-      <FormSection title="Visibility">
-        <FormRow
-          id="setting-room-public"
-          label="Public"
-          description={publicDescription}
-        >
-          <Switch
-            label="Public room"
-            disabled={!room.hasPassword || !isAdmin || Boolean(room.flagged)}
-            checked={room.settings.public}
-            onChange={(checked) => update({ public: checked })}
-          />
-        </FormRow>
-      </FormSection>
+      <RoomPreferences
+        room={room}
+        providers={providers}
+        isAdmin={isAdmin}
+        locked={locked}
+        hasPendingPassword={Boolean(adminPassword)}
+        onModeChange={(mode) => updateRoom({ mode })}
+        onSettingChange={(setting, value) => update({ [setting]: value })}
+        onSourcesChange={(enabledSources) => update({ enabledSources })}
+        onPlaylistImportChange={(playlistImport) => update({ playlistImport })}
+      />
 
       {isAdmin && adminSection}
     </>

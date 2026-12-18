@@ -1,17 +1,17 @@
 import type { RoomType } from '@vibes/models';
 import { safeWrap } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
-import { useMemo, useState } from 'preact/compat';
-import { QRCodeSVG } from 'qrcode.react';
 import {
   FormRow,
   FormSection,
-  PageHeader,
   PushButton,
   Segmented,
   Switch,
   textField,
-} from '../../../components/desktop/controls';
+} from '@vibes/ui/web';
+import { useMemo, useState } from 'preact/compat';
+import { QRCodeSVG } from 'qrcode.react';
+import { PageHeader } from '../../../components/desktop/PageHeader';
 import { copyText, openShareMenu } from '../../../utils/desktopBridge';
 
 interface DesktopSharePageProps {

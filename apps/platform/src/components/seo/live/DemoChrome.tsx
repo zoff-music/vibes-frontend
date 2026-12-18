@@ -2,12 +2,12 @@ import { classNames } from '@vibes/shared';
 import {
   ArrowLeftIcon,
   CastIcon,
+  LibraryIcon,
   RemoteIcon,
+  roomTone,
   SettingsIcon,
   ShareIcon,
 } from '@vibes/ui/web';
-import { LibraryIcon } from '../../desktop/LibraryIcon';
-import { roomTone } from '../../desktop/roomTone';
 
 // Static copies of the live room's chrome, so previews read like the real app.
 

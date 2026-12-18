@@ -6,7 +6,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   plugins: [tailwindcss()],
-  optimizeDeps: { include: ['preact/test-utils'] },
+  optimizeDeps: {
+    include: ['preact/test-utils'],
+    exclude: ['zustand/middleware'],
+  },
   resolve: {
     alias: [
       { find: /^react$/, replacement: 'preact/compat' },

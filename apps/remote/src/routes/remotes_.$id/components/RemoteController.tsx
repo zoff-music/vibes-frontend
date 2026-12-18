@@ -12,10 +12,15 @@ import {
   SettingsIcon,
   Tooltip,
 } from '@vibes/ui/web';
+import { createPortal, lazy, Suspense } from 'preact/compat';
 import { RemotePlaybackControls } from '../components/RemotePlaybackControls';
-import { RoomSettingsModal } from '../components/RoomSettingsModal';
 import { PlaylistItemSearchModal } from '../components/SearchModal';
 import { useRemoteController } from '../hooks/useRemoteController';
+
+const LazyRoomSettings = lazy(async () => {
+  const module = await import('./RoomSettingsModal');
+  return { default: module.RoomSettingsModal };
+});
 
 export function RemoteController() {
   const {
@@ -199,14 +204,27 @@ export function RemoteController() {
           roomType={room.roomType}
         />
       )}
-      {room && (
-        <RoomSettingsModal
-          fetcher={actionFetcher}
-          isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
-          room={room}
-        />
-      )}
+      {/* The controller sits below the sticky site header in its own stacking context. */}
+      {room &&
+        showSettings &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <Suspense
+            fallback={
+              <p className="sr-only" role="status">
+                Loading settings…
+              </p>
+            }
+          >
+            <LazyRoomSettings
+              key={room.id}
+              fetcher={actionFetcher}
+              onClose={() => setShowSettings(false)}
+              room={room}
+            />
+          </Suspense>,
+          document.body,
+        )}
     </main>
   );
 }

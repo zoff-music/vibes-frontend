@@ -9,6 +9,7 @@ import {
 import { classNames } from '@vibes/shared';
 import {
   FontPreloads,
+  InitialThemeData,
   MotionProvider,
   publicAssetUrl,
   ThemeScript,
@@ -32,7 +33,6 @@ export function Layout({ children }: LayoutProps) {
   const [cspNonce] = useState(() => loaderData?.cspNonce);
   const themeClass =
     themeId === 'dark' ? 'dark' : themeId === 'light' ? 'theme-light' : '';
-  const initialDataJson = JSON.stringify(loaderData ?? {});
 
   return (
     <Document
@@ -73,9 +73,7 @@ export function Layout({ children }: LayoutProps) {
         <div id="root">
           <MotionProvider>{children}</MotionProvider>
         </div>
-        <script id="ssr-data" type="application/json">
-          {initialDataJson}
-        </script>
+        <InitialThemeData theme={themeId} />
         <ScrollRestoration nonce={cspNonce} />
         <Scripts nonce={cspNonce} />
       </body>

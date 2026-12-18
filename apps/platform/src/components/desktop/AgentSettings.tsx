@@ -1,11 +1,16 @@
 import { useFetcher } from '@kasperrt/smolter/preact';
 import type { McpKey } from '@vibes/models';
-import { CheckCircleIcon, CopyIcon, InfoIcon } from '@vibes/ui/web';
+import {
+  CheckCircleIcon,
+  CopyIcon,
+  FormSection,
+  InfoIcon,
+  PushButton,
+} from '@vibes/ui/web';
 import { useEffect, useState } from 'preact/compat';
 import type { AgentAccessData } from '../../routes/resources.agents/clientLoader';
 import { siteUrl } from '../../seo/metadata';
 import { copyText } from '../../utils/desktopBridge';
-import { FormSection, PushButton } from './controls';
 
 const path = '/resources/agents';
 const endpoint = `${siteUrl}/api/v1/mcp`;

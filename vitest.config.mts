@@ -67,7 +67,10 @@ export default defineConfig({
       ...['embed', 'platform', 'tv'].map((app) => ({
         root,
         plugins: [tailwindcss()],
-        optimizeDeps: { include: ['preact/test-utils', 'preact/compat'] },
+        optimizeDeps: {
+          include: ['preact/test-utils', 'preact/compat'],
+          exclude: ['zustand/middleware'],
+        },
         resolve: { alias: aliases },
         oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
         test: {

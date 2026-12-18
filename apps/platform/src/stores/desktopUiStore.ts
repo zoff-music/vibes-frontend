@@ -1,6 +1,6 @@
 import { safeWrap } from '@vibes/shared';
+import type { SettingsTab } from '@vibes/ui/shared';
 import { create } from 'zustand';
-import type { SettingsTab } from '../utils/desktopSettings';
 
 interface DesktopUiState {
   matchCoverColor: boolean;

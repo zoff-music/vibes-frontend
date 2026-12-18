@@ -1,201 +1,129 @@
 import type { FetcherWithComponents } from '@kasperrt/smolter/preact';
-import type { SourceType } from '@vibes/models';
-import { classNames } from '@vibes/shared';
-import { getProviderDisplayName } from '@vibes/ui/shared';
+import type { RoomV2 } from '@vibes/models';
 import {
-  Button,
-  CloseIcon,
-  Input,
-  Modal,
-  ProviderMark,
-  SegmentedToggle,
+  deviceSettingsSearchItems,
+  roomSettingsSearchItems,
+} from '@vibes/ui/shared';
+import {
+  FormSection,
+  PushButton,
+  RoomPreferences,
+  textField,
 } from '@vibes/ui/web';
+import { DeviceSettings } from '../../../components/DeviceSettings';
 import type { ControllerActionData } from '../clientAction';
-import type { ControllerLoaderData } from '../utils/createControllerRoomData';
 
-interface Props {
+interface RoomSettingsModalProps {
   fetcher: FetcherWithComponents<ControllerActionData>;
-  isOpen: boolean;
   onClose: () => void;
-  room: NonNullable<ControllerLoaderData['room']>;
+  room: RoomV2;
 }
 
-export function RoomSettingsModal({ fetcher, isOpen, onClose, room }: Props) {
-  const updateSetting = (setting: string, value: boolean) => {
-    fetcher.submit(
-      {
-        intent: 'updateSetting',
-        roomId: room.id,
-        setting,
-        value: String(value),
-      },
-      { method: 'post' },
-    );
-  };
+export function RoomSettingsModal({
+  fetcher,
+  onClose,
+  room,
+}: RoomSettingsModalProps) {
+  const busy = fetcher.state !== 'idle';
+  const providers = (room.activeSources ?? []).filter(
+    (source) => room.roomType === 'MUSIC' || source === 'youtube',
+  );
+  const searchItems = [...deviceSettingsSearchItems];
+  for (const item of roomSettingsSearchItems) {
+    if (item.id === 'setting-room-admin') {
+      if (!room.isAdmin && room.hasPassword) {
+        searchItems.push({
+          ...item,
+          description: 'Log in to manage this room',
+          keywords: ['password', 'login', 'auth', 'unlock'],
+        });
+      }
+      continue;
+    }
+    if (!room.isAdmin || item.id === 'setting-room-playlist-import') continue;
+    if (item.id === 'setting-room-sources') {
+      if (providers.length) {
+        searchItems.push({
+          ...item,
+          description: 'Choose which sources to allow in this room',
+          keywords: ['providers', ...providers],
+        });
+      }
+      continue;
+    }
+    searchItems.push(item);
+  }
 
   return (
-    <Modal
-      ariaLabelledBy="remote-settings-title"
-      isOpen={isOpen}
-      onClose={onClose}
-      size="sm"
-    >
-      <div className="flex items-center justify-between gap-4">
-        <h2
-          id="remote-settings-title"
-          className="text-theme font-sans text-base font-semibold tracking-normal normal-case"
-        >
-          Room settings
-        </h2>
-        <Button
-          type="button"
-          onClick={onClose}
-          variant="ghost"
-          size="icon"
-          aria-label="Close settings"
-        >
-          <CloseIcon className="h-4 w-4" />
-        </Button>
-      </div>
-
+    <DeviceSettings room={room} onClose={onClose} searchItems={searchItems}>
       {!room.isAdmin && room.hasPassword && (
-        <fetcher.Form method="post" className="mt-5 space-y-3">
-          <input type="hidden" name="intent" value="joinAdmin" />
-          <input type="hidden" name="roomId" value={room.id} />
-          <Input
-            name="password"
-            type="password"
-            label="Admin password"
-            required
-          />
-          <Button
-            type="submit"
-            size="field"
-            className="w-full"
-            variant="primary"
-          >
-            Authenticate
-          </Button>
-          {fetcher.data?.intent === 'joinAdmin' && fetcher.data.error && (
-            <p
-              aria-live="polite"
-              className="border-error/30 bg-error/10 text-error rounded-xl border px-3 py-2 text-sm"
-              role="alert"
-            >
-              {fetcher.data.error}
-            </p>
-          )}
-        </fetcher.Form>
-      )}
-
-      {room.isAdmin && (
-        <div className="mt-5 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            {(['server', 'host'] as const).map((mode) => (
-              <fetcher.Form key={mode} method="post">
-                <input type="hidden" name="intent" value="updateMode" />
-                <input type="hidden" name="roomId" value={room.id} />
-                <input type="hidden" name="mode" value={mode} />
-                <Button
-                  type="submit"
-                  className="w-full capitalize"
-                  variant={room.mode === mode ? 'tertiary-active' : 'tertiary'}
-                >
-                  {mode} mode
-                </Button>
-              </fetcher.Form>
-            ))}
-          </div>
-          <SegmentedToggle
-            checked={room.settings.skipAllowed}
-            onChange={(value) => updateSetting('skipAllowed', value)}
-            label="Allow skip"
-          />
-          <SegmentedToggle
-            checked={room.settings.democraticSkip}
-            onChange={(value) => updateSetting('democraticSkip', value)}
-            label="Democratic skip"
-          />
-          <SegmentedToggle
-            checked={room.settings.removeOnPlay}
-            onChange={(value) => updateSetting('removeOnPlay', value)}
-            label="Remove played"
-          />
-          <SegmentedToggle
-            checked={room.settings.allowDuplicates}
-            onChange={(value) => updateSetting('allowDuplicates', value)}
-            label="Allow duplicates"
-          />
-          <SegmentedToggle
-            checked={room.settings.onlyAdminAddPlaylistItems ?? false}
-            onChange={(value) =>
-              updateSetting('onlyAdminAddPlaylistItems', value)
-            }
-            label="Admins only add"
-          />
-          <SegmentedToggle
-            checked={room.settings.public}
-            disabled={!room.hasPassword}
-            onChange={(value) => updateSetting('public', value)}
-            label="Public room"
-            description={
-              room.hasPassword
-                ? 'Show this room on the live room browser.'
-                : 'Set an admin password before making a room public.'
-            }
-          />
-
-          <div className="border-theme bg-theme-surface rounded-2xl border p-4">
-            <p className="text-theme-muted mb-3 text-xs font-semibold tracking-wider uppercase">
-              Enabled providers
-            </p>
-            <div
-              className={classNames(
-                'grid grid-cols-1 gap-2',
-                (room.activeSources?.length ?? 0) > 1 && 'sm:grid-cols-2',
-              )}
-            >
-              {room.activeSources?.map((provider) => {
-                const source = provider as SourceType;
-                const enabled = room.settings.enabledSources.includes(provider);
-                const nextSources = enabled
-                  ? room.settings.enabledSources.filter(
-                      (item) => item !== provider,
-                    )
-                  : [...room.settings.enabledSources, provider];
-
-                return (
-                  <fetcher.Form key={provider} method="post">
-                    <input type="hidden" name="intent" value="updateSources" />
-                    <input type="hidden" name="roomId" value={room.id} />
-                    {nextSources.map((enabledSource) => (
-                      <input
-                        key={enabledSource}
-                        type="hidden"
-                        name="enabledSources"
-                        value={enabledSource}
-                      />
-                    ))}
-                    <Button
-                      type="submit"
-                      size="none"
-                      aria-pressed={enabled}
-                      title={`${enabled ? 'Disable' : 'Enable'} ${getProviderDisplayName(source)}`}
-                      className={classNames(
-                        'h-12 w-full min-w-0 px-2 py-0',
-                        enabled && 'border-primary/60 bg-primary/10',
-                      )}
-                      variant={enabled ? 'tertiary-active' : 'tertiary'}
-                    >
-                      <ProviderMark provider={source} />
-                    </Button>
-                  </fetcher.Form>
-                );
-              })}
+        <FormSection
+          id="setting-room-admin"
+          title="Unlock room settings"
+          description="Enter the room’s admin password to change settings and manage the queue."
+        >
+          <fetcher.Form method="post" className="flex flex-col gap-2 px-3 py-3">
+            <input type="hidden" name="intent" value="joinAdmin" />
+            <input type="hidden" name="roomId" value={room.id} />
+            <div className="flex items-center gap-2">
+              <input
+                aria-label="Admin password"
+                autoComplete="current-password"
+                className={textField}
+                name="password"
+                placeholder="Admin password"
+                type="password"
+                required
+              />
+              <PushButton type="submit" variant="primary" disabled={busy}>
+                {busy ? 'Checking…' : 'Log In'}
+              </PushButton>
             </div>
-          </div>
-        </div>
+            {fetcher.data?.intent === 'joinAdmin' && fetcher.data.error && (
+              <p className="text-error text-xs" role="alert">
+                {fetcher.data.error}
+              </p>
+            )}
+          </fetcher.Form>
+        </FormSection>
       )}
-    </Modal>
+      {!room.isAdmin && !room.hasPassword && (
+        <p className="text-theme-muted text-ui">
+          Set an admin password in the room before managing it from Remote.
+        </p>
+      )}
+      {room.isAdmin && (
+        <RoomPreferences
+          room={room}
+          providers={providers}
+          isAdmin
+          locked={busy}
+          onModeChange={(mode) =>
+            void fetcher.submit(
+              { intent: 'updateMode', roomId: room.id, mode },
+              { method: 'post' },
+            )
+          }
+          onSettingChange={(setting, value) =>
+            void fetcher.submit(
+              {
+                intent: 'updateSetting',
+                roomId: room.id,
+                setting,
+                value: String(value),
+              },
+              { method: 'post' },
+            )
+          }
+          onSourcesChange={(sources) => {
+            const data = new FormData();
+            data.set('intent', 'updateSources');
+            data.set('roomId', room.id);
+            for (const source of sources) data.append('enabledSources', source);
+            void fetcher.submit(data, { method: 'post' });
+          }}
+        />
+      )}
+    </DeviceSettings>
   );
 }

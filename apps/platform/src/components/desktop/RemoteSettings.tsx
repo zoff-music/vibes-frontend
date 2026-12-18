@@ -1,7 +1,7 @@
+import { FormRow, FormSection, PushButton, Switch } from '@vibes/ui/web';
 import { QRCodeSVG } from 'qrcode.react';
 import { remotePairingUrl } from '../../utils/remotePairing';
 import { useRemoteControl } from '../remote/RemoteControlProvider';
-import { FormRow, FormSection, PushButton, Switch } from './controls';
 
 const platformLogoUrl = `${import.meta.env.BASE_URL}logo.png`;
 

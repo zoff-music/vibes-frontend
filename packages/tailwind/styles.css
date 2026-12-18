@@ -1,3 +1,4 @@
 @import "./base.css";
+@import "./settings.css";
 @source "../ui/src";
 @source not "../ui/src/native";

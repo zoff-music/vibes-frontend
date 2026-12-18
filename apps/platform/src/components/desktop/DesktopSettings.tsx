@@ -1,26 +1,23 @@
-import type { RoomType } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import {
-  CircleHalfIcon,
+  SETTINGS_TAB_LABELS,
+  type SettingsSearchItem,
+  type SettingsTab,
+} from '@vibes/ui/shared';
+import {
   CloseIcon,
-  InfoIcon,
-  PlayIcon,
-  RemoteIcon,
+  LibraryIcon,
   ResetIcon,
+  roomToneText,
   SearchIcon,
-  SettingsIcon,
-  SparklesIcon,
+  type SettingsRoom,
+  SettingsSectionIcon,
+  scrollAndPulseSettingTarget,
 } from '@vibes/ui/web';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/compat';
 import { useAppRootData } from '../../root/clientRootData';
-import {
-  readSettingsTab,
-  SETTINGS_TAB_LABELS,
-  type SettingsSearchItem,
-  type SettingsTab,
-  searchDesktopSettings,
-} from '../../utils/desktopSettings';
+import { searchDesktopSettings } from '../../utils/desktopSettings';
 import { AboutSettings } from './AboutSettings';
 import {
   AppearanceSettings,
@@ -37,17 +34,7 @@ import {
   toolButton,
   toolIdle,
 } from './desktopStyles';
-import { LibraryIcon } from './LibraryIcon';
 import { RemoteSettings } from './RemoteSettings';
-import { roomToneText } from './roomTone';
-
-export { readSettingsTab, type SettingsTab };
-
-export interface SettingsRoom {
-  id: string;
-  name: string;
-  roomType: RoomType;
-}
 
 interface DesktopSettingsProps {
   tab: SettingsTab;
@@ -92,26 +79,6 @@ function getNavGroups(
     });
   }
   return groups;
-}
-
-export function scrollAndPulseSettingTarget(targetId: string) {
-  const target = document.getElementById(targetId);
-  if (!target) return false;
-  const reducedMotion = window.matchMedia(
-    '(prefers-reduced-motion: reduce)',
-  ).matches;
-  target.scrollIntoView({
-    behavior: reducedMotion ? 'auto' : 'smooth',
-    block: target.hasAttribute('data-section') ? 'start' : 'center',
-  });
-  target.focus({ preventScroll: true });
-  if (reducedMotion) return true;
-  target.classList.remove('settings-search-target-pulse');
-  void target.offsetWidth;
-  target.classList.add('settings-search-target-pulse');
-  const clear = () => target.classList.remove('settings-search-target-pulse');
-  target.addEventListener('animationend', clear, { once: true });
-  return true;
 }
 
 /**
@@ -623,42 +590,4 @@ export function DesktopSettings({
       </div>
     </div>
   );
-}
-
-export interface SettingsSectionIconProps {
-  tab: SettingsTab;
-  room: SettingsRoom | null;
-}
-
-export function SettingsSectionIcon({ tab, room }: SettingsSectionIconProps) {
-  if (tab === 'general') {
-    return <SettingsIcon className="size-4 shrink-0" />;
-  }
-  if (tab === 'appearance') {
-    return <CircleHalfIcon className="size-4 shrink-0" />;
-  }
-  if (tab === 'playback') {
-    return <PlayIcon className="size-4 shrink-0 fill-current" />;
-  }
-  if (tab === 'agents') {
-    return <SparklesIcon className="size-4 shrink-0" />;
-  }
-  if (tab === 'room') {
-    return (
-      <LibraryIcon
-        name={room?.roomType === 'WATCH' ? 'watch' : 'music'}
-        className={classNames(
-          'size-4 shrink-0',
-          room && roomToneText(room.roomType),
-        )}
-      />
-    );
-  }
-  if (tab === 'remote') {
-    return <RemoteIcon className="size-4 shrink-0" />;
-  }
-  if (tab === 'shortcuts') {
-    return <LibraryIcon name="keyboard" className="size-4 shrink-0" />;
-  }
-  return <InfoIcon className="size-4 shrink-0" />;
 }

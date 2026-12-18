@@ -22,7 +22,6 @@ export * from './components/MotionProvider';
 export * from './components/NotFoundView';
 export * from './components/NowPlaying';
 export { PersistentPlayerFrame } from './components/PersistentPlayerFrame';
-export * from './components/PersonalSettingsModal';
 export * from './components/PlaybackProgress';
 export { PlayerLoading } from './components/PlayerLoading';
 export {
@@ -48,8 +47,16 @@ export * from './components/SiteFooter';
 export * from './components/SiteHeader';
 export * from './components/SiteLayout';
 export * from './components/SkipLink';
+export * from './components/settings/AccountSettings';
+export * from './components/settings/controls';
+export * from './components/settings/DeviceAppearance';
+export * from './components/settings/RoomPreferences';
+export * from './components/settings/SettingsSectionIcon';
+export * from './components/settings/scrollAndPulseSettingTarget';
+export * as settingsStyles from './components/settings/styles';
+export * from './components/settings/WebSettingsDialog';
 export * from './components/TableOfContents';
-export { ThemeScript } from './components/ThemeScript';
+export { InitialThemeData, ThemeScript } from './components/ThemeScript';
 export * from './components/Toast';
 export * from './components/ToastViewport';
 export * from './components/Tooltip';
@@ -60,7 +67,9 @@ export * from './graphs/SearchUsageChart';
 export { useInitialControlPaint } from './hooks/useInitialControlPaint';
 export * from './hooks/useProgressiveList';
 export * from './icons';
+export * from './icons/LibraryIcon';
 export * from './player';
+export * from './roomTone';
 export {
   enterSceneViewTransition,
   immediateViewTransition,

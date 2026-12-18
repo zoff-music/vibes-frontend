@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
 
-import { getThemeClass } from '@vibes/serve/theme';
+import { getThemeFromCookies } from '@vibes/serve/theme';
 import { getServerApi } from '../http.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -16,6 +16,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return {
     profile: profileResult?.[1] ?? null,
     debug: process.env.VITE_DEBUG === 'true',
-    themeClass: getThemeClass(request.headers.get('cookie')),
+    theme: getThemeFromCookies(request.headers.get('cookie')),
   };
 }

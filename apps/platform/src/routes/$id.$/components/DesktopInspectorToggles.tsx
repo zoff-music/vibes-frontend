@@ -1,15 +1,12 @@
 import { useNavigate } from '@kasperrt/smolter/preact';
 import { classNames, useRoomStore } from '@vibes/shared';
+import { LibraryIcon, type LibraryIconName } from '@vibes/ui/web';
 import { useCallback } from 'preact/hooks';
 import {
   toolButton,
   toolButtonActive,
   toolIdle,
 } from '../../../components/desktop/desktopStyles';
-import {
-  LibraryIcon,
-  type LibraryIconName,
-} from '../../../components/desktop/LibraryIcon';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { desktopShortcut } from '../../../utils/desktopBridge';
 import { useRoomPanel } from '../hooks/useRoomPanel';

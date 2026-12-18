@@ -1,15 +1,18 @@
 import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { roomNameMaxLength, type SourceType } from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import { AlertCircleIcon, CheckIcon, CloseIcon, DiceIcon } from '@vibes/ui/web';
 import {
+  AlertCircleIcon,
+  CheckIcon,
+  CloseIcon,
+  DiceIcon,
   FormRow,
   FormSection,
   PushButton,
   Segmented,
   Switch,
   textField,
-} from '../../../components/desktop/controls';
+} from '@vibes/ui/web';
 import { DesktopGenerateRoom } from '../../../components/desktop/DesktopGenerateRoom';
 import {
   toolButton,
