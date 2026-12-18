@@ -6,11 +6,16 @@ import {
 import type { RoomType } from '@vibes/models';
 import { generatedPlaylistPromptMaxLength } from '@vibes/models/limits';
 import { classNames } from '@vibes/shared';
-import { AlertCircleIcon, SparklesIcon } from '@vibes/ui/web';
+import {
+  AlertCircleIcon,
+  FormSection,
+  PushButton,
+  SparklesIcon,
+  textField,
+} from '@vibes/ui/web';
 import { useEffect, useRef, useState } from 'preact/compat';
 import type { RoomsCreateActionData } from '../../routes/rooms.create/clientAction';
 import { generationUrl } from '../../utils/generateRoom';
-import { FormSection, PushButton, textField } from './controls';
 import { focusRing } from './desktopStyles';
 
 interface DesktopGenerateRoomProps {

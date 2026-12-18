@@ -11,7 +11,7 @@ import {
   ToastViewport,
   Tooltip,
 } from '@vibes/ui/web';
-import { lazy, Suspense, useRef } from 'preact/compat';
+import { lazy, Suspense, useEffect, useRef } from 'preact/compat';
 import { useDeviceSettings } from './hooks/useDeviceSettings';
 import { useThemeSync } from './hooks/useThemeSync';
 import type { loader } from './root/loader';
@@ -26,8 +26,13 @@ export function App() {
   useThemeSync();
   const { isOpen, settingsHref, close } = useDeviceSettings();
   const rootData = useRootData<typeof loader>();
-  const settingsLoaded = useRef(isOpen);
-  if (isOpen) settingsLoaded.current = true;
+  const initialProfile = useRef(rootData?.profile ?? null);
+
+  // A direct link includes the profile for hydration. Later opens load the
+  // current session, including changes made in the room's settings.
+  useEffect(() => {
+    if (!isOpen) initialProfile.current = null;
+  }, [isOpen]);
 
   return (
     <div className="bg-theme text-theme relative min-h-screen overflow-x-clip">
@@ -83,10 +88,10 @@ export function App() {
                     preventScrollReset
                     prefetch="intent"
                     prefetchData
-                    className="size-8 border-transparent!"
+                    className="size-10 border-transparent!"
                     variant="ghost"
                   >
-                    <SettingsIcon className="h-4 w-4" />
+                    <SettingsIcon className="h-5 w-5" />
                   </IconLinkButton>
                 </Tooltip>
               </>
@@ -97,7 +102,7 @@ export function App() {
       >
         <Outlet />
       </SiteLayout>
-      {settingsLoaded.current && (
+      {isOpen && (
         <Suspense
           fallback={
             <p role="status" className="sr-only">
@@ -106,9 +111,8 @@ export function App() {
           }
         >
           <LazyDeviceSettings
-            isOpen={isOpen}
             onClose={close}
-            initialProfile={rootData?.profile ?? null}
+            initialProfile={initialProfile.current}
           />
         </Suspense>
       )}

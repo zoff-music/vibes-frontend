@@ -7,7 +7,12 @@ import {
   ScrollRestoration,
 } from '@kasperrt/smolter/preact/document';
 import { classNames } from '@vibes/shared';
-import { FontPreloads, MotionProvider, ThemeScript } from '@vibes/ui/web';
+import {
+  FontPreloads,
+  InitialThemeData,
+  MotionProvider,
+  ThemeScript,
+} from '@vibes/ui/web';
 import type { ReactNode } from 'preact/compat';
 import { App } from './App';
 import stylesUrl from './index.css?url';
@@ -23,11 +28,14 @@ export { shouldRevalidate } from './root/shouldRevalidate';
 
 export function Layout({ children }: LayoutProps) {
   const loaderData = useRootData<typeof loader>();
+  const themeId = loaderData?.theme ?? 'auto';
+  const themeClass =
+    themeId === 'dark' ? 'dark' : themeId === 'light' ? 'theme-light' : '';
 
   return (
     <Document
       lang="en"
-      className={classNames(loaderData?.themeClass, 'page-transitions')}
+      className={classNames(themeClass, 'page-transitions')}
       data-debug={loaderData?.debug === true}
     >
       <head>
@@ -44,6 +52,7 @@ export function Layout({ children }: LayoutProps) {
         <div id="root">
           <MotionProvider>{children}</MotionProvider>
         </div>
+        <InitialThemeData themeId={themeId} />
         <ScrollRestoration />
         <Scripts />
       </body>

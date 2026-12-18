@@ -1,6 +1,11 @@
-import { NavLink, useRootData } from '@kasperrt/smolter/preact';
 import {
-  IconButton,
+  NavLink,
+  useNavigate,
+  useRootData,
+  useURLLocation,
+} from '@kasperrt/smolter/preact';
+import {
+  IconLinkButton,
   SettingsIcon,
   SiteBrand,
   SiteHeader,
@@ -8,8 +13,12 @@ import {
   siteNavigationClassName,
   Tooltip,
 } from '@vibes/ui/web';
-import { lazy, Suspense, useState } from 'preact/compat';
+import { lazy, Suspense } from 'preact/compat';
 import type { RootLoaderData } from '../root/loader';
+import {
+  deviceSettingsHref,
+  isDeviceSettingsOpen,
+} from '../utils/deviceSettings';
 
 const LazyDeviceSettings = lazy(async () => {
   const module = await import('./DeviceSettings');
@@ -19,7 +28,12 @@ const LazyDeviceSettings = lazy(async () => {
 
 export function AdminHeader() {
   const { admin: data } = useRootData<RootLoaderData>();
-  const [showSettings, setShowSettings] = useState(false);
+  const location = useURLLocation();
+  const navigate = useNavigate();
+  const url = new URL(
+    typeof window === 'undefined' ? location.href : window.location.href,
+  );
+  const showSettings = isDeviceSettingsOpen(url);
 
   return (
     <>
@@ -90,14 +104,16 @@ export function AdminHeader() {
               content="Settings"
               side="bottom"
             >
-              <IconButton
+              <IconLinkButton
                 aria-label="Open settings"
-                onClick={() => setShowSettings(true)}
+                to={deviceSettingsHref(url, true)}
+                replace
+                preventScrollReset
                 className="size-10 border-transparent!"
                 variant="ghost"
               >
                 <SettingsIcon className="h-5 w-5" />
-              </IconButton>
+              </IconLinkButton>
             </Tooltip>
           </>
         }
@@ -110,7 +126,14 @@ export function AdminHeader() {
             </p>
           }
         >
-          <LazyDeviceSettings onClose={() => setShowSettings(false)} />
+          <LazyDeviceSettings
+            onClose={() =>
+              void navigate(deviceSettingsHref(url, false), {
+                replace: true,
+                preventScrollReset: true,
+              })
+            }
+          />
         </Suspense>
       )}
     </>

@@ -1,13 +1,17 @@
 import { classNames } from '@vibes/shared';
 import { changelogUrl } from '@vibes/shared/changelog';
-import { ExternalLinkIcon } from '@vibes/ui/web';
+import {
+  ExternalLinkIcon,
+  FormRow,
+  FormSection,
+  PushButton,
+} from '@vibes/ui/web';
 import { useEffect, useState } from 'preact/compat';
 import { useDesktopUpdate } from '../../hooks/useDesktopUpdate';
 import {
   type DesktopUpdateState,
   desktopBridge,
 } from '../../utils/desktopBridge';
-import { FormRow, FormSection, PushButton } from './controls';
 import { focusRing } from './desktopStyles';
 import { ReleaseNotes } from './ReleaseNotes';
 import { ReleaseReactions } from './ReleaseReactions';

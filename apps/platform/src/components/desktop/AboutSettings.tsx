@@ -1,12 +1,11 @@
 import { classNames } from '@vibes/shared';
 import { issueReportLink } from '@vibes/ui/shared';
-import { ExternalLinkIcon, ProviderMark } from '@vibes/ui/web';
+import { ExternalLinkIcon, FormSection, ProviderMark } from '@vibes/ui/web';
 import { useEffect, useState } from 'preact/compat';
 import zoffLogo from '../../assets/logo-header-128.webp';
 import youtubeDark from '../../assets/providers/developed-with-youtube-dark.png';
 import youtubeLight from '../../assets/providers/developed-with-youtube-light.png';
 import { desktopBridge } from '../../utils/desktopBridge';
-import { FormSection } from './controls';
 import { DesktopUpdateSettings } from './DesktopUpdateSettings';
 import { focusRing } from './desktopStyles';
 

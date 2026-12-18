@@ -1,9 +1,8 @@
 import type { ShouldRevalidateFunctionArgs } from '@kasperrt/smolter/preact';
+import { shouldRevalidate as shouldRevalidatePage } from '../../utils/shouldRevalidate';
 
-export function shouldRevalidate({
-  actionResult,
-  defaultShouldRevalidate,
-}: ShouldRevalidateFunctionArgs): boolean {
+export function shouldRevalidate(args: ShouldRevalidateFunctionArgs): boolean {
+  const { actionResult } = args;
   if (
     typeof actionResult === 'object' &&
     actionResult !== null &&
@@ -12,5 +11,5 @@ export function shouldRevalidate({
     return false;
   }
 
-  return defaultShouldRevalidate;
+  return shouldRevalidatePage(args);
 }

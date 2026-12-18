@@ -22,13 +22,19 @@ import {
   AlertCircleIcon,
   CheckIcon,
   CloseIcon,
+  FormRow,
+  FormSection,
+  LibraryIcon,
   PlayIcon,
   PlaylistItemArtwork,
   PlusIcon,
   ProviderAttributionMark,
+  PushButton,
+  roomToneText,
   SearchIcon,
   SoundCloudIcon,
   SparklesIcon,
+  textField,
   YouTubeIcon,
 } from '@vibes/ui/web';
 import type { ComponentChildren } from 'preact';
@@ -39,12 +45,6 @@ import {
   useRef,
   useState,
 } from 'preact/compat';
-import {
-  FormRow,
-  FormSection,
-  PushButton,
-  textField,
-} from '../../../components/desktop/controls';
 import { desktopAddFieldId } from '../../../components/desktop/DesktopToolbar';
 import {
   focusRing,
@@ -54,8 +54,6 @@ import {
   toolButton,
   toolIdle,
 } from '../../../components/desktop/desktopStyles';
-import { LibraryIcon } from '../../../components/desktop/LibraryIcon';
-import { roomToneText } from '../../../components/desktop/roomTone';
 import {
   MINIMUM_SEARCH_QUERY_LENGTH,
   type PlaylistPreview,

@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import '../../index.css';
-import { roomTone } from './roomTone';
+import { roomTone } from '@vibes/ui/web';
 
 let root: HTMLDivElement;
 beforeEach(() => {

@@ -1,5 +1,6 @@
 import { useFetcher, useURLLocation } from '@kasperrt/smolter/preact';
 import { useRoomStore } from '@vibes/shared';
+import type { SettingsRoom } from '@vibes/ui/web';
 import { useEffect, useRef } from 'preact/compat';
 import { PreferencesRoomSettings } from '../../routes/preferences/components/PreferencesRoomSettings';
 import type { PreferencesLoaderData } from '../../routes/preferences/utils/settingsRoom';
@@ -7,7 +8,7 @@ import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
 import { settingsHref } from '../../utils/desktopSettings';
-import { DesktopSettings, type SettingsRoom } from './DesktopSettings';
+import { DesktopSettings } from './DesktopSettings';
 
 /**
  * Floating Settings modal hosted by DesktopShell when opened outside a room

@@ -3,8 +3,10 @@ import { classNames, getProviderItemUrl } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
   CloseIcon,
+  LibraryIcon,
   PreviewPlayer,
   ProviderAttributionMark,
+  roomTone,
 } from '@vibes/ui/web';
 import { useEffect, useRef, useSyncExternalStore } from 'preact/compat';
 import { usePersistentPlayerVolume } from '../../hooks/usePersistentPlayerVolume';
@@ -20,8 +22,6 @@ import {
   roomPlaybacksUrl,
 } from '../../utils/roomPlayback';
 import { focusRing, toolButton, toolIdle } from './desktopStyles';
-import { LibraryIcon } from './LibraryIcon';
-import { roomTone } from './roomTone';
 
 /**
  * Quick Look for rooms: hear and see what a room is playing right now through

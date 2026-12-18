@@ -7,7 +7,9 @@ import {
   ChevronRightIcon,
   CloseIcon,
   ExplicitBadge,
+  LibraryIcon,
   PlusIcon,
+  roomTone,
   SearchIcon,
   ShareIcon,
 } from '@vibes/ui/web';
@@ -30,9 +32,7 @@ import {
   toolButtonActive,
   toolIdle,
 } from './desktopStyles';
-import { LibraryIcon } from './LibraryIcon';
 import { RemoteIndicator } from './RemoteIndicator';
-import { roomTone } from './roomTone';
 import { WindowsAppMenu } from './WindowsTitleBar';
 
 export const desktopSearchId = 'desktop-search';

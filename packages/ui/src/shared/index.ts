@@ -6,3 +6,4 @@ export * from './icons';
 export * from './issueReport';
 export * from './presentation';
 export * from './room';
+export * from './settings';

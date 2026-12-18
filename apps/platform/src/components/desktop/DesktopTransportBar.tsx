@@ -9,19 +9,19 @@ import {
   getPlaybackPresentation,
 } from '@vibes/ui/shared';
 import {
+  LibraryIcon,
   PauseIcon,
   PlayIcon,
   PlaylistItemArtwork,
   ProviderAttributionMark,
   ResetIcon,
+  roomTone,
   SkipIcon,
   VolumeIcon,
   VolumeMutedIcon,
 } from '@vibes/ui/web';
 import React, { useEffect, useRef } from 'preact/compat';
 import { focusRing, toolButton, toolIdle } from './desktopStyles';
-import { LibraryIcon } from './LibraryIcon';
-import { roomTone } from './roomTone';
 
 interface DesktopTransportBarProps {
   compact?: boolean;

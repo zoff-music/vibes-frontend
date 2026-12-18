@@ -1,8 +1,7 @@
 import { classNames } from '@vibes/shared';
 import { findPickerEmoji } from '@vibes/ui/shared/emoji-picker';
-import { CloseIcon } from '@vibes/ui/web';
+import { CloseIcon, textField } from '@vibes/ui/web';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/compat';
-import { textField } from './controls';
 import { focusRing, toolButton } from './desktopStyles';
 
 interface ReactionPickerProps {

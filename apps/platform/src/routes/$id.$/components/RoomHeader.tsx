@@ -1,11 +1,14 @@
 import type { Providers, RoomV2 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
+import type { SettingsTab } from '@vibes/ui/shared';
 import {
   ArrowLeftIcon,
   CastIcon,
   ExplicitBadge,
   IconButton,
   IconLinkButton,
+  LibraryIcon,
+  roomTone,
   SettingsIcon,
   ShareIcon,
   Tooltip,
@@ -18,12 +21,9 @@ import React, {
   useEffect,
   useState,
 } from 'preact/compat';
-import { LibraryIcon } from '../../../components/desktop/LibraryIcon';
-import { roomTone } from '../../../components/desktop/roomTone';
 import { RemoteControlButton } from '../../../components/remote/RemoteControlProvider';
 import { useAppRootData } from '../../../root/clientRootData';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
-import type { SettingsTab } from '../../../utils/desktopSettings';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 
 const LazyWebSettings = lazy(async () => {

@@ -7,10 +7,13 @@ import {
   splitRoomSections,
 } from '@vibes/ui/shared';
 import {
+  LibraryIcon,
+  type LibraryIconName,
   PauseIcon,
   PlayIcon,
   PlaylistItemArtwork,
   PublicRoomTile,
+  roomTone,
 } from '@vibes/ui/web';
 import React, {
   useCallback,
@@ -40,8 +43,6 @@ import {
   toolButton,
   toolIdle,
 } from './desktopStyles';
-import { LibraryIcon, type LibraryIconName } from './LibraryIcon';
-import { roomTone } from './roomTone';
 import { useDismiss } from './useDismiss';
 import { libraryRowRem, useLibraryWindow } from './useLibraryWindow';
 
