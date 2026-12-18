@@ -52,7 +52,7 @@ export function Layout({ children }: LayoutProps) {
         <div id="root">
           <MotionProvider>{children}</MotionProvider>
         </div>
-        <InitialThemeData theme={themeId} />
+        <InitialThemeData themeId={themeId} />
         <ScrollRestoration />
         <Scripts />
       </body>

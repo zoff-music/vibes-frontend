@@ -19,20 +19,24 @@ export function ThemeScript({ nonce }: ThemeScriptProps) {
 }
 
 interface InitialThemeDataProps {
-  theme: ThemeId;
+  themeId: ThemeId;
 }
 
-export function InitialThemeData({ theme }: InitialThemeDataProps) {
-  // The resolved dark class alone cannot distinguish Auto from a fixed choice.
-  // Script text uses raw JSON, so escape '<' without encoding quotes as HTML.
-  const json = JSON.stringify({ theme }).replaceAll('<', '\u003c');
+// Script text must stay raw JSON for the theme store. Only these fixed
+// payloads can reach the document, even if the preference came from a cookie.
+const initialThemeData = {
+  auto: { __html: '{"theme":"auto"}' },
+  light: { __html: '{"theme":"light"}' },
+  dark: { __html: '{"theme":"dark"}' },
+} satisfies Record<ThemeId, { __html: string }>;
 
+export function InitialThemeData({ themeId }: InitialThemeDataProps) {
   return (
     <script
       id="ssr-data"
       type="application/json"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: only the theme enum is serialized, with script delimiters escaped above.
-      dangerouslySetInnerHTML={{ __html: json }}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: the only values are the constant JSON strings above.
+      dangerouslySetInnerHTML={initialThemeData[themeId]}
     />
   );
 }
