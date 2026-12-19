@@ -23,6 +23,29 @@ describe('mobile Fastlane store automation config', () => {
     expect(fastfile).toContain('upload_to_play_store');
   });
 
+  it('syncs room chat and the new age rating answers without overriding other declarations', () => {
+    const fastfile = readFileSync(path.join(fastlaneDir, 'Fastfile'), 'utf8');
+    const ratingPath = 'docs/app-store/metadata/age-rating.json';
+    expect(fastfile).toContain(
+      `AGE_RATING_PATH = File.join(APP_ROOT, "${ratingPath}")`,
+    );
+    // Deliver (iOS) accepts this option; Supply (Google Play) rejects it.
+    expect(
+      fastfile.split('app_rating_config_path: AGE_RATING_PATH'),
+    ).toHaveLength(2);
+    expect(fastfile.indexOf('app_rating_config_path')).toBeLessThan(
+      fastfile.indexOf('platform :android'),
+    );
+    expect(
+      JSON.parse(readFileSync(path.join(mobileRoot, ratingPath), 'utf8')),
+    ).toEqual({
+      messagingAndChat: true,
+      userGeneratedContent: true,
+      sharedLocation: false,
+      datingAndRelationships: false,
+    });
+  });
+
   it('keeps Google Play metadata within store character limits', () => {
     const title = readFileSync(
       path.join(androidMetaDir, 'title.txt'),

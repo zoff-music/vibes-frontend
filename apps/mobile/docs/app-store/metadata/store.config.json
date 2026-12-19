@@ -22,7 +22,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "New\n• Report a bug on GitHub from Settings › About.\n\nFixes\n• Switch between tabs on your phone without waiting for a transition.\n• Chat hides moderation actions that aren't available for a listener.\n• Zoff’s usage reports now count active listening without adding extra page views.",
+        "releaseNotes": "Fixes\n• The store age rating now reflects room chat and confirms Zoff has no location sharing or dating.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",

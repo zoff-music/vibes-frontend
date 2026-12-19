@@ -9,6 +9,7 @@ APP_ROOT = File.expand_path("..", __dir__)
 REPO_ROOT = File.expand_path("../../..", __dir__)
 APP_JSON_PATH = File.join(APP_ROOT, "app.json")
 STORE_CONFIG_PATH = File.join(APP_ROOT, "docs/app-store/metadata/store.config.json")
+AGE_RATING_PATH = File.join(APP_ROOT, "docs/app-store/metadata/age-rating.json")
 IOS_IPHONE_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/iphone-6.9")
 IOS_IPAD_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/ipad-13")
 IOS_DUO_SCREENSHOTS_DIR = File.join(APP_ROOT, "docs/app-store/screenshots/iphone-duo")
@@ -199,6 +200,7 @@ platform :ios do
         app_identifier: APP_IDENTIFIER,
         app_version: version,
         metadata_path: metadata_dir,
+        app_rating_config_path: AGE_RATING_PATH,
         screenshots_path: screenshots_dir,
         skip_binary_upload: true,
         skip_metadata: ENV["FASTLANE_SKIP_METADATA"] == "true",
