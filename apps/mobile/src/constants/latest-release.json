@@ -1,12 +1,8 @@
 {
-  "version": "0.11.3",
-  "date": "2026-12-16",
-  "features": [
-    "Report a bug on GitHub from Settings › About."
-  ],
+  "version": "0.11.4",
+  "date": "2026-12-19",
+  "features": [],
   "fixes": [
-    "Switch between tabs on your phone without waiting for a transition.",
-    "Chat hides moderation actions that aren't available for a listener.",
-    "Zoff’s usage reports now count active listening without adding extra page views."
+    "The store age rating now reflects room chat and confirms Zoff has no location sharing or dating."
   ]
 }

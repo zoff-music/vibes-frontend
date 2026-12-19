@@ -5,6 +5,12 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.4 - 2026-12-19
+
+### Fixes
+
+- The store age rating now reflects room chat and confirms Zoff has no location sharing or dating.
+
 ## 0.11.3 - 2026-12-16
 
 ### Features
