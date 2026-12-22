@@ -28,7 +28,7 @@ jobs:
       run:
         shell: bash
     # The optional live player test can play through 30 minutes of tracks.
-    timeout-minutes: ${{ inputs.tracks && 40 || 8 }}
+    timeout-minutes: ${{ inputs.tracks && 47 || 15 }}
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 2
@@ -68,7 +68,7 @@ jobs:
       # Even on a cache hit, the fresh runner needs system libraries. Playwright
       # reuses installed binaries and downloads only missing browser revisions.
       - name: Install Chromium headless shell and WebKit
-        timeout-minutes: 3
+        timeout-minutes: 10
         run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       - name: Test
         env:

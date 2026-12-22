@@ -6,6 +6,8 @@ catalog:
   '@tailwindcss/vite': 4.3.5
   tailwindcss: 4.3.5
 overrides:
+  # Expo's Xcode tooling still requests plist 3 via simple-plist (CVE-2026-124078).
+  'simple-plist@1.3.1>plist': 5.2.2
   # react-native-css 3 loads Metro's Lightning CSS. Newer versions fail to
   # deserialize Tailwind's generated rules when exporting Mobile and Android TV.
   '@expo/metro-config@58>lightningcss': 1.30.1
