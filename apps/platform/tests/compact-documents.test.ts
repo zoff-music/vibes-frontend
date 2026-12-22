@@ -31,6 +31,13 @@ it('preserves pairing parameters and renders the controller without looking up t
   const html = await response.text();
   expect(html).toContain('data-surface="remote"');
   expect(html).toContain('id="pair-heading"');
+  const beforeStylesheet = html.slice(0, html.indexOf('rel="stylesheet"'));
+  expect(beforeStylesheet).toMatch(
+    /@view-transition\s*\{\s*navigation:\s*auto/,
+  );
+  expect(beforeStylesheet).toMatch(
+    /prefers-reduced-motion:\s*reduce\)\s*\{\s*@view-transition\s*\{\s*navigation:\s*none/,
+  );
   for (const path of [
     '/discovery/apps',
     '/rooms/explore',
@@ -87,6 +94,7 @@ it('isolates embedded requests, including when a host sends no referrer', async 
   expect(response.status).toBe(404);
   const html = await response.text();
   expect(html).toContain('data-surface="embed"');
+  expect(html).not.toContain('@view-transition');
   expect(html).toContain('Room unavailable');
   expect(html).toContain('content="dark"');
   expect(html).not.toContain('remoteStatus');

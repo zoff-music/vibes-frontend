@@ -20,12 +20,14 @@ import type { loader } from './compact/loader';
 interface CompactLayoutProps {
   children: ReactNode;
   embed?: boolean;
+  navigationStyles?: string;
   stylesUrl: string;
 }
 
 export function CompactLayout({
   children,
   embed = false,
+  navigationStyles,
   stylesUrl,
 }: CompactLayoutProps) {
   const data = useRootData<typeof loader>();
@@ -45,6 +47,10 @@ export function CompactLayout({
     >
       <head>
         <meta charSet="UTF-8" />
+        {/* Chromium checks the incoming document's opt-in before external CSS is ready. */}
+        {navigationStyles && (
+          <style {...(nonce && { nonce })}>{navigationStyles}</style>
+        )}
         <ThemeScript {...(nonce && { nonce })} />
         {embed && <ArtworkRevealScript {...(nonce && { nonce })} />}
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />

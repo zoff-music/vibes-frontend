@@ -8,6 +8,7 @@
     "./plugin": "./vibes-plugin.mjs",
     "./styles.css": "./styles.css",
     "./base.css": "./base.css",
+    "./navigation.css": "./navigation.css",
     "./theme.css": "./theme.css",
     "./fonts.css": "./fonts.css"
   },

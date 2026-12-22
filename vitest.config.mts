@@ -67,7 +67,11 @@ export default defineConfig({
         root,
         plugins: [tailwindcss()],
         optimizeDeps: {
-          include: ['preact/test-utils', 'preact/compat'],
+          include: [
+            'preact/test-utils',
+            'preact/compat',
+            '@kasperrt/smolter/utils',
+          ],
           exclude: ['zustand/middleware'],
         },
         resolve: { alias: aliases },

@@ -29,9 +29,12 @@ test('shared headers stay painted while page content transitions', () => {
 });
 
 test('cross-document transitions opt in and respect reduced motion', () => {
-  assert.match(styles, /@view-transition\s*\{\s*navigation: auto;/);
+  const navigation = readFileSync('packages/tailwind/navigation.css', 'utf8');
+  const site = readFileSync('packages/tailwind/styles.css', 'utf8');
+  assert.match(site, /@import "\.\/navigation\.css";/);
+  assert.match(navigation, /@view-transition\s*\{\s*navigation: auto;/);
   assert.match(
-    styles,
+    navigation,
     /@media \(prefers-reduced-motion: reduce\)\s*\{\s*@view-transition\s*\{\s*navigation: none;/,
   );
 });

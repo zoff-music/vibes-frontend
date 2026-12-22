@@ -43,8 +43,11 @@ Smolter routes, data endpoint, deployment manifest and hashed assets. The server
 selects a root, stylesheet and module preloads by path. The client selects the
 same root before importing any listening features. Keep the persistent player,
 floating controls, remembered-room startup and desktop bridge in the main root.
-Links across these documents use plain anchors or `reloadDocument`. Only the
-iframe room route allows other sites to frame it.
+The site and Remote share the header, footer and settings dialog. Use Smolter
+`Link` or `NavLink` with `followSiteLink` for navigation between them. This
+warms the destination route on intent and loads its document on click. Keep
+session and room data requests out of cross-document prefetches. Only the
+embed room route allows other sites to frame it.
 
 ## Embed sharing
 

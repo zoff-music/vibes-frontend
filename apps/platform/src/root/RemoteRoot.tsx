@@ -1,5 +1,6 @@
 import { Outlet } from '@kasperrt/smolter/preact';
 import { useThemeStore } from '@vibes/shared/themeStore';
+import navigationStyles from '@vibes/tailwind/navigation.css?inline';
 import { ToastViewport } from '@vibes/ui/web';
 import { type ReactNode, useEffect } from 'preact/compat';
 import { SiteLayout } from '../components/layout/SiteLayout';
@@ -10,7 +11,11 @@ export { ErrorBoundary } from '../routes/remotes_.$id/ErrorBoundary';
 export { shouldRevalidate } from './compact/shouldRevalidate';
 
 export function Layout({ children }: { children: ReactNode }) {
-  return <CompactLayout stylesUrl={stylesUrl}>{children}</CompactLayout>;
+  return (
+    <CompactLayout stylesUrl={stylesUrl} navigationStyles={navigationStyles}>
+      {children}
+    </CompactLayout>
+  );
 }
 
 export default function RemoteRoot() {
