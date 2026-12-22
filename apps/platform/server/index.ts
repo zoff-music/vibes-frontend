@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { type ServerRequest, startServer } from '@vibes/serve';
 import { TV_PLAYER_PATH } from '@vibes/shared/tv-player';
+import {
+  embedBasePath,
+  isEmbedPath,
+  isRemotePath,
+} from '../src/utils/platformPaths.ts';
 import { prerender } from './prerender.ts';
 
 const staticDir = path.resolve('dist/client');
@@ -11,6 +16,9 @@ const dynamicImport = new Function('specifier', 'return import(specifier)') as (
 ) => Promise<unknown>;
 
 function operationName(req: ServerRequest) {
+  if (isEmbedPath(req.path)) return 'EmbedRoomPage';
+  if (isRemotePath(req.path)) return 'RemotePage';
+
   if (req.path === '/') {
     return 'Home';
   }
@@ -45,6 +53,8 @@ startServer({
     staticDir: path.join(staticDir, 'assets'),
   },
   metricsSkipPaths: ['/assets/'],
+  previousManifestBases: ['/remotes', embedBasePath],
+  frameAllowedPath: embedBasePath,
   fileFrameAllowedPath: TV_PLAYER_PATH,
   staticContentTypes: {
     '/.well-known/apple-app-site-association': 'application/json',

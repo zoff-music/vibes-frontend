@@ -22,10 +22,8 @@ Apply these repository-specific rules together with `AGENTS.md`.
 
 ## Workspace Map
 
-- `apps/platform`: primary Preact + Smolter SSR room application.
+- `apps/platform`: primary Preact + Smolter SSR room application, including the paired controller at /remotes and iframe player at /embed.
 - `apps/admin`: Preact + Smolter SSR administration application.
-- `apps/embed`: standalone Preact + Smolter SSR embed player.
-- `apps/remote`: lightweight Preact + Smolter SSR paired-controller web app.
 - `apps/cast`: Chromecast receiver.
 - `apps/desktop`: Tauri 2 desktop shell for Windows, macOS and Linux embedding `apps/platform`'s client build and serving it client-rendered from an in-process Rust loopback server (`http://localhost:3018`, no Node), native menus, floating player window, and a typed webview bridge.
 - `apps/mobile`: native-only Expo Router app for iOS and Android phones/tablets.

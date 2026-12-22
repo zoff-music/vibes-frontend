@@ -1,4 +1,5 @@
 import { siteUrl } from '../../seo/metadata';
+import { embedBasePath } from '../../utils/platformPaths';
 
 export function loader() {
   return new Response(
@@ -9,9 +10,9 @@ export function loader() {
       'Disallow: /admin/',
       'Disallow: /callback',
       'Disallow: /resources/',
-      'Disallow: /remote/',
+      'Disallow: /remotes/',
       'Disallow: /cast/',
-      'Disallow: /embed/',
+      `Disallow: ${embedBasePath}/`,
       `Sitemap: ${siteUrl}/sitemap.xml`,
       '',
     ].join('\n'),

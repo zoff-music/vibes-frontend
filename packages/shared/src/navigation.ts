@@ -1,16 +1,10 @@
 import { safeWrapAsync } from '@vibes/shared/wrap';
 
-const appPorts: [string, string][] = [
-  ['/remotes', '3007'],
-  ['/embed', '3006'],
-  ['/casting/receiver', '3003'],
-];
-
 /** Keep separate development servers reachable through their normal site links. */
 export function localAppURL(url: URL) {
   if (!['localhost', '127.0.0.1'].includes(url.hostname)) return url;
 
-  if (!['3001', '3005', '3006', '3007'].includes(url.port)) return url;
+  if (!['3001', '3005'].includes(url.port)) return url;
 
   const target = new URL(url);
   if (target.pathname.startsWith('/admin/')) {
@@ -18,18 +12,15 @@ export function localAppURL(url: URL) {
     return target;
   }
 
-  target.port =
-    appPorts.find(
-      ([prefix]) =>
-        target.pathname === prefix || target.pathname.startsWith(`${prefix}/`),
-    )?.[1] ?? '3001';
-
   if (target.pathname === '/casting/receiver') target.pathname += '/';
+  target.port = target.pathname.startsWith('/casting/receiver/')
+    ? '3003'
+    : '3001';
 
   return target;
 }
 
-const localPorts = new Set(['3001', '3003', '3005', '3006', '3007']);
+const localPorts = new Set(['3001', '3003', '3005']);
 
 export function isLocalAppHandoff(from: URL, to: URL) {
   return (

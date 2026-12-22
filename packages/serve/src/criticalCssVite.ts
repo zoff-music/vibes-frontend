@@ -133,22 +133,28 @@ function compilePaintSheet(source: string, href: string) {
 }
 
 /** Compiles emitted stylesheets into the plan read by `createCriticalCss()`. */
-export function criticalCss(): Plugin {
+export function criticalCss(stylesheet?: string): Plugin {
   let base = '/';
 
   return {
     name: 'vibes-critical-css',
-    apply: 'build',
+    apply: (_config, env) => env.command === 'build' && !env.isSsrBuild,
     configResolved(config) {
       base = config.base;
     },
     generateBundle(_options, bundle) {
       const sheets = Object.values(bundle).flatMap((asset) =>
-        asset.type === 'asset' && asset.fileName.endsWith('.css')
+        asset.type === 'asset' &&
+        asset.fileName.endsWith('.css') &&
+        (!stylesheet || asset.names.includes(stylesheet))
           ? [{ fileName: asset.fileName, source: String(asset.source) }]
           : [],
       );
-      if (sheets.length === 0) return;
+      if (sheets.length === 0) {
+        if (stylesheet)
+          this.error(`Missing critical stylesheet: ${stylesheet}`);
+        return;
+      }
 
       const layers = sheets.map((asset) => layerOrder(asset.source)).join('');
       const compiled = sheets.map((asset) =>

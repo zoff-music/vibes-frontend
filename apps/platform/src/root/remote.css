@@ -1,0 +1,7 @@
+@import "@vibes/tailwind/styles.css";
+@source "./CompactLayout.tsx";
+@source "./RemoteRoot.tsx";
+@source "../components/errors/StartupError.tsx";
+@source "../components/remote/RemoteDeviceSettings.tsx";
+@source "../components/remote/RemoteErrorView.tsx";
+@source "../routes/remotes*/**/*.{ts,tsx}";

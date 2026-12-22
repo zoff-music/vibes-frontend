@@ -55,6 +55,7 @@ COPY --from=production-deps /src/packages ./packages
 COPY --from=production-deps /src/apps/platform/package.json ./apps/platform/package.json
 COPY --from=production-deps /src/apps/platform/node_modules ./apps/platform/node_modules
 COPY --from=builder /src/apps/platform/server ./apps/platform/server
+COPY --from=builder /src/apps/platform/src/utils/platformPaths.ts ./apps/platform/src/utils/platformPaths.ts
 COPY --from=builder /src/apps/platform/dist ./apps/platform/dist
 
 ENV NODE_ENV=production

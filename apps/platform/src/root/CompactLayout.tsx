@@ -1,0 +1,73 @@
+import { useRootData } from '@kasperrt/smolter/preact';
+import {
+  Document,
+  Links,
+  Meta,
+  ScrollRestoration,
+} from '@kasperrt/smolter/preact/document';
+import { classNames } from '@vibes/shared';
+import {
+  ArtworkRevealScript,
+  FontPreloads,
+  InitialThemeData,
+  ThemeScript,
+} from '@vibes/ui/web';
+import type { ReactNode } from 'preact/compat';
+import { embedBasePath } from '../utils/platformPaths';
+import { ClientScripts } from './ClientScripts';
+import type { loader } from './compact/loader';
+
+interface CompactLayoutProps {
+  children: ReactNode;
+  embed?: boolean;
+  stylesUrl: string;
+}
+
+export function CompactLayout({
+  children,
+  embed = false,
+  stylesUrl,
+}: CompactLayoutProps) {
+  const data = useRootData<typeof loader>();
+  const theme = data?.theme ?? 'auto';
+  const themeClass =
+    theme === 'dark' ? 'dark' : theme === 'light' ? 'theme-light' : '';
+  const canvas = 'h-full overflow-hidden overscroll-none';
+  const nonce = data?.cspNonce;
+
+  return (
+    <Document
+      lang="en"
+      data-surface={embed ? 'embed' : 'remote'}
+      className={classNames('page-transitions', themeClass, embed && canvas)}
+      data-debug={data?.debug === true}
+      {...(embedBasePath !== '/embed' && { 'data-embed-base': embedBasePath })}
+    >
+      <head>
+        <meta charSet="UTF-8" />
+        <ThemeScript {...(nonce && { nonce })} />
+        {embed && <ArtworkRevealScript {...(nonce && { nonce })} />}
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        {embed && (
+          <meta
+            name="color-scheme"
+            content={theme === 'auto' ? 'light dark' : theme}
+          />
+        )}
+        <FontPreloads />
+        <link rel="preload" href={stylesUrl} as="style" fetchPriority="high" />
+        <link rel="stylesheet" href={stylesUrl} />
+        <Meta />
+        <Links />
+      </head>
+      <body {...(embed && { className: canvas })}>
+        <div id="root" {...(embed && { className: canvas })}>
+          {children}
+        </div>
+        {!embed && <InitialThemeData themeId={theme} />}
+        {!embed && <ScrollRestoration {...(nonce && { nonce })} />}
+        <ClientScripts {...(nonce && { nonce })} />
+      </body>
+    </Document>
+  );
+}

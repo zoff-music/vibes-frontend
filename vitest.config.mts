@@ -34,7 +34,6 @@ export default defineConfig({
           include: [`${owner}/**/*.test.{ts,tsx}`],
           exclude: [
             '**/node_modules/**',
-            'apps/embed/src/**/*.browser.test.tsx',
             'apps/platform/src/**/*.browser.test.tsx',
             'apps/tv/src/**/*.browser.test.tsx',
             'packages/ui/src/web/**/*.browser.test.tsx',
@@ -64,7 +63,7 @@ export default defineConfig({
           maxConcurrency: 4,
         },
       })),
-      ...['embed', 'platform', 'tv'].map((app) => ({
+      ...['platform', 'tv'].map((app) => ({
         root,
         plugins: [tailwindcss()],
         optimizeDeps: {

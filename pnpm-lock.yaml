@@ -436,64 +436,6 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
-  apps/embed:
-    dependencies:
-      '@kasperrt/smolter':
-        specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
-      '@vibes/api':
-        specifier: workspace:*
-        version: link:../../packages/api
-      '@vibes/models':
-        specifier: workspace:*
-        version: link:../../packages/models
-      '@vibes/serve':
-        specifier: workspace:*
-        version: link:../../packages/serve
-      '@vibes/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@vibes/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      framer-motion:
-        specifier: 15.0.3
-        version: 15.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      preact:
-        specifier: 11.3.0
-        version: 11.3.0(preact-render-to-string@6.8.4)
-      preact-render-to-string:
-        specifier: 6.8.4
-        version: 6.8.4(preact@11.3.0)
-    devDependencies:
-      '@tailwindcss/vite':
-        specifier: 'catalog:'
-        version: 4.3.5(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
-      '@types/node':
-        specifier: 26.6.12
-        version: 26.6.12
-      '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.3)
-      '@vibes/tailwind':
-        specifier: workspace:*
-        version: link:../../packages/tailwind
-      tailwindcss:
-        specifier: 'catalog:'
-        version: 4.3.5
-      terser:
-        specifier: 5.51.4
-        version: 5.51.4
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
-      vite:
-        specifier: 8.4.5
-        version: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0)
-
   apps/mobile:
     dependencies:
       '@expo/metro-runtime':
@@ -665,6 +607,9 @@ importers:
       framer-motion:
         specifier: 15.0.3
         version: 15.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      jsqr:
+        specifier: 1.4.0
+        version: 1.4.0
       preact:
         specifier: 11.3.0
         version: 11.3.0(preact-render-to-string@6.8.4)
@@ -739,67 +684,6 @@ importers:
       typescript:
         specifier: 7.0.2
         version: 7.0.2
-
-  apps/remote:
-    dependencies:
-      '@kasperrt/smolter':
-        specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
-      '@vibes/api':
-        specifier: workspace:*
-        version: link:../../packages/api
-      '@vibes/models':
-        specifier: workspace:*
-        version: link:../../packages/models
-      '@vibes/serve':
-        specifier: workspace:*
-        version: link:../../packages/serve
-      '@vibes/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@vibes/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      jsqr:
-        specifier: 1.4.0
-        version: 1.4.0
-      preact:
-        specifier: 11.3.0
-        version: 11.3.0(preact-render-to-string@6.8.4)
-      preact-render-to-string:
-        specifier: 6.8.4
-        version: 6.8.4(preact@11.3.0)
-      valibot:
-        specifier: 1.6.0
-        version: 1.6.0(typescript@7.0.2)
-    devDependencies:
-      '@tailwindcss/vite':
-        specifier: 'catalog:'
-        version: 4.3.5(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
-      '@types/node':
-        specifier: 26.6.12
-        version: 26.6.12
-      '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.3)
-      '@vibes/tailwind':
-        specifier: workspace:*
-        version: link:../../packages/tailwind
-      tailwindcss:
-        specifier: 'catalog:'
-        version: 4.3.5
-      terser:
-        specifier: 5.51.4
-        version: 5.51.4
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
-      vite:
-        specifier: 8.4.5
-        version: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0)
 
   apps/tv:
     dependencies:

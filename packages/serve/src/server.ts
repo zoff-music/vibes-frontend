@@ -38,6 +38,11 @@ import { initTracing } from './tracing.ts';
 interface ApplicationBuild extends ServerBuild {
   clientAssetBase: string;
   documentPreloads?: string[];
+  documentAssets?: (pathname: string) => {
+    clientModule: string;
+    preloads: string[];
+    routePath: string;
+  };
 }
 
 export type ServerRequest = Request;
@@ -83,6 +88,8 @@ export interface ServerConfig {
     staticDir: string;
   };
   metricsSkipPaths?: string[];
+  /** Old tabs check the deployment manifest at their original mount point. */
+  previousManifestBases?: string[];
   staticContentTypes?: Record<string, string>;
   bodySizeLimitBytes?: number;
   frameAllowedPath?: string;
@@ -121,9 +128,11 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
   const basePathPrefix = staticBase.replace(/\/$/, '');
   const dataEndpoint = `${basePathPrefix}/_vibes`;
   app.get(
-    // Tabs opened before the namespace change still check their original manifest URL.
-    ['_vibes-manifest.json', 'smolter-manifest.json'].map(
-      (name) => `${basePathPrefix}/${name}`,
+    [basePathPrefix, ...(config.previousManifestBases ?? [])].flatMap(
+      (prefix) => [
+        `${prefix}/_vibes-manifest.json`,
+        `${prefix}/smolter-manifest.json`,
+      ],
     ),
     (_req, res) => {
       res.set({
@@ -257,10 +266,6 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
       clientDir: config.staticDir,
     });
     const criticalCss = config.mode.criticalCss === true;
-    const routeLinks = (pathname: string) =>
-      routePreloads(routeAssets, pathname, clientAssetBase)
-        .split(/,\s*(?=<)/)
-        .filter(Boolean);
     const build: ApplicationBuild = {
       ...application,
       default: async (request, entry) =>
@@ -271,10 +276,7 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
           // preconnect there) get them as compact markup instead of a large final Link header.
           /"Chromium"/.test(request.headers.get('sec-ch-ua') ?? '')
             ? []
-            : modulePreloadHrefs([
-                ...documentPreloads,
-                ...routeLinks(new URL(request.url).pathname),
-              ]),
+            : modulePreloadHrefs(documentLinks(new URL(request.url).pathname)),
         ),
     };
     const manifest = JSON.parse(
@@ -296,10 +298,36 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
 
     const clientAssetBase = build.clientAssetBase || staticBase;
     const entry = `${clientAssetBase.replace(/\/$/, '')}/${client.file}`;
-    const documentPreloads = [
-      ...(build.documentPreloads ?? []),
-      ...clientEntryPreloads(manifest, client, clientAssetBase),
-    ];
+    const entryLinks = clientEntryPreloads(manifest, client, clientAssetBase);
+    const rootLinks = new Map<string, string[]>();
+    function documentLinks(pathname: string) {
+      const assets = build.documentAssets?.(pathname);
+      const links = assets?.preloads ?? build.documentPreloads ?? [];
+      const module = assets?.clientModule;
+      if (module && !rootLinks.has(module)) {
+        const chunk = manifest[module];
+        if (!chunk) throw new Error(`Missing document module: ${module}`);
+        rootLinks.set(
+          module,
+          clientEntryPreloads(manifest, chunk, clientAssetBase),
+        );
+      }
+      const matched = routePreloads(
+        routeAssets,
+        assets?.routePath ?? pathname,
+        clientAssetBase,
+      )
+        .split(/,\s*(?=<)/)
+        .filter(Boolean);
+      return [
+        ...new Set([
+          ...links,
+          ...entryLinks,
+          ...(module ? (rootLinks.get(module) ?? []) : []),
+          ...matched,
+        ]),
+      ];
+    }
 
     app.use((req, res, next) => {
       if (
@@ -310,21 +338,19 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
           'Cache-Control',
           req.headers.cookie ? 'private, no-cache' : 'no-cache',
         );
-        const preloads = routeLinks(req.path);
+        const preloads = documentLinks(req.path);
 
         if (criticalCss) {
           // Early Hints carry every preload; the final Link header drops module preloads, which
           // keeps the first round trip under 14 kB (see the document wrapper above).
-          sendDocumentPreloads(req, res, [...documentPreloads, ...preloads], {
+          sendDocumentPreloads(req, res, preloads, {
             // Documents also render their font and stylesheet preloads in <head>, so the final
             // header needs only what markup cannot carry early (preconnects).
             inMarkup: (link) =>
               isModulePreload(link) || /;\s*rel=preload\b/.test(link),
           });
         } else {
-          if (preloads.length > 0) res.set('Link', preloads.join(', '));
-
-          sendDocumentPreloads(req, res, documentPreloads);
+          sendDocumentPreloads(req, res, preloads);
         }
       }
 
