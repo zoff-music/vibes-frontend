@@ -70,13 +70,8 @@
     }
   },
   "tailwind": {
-    "mergeFunctions": [
-      "clsx",
-      "tw"
-    ],
-    "variantFunctions": [
-      "cva"
-    ]
+    "mergeFunctions": ["clsx", "tw"],
+    "variantFunctions": ["cva"]
   },
   "overrides": [
     {
@@ -88,9 +83,7 @@
         "apps/admin/**",
         "apps/cast/**",
         "apps/desktop/**",
-        "apps/embed/**",
         "apps/platform/**",
-        "apps/remote/**",
         "apps/tv/src/tizen/**",
         "packages/ui/src/web/**",
         "scripts/**",

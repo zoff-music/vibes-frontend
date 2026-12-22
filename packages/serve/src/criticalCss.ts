@@ -193,6 +193,9 @@ export function createCriticalCss({
     const started = performance.now();
     const [loadError, loaded] = await safeWrapAsync(processor);
     const [error, css] = safeWrap(() => {
+      // Compact documents link their own stylesheet and share the entry's
+      // module preloads, without using the main site's extraction plan.
+      if (!html.includes(placeholder)) return '';
       if (!loaded) throw loadError ?? new Error('Critical CSS is unavailable');
       const processor = autofocus.test(html)
         ? loaded.focusProcessor

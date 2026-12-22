@@ -3,7 +3,6 @@ import {
   Document,
   Links,
   Meta,
-  Scripts,
   ScrollRestoration,
 } from '@kasperrt/smolter/preact/document';
 import { classNames } from '@vibes/shared';
@@ -21,10 +20,11 @@ import { App } from './App';
 import { isStaleRouteError } from './components/errors/recovery';
 import { SkylinePreloads } from './components/home/SkylinePreloads';
 import stylesUrl from './index.css?url';
+import { ClientScripts } from './root/ClientScripts';
 import { CriticalStyles } from './root/CriticalStyles';
 import { ErrorBoundary } from './root/ErrorBoundary';
-import entryFallback from './root/entry-fallback.js?raw';
 import { loader, type RootLoaderData } from './root/loader';
+import { embedBasePath } from './utils/platformPaths';
 
 export type { RootLoaderData } from './root/loader';
 
@@ -49,6 +49,7 @@ export function Layout({ children }: Props) {
   return (
     <Document
       lang="en"
+      {...(embedBasePath !== '/embed' && { 'data-embed-base': embedBasePath })}
       data-debug={loaderData?.debug === true}
       // WKWebView allows unmuted autoplay, so desktop never waits for a gesture.
       {...(loaderData?.desktop && { 'data-playback-gesture-unlocked': 'true' })}
@@ -109,16 +110,7 @@ export function Layout({ children }: Props) {
         </div>
         <InitialThemeData themeId={themeId} />
         <ScrollRestoration nonce={cspNonce} />
-        <Scripts nonce={cspNonce} />
-        {/* Keep this immediately after Smolter's server-only module element.
-            Recovery must run even when the entire asset host is unreachable. */}
-        {import.meta.env.SSR &&
-          import.meta.env.BASE_URL.startsWith('https://') && (
-            <script
-              {...(cspNonce && { nonce: cspNonce })}
-              dangerouslySetInnerHTML={{ __html: entryFallback }}
-            />
-          )}
+        <ClientScripts {...(cspNonce && { nonce: cspNonce })} />
       </body>
     </Document>
   );

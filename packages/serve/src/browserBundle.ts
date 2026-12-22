@@ -81,13 +81,12 @@ export function browserBundle(splitRoutes = true): Plugin {
     generateBundle(_options, bundle) {
       if (server) return;
 
-      const modules = [
-        ...new Set(
-          Object.values(bundle).flatMap((output) =>
-            output.type === 'chunk' ? Object.keys(output.modules) : [],
-          ),
-        ),
-      ].sort();
+      const chunks = Object.fromEntries(
+        Object.values(bundle)
+          .filter((output) => output.type === 'chunk')
+          .map((chunk) => [chunk.fileName, Object.keys(chunk.modules).sort()]),
+      );
+      const modules = [...new Set(Object.values(chunks).flat())].sort();
       const forbidden = modules.filter(
         (id) => forbiddenRuntime.test(id) || serverModule.test(id),
       );
@@ -99,7 +98,7 @@ export function browserBundle(splitRoutes = true): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: '.vite/browser-modules.json',
-        source: JSON.stringify({ modules, forbidden }, null, 2),
+        source: JSON.stringify({ modules, forbidden, chunks }, null, 2),
       });
     },
   };

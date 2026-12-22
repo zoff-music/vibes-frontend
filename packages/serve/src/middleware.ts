@@ -70,9 +70,12 @@ export function createFrameProtectionMiddleware(
     }
 
     const allowedPath = options.allowedPath?.replace(/\/$/, '');
+    // Only a single room can be embedded. Keep nested paths, including
+    // encoded separators, behind the same policy as other application pages.
     const framingAllowed =
       allowedPath &&
-      (req.path === allowedPath || req.path.startsWith(`${allowedPath}/`));
+      req.path.startsWith(`${allowedPath}/`) &&
+      /^(?!.*%2f)[^/]+$/i.test(req.path.slice(allowedPath.length + 1));
 
     if (framingAllowed) {
       res.setHeader('Content-Security-Policy', 'frame-ancestors *');

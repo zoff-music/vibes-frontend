@@ -1,6 +1,10 @@
 @import "@vibes/tailwind/styles.css";
 @import "./routes/_index/night-train.css";
 @source "./";
+@source not "./routes/embed.$";
+@source not "./routes/remotes*/**/*.{ts,tsx}";
+@source not "./root/RemoteRoot.tsx";
+@source not "./root/CompactLayout.tsx";
 
 /* Keep the platform accents as runtime tokens for the desktop artwork theme. */
 @theme {

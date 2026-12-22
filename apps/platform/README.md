@@ -36,6 +36,16 @@ Playback and room synchronization require a network connection; installation
 does not promise offline playback. Do not cache live room/session responses in
 a service worker just to enable installation.
 
+## Remote and Embed documents
+
+[Remote](docs/remote.md) and [Embed](docs/embed.md) share Platform's SSR service,
+Smolter routes, data endpoint, deployment manifest and hashed assets. The server
+selects a root, stylesheet and module preloads by path. The client selects the
+same root before importing any listening features. Keep the persistent player,
+floating controls, remembered-room startup and desktop bridge in the main root.
+Links across these documents use plain anchors or `reloadDocument`. Only the
+iframe room route allows other sites to frame it.
+
 ## Embed sharing
 
 The room's **Embed player** settings include an **Autoplay** toggle, off by

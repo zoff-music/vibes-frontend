@@ -26,8 +26,8 @@ the existing typed API handlers directly; Tizen keeps Smolter for DOM routing.
 | --- | --- | --- |
 | Platform | `pnpm --filter @vibes/platform dev` | http://127.0.0.1:3001/ |
 | Admin | `pnpm --filter @vibes/admin dev` | http://127.0.0.1:3005/admin/login |
-| Embed | `pnpm --filter @vibes/embed dev` | http://127.0.0.1:3006/embed/ROOM |
-| Remote | `pnpm --filter @vibes/remote dev` | http://127.0.0.1:3007/remotes/join |
+| Platform · Embed | `pnpm --filter @vibes/platform dev` | http://127.0.0.1:3001/embed/ROOM |
+| Platform · Remote | `pnpm --filter @vibes/platform dev` | http://127.0.0.1:3001/remotes/join |
 | Cast | `pnpm --filter @vibes/cast dev` | http://127.0.0.1:3003/casting/receiver/ |
 | Tizen | `pnpm --filter @vibes/tv tizen:dev --port 3008` | http://127.0.0.1:3008/tizen.html |
 | Desktop | `pnpm --filter @vibes/desktop start` | http://localhost:3018/ (Tauri desktop window) |
@@ -60,8 +60,8 @@ apps and Raycast downloads. The manual `desktop-release.yaml` entry point on
 | --- | --- |
 | [Platform](apps/platform/README.md) | Preact + Smolter SSR web app: rooms, public-room browsing, shared queues, chat, party view, and product guides |
 | [Admin](apps/admin/README.md) | Separate Preact + Smolter SSR app for protected global administration and usage views |
-| [Embed](apps/embed/README.md) | Preact + Smolter SSR room player for embedding on other sites |
-| [Remote](apps/remote/README.md) | Preact + Smolter SSR paired controller for another Zoff player |
+| [Embed](apps/platform/docs/embed.md) | Platform room player for embedding on other sites |
+| [Remote](apps/platform/docs/remote.md) | Platform paired controller for another Zoff player |
 | [Cast](apps/cast/README.md) | Standalone Vite/Preact + Smolter receiver running in the Google Cast runtime, not an SSR app |
 | [Desktop](apps/desktop/README.md) | Tauri 2 shell with embedded Platform, native menus, a floating player, launcher commands and signed updates for macOS, Windows and Linux |
 | [Mobile](apps/mobile/README.md) | Native-only Expo Router app for iOS and Android phones and tablets |
@@ -110,9 +110,7 @@ follow this README.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm dev                                  # Platform, port 3001
-pnpm --filter @vibes/embed dev             # Embed, port 3006
-pnpm --filter @vibes/remote dev             # Remote, port 3007
+pnpm dev                                  # Platform including Embed and Remote, port 3001
 pnpm --filter @vibes/cast dev               # Cast, port 3003
 pnpm --filter @vibes/desktop start          # Tauri desktop app (requires Platform build)
 pnpm --filter @vibes/mobile start          # Native mobile Metro server
@@ -145,8 +143,8 @@ submit, or publish native binaries. Mobile and Android TV use their app-specific
 Expo/EAS configuration and release instructions; Tizen has separate packaging
 and signing. A documentation change alone does not require a native release.
 
-Web apps use content-hashed assets. Platform, Admin, Embed, and Remote provide
-SSR; Cast and Tizen use client-side DOM runtimes. Shared styles use Tailwind v4
+Web apps use content-hashed assets. Platform and Admin provide SSR.
+Cast and Tizen use client-side DOM runtimes. Shared styles use Tailwind v4
 on DOM and NativeWind on native targets. Biome and TypeScript enforce workspace
 quality, alongside API-boundary checks.
 
@@ -164,19 +162,17 @@ Leave it empty to use same-origin files. The production workflows pass the
 rebuilding and deploying the affected apps. This does not change API URLs,
 SSE subscriptions, router paths, manifests used for route discovery, or cookies.
 
-All five web apps share one origin with these independent asset prefixes:
+The three web builds share one origin.
 
 | App | Built assets |
 | --- | --- |
-| Platform | `/assets/` |
+| Platform (including Remote and Embed) | `/assets/` |
 | Admin | `/admin/assets/` |
-| Embed | `/embed/assets/` |
-| Remote | `/remotes/assets/` |
 | Cast | `/casting/receiver/assets/` |
 
 Public images use each app's base path. Imported images, CSS, fonts and dynamic
-chunks use Vite's generated URLs. Keep Embed's build-time `EMBED_BASE_PATH`
-aligned with its runtime path and ingress. Native and packaged TV builds are
+chunks use Vite's generated URLs. `EMBED_BASE_PATH` sets the iframe route
+mount at runtime and leaves the shared asset URLs unchanged. Native and packaged TV builds are
 unchanged. Cast retains its legacy JavaScript and CSS targets.
 
 SSR responses preconnect to the asset origin alongside their font and module
@@ -203,7 +199,7 @@ storage: it does not by itself guarantee retention of previous build files.
 The DOM apps use [Smolter 0.6.2](https://github.com/kasperrt/smolter/releases/tag/v0.6.2)
 from the shared pnpm catalog without a local router patch.
 
-Platform, Admin, Embed, Remote and Cast emit a per-build
+Platform, Admin and Cast each emit a per-build
 `_vibes-manifest.json`. The shared Express host serves it with
 `Cache-Control: no-store`, including on the configured asset hostname. HTML is
 revalidated; content-hashed assets remain immutable. A CDN must honor these
@@ -221,9 +217,8 @@ through rollouts. A missing entry script cannot execute recovery code.
 
 Platform prerenders the FAQ and seven discovery guides during the production build. The server serves these public guides as static HTML. Other routes use SSR.
 
-SSR apps use distinct same-origin data endpoints: `/_vibes`,
-`/admin/_vibes`, `/remotes/_vibes` and `/embed/_vibes` (or the configured
-embed base). Vite-generated transports and the Express adapter must agree.
+Platform, including Embed and Remote, uses `/_vibes` for route data. Admin
+uses `/admin/_vibes`. Vite-generated transports and the Express adapter must agree.
 Data responses use `Cache-Control: private, no-store`, including failures and
 mutations. Cast and packaged Tizen use client handlers, not server transport.
 

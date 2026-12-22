@@ -36,7 +36,13 @@ export const webOnlyRoomPathSegments = [
   'generations',
 ] as const;
 
-const webOnly = new Set<string>(webOnlyPathSegments);
+// Pairing links can open the native controller, so they stay in the app-link
+// manifest while remaining reserved for the room URL parser.
+const nonRoomPaths = new Set<string>([
+  ...webOnlyPathSegments,
+  'remote',
+  'remotes',
+]);
 const webOnlyRooms = new Set<string>(webOnlyRoomPathSegments);
 
 /** Returns the room id a zoff.me pathname points at, or an empty string. */
@@ -45,7 +51,7 @@ export function roomIdFromWebPath(pathname: string) {
   const [first = '', second = ''] = segments;
 
   if (segments.length === 1) {
-    if (webOnly.has(first.toLowerCase()) || first.includes('.')) return '';
+    if (nonRoomPaths.has(first.toLowerCase()) || first.includes('.')) return '';
     return first;
   }
 

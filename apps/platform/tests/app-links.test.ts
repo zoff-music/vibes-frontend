@@ -61,6 +61,10 @@ test('room links resolve to room ids', () => {
   assert.equal(roomIdFromWebPath('/electro'), 'electro');
   assert.equal(roomIdFromWebPath('/rooms/electro'), 'electro');
   assert.equal(roomIdFromWebPath('/discovery/apps'), '');
+  assert.equal(roomIdFromWebPath('/remotes'), '');
+  assert.equal(roomIdFromWebPath('/remote'), '');
+  assert.equal(roomIdFromWebPath('/remotes/join'), '');
+  assert.equal(roomIdFromWebPath('/embed/lounge'), '');
   assert.equal(roomIdFromWebPath('/rooms/create'), '');
   assert.equal(roomIdFromWebPath('/faq'), '');
   assert.equal(roomIdFromWebPath('/favicon.ico'), '');

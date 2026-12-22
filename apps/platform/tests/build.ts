@@ -13,5 +13,10 @@ interface BuiltRoute {
 const serverURL = new URL('../dist/server/index.js', import.meta.url).href;
 export const build: {
   default: (request: Request) => Promise<Response>;
+  documentAssets: (pathname: string) => {
+    clientModule: string;
+    preloads: string[];
+    routePath: string;
+  };
   routes: BuiltRoute[];
 } = await import(serverURL);

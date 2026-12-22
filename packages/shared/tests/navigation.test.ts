@@ -14,11 +14,15 @@ test('local app links preserve route parameters and the Cast entry slash', () =>
   assert.equal(
     localAppURL(new URL('http://localhost:3001/remotes/join?remoteId=test'))
       .href,
-    'http://localhost:3007/remotes/join?remoteId=test',
+    'http://localhost:3001/remotes/join?remoteId=test',
   );
   assert.equal(
     localAppURL(new URL('https://zoff.me/remotes/join')).href,
     'https://zoff.me/remotes/join',
+  );
+  assert.equal(
+    localAppURL(new URL('http://localhost:3005/embed/lounge?theme=dark')).href,
+    'http://localhost:3001/embed/lounge?theme=dark',
   );
 });
 
@@ -64,7 +68,7 @@ test('cross-app navigation retains the outgoing page without a delay or dimming'
     location: {
       configurable: true,
       value: {
-        href: 'http://localhost:3007/remotes/join',
+        href: 'http://localhost:3003/casting/receiver/',
         assign: (href: string) => {
           destination = href;
         },

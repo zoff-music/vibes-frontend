@@ -2,6 +2,7 @@ import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import type { RemoteStatusV2, SessionProfile } from '@vibes/models';
 import { getThemeFromCookies } from '@vibes/serve/theme';
 import { getServerApi } from '../http.server';
+import { embedBasePath } from '../utils/platformPaths';
 import { createEmptyRemoteStatus } from '../utils/remoteStatus';
 
 interface RootContext {
@@ -11,7 +12,6 @@ interface RootContext {
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const cookieHeader = request.headers.get('cookie') ?? null;
   const theme = getThemeFromCookies(cookieHeader);
-  const embedBasePath = `/${(process.env.EMBED_BASE_PATH ?? '/embed').replace(/^\/+|\/+$/g, '')}`;
   const cspNonce = (context as RootContext | undefined)?.cspNonce;
   const headers: Record<string, string> = {};
 

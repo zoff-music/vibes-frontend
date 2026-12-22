@@ -7,7 +7,7 @@ import { afterEach, test, vi } from 'vitest';
 
 test('route data is private and uncacheable for reads, mutations and errors', async (t) => {
   const app = express();
-  for (const prefix of ['/admin', '/remotes', '/embed', '']) {
+  for (const prefix of ['/admin', '']) {
     app.use(
       prefix || '/',
       createRequestHandler({
@@ -40,7 +40,7 @@ test('route data is private and uncacheable for reads, mutations and errors', as
   });
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  for (const prefix of ['', '/admin', '/remotes', '/embed']) {
+  for (const prefix of ['', '/admin']) {
     for (const method of ['GET', 'POST', 'PATCH', 'DELETE']) {
       for (const status of [200, 303, 400, 401, 500]) {
         const response = await fetch(

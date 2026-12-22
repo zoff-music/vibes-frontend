@@ -14,8 +14,6 @@ on:
       - "apps/platform/**"
       - "apps/admin/**"
       - "apps/cast/**"
-      - "apps/embed/**"
-      - "apps/remote/**"
       - "apps/mobile/**"
       - "apps/tv/**"
       - "packages/**"
@@ -77,7 +75,7 @@ jobs:
           node --input-type=module <<'JS'
           import { execFileSync } from 'node:child_process';
           import { appendFileSync } from 'node:fs';
-          const apps = ['platform', 'admin', 'cast', 'embed', 'remote'];
+          const apps = ['platform', 'admin', 'cast'];
           const before = process.env.BEFORE_SHA;
           const files = /^0+$/.test(before) ? ['package.json'] : execFileSync('git', ['diff', '--no-renames', '--name-only', before, process.env.RELEASE_SHA], { encoding: 'utf8' }).trim().split('\n');
           const config = 'apps/desktop/src-tauri/tauri.conf.json';

@@ -1,0 +1,21 @@
+@import "@vibes/tailwind/base.css";
+@source "../routes/embed.$";
+@source "./CompactLayout.tsx";
+@source "../components/errors/StartupError.tsx";
+/* Include only the shared UI surfaces this iframe renders. */
+@source "../../../../packages/ui/src/web/components/Button.tsx";
+@source "../../../../packages/ui/src/web/components/buttonStyles.ts";
+@source "../../../../packages/ui/src/web/components/ListenerCount.tsx";
+@source "../../../../packages/ui/src/web/components/PlayerLoading.tsx";
+@source "../../../../packages/ui/src/web/components/PlaylistItemArtwork.tsx";
+@source "../../../../packages/ui/src/web/components/Toast.tsx";
+@source "../../../../packages/ui/src/web/components/Tooltip.tsx";
+@source "../../../../packages/ui/src/web/components/ToastViewport.tsx";
+@source "../../../../packages/ui/src/web/components/queue/EmbedItem.tsx";
+@source "../../../../packages/ui/src/web/icons";
+@source "../../../../packages/ui/src/web/player";
+
+/* A short landscape iframe has room beside the video, but not below it. */
+@custom-variant embed-columns (
+  @media (width >= 48rem) or ((width >= 32rem) and (height < 32rem))
+);

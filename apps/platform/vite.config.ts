@@ -6,7 +6,7 @@ import { precompressAssets } from '@vibes/serve/precompress';
 import { applicationPlugins } from '@vibes/serve/vite';
 import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ command, mode, isSsrBuild }) => {
   const isBuild = command === 'build';
   const env = loadEnv(mode, process.cwd(), '');
   const publicDevelopmentSettings = {
@@ -35,7 +35,7 @@ export default defineConfig(({ command, mode }) => {
     base: isBuild ? assetBase(env.ASSET_ORIGIN, '/') : '/',
     plugins: [
       tailwindcss(),
-      criticalCss(),
+      criticalCss('index.css'),
       ...applicationPlugins({ dataEndpoint: '/_vibes' }),
 
       precompressAssets(),
@@ -45,15 +45,21 @@ export default defineConfig(({ command, mode }) => {
       manifest: true,
       rollupOptions: {
         output: {
-          codeSplitting: {
-            groups: [
-              {
-                name: 'navigation',
-                test: /\/apps\/platform\/src\/(?:hooks|utils|components)\//,
-                tags: ['$initial'],
-              },
-            ],
-          },
+          // Only group code shared by all three documents. Inline small
+          // dependencies to avoid dozens of requests for the lazy roots.
+          ...(!isSsrBuild && {
+            codeSplitting: {
+              inlineChunks: { maxSize: 6000, maxDuplicatedSize: 45000 },
+              groups: [
+                { name: 'router', test: /\/smolter\/dist\//, priority: -1 },
+                {
+                  name: 'common',
+                  test: /\/(?:packages\/api\/src\/client|ui\/src\/web\/components\/(?:ToastViewport|Button|Tooltip)|root\/ClientScripts)\.tsx?$/,
+                  priority: -2,
+                },
+              ],
+            },
+          }),
           entryFileNames: (chunk) =>
             chunk.name === 'entry.server'
               ? 'index.js'

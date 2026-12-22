@@ -40,7 +40,7 @@ function RemoteSettings() {
   const defaults = useDeviceDefaultsRestore();
   return (
     <WebSettingsDialog
-      profilePath="/remotes/resources/profile"
+      profilePath="/resources/profile"
       initialProfile={{ name: 'Listener' }}
       defaults={defaults}
       onClose={close}

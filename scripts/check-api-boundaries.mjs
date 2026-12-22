@@ -5,9 +5,7 @@ const webRouteSourceDirectories = [
   'apps/admin/src',
   'apps/cast',
   'apps/desktop/src',
-  'apps/embed/src',
   'apps/platform/src',
-  'apps/remote/src',
   'apps/tv/src/tizen',
 ];
 const nativeSourceDirectories = ['apps/mobile/src', 'apps/tv/src'];

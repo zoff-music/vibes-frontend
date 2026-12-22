@@ -8,7 +8,7 @@ import { afterEach, test, vi } from 'vitest';
 test('path-hosted applications retain their data endpoint and mutation body', async (t) => {
   const app = express();
 
-  for (const prefix of ['/admin', '/remotes', '/embed', '']) {
+  for (const prefix of ['/admin', '']) {
     app.use(
       prefix || '/',
       createRequestHandler({
@@ -36,20 +36,22 @@ test('path-hosted applications retain their data endpoint and mutation body', as
   });
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  for (const prefix of ['/admin', '/remotes', '/embed', '']) {
+  for (const [prefix, path] of [
+    ['/admin', '/admin/test'],
+    ['', '/test'],
+    ['', '/remotes/join'],
+    ['', '/embed/lounge'],
+  ] as const) {
     for (const method of ['GET', 'POST', 'PATCH']) {
-      const response = await fetch(
-        `${origin}${prefix}/_vibes?url=${prefix}/test`,
-        {
-          method,
-          ...(method !== 'GET' && { body: 'intent=test' }),
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        },
-      );
+      const response = await fetch(`${origin}${prefix}/_vibes?url=${path}`, {
+        method,
+        ...(method !== 'GET' && { body: 'intent=test' }),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
 
       assert.deepEqual(await response.json(), {
         application: prefix || 'platform',
-        path: `${prefix}/test`,
+        path,
         method,
         body: method === 'GET' ? '' : 'intent=test',
       });
@@ -60,7 +62,7 @@ test('path-hosted applications retain their data endpoint and mutation body', as
 
 test('suffix transport coexists with explicit endpoints on one origin', async (t) => {
   const app = express();
-  for (const prefix of ['/admin', '/remotes', '/embed', '']) {
+  for (const prefix of ['/admin', '']) {
     app.use(
       prefix || '/',
       createRequestHandler({
@@ -91,12 +93,13 @@ test('suffix transport coexists with explicit endpoints on one origin', async (t
     server.close();
   });
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  for (const prefix of ['/admin', '/remotes', '/embed', '']) {
+  for (const prefix of ['/admin', '']) {
     for (const path of [
       `${prefix}/`,
       `${prefix}/users`,
       `${prefix}/users/`,
       `${prefix}/resources/profiles`,
+      ...(prefix ? [] : ['/remotes/join', '/embed/lounge']),
     ]) {
       for (const method of ['GET', 'POST', 'PATCH', 'DELETE']) {
         const suffix = `${path}.___vibes?tag=first&tag=second`;

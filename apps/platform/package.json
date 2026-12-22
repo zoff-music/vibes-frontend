@@ -21,6 +21,7 @@
     "@vibes/shared": "workspace:*",
     "@vibes/ui": "workspace:*",
     "framer-motion": "15.0.3",
+    "jsqr": "1.4.0",
     "preact": "11.3.0",
     "preact-render-to-string": "6.8.4",
     "qrcode.react": "4.2.0",
