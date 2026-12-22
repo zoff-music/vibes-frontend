@@ -5,6 +5,7 @@ import React from 'preact/compat';
 import { useQueueWindow } from '../../hooks/useQueueWindow';
 import { QueueEmptyIcon } from '../../icons';
 import { QueueFocus } from './QueueFocus';
+import { QueueItem } from './QueueItem';
 import { QueueRows } from './QueueRows';
 
 interface Props {
@@ -94,6 +95,8 @@ const QueueListComponent: React.FC<Props> = ({
           Only queue rows remount; the room session and players stay mounted. */}
         <QueueRows
           key={String(pageVisible)}
+          Item={QueueItem}
+          rowClassName="h-[4.875rem] [content-visibility:auto] [&_article]:h-full [&:has(+li:focus-within)_article]:border-b-transparent [&:has(+li:hover)_article]:border-b-transparent [&>div]:h-full"
           items={playlistItems}
           range={range}
           focusedItemId={focusedItemId}

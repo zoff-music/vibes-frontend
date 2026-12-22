@@ -6,15 +6,10 @@ import { Button } from '../Button';
 
 interface Props {
   playlistItem: PlaylistItem;
-  votingEnabled: boolean;
-  onVote: (playlistItemId: string) => void;
+  onVote?: (playlistItemId: string) => void;
 }
 
-export function EmbedQueuePlaylistItem({
-  playlistItem,
-  votingEnabled,
-  onVote,
-}: Props) {
+export function EmbedQueuePlaylistItem({ playlistItem, onVote }: Props) {
   const voteCount = playlistItem.voteCount ?? 0;
   const rowClass =
     'flex w-full min-w-0 items-center gap-2.5 border-transparent! bg-theme-surface px-2 py-2 text-left';
@@ -54,7 +49,7 @@ export function EmbedQueuePlaylistItem({
       <span
         className={classNames(
           'relative flex min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-xs tabular-nums',
-          votingEnabled
+          onVote
             ? 'bg-secondary/10 text-cyan-800 dark:text-secondary'
             : 'text-theme-muted',
         )}
@@ -66,7 +61,7 @@ export function EmbedQueuePlaylistItem({
     </>
   );
 
-  if (!votingEnabled) {
+  if (!onVote) {
     return (
       <div className={classNames(rowClass, 'rounded-xl border')}>{content}</div>
     );

@@ -180,8 +180,7 @@ export function EmbedWidget() {
                           >
                             <EmbedQueuePlaylistItem
                               playlistItem={track}
-                              votingEnabled={options.vote}
-                              onVote={actions.vote}
+                              {...(options.vote && { onVote: actions.vote })}
                             />
                           </motion.div>
                         ))}

@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '../../../root/embed.css';
 import type { EmbedLoaderData, EmbedOptions } from '../loader';
+import { EmbedPlaylist } from './playlist';
 import { EmbedRoomView } from './room-view';
 
 vi.mock('@kasperrt/smolter/preact', () => ({
@@ -85,6 +86,31 @@ function showRoom(options: Partial<EmbedOptions>) {
 afterEach(() => {
   render(null, root);
   root.remove();
+});
+
+it('preserves voting controls across a queue reorder and retires removed rows', async () => {
+  const next = { ...track, id: 'next', title: 'Next video' };
+  const onVote = vi.fn();
+  const show = (items: PlaylistItem[]) => {
+    render(
+      <EmbedPlaylist playlistItems={items} votingEnabled onVote={onVote} />,
+      root,
+    );
+  };
+  document.body.append(root);
+  show([track, next]);
+  const vote = page.getByRole('button', { name: /Vote for Next video/ });
+  const button = vote.element();
+  await vote.click();
+  expect(onVote).toHaveBeenCalledExactlyOnceWith(next.id);
+
+  show([{ ...next, voteCount: 1 }, track]);
+  expect(vote.element()).toBe(button);
+  expect(root.querySelector('li')?.contains(button)).toBe(true);
+  await expect.element(vote).toHaveAccessibleName(/1 vote$/);
+  show([track]);
+  await expect.poll(() => button.isConnected).toBe(false);
+  expect(root.querySelectorAll('li')).toHaveLength(1);
 });
 
 it.each([

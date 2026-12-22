@@ -1,11 +1,11 @@
 import type { PlaylistItem } from '@vibes/shared';
 import { Component } from 'preact';
-import { QueueRow } from './QueueRow';
+import { QueueRow, type QueueRowContent } from './QueueRow';
 
-interface QueueRowsProps {
+interface QueueRowsProps extends QueueRowContent {
   items: PlaylistItem[];
   range: { start: number; end: number };
-  focusedItemId: string | null;
+  focusedItemId?: string | null;
   instant: boolean;
   votingPlaylistItemId?: string;
   onRemove?: (id: string) => void;
@@ -66,6 +66,8 @@ export class QueueRows extends Component<QueueRowsProps, QueueRowsState> {
 
   override render() {
     const {
+      Item,
+      rowClassName,
       range,
       focusedItemId,
       instant,
@@ -82,6 +84,8 @@ export class QueueRows extends Component<QueueRowsProps, QueueRowsState> {
       return (
         <QueueRow
           key={item.id}
+          Item={Item}
+          rowClassName={rowClassName}
           item={item}
           position={active ? index + 1 : 0}
           total={active ? rows.length : 0}
