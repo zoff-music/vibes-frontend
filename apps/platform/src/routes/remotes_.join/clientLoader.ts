@@ -3,7 +3,7 @@ import { isRemoteDeviceSettings } from '../../utils/platformPaths';
 
 export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
   if (isRemoteDeviceSettings(new URL(request.url).pathname)) {
-    await import('../../components/remote/RemoteDeviceSettings');
+    await import('../../components/profile/ProfileSettingsModal');
   }
 
   return {};

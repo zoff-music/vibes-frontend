@@ -1,13 +1,15 @@
 import { useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { useState } from 'preact/hooks';
-import { homePanelBase } from '../utils/homePanel';
+import { deviceSettingsBase } from '../utils/homePanel';
 
 export function useDeviceSettings() {
   const location = useURLLocation();
   const navigate = useNavigate();
   const [localOpen, setLocalOpen] = useState(false);
-  const base = homePanelBase(location.pathname);
-  const isOpen = base ? location.pathname !== base : localOpen;
+  const base = deviceSettingsBase(location.pathname);
+  const isOpen = base
+    ? location.pathname !== base && location.pathname !== `${base}/`
+    : localOpen;
   const href = (open: boolean) => {
     const url = new URL(
       typeof window === 'undefined' ? location.href : window.location.href,

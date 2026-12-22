@@ -1,15 +1,11 @@
-import { useFetcher, useRevalidator } from '@kasperrt/smolter/preact';
-import { useRoomEventsV3 } from '@vibes/api';
+import { useFetcher } from '@kasperrt/smolter/preact';
 import {
   type PlaylistItem,
-  type PlaylistItemIdUpdate,
-  type PlaylistItemPositionUpdate,
   type RoomHostUpdate,
   type RoomV2,
 } from '@vibes/models';
 import {
   synchronizeServerClock,
-  useMediaSession,
   usePlaybackStore,
   useQueueStore,
   useRoomStore,
@@ -23,15 +19,18 @@ import {
   useState,
 } from 'preact/compat';
 import type { EmbedActionData } from '../clientAction';
-import type { EmbedLoaderData, EmbedOptions } from '../loader';
-import { embedApi } from '../utils/embedApi';
+import type { EmbedLoaderData } from '../loader';
+import { useEmbedQueue } from './use-embed-queue';
 
 interface EmbedToast {
   message: string;
   type: 'success' | 'error' | 'info';
 }
 
-export function useEmbedRoomState(loaderData: EmbedLoaderData) {
+export function useEmbedRoomState(
+  loaderData: EmbedLoaderData,
+  visible: boolean,
+) {
   const storedRoom = useRoomStore((state) => state.room);
   const storedPlaylistItems = useQueueStore((state) => state.playlistItems);
   const storedCurrentPlaylistItem = usePlaybackStore(
@@ -45,15 +44,10 @@ export function useEmbedRoomState(loaderData: EmbedLoaderData) {
   const setRoom = useRoomStore((state) => state.setRoom);
   const setHost = useRoomStore((state) => state.setHost);
   const setUsersCount = useRoomStore((state) => state.setUsersCount);
-  const setPlaylistItems = useQueueStore((state) => state.setPlaylistItems);
-  const addPlaylistItem = useQueueStore((state) => state.addPlaylistItem);
-  const positionPlaylistItem = useQueueStore(
-    (state) => state.positionPlaylistItem,
-  );
-  const removePlaylistItem = useQueueStore((state) => state.removePlaylistItem);
+  const queue = useEmbedQueue(loaderData, visible);
+  const { refresh } = queue;
   const setPlaybackState = usePlaybackStore((state) => state.setPlaybackState);
   const [hydratedRoomId, setHydratedRoomId] = useState<string | null>(null);
-  const revalidate = useRevalidator();
   const isRoomHydrated = hydratedRoomId === loaderData.roomId;
   const room = isRoomHydrated && storedRoom ? storedRoom : loaderData.room;
   const playlistItems = isRoomHydrated
@@ -76,45 +70,34 @@ export function useEmbedRoomState(loaderData: EmbedLoaderData) {
       onPlaybackUpdate: (playback: EmbedLoaderData['playback']) => {
         if (!playback) return;
 
+        if (
+          usePlaybackStore.getState().currentPlaylistItem?.id !==
+          playback.currentPlaylistItem?.id
+        )
+          refresh();
         setPlaybackState(playback, useRoomStore.getState().room?.mode);
       },
-      onReconnect: revalidate,
       onRoomUpdate: setRoom,
-      onPlaylistItemAdded: addPlaylistItem,
-      onPlaylistItemRemoved: ({ id }: PlaylistItemIdUpdate) =>
-        removePlaylistItem(id),
-      onPlaylistItemUpdated: ({
-        playlistItem,
-        position,
-      }: PlaylistItemPositionUpdate) =>
-        positionPlaylistItem(playlistItem, position),
-      onPlaylistItemsUpdate: setPlaylistItems,
+      onPlaylistChanged: refresh,
+      // Older servers deliver item events instead of the change signal.
+      onPlaylistItemAdded: refresh,
+      onPlaylistItemRemoved: refresh,
+      onPlaylistItemUpdated: refresh,
+      onPlaylistItemsUpdate: refresh,
       onUsersUpdate: setUsersCount,
     }),
-    [
-      addPlaylistItem,
-      positionPlaylistItem,
-      revalidate,
-      removePlaylistItem,
-      setHost,
-      setPlaybackState,
-      setRoom,
-      setPlaylistItems,
-      setUsersCount,
-    ],
+    [refresh, setHost, setPlaybackState, setRoom, setUsersCount],
   );
-  useRoomEventsV3(loaderData.roomId, sseCallbacks, embedApi.v3);
 
   useEffect(() => {
     setRoom(loaderData.room);
-    setPlaylistItems(loaderData.playlistItems);
 
     if (loaderData.playback) {
       setPlaybackState(loaderData.playback, loaderData.room.mode);
     }
 
     setHydratedRoomId(loaderData.roomId);
-  }, [loaderData, setPlaybackState, setRoom, setPlaylistItems]);
+  }, [loaderData, setPlaybackState, setRoom]);
 
   return {
     currentPlaylistItem,
@@ -123,6 +106,8 @@ export function useEmbedRoomState(loaderData: EmbedLoaderData) {
       : false,
     isPlaying,
     positionMs,
+    queue,
+    sseCallbacks,
     room,
     playlistItems,
   };
@@ -224,7 +209,7 @@ export function useEmbedLocalPlayback({
 }: EmbedPlaybackOptions) {
   const [hasLocalPlayerInteraction, setHasLocalPlayerInteraction] =
     useState(false);
-  const interactionRoomIdRef = useRef(roomId);
+  const started = autoplay || hasLocalPlayerInteraction;
   const autoplayRoomIdRef = useRef<string | null>(null);
   const [isPlaybackBlocked, setIsPlaybackBlocked] = useState(false);
   const setLocalPlaybackAligned = usePlaybackStore(
@@ -233,13 +218,6 @@ export function useEmbedLocalPlayback({
   const setLocalPlayingState = usePlaybackStore(
     (state) => state.setLocalPlayingState,
   );
-
-  useEffect(() => {
-    if (interactionRoomIdRef.current === roomId) return;
-
-    interactionRoomIdRef.current = roomId;
-    setHasLocalPlayerInteraction(false);
-  }, [roomId]);
 
   useEffect(() => {
     if (!autoplay || !canPlay || autoplayRoomIdRef.current === roomId) return;
@@ -283,14 +261,14 @@ export function useEmbedLocalPlayback({
     setLocalPlayingState(false, roomMode);
   }, [roomMode, setLocalPlayingState]);
   const handlePlayPause = useCallback(() => {
-    if (isPlaying && !isPlaybackBlocked) {
+    if (started && isPlaying && !isPlaybackBlocked) {
       handlePause();
 
       return;
     }
 
     handlePlay();
-  }, [handlePause, handlePlay, isPlaying, isPlaybackBlocked]);
+  }, [started, handlePause, handlePlay, isPlaying, isPlaybackBlocked]);
   const handleLocalAlignmentChange = useCallback(
     (isAligned: boolean) => {
       if (!autoplay && !hasLocalPlayerInteraction) return;
@@ -301,34 +279,23 @@ export function useEmbedLocalPlayback({
   );
   const handleNeedsUserGestureChange = setIsPlaybackBlocked;
 
-  useMediaSession({
-    canPlay,
-    canSkip,
-    currentPlaylistItem,
-    isPlaying,
-    onPause: handlePause,
-    onPlay: handlePlay,
-    onSkip,
-  });
-
   return {
+    mediaSession: {
+      canPlay,
+      canSkip,
+      currentPlaylistItem,
+      isPlaying,
+      onPause: handlePause,
+      onPlay: handlePlay,
+      onSkip,
+    },
     handleLocalAlignmentChange,
     handleNeedsUserGestureChange,
     handleLocalPlayerInteraction: () => setHasLocalPlayerInteraction(true),
     handlePlay,
     handleLocalPlay,
     handlePlayPause,
-    hasLocalPlayerInteraction,
+    started,
     isPlaybackBlocked,
-  };
-}
-
-export function getEmbedPlaybackCapabilities(
-  options: EmbedOptions,
-  currentPlaylistItem: PlaylistItem | null,
-) {
-  return {
-    canPlay: options.player && Boolean(currentPlaylistItem),
-    canSkip: options.skip && Boolean(currentPlaylistItem),
   };
 }

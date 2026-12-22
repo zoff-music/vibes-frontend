@@ -1,6 +1,8 @@
-import { NavLink } from '@kasperrt/smolter/preact';
+import { NavLink, useURLLocation } from '@kasperrt/smolter/preact';
 import { SiteFooter as SharedSiteFooter, siteFooterLinks } from '@vibes/ui/web';
+import { isRemotePath } from '../../utils/platformPaths';
 import { routePrefetch } from '../../utils/routePrefetch';
+import { followSiteLink } from '../../utils/siteNavigation';
 
 const links = [
   ...siteFooterLinks.slice(0, 3),
@@ -9,6 +11,7 @@ const links = [
 ];
 
 export function SiteFooter() {
+  const remote = isRemotePath(useURLLocation().pathname);
   return (
     <SharedSiteFooter
       links={links}
@@ -23,7 +26,10 @@ export function SiteFooter() {
         return (
           <NavLink
             to={link.href}
-            prefetch={link.href === '/faq' ? routePrefetch() : 'intent'}
+            prefetch={
+              !remote && link.href === '/faq' ? routePrefetch() : 'intent'
+            }
+            onClick={followSiteLink}
             className={className}
           >
             {link.label}

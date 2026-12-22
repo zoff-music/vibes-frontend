@@ -1,34 +1,38 @@
 import type { PlaylistItem } from '@vibes/models';
-import { resolvePlaylistItemThumbnail } from '@vibes/shared';
+import {
+  playlistItemWebpThumbnail,
+  resolvePlaylistItemThumbnail,
+} from '@vibes/shared';
 import {
   formatPlaybackMilliseconds,
   getPlaybackPresentation,
 } from '@vibes/ui/shared';
-import { EmbedPlayerSource } from './player-source';
+import { PlayIcon } from '@vibes/ui/web';
+import { lazy, Suspense } from 'preact/compat';
+import type { useEmbedLocalPlayback } from '../hooks/use-embed-room';
 import { EmbedSourceIcon } from './source-icon';
+
+const LazyPlayerSource = lazy(async () => {
+  const module = await import('./player-source');
+  return { default: module.EmbedPlayerSource };
+});
 
 interface Props {
   autoplay: boolean;
+  localPlayback: ReturnType<typeof useEmbedLocalPlayback>;
   currentPlaylistItem: PlaylistItem | null;
   durationMs: number;
   enabledProviders: string[];
-  onLocalAlignmentChange: (isAligned: boolean) => void;
-  onLocalInteraction: () => void;
-  onNeedsUserGestureChange: (needsGesture: boolean) => void;
-  onStartPlayback: () => void;
   positionMs: number;
   playlistItems: PlaylistItem[];
 }
 
 export function EmbedPlayerCard({
   autoplay,
+  localPlayback,
   currentPlaylistItem,
   durationMs,
   enabledProviders,
-  onLocalAlignmentChange,
-  onLocalInteraction,
-  onNeedsUserGestureChange,
-  onStartPlayback,
   positionMs,
   playlistItems,
 }: Props) {
@@ -40,28 +44,70 @@ export function EmbedPlayerCard({
   return (
     <div className="[container-type:size] flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
       <div className="border-theme relative min-h-[202px] min-w-[202px] flex-1 overflow-hidden rounded-xl border bg-black">
-        {currentPlaylistItem && (
-          <img
-            src={resolvePlaylistItemThumbnail(currentPlaylistItem.thumbnailUrl)}
-            alt=""
-            className="h-full w-full object-cover opacity-75"
-          />
+        {currentPlaylistItem && !localPlayback.started && (
+          <button
+            type="button"
+            className="group relative grid h-full w-full cursor-pointer place-items-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+            onClick={localPlayback.handlePlay}
+            aria-label={`Play ${currentPlaylistItem.title}`}
+          >
+            <img
+              src={
+                playlistItemWebpThumbnail(currentPlaylistItem.thumbnailUrl) ??
+                resolvePlaylistItemThumbnail(
+                  currentPlaylistItem.thumbnailUrl,
+                  true,
+                )
+              }
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover opacity-75"
+              onError={({ currentTarget }) => {
+                const fallback = resolvePlaylistItemThumbnail(
+                  currentPlaylistItem.thumbnailUrl,
+                  true,
+                );
+                if (currentTarget.getAttribute('src') !== fallback)
+                  currentTarget.src = fallback;
+              }}
+            />
+            <span className="relative rounded-full bg-black/75 p-4 text-white transition-colors group-hover:bg-black/90">
+              <PlayIcon className="size-7" aria-hidden="true" />
+            </span>
+          </button>
         )}
         {!currentPlaylistItem && (
           <div className="flex h-full items-center justify-center text-sm text-white">
             Nothing playing
           </div>
         )}
-        <EmbedPlayerSource
-          autoplay={autoplay}
-          currentPlaylistItem={currentPlaylistItem}
-          enabledProviders={enabledProviders}
-          onLocalAlignmentChange={onLocalAlignmentChange}
-          onLocalInteraction={onLocalInteraction}
-          onNeedsUserGestureChange={onNeedsUserGestureChange}
-          onLocalPlay={onStartPlayback}
-          playlistItems={playlistItems}
-        />
+        {localPlayback.started && currentPlaylistItem && (
+          <Suspense
+            fallback={
+              <span
+                className="absolute inset-0 grid place-items-center text-sm text-white"
+                role="status"
+              >
+                Loading player…
+              </span>
+            }
+          >
+            <LazyPlayerSource
+              autoplay={autoplay}
+              currentPlaylistItem={currentPlaylistItem}
+              enabledProviders={enabledProviders}
+              onLocalAlignmentChange={localPlayback.handleLocalAlignmentChange}
+              onLocalInteraction={localPlayback.handleLocalPlayerInteraction}
+              onNeedsUserGestureChange={
+                localPlayback.handleNeedsUserGestureChange
+              }
+              onLocalPlay={localPlayback.handleLocalPlay}
+              mediaSession={localPlayback.mediaSession}
+              playlistItems={playlistItems}
+            />
+          </Suspense>
+        )}
       </div>
 
       {currentPlaylistItem && (

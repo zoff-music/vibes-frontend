@@ -47,6 +47,8 @@ export const itemsQueryV3Schema = /* @__PURE__ */ v.pipe(
   }),
 );
 
+export const playlistChangedSchema = /* @__PURE__ */ v.literal(true);
+
 export const itemsResultV3Schema = /* @__PURE__ */ v.object({
   data: v.array(playlistItemSchema),
   from: v.pipe(v.number(), v.safeInteger()),

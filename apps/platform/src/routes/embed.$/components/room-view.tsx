@@ -1,11 +1,13 @@
+import { useRoomEventsV3 } from '@vibes/api';
 import { Toast } from '@vibes/ui/web';
 import {
-  getEmbedPlaybackCapabilities,
   useEmbedLocalPlayback,
   useEmbedRoomActions,
   useEmbedRoomState,
 } from '../hooks/use-embed-room';
+import { useEmbedVisibility } from '../hooks/use-embed-visibility';
 import type { EmbedLoaderData } from '../loader';
+import { embedApi } from '../utils/embedApi';
 import { EmbedPlayerCard } from './player-card';
 import { EmbedPlaylist } from './playlist';
 import { EmbedRoomHeader } from './room-header';
@@ -16,21 +18,9 @@ interface Props {
 
 export function EmbedRoomView({ loaderData }: Props) {
   const { roomId, options } = loaderData;
-  const roomState = useEmbedRoomState(loaderData);
+  const visible = useEmbedVisibility();
+  const roomState = useEmbedRoomState(loaderData, visible);
   const actions = useEmbedRoomActions({ roomMode: roomState.room.mode });
-  const capabilities = getEmbedPlaybackCapabilities(
-    options,
-    roomState.currentPlaylistItem,
-  );
-  const localPlayback = useEmbedLocalPlayback({
-    ...capabilities,
-    autoplay: options.player && options.autoplay,
-    currentPlaylistItem: roomState.currentPlaylistItem,
-    isPlaying: roomState.isPlaying,
-    onSkip: actions.handleSkip,
-    roomId,
-    roomMode: roomState.room.mode,
-  });
   const {
     currentPlaylistItem,
     hasLocalPlaybackChanges,
@@ -39,6 +29,27 @@ export function EmbedRoomView({ loaderData }: Props) {
     room,
     playlistItems,
   } = roomState;
+  const canSkip =
+    Boolean(currentPlaylistItem) &&
+    room.mode !== 'host' &&
+    room.settings.skipAllowed;
+  const localPlayback = useEmbedLocalPlayback({
+    canPlay: options.player && Boolean(currentPlaylistItem),
+    canSkip: options.skip && canSkip,
+    autoplay: options.player && options.autoplay,
+    currentPlaylistItem,
+    isPlaying,
+    onSkip: actions.handleSkip,
+    roomId,
+    roomMode: room.mode,
+  });
+  // Active playback must keep receiving track changes in the background.
+  useRoomEventsV3(
+    visible || localPlayback.started ? roomId : undefined,
+    roomState.sseCallbacks,
+    embedApi.v3,
+    { playlist: options.playlist ? 'changes' : 'none', members: false },
+  );
   const durationMs = (currentPlaylistItem?.duration ?? 0) * 1000;
   const queuedPlaylistItems = playlistItems.filter(
     (playlistItem) => playlistItem.id !== currentPlaylistItem?.id,
@@ -49,13 +60,10 @@ export function EmbedRoomView({ loaderData }: Props) {
   const player = options.player && (
     <EmbedPlayerCard
       autoplay={options.autoplay}
+      localPlayback={localPlayback}
       currentPlaylistItem={currentPlaylistItem}
       durationMs={durationMs}
       enabledProviders={enabledProviders}
-      onLocalAlignmentChange={localPlayback.handleLocalAlignmentChange}
-      onLocalInteraction={localPlayback.handleLocalPlayerInteraction}
-      onNeedsUserGestureChange={localPlayback.handleNeedsUserGestureChange}
-      onStartPlayback={localPlayback.handleLocalPlay}
       positionMs={positionMs}
       playlistItems={playlistItems}
     />
@@ -64,10 +72,6 @@ export function EmbedRoomView({ loaderData }: Props) {
   const showPlayerOnly = options.player && !options.playlist;
   const showPlaylistOnly = !options.player && options.playlist;
   const showEmptyState = !options.player && !options.playlist;
-  const canSkip =
-    Boolean(currentPlaylistItem) &&
-    room.mode !== 'host' &&
-    room.settings.skipAllowed;
 
   return (
     <main className="bg-theme text-theme h-full min-h-0 overflow-hidden">
@@ -75,7 +79,11 @@ export function EmbedRoomView({ loaderData }: Props) {
         <EmbedRoomHeader
           canControlPlayback={Boolean(currentPlaylistItem)}
           canSkip={canSkip}
-          isPlaying={isPlaying && !localPlayback.isPlaybackBlocked}
+          isPlaying={
+            localPlayback.started &&
+            isPlaying &&
+            !localPlayback.isPlaybackBlocked
+          }
           showPlaybackControls={options.player}
           onPlayPause={localPlayback.handlePlayPause}
           onReset={actions.handleReset}
@@ -97,6 +105,7 @@ export function EmbedRoomView({ loaderData }: Props) {
           >
             {player}
             <EmbedPlaylist
+              queue={roomState.queue}
               playlistItems={queuedPlaylistItems}
               votingEnabled={options.vote}
               onVote={actions.handleVote}
@@ -111,6 +120,7 @@ export function EmbedRoomView({ loaderData }: Props) {
         {showPlaylistOnly && (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
             <EmbedPlaylist
+              queue={roomState.queue}
               playlistItems={queuedPlaylistItems}
               votingEnabled={options.vote}
               onVote={actions.handleVote}

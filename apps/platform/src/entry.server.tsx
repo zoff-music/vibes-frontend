@@ -49,7 +49,7 @@ const documents = {
   embed: {
     root: { ...embedRoot, loader: compactLoader },
     clientModule: 'src/root/EmbedRoot.tsx',
-    preloads: createDocumentPreloads(embedStyles, fontPreloadUrls),
+    preloads: createDocumentPreloads(embedStyles, []),
   },
 };
 

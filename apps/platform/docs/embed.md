@@ -76,8 +76,10 @@ audible autoplay: request sound through the official provider SDK, then show
 the click-to-play overlay when playback is blocked. Never silently fall back
 to muted autoplay or mark an automatic attempt as a visitor gesture.
 
-Prepare both enabled providers, including the inactive player, so switching
-providers retains autoplay readiness. A slow-start fallback must not cancel
+Show a lightweight poster until the visitor chooses Play or the iframe opts
+into autoplay. Only then load Media Session and the official players. Prepare
+both enabled providers at that point so switching providers retains autoplay
+readiness. A slow-start fallback must not cancel
 the original playback request. Both the overlay and header Play control must
 unlock playback when the visitor clicks them.
 
@@ -90,6 +92,15 @@ Before publishing, run `pnpm lint`, `pnpm typecheck`,
 `pnpm --filter @vibes/platform build` and `pnpm --filter @vibes/platform test`.
 
 ## Loading and compilation
+
+The embed uses local fallback fonts and small, visible queue thumbnails.
+The document includes the next eight tracks and the full queue count. Scroll
+to load more. The room stream requests change notifications and omits member
+profiles. Bursts of activity refresh the opened range once the page is visible.
+An idle iframe waits until it is visible before opening the stream. Once
+playback starts it stays connected in the background. Player-only embeds
+skip the queue and its events. Playlist-only embeds skip provider discovery
+and playback.
 
 Preact renders app components and shared DOM controls, retaining existing
 manual memoization without React Compiler. HTML and early response hints

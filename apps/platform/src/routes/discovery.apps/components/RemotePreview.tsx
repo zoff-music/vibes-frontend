@@ -1,6 +1,8 @@
+import { Link } from '@kasperrt/smolter/preact';
 import { DeferredContent } from '@vibes/ui/web';
 import { lazy } from 'preact/compat';
 import { FeatureSection } from '../../../components/discovery/FeatureSection';
+import { followSiteLink } from '../../../utils/siteNavigation';
 
 const LazyRemotePlayerDemo = lazy(() =>
   import('./RemotePlayerDemo').then((module) => ({
@@ -17,12 +19,14 @@ export function RemotePreview() {
       note={
         <>
           Can’t scan the code?{' '}
-          <a
-            href="/remotes/join"
+          <Link
+            to="/remotes/join"
+            prefetch="intent"
+            onClick={followSiteLink}
             className="text-theme focus-visible:ring-secondary rounded underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
           >
             Pair a remote manually
-          </a>{' '}
+          </Link>{' '}
           with the Remote ID and pairing code shown on the player.
         </>
       }

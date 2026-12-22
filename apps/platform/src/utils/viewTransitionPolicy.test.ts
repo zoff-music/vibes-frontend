@@ -45,6 +45,16 @@ test('home scenes and device settings retain their own animations', () => {
   );
 });
 
+test('opening Remote settings keeps the same pairing or controller page', () => {
+  for (const base of ['/remotes/join', '/remotes/screen']) {
+    const settings = page(`${base}/settings/device?source=phone`);
+    assert.equal(shouldTransitionPage(page(base), settings), false);
+    assert.equal(shouldTransitionPage(settings, page(base)), false);
+    assert.equal(shouldTransitionPage(settings, page('/rooms/explore')), true);
+    assert.equal(shouldTransitionPage(settings, page('/remotes/other')), true);
+  }
+});
+
 test('room entry and exit animate while same-room panels stay live', () => {
   assert.equal(
     shouldTransitionPage(

@@ -1,3 +1,4 @@
+import type { RoomStreamSelection } from '@vibes/models';
 import { afterFirstPaint } from '@vibes/shared/paint';
 import { useEffect, useRef } from 'react';
 import { type ApiV3Client, apiV3 } from '../client';
@@ -12,6 +13,7 @@ export function useRoomEventsV3(
   roomId: string | undefined,
   callbacks: RoomEventV3Callbacks,
   client: ApiV3Client = apiV3,
+  { playlist, members }: RoomStreamSelection = {},
 ) {
   const callbacksRef = useRef(callbacks);
   useEffect(() => {
@@ -30,21 +32,32 @@ export function useRoomEventsV3(
     void afterFirstPaint().then(() => {
       if (!active) return;
 
-      return subscribeRoomUpdatesV3(client, roomId, {
-        onConnected: (value) => live().onConnected?.(value),
-        onGenerationUpdate: (value) => live().onGenerationUpdate?.(value),
-        onHostUpdate: (value) => live().onHostUpdate?.(value),
-        onPlaybackUpdate: (value) => live().onPlaybackUpdate?.(value),
-        onReconnect: () => live().onReconnect?.(),
-        onRoomUpdate: (value) => live().onRoomUpdate?.(value),
-        onSkipVote: (value) => live().onSkipVote?.(value),
-        onPlaylistItemAdded: (value) => live().onPlaylistItemAdded?.(value),
-        onPlaylistItemRemoved: (value) => live().onPlaylistItemRemoved?.(value),
-        onPlaylistItemUpdated: (value) => live().onPlaylistItemUpdated?.(value),
-        onPlaylistItemsUpdate: (value) => live().onPlaylistItemsUpdate?.(value),
-        onUsersUpdate: (value) => live().onUsersUpdate?.(value),
-        onMembersUpdate: (value) => live().onMembersUpdate?.(value),
-      }).then(([error, stop]) => {
+      return subscribeRoomUpdatesV3(
+        client,
+        roomId,
+        {
+          onConnected: (value) => live().onConnected?.(value),
+          onGenerationUpdate: (value) => live().onGenerationUpdate?.(value),
+          onHostUpdate: (value) => live().onHostUpdate?.(value),
+          onPlaybackUpdate: (value) => live().onPlaybackUpdate?.(value),
+          onReconnect: () => live().onReconnect?.(),
+          onRoomUpdate: (value) => live().onRoomUpdate?.(value),
+          onSkipVote: (value) => live().onSkipVote?.(value),
+          onPlaylistItemAdded: (value) => live().onPlaylistItemAdded?.(value),
+          onPlaylistItemRemoved: (value) =>
+            live().onPlaylistItemRemoved?.(value),
+          onPlaylistItemUpdated: (value) =>
+            live().onPlaylistItemUpdated?.(value),
+          onPlaylistItemsUpdate: (value) =>
+            live().onPlaylistItemsUpdate?.(value),
+          onPlaylistChanged: () => live().onPlaylistChanged?.(),
+          onUsersUpdate: (value) => live().onUsersUpdate?.(value),
+          onMembersUpdate: (value) => live().onMembersUpdate?.(value),
+        },
+        playlist !== undefined || members !== undefined
+          ? { playlist, members }
+          : undefined,
+      ).then(([error, stop]) => {
         if (!active) {
           stop?.();
 
@@ -59,5 +72,5 @@ export function useRoomEventsV3(
       active = false;
       unsubscribe?.();
     };
-  }, [client, roomId]);
+  }, [client, roomId, playlist, members]);
 }

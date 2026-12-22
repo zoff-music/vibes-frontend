@@ -38,7 +38,7 @@ export default function EmbedRoomRoute() {
 
   return (
     <PlaybackActivityProvider value={heartbeat}>
-      <EmbedRoomView loaderData={loaderData} />
+      <EmbedRoomView key={loaderData.roomId} loaderData={loaderData} />
     </PlaybackActivityProvider>
   );
 }
