@@ -19,7 +19,7 @@
     "@vibes/serve": "workspace:*",
     "@vibes/shared": "workspace:*",
     "@vibes/ui": "workspace:*",
-    "framer-motion": "15.0.2",
+    "framer-motion": "15.0.3",
     "preact": "11.3.0",
     "preact-render-to-string": "6.8.4",
     "qrcode.react": "4.2.0"
@@ -33,10 +33,10 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vibes/tailwind": "workspace:*",
-    "@vitejs/plugin-legacy": "8.2.5",
+    "@vitejs/plugin-legacy": "8.2.6",
     "tailwindcss": "catalog:",
     "terser": "5.51.4",
     "typescript": "7.0.2",
-    "vite": "8.4.3"
+    "vite": "8.4.5"
   }
 }
