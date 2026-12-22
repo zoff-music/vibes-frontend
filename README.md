@@ -123,10 +123,11 @@ Configure each app's environment using its README. Run the
 apply the [migrator](https://github.com/zoff-music/vibes-migrator) first.
 See [local Cast development](docs/local-cast-development.md) for sender/receiver setup.
 
-Embed URLs support `player`, `playlist`, `skip`, `vote`, and `autoplay`
-options. Autoplay defaults off. Enabling it attempts audible playback, but a
-blocked attempt still requires the visitor to click play. Configure
-`EMBED_BASE_PATH` consistently in Platform and Embed.
+Embed URLs support `player`, `playlist`, `skip`, `vote`, `theme`, and `autoplay`.
+By default, the media players load when a visitor presses Play. Enabling
+autoplay requests audible playback on load. Browsers can still require a
+click. Configure `EMBED_BASE_PATH` on Platform to change the default `/embed`
+mount point.
 
 ## Validation and Delivery
 
@@ -175,8 +176,9 @@ chunks use Vite's generated URLs. `EMBED_BASE_PATH` sets the iframe route
 mount at runtime and leaves the shared asset URLs unchanged. Native and packaged TV builds are
 unchanged. Cast retains its legacy JavaScript and CSS targets.
 
-SSR responses preconnect to the asset origin alongside their font and module
-preloads while loaders run. Cast provides the matching document hint. This
+SSR responses preconnect to the asset origin while loaders run. Each root
+preloads its own stylesheet and modules. Embed uses local fonts to avoid
+downloading font files. Cast provides the matching document hint. This
 lets the browser start the separate asset connection before discovering later
 chunks, without moving document or data requests away from the application.
 
