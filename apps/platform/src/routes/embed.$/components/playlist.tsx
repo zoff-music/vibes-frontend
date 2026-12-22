@@ -1,10 +1,11 @@
 import type { PlaylistItem } from '@vibes/models';
+import { usePageVisibility } from '@vibes/shared';
 import {
   EmbedQueuePlaylistItem,
-  loadMotionLayoutFeatures,
+  QueueRows,
   useProgressiveList,
 } from '@vibes/ui/web';
-import { AnimatePresence, LazyMotion, m as motion } from 'framer-motion';
+import { useMemo } from 'preact/compat';
 
 interface Props {
   playlistItems: PlaylistItem[];
@@ -14,7 +15,14 @@ interface Props {
 
 export function EmbedPlaylist({ playlistItems, votingEnabled, onVote }: Props) {
   const [visibleCount, sentinelRef] = useProgressiveList(playlistItems.length);
-  const visiblePlaylistItems = playlistItems.slice(0, visibleCount);
+  const visiblePlaylistItems = useMemo(
+    () => playlistItems.slice(0, visibleCount),
+    [playlistItems, visibleCount],
+  );
+  const pageVisible = usePageVisibility();
+  const reducedMotion =
+    typeof matchMedia !== 'undefined' &&
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   return (
     <section className="bg-theme-surface flex h-full min-h-0 min-w-0 flex-col rounded-xl px-1.5 pb-1.5">
@@ -33,43 +41,25 @@ export function EmbedPlaylist({ playlistItems, votingEnabled, onVote }: Props) {
         className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none pr-0.5"
         data-embed-scroll
       >
-        <div className="divide-y divide-(--theme-border)">
-          <LazyMotion features={loadMotionLayoutFeatures}>
-            <AnimatePresence initial={false} mode="popLayout">
-              {visiblePlaylistItems.map((playlistItem) => (
-                <motion.div
-                  key={playlistItem.id}
-                  layout="position"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{
-                    opacity: 0,
-                    y: -10,
-                    transition: { duration: 0.15 },
-                  }}
-                  transition={{
-                    duration: 0.18,
-                    ease: 'easeOut',
-                  }}
-                >
-                  <EmbedQueuePlaylistItem
-                    playlistItem={playlistItem}
-                    votingEnabled={votingEnabled}
-                    onVote={onVote}
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </LazyMotion>
-          {visibleCount < playlistItems.length && (
-            <div aria-hidden="true" className="h-10" ref={sentinelRef} />
-          )}
-          {playlistItems.length === 0 && (
-            <div className="text-theme-muted p-6 text-center text-sm">
-              The queue is empty
-            </div>
-          )}
-        </div>
+        <ol aria-label="Up next" className="divide-y divide-(--theme-border)">
+          <QueueRows
+            key={String(pageVisible)}
+            Item={EmbedQueuePlaylistItem}
+            rowClassName="min-w-0"
+            items={visiblePlaylistItems}
+            range={{ start: 0, end: visibleCount }}
+            instant={!pageVisible || reducedMotion}
+            {...(votingEnabled && { onVote })}
+          />
+        </ol>
+        {visibleCount < playlistItems.length && (
+          <div aria-hidden="true" className="h-10" ref={sentinelRef} />
+        )}
+        {playlistItems.length === 0 && (
+          <div className="text-theme-muted p-6 text-center text-sm">
+            The queue is empty
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,8 +1,13 @@
 import type { PlaylistItem } from '@vibes/shared';
 import { createRef, PureComponent } from 'preact/compat';
-import { QueueItem } from './QueueItem';
+import type { QueueItem } from './QueueItem';
 
-interface QueueRowProps {
+export interface QueueRowContent {
+  Item: typeof QueueItem;
+  rowClassName: string;
+}
+
+interface QueueRowProps extends QueueRowContent {
   item: PlaylistItem;
   position: number;
   total: number;
@@ -74,6 +79,8 @@ export class QueueRow extends PureComponent<QueueRowProps> {
 
   override render() {
     const {
+      Item,
+      rowClassName,
       item,
       position,
       total,
@@ -93,10 +100,10 @@ export class QueueRow extends PureComponent<QueueRowProps> {
           'aria-posinset': position,
           'aria-setsize': total,
         })}
-        className="h-[4.875rem] [content-visibility:auto] [&_article]:h-full [&:has(+li:focus-within)_article]:border-b-transparent [&:has(+li:hover)_article]:border-b-transparent [&>div]:h-full"
+        className={rowClassName}
         {...(exiting && { inert: true })}
       >
-        <QueueItem
+        <Item
           playlistItem={item}
           active={visible || focused}
           position={position}

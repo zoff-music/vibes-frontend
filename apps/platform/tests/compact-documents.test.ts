@@ -193,6 +193,12 @@ it('keeps the listening shell and its preloads out of both compact documents', a
       /\/(persistentPlayerStore|autoRejoinStore|roomReminder|desktopStart|browserAnalytics|platform\.client)\.ts\b/,
     );
     expect(loaded).not.toContain('/jsqr/');
+    if (embed) {
+      expect(loaded).toContain('/queue/EmbedItem.tsx');
+      expect(loaded).not.toMatch(
+        /\/(framer-motion|motion-dom)\/|\/(MotionProvider|QueueItem|QueueList)\.tsx\b/,
+      );
+    }
     if (path === '/remotes/join')
       expect(loaded).not.toMatch(/\/(room|playback|queue)Store\.ts/);
     const styles = assets.preloads.filter((link) => link.includes('as=style'));

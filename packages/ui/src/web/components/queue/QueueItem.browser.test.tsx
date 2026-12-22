@@ -66,8 +66,7 @@ it('keeps embed votes readable without leaving a disabled action or moving rows'
     render(
       <EmbedQueuePlaylistItem
         playlistItem={{ ...item, voteCount }}
-        votingEnabled={votingEnabled}
-        onVote={onVote}
+        {...(votingEnabled && { onVote })}
       />,
       root,
     );

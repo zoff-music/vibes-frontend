@@ -36,6 +36,7 @@ export * from './components/queue/EmbedItem';
 export * from './components/queue/PlaylistItemContextMenus';
 export * from './components/queue/QueueItem';
 export * from './components/queue/QueueList';
+export * from './components/queue/QueueRows';
 export * from './components/queue/SearchResult';
 export * from './components/RoomGenerationProgress';
 export * from './components/ScrollButton';
