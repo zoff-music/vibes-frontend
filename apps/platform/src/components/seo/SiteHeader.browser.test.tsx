@@ -5,9 +5,11 @@ import { page } from 'vitest/browser';
 import '../../root/remote.css';
 import { SiteHeader } from './SiteHeader';
 
+type Smolter = typeof import('@kasperrt/smolter/preact');
+
 // RouterProvider supplies navigation. Only a full document supplies root data.
 vi.mock('@kasperrt/smolter/preact', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kasperrt/smolter/preact')>()),
+  ...(await importOriginal<Smolter>()),
   useRootData: () => ({ profile: { name: 'Listener' } }),
   useRouteLoaderData: () => undefined,
 }));
