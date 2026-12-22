@@ -2,6 +2,10 @@
 @source "./CompactLayout.tsx";
 @source "./RemoteRoot.tsx";
 @source "../components/errors/StartupError.tsx";
-@source "../components/remote/RemoteDeviceSettings.tsx";
+@source "../components/seo/SiteHeader.tsx";
+@source "../components/profile/ProfileSettingsModal.tsx";
+@source "../components/desktop/WebSettings.tsx";
+@source "../components/desktop/DesktopPreferences.tsx";
+@source "../components/desktop/AgentSettings.tsx";
 @source "../components/remote/RemoteErrorView.tsx";
 @source "../routes/remotes*/**/*.{ts,tsx}";

@@ -31,6 +31,14 @@ it('preserves pairing parameters and renders the controller without looking up t
   const html = await response.text();
   expect(html).toContain('data-surface="remote"');
   expect(html).toContain('id="pair-heading"');
+  for (const path of [
+    '/discovery/apps',
+    '/rooms/explore',
+    '/remotes/join',
+    '/remotes/join/settings/device',
+  ]) {
+    expect(html).toContain(`href="${origin}${path}"`);
+  }
   expect(html).toContain('noindex, nofollow');
   expect(html).not.toContain('remoteStatus');
   expect(requests).not.toHaveBeenCalled();
@@ -82,6 +90,7 @@ it('isolates embedded requests, including when a host sends no referrer', async 
   expect(html).toContain('Room unavailable');
   expect(html).toContain('content="dark"');
   expect(html).not.toContain('remoteStatus');
+  expect(html).not.toContain('as="font"');
   expect(
     requests.map((request) => new URL(request.url).pathname).sort(),
   ).toEqual([
@@ -90,10 +99,35 @@ it('isolates embedded requests, including when a host sends no referrer', async 
     '/api/v2/rooms/lounge/states',
     '/api/v3/rooms/lounge/items',
   ]);
+  const queue = requests.find((request) => request.url.includes('/items?'));
+  expect(
+    Object.fromEntries(new URL(queue?.url ?? origin).searchParams),
+  ).toEqual({
+    from: '1',
+    to: '8',
+    excludeCurrent: 'true',
+  });
   for (const { headers } of requests) {
     expect(headers.get('x-zoff-embed')).toBe('true');
     expect(headers.get('cookie')).toContain('session=listener');
   }
+});
+
+it.each([
+  ['playlist=false', '/api/v3/rooms/lounge/items'],
+  ['player=false', '/api/v1/providers'],
+])('skips unused embed data for %s', async (options, unused) => {
+  const paths: string[] = [];
+  vi.stubGlobal(
+    'fetch',
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      paths.push(new URL(new Request(input, init).url).pathname);
+      return new Response(null, { status: 404 });
+    },
+  );
+  await build.default(documentRequest(`/embed/lounge?${options}`));
+  expect(paths).toContain('/api/v2/rooms/lounge');
+  expect(paths).not.toContain(unused);
 });
 
 it.each([
@@ -195,8 +229,15 @@ it('keeps the listening shell and its preloads out of both compact documents', a
     expect(loaded).not.toContain('/jsqr/');
     if (embed) {
       expect(loaded).toContain('/queue/EmbedItem.tsx');
+      expect(assets.preloads.join(' ')).not.toContain('as=font');
       expect(loaded).not.toMatch(
-        /\/(framer-motion|motion-dom)\/|\/(MotionProvider|QueueItem|QueueList)\.tsx\b/,
+        /\/(framer-motion|motion-dom)\/|\/(MotionProvider|QueueItem|QueueList|VideoPlayer|SoundCloudPlayer|player-source)\.tsx\b|\/useMediaSession\.ts\b/,
+      );
+    }
+    if (!embed) {
+      expect(loaded).toContain('/components/seo/SiteHeader.tsx');
+      expect(loaded).not.toMatch(
+        /\/(ProfileSettingsModal|WebSettings|DesktopPreferences)\.tsx\b/,
       );
     }
     if (path === '/remotes/join')

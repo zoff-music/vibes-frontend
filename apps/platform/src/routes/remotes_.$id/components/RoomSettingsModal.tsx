@@ -1,8 +1,8 @@
 import type { FetcherWithComponents } from '@kasperrt/smolter/preact';
 import type { RoomV2 } from '@vibes/models';
 import {
-  deviceSettingsSearchItems,
   roomSettingsSearchItems,
+  type SettingsSearchItem,
 } from '@vibes/ui/shared';
 import {
   FormSection,
@@ -10,7 +10,7 @@ import {
   RoomPreferences,
   textField,
 } from '@vibes/ui/web';
-import { RemoteDeviceSettings } from '../../../components/remote/RemoteDeviceSettings';
+import { WebSettings } from '../../../components/desktop/WebSettings';
 import type { ControllerActionData } from '../clientAction';
 
 interface RoomSettingsModalProps {
@@ -28,7 +28,7 @@ export function RoomSettingsModal({
   const providers = (room.activeSources ?? []).filter(
     (source) => room.roomType === 'MUSIC' || source === 'youtube',
   );
-  const searchItems = [...deviceSettingsSearchItems];
+  const searchItems: SettingsSearchItem[] = [];
   for (const item of roomSettingsSearchItems) {
     if (item.id === 'setting-room-admin') {
       if (!room.isAdmin && room.hasPassword) {
@@ -55,10 +55,11 @@ export function RoomSettingsModal({
   }
 
   return (
-    <RemoteDeviceSettings
+    <WebSettings
+      tab="room"
       room={room}
       onClose={onClose}
-      searchItems={searchItems}
+      roomSearchItems={searchItems}
     >
       {!room.isAdmin && room.hasPassword && (
         <FormSection
@@ -128,6 +129,6 @@ export function RoomSettingsModal({
           }}
         />
       )}
-    </RemoteDeviceSettings>
+    </WebSettings>
   );
 }

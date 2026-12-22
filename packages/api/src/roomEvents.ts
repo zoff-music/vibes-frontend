@@ -8,6 +8,7 @@ import type {
   RoomGenerationUpdate,
   RoomHostUpdate,
   RoomMembers,
+  RoomStreamSelection,
   RoomV2,
   SkipVoteUpdateV2,
 } from '@vibes/models';
@@ -40,6 +41,7 @@ function roomCursorKey(
 export type RoomSSEV3Message =
   | { type: 'connected'; data: Connected }
   | { type: 'event_cursor'; data: EventCursor }
+  | { type: 'playlist_changed'; data: true }
   | { type: 'playlist_items_snapshot'; data: PlaylistItem[] }
   | { type: 'playback_update'; data: PlaybackStateV2 }
   | { type: 'users_update'; data: number }
@@ -68,6 +70,7 @@ export interface RoomEventV3Callbacks {
   onPlaylistItemRemoved?: (update: PlaylistItemIdUpdate) => void;
   onPlaylistItemUpdated?: (update: PlaylistItemPositionUpdate) => void;
   onPlaylistItemsUpdate?: (playlistItems: PlaylistItem[]) => void;
+  onPlaylistChanged?: () => void;
   onUsersUpdate?: (count: number) => void;
   onMembersUpdate?: (members: RoomMembers) => void;
 }
@@ -77,14 +80,19 @@ export async function subscribeRoomEventsV3(
   roomId: string,
   callback: RoomSSEV3Callback,
   cursorScope?: string,
+  selection?: RoomStreamSelection,
 ): Promise<[Error | null, (() => void) | null]> {
-  const cursorKey = `v3:${roomCursorKey(client, roomId, cursorScope)}`;
+  const scope = roomCursorKey(client, roomId, cursorScope);
+  const cursorKey = `v3:${scope}:${selection?.playlist ?? 'full'}:${selection?.members ?? true}`;
   const lastEventId = ROOM_EVENT_CURSORS.get(cursorKey);
   const [error, unsubscribe] = await client.sse(
     '/rooms/{id}/events',
     {
       id: roomId,
-      $search: lastEventId ? { lastEventId } : undefined,
+      $search:
+        lastEventId || selection
+          ? { ...selection, ...(lastEventId && { lastEventId }) }
+          : undefined,
     },
     (result: [Error | null, RoomSSEV3Message | null]) => {
       const [eventError, message] = result;
@@ -124,84 +132,96 @@ export function subscribeRoomUpdatesV3(
   client: ApiV3Client,
   roomId: string,
   callbacks: RoomEventV3Callbacks,
+  selection?: RoomStreamSelection,
 ): Promise<[Error | null, (() => void) | null]> {
   let connected = false;
 
-  return subscribeRoomEventsV3(client, roomId, ([eventError, message]) => {
-    if (eventError || !message) return;
+  return subscribeRoomEventsV3(
+    client,
+    roomId,
+    ([eventError, message]) => {
+      if (eventError || !message) return;
 
-    if (message.type === 'connected') {
-      callbacks.onConnected?.(message.data.time);
+      if (message.type === 'connected') {
+        callbacks.onConnected?.(message.data.time);
 
-      if (connected) callbacks.onReconnect?.();
+        if (connected) callbacks.onReconnect?.();
 
-      connected = true;
+        connected = true;
 
-      return;
-    }
+        return;
+      }
 
-    if (message.type === 'playlist_items_snapshot') {
-      callbacks.onPlaylistItemsUpdate?.(message.data);
+      if (message.type === 'playlist_items_snapshot') {
+        callbacks.onPlaylistItemsUpdate?.(message.data);
 
-      return;
-    }
+        return;
+      }
 
-    if (message.type === 'playback_update') {
-      callbacks.onPlaybackUpdate?.(message.data);
+      if (message.type === 'playlist_changed') {
+        callbacks.onPlaylistChanged?.();
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'playback_update') {
+        callbacks.onPlaybackUpdate?.(message.data);
 
-    if (message.type === 'playlist_item_added') {
-      callbacks.onPlaylistItemAdded?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'playlist_item_added') {
+        callbacks.onPlaylistItemAdded?.(message.data);
 
-    if (message.type === 'playlist_item_updated') {
-      callbacks.onPlaylistItemUpdated?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'playlist_item_updated') {
+        callbacks.onPlaylistItemUpdated?.(message.data);
 
-    if (message.type === 'playlist_item_removed') {
-      callbacks.onPlaylistItemRemoved?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'playlist_item_removed') {
+        callbacks.onPlaylistItemRemoved?.(message.data);
 
-    if (message.type === 'settings_update') {
-      callbacks.onRoomUpdate?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'settings_update') {
+        callbacks.onRoomUpdate?.(message.data);
 
-    if (message.type === 'users_update') {
-      callbacks.onUsersUpdate?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'users_update') {
+        callbacks.onUsersUpdate?.(message.data);
 
-    if (message.type === 'members_update') {
-      callbacks.onMembersUpdate?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'members_update') {
+        callbacks.onMembersUpdate?.(message.data);
 
-    if (message.type === 'generation_update') {
-      callbacks.onGenerationUpdate?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'generation_update') {
+        callbacks.onGenerationUpdate?.(message.data);
 
-    if (message.type === 'new_host') {
-      callbacks.onHostUpdate?.(message.data);
+        return;
+      }
 
-      return;
-    }
+      if (message.type === 'new_host') {
+        callbacks.onHostUpdate?.(message.data);
 
-    if (message.type === 'skip_vote') {
-      callbacks.onSkipVote?.(message.data);
-    }
-  });
+        return;
+      }
+
+      if (message.type === 'skip_vote') {
+        callbacks.onSkipVote?.(message.data);
+      }
+    },
+    undefined,
+    selection,
+  );
 }

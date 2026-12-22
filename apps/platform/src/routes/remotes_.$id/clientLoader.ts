@@ -11,7 +11,7 @@ export async function clientLoader({
 }: ClientLoaderFunctionArgs) {
   const remoteId = params.id ?? '';
   if (isRemoteDeviceSettings(new URL(request.url).pathname)) {
-    await import('../../components/remote/RemoteDeviceSettings');
+    await import('../../components/profile/ProfileSettingsModal');
   }
   const retained = retainedController(remoteId);
   if (retained && (reason === 'navigation' || reason === 'prefetch'))

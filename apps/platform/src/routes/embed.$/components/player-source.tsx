@@ -1,5 +1,5 @@
 import type { PlaylistItem } from '@vibes/models';
-import { classNames } from '@vibes/shared';
+import { classNames, useMediaSession } from '@vibes/shared';
 import { PlayerLoading } from '@vibes/ui/web';
 import {
   lazy,
@@ -24,6 +24,7 @@ const LazyVideoPlayer = lazy(async () => {
 
 interface Props {
   autoplay: boolean;
+  mediaSession: Parameters<typeof useMediaSession>[0];
   currentPlaylistItem: PlaylistItem | null;
   enabledProviders: string[];
   onLocalAlignmentChange: (isAligned: boolean) => void;
@@ -40,6 +41,7 @@ interface LoadedPlayers {
 
 function EmbedPlayerSourceComponent({
   autoplay,
+  mediaSession,
   currentPlaylistItem,
   enabledProviders,
   onLocalAlignmentChange,
@@ -48,6 +50,7 @@ function EmbedPlayerSourceComponent({
   onNeedsUserGestureChange,
   playlistItems,
 }: Props) {
+  useMediaSession(mediaSession);
   const [isVideoVisible, setIsVideoVisible] = useState(false);
   const [isPlaybackBlocked, setIsPlaybackBlocked] = useState(false);
   const handleNeedsUserGestureChange = useCallback(

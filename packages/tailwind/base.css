@@ -1,6 +1,5 @@
 @import "tailwindcss" source(none);
 @import "./theme.css";
-@import "./fonts.css";
 
 @config "./config.js";
 

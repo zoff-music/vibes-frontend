@@ -17,7 +17,12 @@ import {
 import { lazy, Suspense, useRef } from 'preact/compat';
 import { useDeviceSettings } from '../../hooks/useDeviceSettings';
 import { homeSettingsTab } from '../../utils/homePanel';
+import {
+  isRemoteDeviceSettings,
+  isRemotePath,
+} from '../../utils/platformPaths';
 import { routePrefetch } from '../../utils/routePrefetch';
+import { followSiteLink } from '../../utils/siteNavigation';
 
 const LazyProfileSettingsModal = lazy(async () => {
   const module = await import('../profile/ProfileSettingsModal');
@@ -29,13 +34,15 @@ export function SiteHeader() {
   // Leaving a room puts the home link under the pointer. Don't prefetch
   // the page we just opened when the browser fires pointerenter again.
   const { pathname } = useURLLocation();
+  const remote = isRemotePath(pathname);
   const navigation = useNavigation();
   const destination = navigation.location?.pathname;
   const changingPage =
     navigation.state === 'loading' &&
     destination &&
     destination !== pathname &&
-    !homeSettingsTab(destination);
+    !homeSettingsTab(destination) &&
+    !isRemoteDeviceSettings(destination);
   const {
     isOpen: showSettings,
     setOpen: setShowSettings,
@@ -52,7 +59,8 @@ export function SiteHeader() {
             to="/"
             aria-label="Zoff home — ゾフ Shared rooms"
             prefetch="intent"
-            prefetchData={pathname !== '/'}
+            prefetchData={!remote && pathname !== '/'}
+            onClick={followSiteLink}
             className={siteBrandLinkClassName}
           >
             <SiteBrand />
@@ -71,21 +79,29 @@ export function SiteHeader() {
             <NavLink
               prefetch="intent"
               to="/rooms/explore"
-              prefetchData={pathname !== '/rooms/explore'}
+              prefetchData={!remote && pathname !== '/rooms/explore'}
+              onClick={followSiteLink}
               className={siteNavigationClassName}
             >
               Rooms
             </NavLink>
             <NavLink
-              prefetch={routePrefetch()}
+              prefetch={remote ? 'intent' : routePrefetch()}
+              onClick={followSiteLink}
               to="/discovery/apps"
               className={siteNavigationClassName}
             >
               Apps
             </NavLink>
-            <a href="/remotes/join" className={siteNavigationClassName}>
+            <Link
+              to="/remotes/join"
+              prefetch="intent"
+              onClick={followSiteLink}
+              {...(remote && { 'aria-current': 'page' })}
+              className={siteNavigationClassName}
+            >
               Remote
-            </a>
+            </Link>
             <span
               aria-hidden="true"
               className="bg-theme-border mx-1 hidden h-4 w-px sm:inline-block"

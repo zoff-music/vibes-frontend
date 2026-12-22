@@ -54,7 +54,7 @@ export function CompactLayout({
             content={theme === 'auto' ? 'light dark' : theme}
           />
         )}
-        <FontPreloads />
+        {!embed && <FontPreloads />}
         <link rel="preload" href={stylesUrl} as="style" fetchPriority="high" />
         <link rel="stylesheet" href={stylesUrl} />
         <Meta />

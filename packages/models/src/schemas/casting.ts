@@ -80,15 +80,32 @@ export type CastingTokenResponse = v.InferOutput<
   typeof castingTokenResponseSchema
 >;
 
+const streamFields = {
+  castReceiver: v.optional(v.string()),
+  casterId: v.optional(v.string()),
+  lastEventId: v.optional(v.string()),
+};
 export const sseQuerySchema = /* @__PURE__ */ v.pipe(
   objectInputSchema,
-  v.object({
-    castReceiver: v.optional(v.string()),
-    casterId: v.optional(v.string()),
-    lastEventId: v.optional(v.string()),
-  }),
+  v.object(streamFields),
 );
 
 export const optionalSseQuerySchema = /* @__PURE__ */ v.optional(
   sseQuerySchema,
 );
+
+const roomStreamQuery = /* @__PURE__ */ v.pipe(
+  objectInputSchema,
+  v.object({
+    ...streamFields,
+    playlist: v.optional(v.picklist(['full', 'changes', 'none'])),
+    members: v.optional(v.boolean()),
+  }),
+);
+export const optionalRoomStreamQuerySchema = /* @__PURE__ */ v.optional(
+  roomStreamQuery,
+);
+export type RoomStreamSelection = Pick<
+  v.InferOutput<typeof roomStreamQuery>,
+  'playlist' | 'members'
+>;

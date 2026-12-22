@@ -1,3 +1,4 @@
+import { useRoomEventsV3 } from '@vibes/api';
 import type { PlaylistItem } from '@vibes/models';
 import { render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -7,9 +8,9 @@ import type { EmbedLoaderData, EmbedOptions } from '../loader';
 import { EmbedPlaylist } from './playlist';
 import { EmbedRoomView } from './room-view';
 
+const load = vi.fn();
 vi.mock('@kasperrt/smolter/preact', () => ({
-  useFetcher: () => ({ state: 'idle' }),
-  useRevalidator: () => vi.fn(),
+  useFetcher: () => ({ state: 'idle', load }),
 }));
 vi.mock('@vibes/api', () => ({
   useRoomEventsV3: vi.fn(),
@@ -34,7 +35,7 @@ const track: PlaylistItem = {
 const root = document.createElement('div');
 root.className = 'h-screen';
 
-function showRoom(options: Partial<EmbedOptions>) {
+function showRoom(options: Partial<EmbedOptions>, queueTotal = 1) {
   const loaderData: EmbedLoaderData = {
     roomId: 'cinema',
     room: {
@@ -68,7 +69,8 @@ function showRoom(options: Partial<EmbedOptions>) {
       serverTimeMs: Date.now(),
       updatedAt: track.addedAt,
     },
-    playlistItems: [track, { ...track, id: 'next', title: 'Next video' }],
+    playlistItems: [{ ...track, id: 'next', title: 'Next video' }],
+    queueTotal,
     options: {
       autoplay: false,
       player: true,
@@ -86,6 +88,7 @@ function showRoom(options: Partial<EmbedOptions>) {
 afterEach(() => {
   render(null, root);
   root.remove();
+  vi.clearAllMocks();
 });
 
 it('preserves voting controls across a queue reorder and retires removed rows', async () => {
@@ -93,7 +96,18 @@ it('preserves voting controls across a queue reorder and retires removed rows', 
   const onVote = vi.fn();
   const show = (items: PlaylistItem[]) => {
     render(
-      <EmbedPlaylist playlistItems={items} votingEnabled onVote={onVote} />,
+      <EmbedPlaylist
+        queue={{
+          visible: true,
+          total: items.length,
+          failed: false,
+          loadMore: vi.fn(),
+          refresh: vi.fn(),
+        }}
+        playlistItems={items}
+        votingEnabled
+        onVote={onVote}
+      />,
       root,
     );
   };
@@ -124,6 +138,11 @@ it.each([
     await page.viewport(width, height);
     showRoom({ playlist });
     const player = page.getByTitle('Video');
+    await expect
+      .element(page.getByRole('button', { name: 'Play Current video' }))
+      .toBeVisible();
+    await expect.element(player).not.toBeInTheDocument();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect.element(player).toBeVisible();
     const frame = player.element().getBoundingClientRect();
     expect(frame.width).toBeGreaterThanOrEqual(200);
@@ -145,12 +164,54 @@ it.each([
     } else {
       await expect.element(vote).not.toBeInTheDocument();
     }
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect
       .element(page.getByRole('button', { name: 'Pause' }))
       .toBeVisible();
   },
 );
+
+it('starts from the poster and keeps the player mounted through a pause', async () => {
+  showRoom({});
+  await page.getByRole('button', { name: 'Play Current video' }).click();
+  const player = page.getByTitle('Video');
+  await expect.element(player).toBeVisible();
+  const frame = player.element();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  expect(player.element()).toBe(frame);
+  await expect
+    .element(page.getByRole('button', { name: 'Play', exact: true }))
+    .toBeVisible();
+});
+
+it('loads an explicit autoplay player without subscribing to the hidden queue', async () => {
+  showRoom({ autoplay: true, playlist: false });
+  await expect.element(page.getByTitle('Video')).toBeVisible();
+  expect(vi.mocked(useRoomEventsV3).mock.lastCall?.[3]).toEqual({
+    playlist: 'none',
+    members: false,
+  });
+  expect(load).not.toHaveBeenCalled();
+});
+
+it('refreshes only the visible queue page once for a burst of events', async () => {
+  showRoom({ player: false });
+  await expect.element(page.getByText('Next video')).toBeVisible();
+  const call = vi.mocked(useRoomEventsV3).mock.lastCall;
+  expect(call?.[3]).toEqual({ playlist: 'changes', members: false });
+  for (let event = 0; event < 10; event++) call?.[1].onPlaylistChanged?.();
+  await expect
+    .poll(() => load.mock.calls)
+    .toEqual([['/embed/cinema?from=1&to=8']]);
+});
+
+it('requests another page when the queue does not fill the viewport', async () => {
+  await page.viewport(560, 420);
+  showRoom({ player: false }, 503);
+  await expect.element(page.getByText('· 503')).toBeVisible();
+  await expect
+    .poll(() => load.mock.calls)
+    .toEqual([['/embed/cinema?from=2&to=9']]);
+});
 
 it('omits the player and voting controls in a read-only playlist', async () => {
   await page.viewport(340, 545);

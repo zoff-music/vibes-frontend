@@ -38,8 +38,7 @@ export function homeSettingsTab(pathname: string) {
   return undefined;
 }
 
-export function homePanelBase(pathname: string) {
+export function deviceSettingsBase(pathname: string) {
   if (pathname === '/' || homeSettingsTab(pathname)) return '/';
-
-  return undefined;
+  return /^(\/remotes\/[^/]+)(?:\/settings\/device)?\/?$/.exec(pathname)?.[1];
 }

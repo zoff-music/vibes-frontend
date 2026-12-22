@@ -11,6 +11,7 @@ import { Suspense } from 'preact/compat';
 import { QRCodeSVG } from 'qrcode.react';
 import type { RemoteControlActionData } from '../../routes/resources.remotes/clientAction';
 import { remotePairingUrl } from '../../utils/remotePairing';
+import { followSiteLink } from '../../utils/siteNavigation';
 
 interface RemoteControlDialogProps {
   controlFetcher: FetcherWithComponents<RemoteControlActionData>;
@@ -176,7 +177,8 @@ export function RemoteControlDialog({
             <LinkButton
               variant="tertiary"
               to="/remotes/join"
-              reloadDocument
+              prefetch="intent"
+              onClick={followSiteLink}
               className="w-full gap-3"
             >
               <RemoteIcon className="h-5 w-5" />

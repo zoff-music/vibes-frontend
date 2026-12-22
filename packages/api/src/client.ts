@@ -31,9 +31,11 @@ import {
   mcpKeyStatusSchema,
   messageResponseSchema,
   moderationRequestSchema,
+  optionalRoomStreamQuerySchema,
   optionalSseQuerySchema,
   playbackFailureRequestV2Schema,
   playbackStateV2Schema,
+  playlistChangedSchema,
   playlistItemIdUpdateSchema,
   playlistItemPositionUpdateSchema,
   playlistItemSchema,
@@ -379,11 +381,12 @@ const v3Endpoints = {
   },
   '/rooms/{id}/events': {
     sse: {
-      $search: optionalSseQuerySchema,
+      $search: optionalRoomStreamQuerySchema,
       events: {
         connected: connectedSchema,
         event_cursor: eventCursorSchema,
         playback_update: playbackStateV2Schema,
+        playlist_changed: playlistChangedSchema,
         playlist_items_snapshot: playlistItemsListSchema,
         playlist_item_added: playlistItemSchema,
         playlist_item_updated: playlistItemPositionUpdateSchema,
