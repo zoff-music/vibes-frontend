@@ -311,17 +311,6 @@
   }
 }
 
-/* Cross-document opt-in must be a stylesheet at-rule, not an element utility. */
-@view-transition {
-  navigation: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  @view-transition {
-    navigation: none;
-  }
-}
-
 @utility initial-control-paint {
   &:not([data-controls-painted]) :where(a, button, input, select, textarea) {
     /* Never interpolate from browser-default colors during initial style resolution. */

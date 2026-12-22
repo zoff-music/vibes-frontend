@@ -1,4 +1,5 @@
 @import "./base.css";
+@import "./navigation.css";
 @import "./fonts.css";
 @import "./settings.css";
 @source "../ui/src";
