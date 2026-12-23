@@ -7,7 +7,14 @@ import {
   useState,
 } from 'react';
 
-import { type ImageSourcePropType, Text, TextInput, View } from 'react-native';
+import {
+  type ImageSourcePropType,
+  Platform,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+} from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { type ZoffIconName, zoffIconDefinitions } from '../../shared';
@@ -17,6 +24,10 @@ import { NativePressable as Pressable } from './NativePressable';
 export type NativeControlSize = 'default' | 'large';
 
 export type NativeControlTone = 'primary' | 'secondary' | 'danger';
+
+const controlBorder = 'border-native-border dark:border-native-dark-border';
+const focusBorder = 'border-native-focus dark:border-native-dark-focus';
+const controlSurface = 'bg-native-surface dark:bg-native-dark-surface';
 
 interface NativeCardProps extends PropsWithChildren {
   className?: string;
@@ -81,6 +92,7 @@ export function NativeHeading({
 }: NativeHeadingProps) {
   return (
     <Text
+      accessibilityRole="header"
       className={classNames(
         'font-heading',
         'text-native-text dark:text-native-dark-text',
@@ -108,7 +120,7 @@ interface NativeButtonProps extends PropsWithChildren {
   pressFeedback?: boolean;
   preferred?: boolean;
   selected?: boolean;
-  size?: NativeControlSize;
+  size?: NativeControlSize | 'compact';
   tone?: NativeControlTone;
 }
 
@@ -134,10 +146,9 @@ export function NativeButton({
   const resolvedAccessibilityLabel = accessibilityLabel ?? label;
   let resolvedIconColor = iconColor ?? '#e8dff5';
 
-  if (tone === 'primary' && !iconColor)
-    resolvedIconColor = shape === 'pill' ? '#120b1e' : '#ffffff';
+  if (tone === 'primary' && !iconColor) resolvedIconColor = '#120b1e';
 
-  if (tone === 'danger') resolvedIconColor = '#d91465';
+  if (tone === 'danger' && !iconColor) resolvedIconColor = '#d91465';
 
   return (
     <Pressable
@@ -150,30 +161,34 @@ export function NativeButton({
         disabled,
       }}
       className={classNames(
-        'flex-row items-center justify-center border',
+        'flex-row items-center justify-center',
+        size === 'large' || Platform.isTV ? 'border-2' : 'border',
         surface === 'solid' && 'active:opacity-70',
-        surface === 'glass' && 'border-transparent bg-transparent',
+        surface === 'glass' && 'bg-transparent',
         pressFeedback && 'active:opacity-75',
-        size === 'default' && 'min-h-13 gap-2 px-4',
-        shape === 'pill' && 'rounded-full px-6',
-        shape === 'rounded' && size === 'default' && 'rounded-xl',
-        size === 'large' && 'min-h-24 gap-5 border-2 px-10 py-5',
+        size === 'compact' && 'min-h-12 gap-2 px-3',
+        size === 'default' && 'min-h-13 gap-2',
+        size === 'default' && !label && !children && 'w-13',
+        size === 'default' &&
+          Boolean(label || children) &&
+          (shape === 'pill' ? 'px-6' : 'px-4'),
+        shape === 'pill' && 'rounded-full',
+        shape === 'rounded' && size !== 'large' && 'rounded-xl',
+        size === 'large' && 'min-h-24 gap-5 px-10 py-5',
         shape === 'rounded' && size === 'large' && 'rounded-2xl',
         surface === 'solid' &&
+          (tone === 'primary' ? 'bg-primary' : controlSurface),
+        focused && focusBorder,
+        !focused && surface === 'glass' && 'border-transparent',
+        !focused &&
+          surface === 'solid' &&
           tone === 'primary' &&
-          'border-primary bg-primary',
-        surface === 'solid' &&
-          tone === 'danger' &&
-          'border-error bg-native-surface dark:bg-native-dark-surface',
-        surface === 'solid' &&
+          (selected ? 'border-accent' : 'border-primary'),
+        !focused && surface === 'solid' && tone === 'danger' && 'border-error',
+        !focused &&
+          surface === 'solid' &&
           tone === 'secondary' &&
-          !selected &&
-          'border-native-border bg-native-surface dark:border-native-dark-border dark:bg-native-dark-surface',
-        surface === 'solid' &&
-          tone === 'secondary' &&
-          selected &&
-          'border-accent bg-native-surface dark:bg-native-dark-surface',
-        focused && 'border-accent bg-accent',
+          (selected ? 'border-accent' : controlBorder),
         disabled && 'opacity-40',
         className,
       )}
@@ -199,14 +214,12 @@ export function NativeButton({
         <Text
           className={classNames(
             'font-heading',
-            size === 'default' && (shape === 'pill' ? 'text-lg' : 'text-base'),
+            size !== 'large' && (shape === 'pill' ? 'text-lg' : 'text-base'),
             size === 'large' && 'text-2xl',
-            tone === 'primary' &&
-              (shape === 'pill' ? 'text-native-dark-background' : 'text-white'),
+            tone === 'primary' && 'text-native-dark-background',
             tone === 'danger' && 'text-error',
             tone === 'secondary' &&
               'text-native-text dark:text-native-dark-text',
-            focused && 'text-native-dark-text',
           )}
         >
           {label}
@@ -216,12 +229,18 @@ export function NativeButton({
   );
 }
 
-interface NativeFieldProps {
+interface NativeFieldProps
+  extends Pick<
+    TextInputProps,
+    | 'autoCapitalize'
+    | 'autoComplete'
+    | 'autoCorrect'
+    | 'returnKeyType'
+    | 'submitBehavior'
+  > {
   shape?: 'rounded' | 'pill';
   accessibilityLabel?: string;
-  autoCapitalize?: 'none' | 'sentences' | 'words';
   editable?: boolean;
-  inputClassName?: string;
   maxLength?: number;
   multiline?: boolean;
   numberOfLines?: number;
@@ -230,6 +249,7 @@ interface NativeFieldProps {
   onBlur?: () => void;
   onSubmitEditing?: () => void;
   placeholder: string;
+  preferred?: boolean;
   secureTextEntry?: boolean;
   size?: NativeControlSize;
   testID?: string;
@@ -267,18 +287,21 @@ export function NativeIconButton({
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       className={classNames(
         'items-center justify-center border',
-        surface === 'solid' &&
-          'border-native-border bg-native-surface active:opacity-70 dark:border-native-dark-border dark:bg-native-dark-surface',
-        surface === 'glass' && 'border-transparent bg-transparent',
+        surface === 'solid' && controlSurface,
+        surface === 'solid' && 'active:opacity-70',
+        surface === 'glass' && 'bg-transparent',
+        !focused &&
+          (surface === 'solid' ? controlBorder : 'border-transparent'),
+        focused && focusBorder,
         pressFeedback && 'active:opacity-75',
         size === 'default' && 'size-13',
         shape === 'circle' && 'rounded-full',
         shape === 'rounded' && size === 'default' && 'rounded-xl',
         size === 'large' && 'size-24 border-2',
         shape === 'rounded' && size === 'large' && 'rounded-2xl',
-        focused && 'border-accent bg-accent',
         disabled && 'opacity-40',
       )}
       disabled={disabled}
@@ -302,7 +325,12 @@ export const NativeField = forwardRef<TextInput, NativeFieldProps>(
   function NativeField(
     {
       shape = 'rounded',
-      inputClassName,
+      accessibilityLabel,
+      autoCorrect = false,
+      onBlur,
+      onFocus,
+      preferred = false,
+      returnKeyType,
       size = 'default',
       trailingAction,
       wrapperClassName,
@@ -310,42 +338,55 @@ export const NativeField = forwardRef<TextInput, NativeFieldProps>(
     },
     ref,
   ) {
+    const [focused, setFocused] = useState(false);
     return (
-      <View className={classNames('relative', wrapperClassName)}>
+      <View
+        className={classNames(
+          'flex-row items-center',
+          controlSurface,
+          focused ? focusBorder : controlBorder,
+          size === 'large' || Platform.isTV ? 'border-2' : 'border',
+          size === 'large' ? 'min-h-24' : 'min-h-13',
+          shape === 'rounded' &&
+            (size === 'large' ? 'rounded-2xl' : 'rounded-xl'),
+          shape === 'pill' &&
+            (props.multiline ? 'rounded-3xl' : 'rounded-full'),
+          wrapperClassName,
+        )}
+      >
         <TextInput
           {...props}
           ref={ref}
-          autoCorrect={false}
+          accessibilityLabel={accessibilityLabel ?? props.placeholder}
+          autoCorrect={autoCorrect}
+          {...(preferred && { hasTVPreferredFocus: true })}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.();
+          }}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          returnKeyType={
+            returnKeyType ?? (props.onSubmitEditing ? 'go' : 'done')
+          }
           textAlignVertical={props.multiline ? 'top' : 'center'}
           className={classNames(
-            'font-heading',
-            'border-native-border bg-native-surface text-native-text dark:border-native-dark-border dark:bg-native-dark-surface dark:text-native-dark-text',
-            size === 'default' && 'min-h-13 pt-2 pb-3.5',
-            size === 'default' &&
-              shape === 'rounded' &&
-              'rounded-xl border pl-4 pr-4 text-base',
-            size === 'default' &&
-              shape === 'pill' &&
-              !props.multiline &&
-              'rounded-full border pl-5 pr-5 text-lg focus:border-accent',
+            'min-w-0 flex-1 self-stretch font-heading',
+            'text-native-text placeholder:text-native-muted dark:text-native-dark-text dark:placeholder:text-native-dark-muted',
+            size === 'default' && 'pt-2 pb-3.5',
+            size === 'default' && shape === 'rounded' && 'pl-4 pr-4 text-base',
+            size === 'default' && shape === 'pill' && 'pl-5 text-lg',
             size === 'default' &&
               shape === 'pill' &&
-              props.multiline &&
-              'rounded-3xl border pl-5 pr-5 text-lg focus:border-accent',
-            size === 'large' &&
-              'min-h-24 border-2 pl-8 pr-8 pt-4 pb-6 text-3xl',
-            shape === 'rounded' && size === 'large' && 'rounded-2xl',
-            Boolean(trailingAction) && (size === 'large' ? 'pr-24' : 'pr-16'),
-            inputClassName,
+              (trailingAction ? 'pr-2' : 'pr-5'),
+            size === 'large' && 'pl-8 pr-8 pt-4 pb-6 text-3xl',
           )}
-          placeholderTextColor="#826b9a"
-          returnKeyType="go"
         />
 
         {trailingAction && (
-          <View className="absolute top-0 right-1.5 bottom-0 justify-center">
-            {trailingAction}
-          </View>
+          <View className="shrink-0 py-1 pr-1">{trailingAction}</View>
         )}
       </View>
     );

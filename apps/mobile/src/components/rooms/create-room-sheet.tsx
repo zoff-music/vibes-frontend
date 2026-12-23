@@ -7,16 +7,15 @@ import {
 } from '@vibes/models';
 import { DEFAULT_ROOM_SETTINGS } from '@vibes/shared';
 import { useMutation } from '@vibes/shared/use-request';
-import { useEffect, useState } from 'react';
-import { FlatList, Modal, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, Modal, type TextInput, View } from 'react-native';
 import {
   Button,
   Card,
   Copy,
   Field,
-  Heading,
-  IconButton,
   Screen,
+  SheetHeader,
 } from '@/components/native';
 import { RoomConfiguration } from '@/components/room-configuration';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
@@ -44,6 +43,7 @@ export function CreateRoomSheet({
   const theme = useAppTheme();
   const [, submit] = useMutation(updateRoomCreation);
   const [name, setName] = useState(initialName);
+  const passwordField = useRef<TextInput>(null);
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'host' | 'server'>('server');
   const [settings, setSettings] = useState<RoomSettingsV2>({
@@ -189,6 +189,9 @@ export function CreateRoomSheet({
             setReservation(null);
           }}
           placeholder="Room name"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordField.current?.focus()}
           maxLength={roomNameMaxLength}
         />
         <Button
@@ -199,6 +202,8 @@ export function CreateRoomSheet({
         />
         <Field
           autoCapitalize="none"
+          ref={passwordField}
+          autoComplete="new-password"
           secureTextEntry
           value={password}
           onChangeText={(value) => {
@@ -251,23 +256,21 @@ export function CreateRoomSheet({
     >
       <Screen>
         <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
-          <View className="flex-row items-center justify-between gap-4 px-5 py-4">
-            <Heading>
-              {roomType === 'WATCH'
+          <SheetHeader
+            title={
+              roomType === 'WATCH'
                 ? 'Create a Watch room'
-                : 'Create a Music room'}
-            </Heading>
-            <IconButton
-              accessibilityLabel="Close create room"
-              icon="close"
-              onPress={onClose}
-            />
-          </View>
+                : 'Create a Music room'
+            }
+            closeLabel="Close create room"
+            onClose={onClose}
+          />
           <FlatList
             contentContainerClassName="px-5 pb-10"
             data={sheetItems}
             keyExtractor={(item) => item}
             keyboardDismissMode="interactive"
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
             renderItem={renderSettings}
           />

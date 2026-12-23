@@ -204,7 +204,7 @@ export function RoomChatPanel({
               setFilterOpen((open) => !open);
             }}
             className={classNames(
-              'size-11 shrink-0 items-center justify-center rounded-full border active:opacity-70',
+              'size-touch shrink-0 items-center justify-center rounded-full border active:opacity-70',
               filterOpen && 'border-primary/40 bg-primary/15',
               !filterOpen &&
                 'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
@@ -221,6 +221,7 @@ export function RoomChatPanel({
       {isQueueTab && filterOpen && (
         <Field
           autoCapitalize="none"
+          returnKeyType="search"
           accessibilityLabel="Filter queue"
           placeholder="Filter queue by title, artist, or person…"
           value={queueFilter}

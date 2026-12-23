@@ -9,8 +9,10 @@ import {
   isSourceType,
   type PlaybackStateV2,
   type ProviderSearchResponse,
+  providerSearchMinLength,
   type RoomV2,
   type SessionResponseV2,
+  type SourceType,
 } from '@vibes/models';
 import {
   getEstimatedServerTimeMs,
@@ -24,7 +26,11 @@ export interface ControllerActionData {
   playback?: PlaybackStateV2;
   room?: RoomV2;
   roomId?: string;
-  searchResults?: ProviderSearchResponse;
+  search?: {
+    provider: SourceType;
+    query: string;
+    results?: ProviderSearchResponse;
+  };
   session?: SessionResponseV2;
 }
 
@@ -200,8 +206,11 @@ export async function clientAction({
     const provider = String(formData.get('provider') ?? 'youtube');
     const query = String(formData.get('query') ?? '').trim();
 
-    if (query.length < 3) {
-      return { error: 'Enter at least 3 characters.', intent };
+    if (query.length < providerSearchMinLength) {
+      return {
+        error: `Enter at least ${providerSearchMinLength} characters to search.`,
+        intent,
+      };
     }
 
     if (!isSourceType(provider)) {
@@ -215,9 +224,12 @@ export async function clientAction({
       { signal: request.signal },
     );
 
-    if (error || !searchResults) return errorResult(intent, error);
+    const search = { provider, query };
+    if (error || !searchResults) {
+      return { ...(await errorResult(intent, error)), roomId, search };
+    }
 
-    return { intent, searchResults };
+    return { intent, roomId, search: { ...search, results: searchResults } };
   }
 
   if (intent === 'addPlaylistItem') {

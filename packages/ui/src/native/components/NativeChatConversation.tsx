@@ -1,7 +1,7 @@
 import { chatMessageMaxLength, type RoomMessage } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Text, TextInput, useColorScheme, View } from 'react-native';
+import { FlatList, Text, useColorScheme, View } from 'react-native';
 import {
   chatNameColorIndex,
   crownIcon,
@@ -10,7 +10,7 @@ import {
   remoteIcon,
 } from '../../shared';
 import { NativeIcon } from '../icons/NativeIcon';
-import { NativeButton } from './NativePrimitives';
+import { NativeButton, NativeField } from './NativePrimitives';
 
 interface Props {
   restriction?: string;
@@ -137,22 +137,19 @@ export function NativeChatConversation({
         </Text>
       )}
       <View className="border-native-border bg-native-card dark:border-native-dark-border dark:bg-native-dark-card shrink-0 flex-row items-center gap-2 border-t px-3 py-3">
-        <TextInput
+        <NativeField
           accessibilityLabel="Room message"
+          shape={controlShape}
+          wrapperClassName="min-w-0 flex-1"
+          autoCapitalize="sentences"
+          autoCorrect
           placeholder="Send a message…"
           value={restriction || draft}
           editable={!restriction}
           onChangeText={setDraft}
           onSubmitEditing={() => void send()}
           returnKeyType="send"
-          textAlignVertical="center"
           maxLength={chatMessageMaxLength}
-          className={classNames(
-            'min-w-0 flex-1 border border-native-border bg-native-surface pl-4 pr-4 pt-2 pb-3.5 font-heading text-base text-native-text dark:border-native-dark-border dark:bg-native-dark-surface dark:text-native-dark-text',
-            controlShape === 'pill'
-              ? 'h-13 rounded-full focus:border-accent'
-              : 'h-12 rounded-xl',
-          )}
         />
         <NativeButton
           shape={controlShape}

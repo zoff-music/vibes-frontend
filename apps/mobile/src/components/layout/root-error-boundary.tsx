@@ -14,7 +14,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        className="bg-mobile-primary min-h-13 rounded-full px-6 py-4 active:opacity-80"
+        className="bg-primary min-h-13 rounded-full px-6 py-4 active:opacity-80"
         onPress={retry}
       >
         <Text className="font-heading text-mobile-dark-background text-lg">

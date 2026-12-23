@@ -7,9 +7,9 @@ export function TvLoadingScreen() {
         <Text className="font-heading text-primary text-5xl">Z</Text>
       </View>
       <Text className="font-heading text-tv-text text-center text-4xl">
-        Tuning the TV signal…
+        Tuning the signal…
       </Text>
-      <ActivityIndicator color="#22c7e8" size="large" />
+      <ActivityIndicator color="#00d9ff" size="large" />
     </View>
   );
 }

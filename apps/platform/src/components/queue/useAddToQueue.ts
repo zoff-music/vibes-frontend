@@ -3,6 +3,7 @@ import {
   limitGeneratedPlaylistPrompt,
   type PlaybackRestriction,
   type Providers,
+  providerSearchMinLength,
   type RoomV2,
 } from '@vibes/models';
 import {
@@ -78,8 +79,6 @@ export const playbackRestrictionLabels: Record<
 > = {
   embedding: 'Embed',
 };
-
-export const MINIMUM_SEARCH_QUERY_LENGTH = 3;
 
 export function useAddToQueue({
   room,
@@ -499,11 +498,11 @@ export function useAddToQueue({
       return;
     }
 
-    if (trimmedQuery.length < MINIMUM_SEARCH_QUERY_LENGTH) {
+    if (trimmedQuery.length < providerSearchMinLength) {
       searchPending.current = false;
       setIsSearching(false);
       setError(
-        `Enter at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters to search`,
+        `Enter at least ${providerSearchMinLength} characters to search`,
       );
 
       return;
@@ -659,6 +658,7 @@ export function useAddToQueue({
   };
 
   const handlePrimaryAction = () => {
+    if (!canSubmitPrimaryAction || isPrimaryActionBusy) return;
     if (isAIMode) {
       handleGenerate();
 
@@ -675,7 +675,7 @@ export function useAddToQueue({
   const canSubmitSearch =
     Boolean(providerPlaylistLink) ||
     Boolean(providerTrackLink) ||
-    searchQuery.trim().length >= MINIMUM_SEARCH_QUERY_LENGTH;
+    searchQuery.trim().length >= providerSearchMinLength;
   const canSubmitPrimaryAction = isAIMode
     ? canGenerate && Boolean(searchQuery.trim())
     : canSubmitSearch;

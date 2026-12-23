@@ -1,6 +1,6 @@
 import type { SessionProfile } from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import type { ComponentChildren, RefObject } from 'preact';
+import type { ComponentChildren } from 'preact';
 import {
   useEffect,
   useLayoutEffect,
@@ -15,10 +15,11 @@ import {
   type SettingsTab,
   searchSettings,
 } from '../../../shared/settings';
-import { CloseIcon, ResetIcon, SearchIcon } from '../../icons';
+import { CloseIcon, ResetIcon } from '../../icons';
 import { roomTone } from '../../roomTone';
 import { AccountSettings } from './AccountSettings';
 import { DeviceAppearance } from './DeviceAppearance';
+import { SettingsSearchField } from './SettingsSearchField';
 import { type SettingsRoom, SettingsSectionIcon } from './SettingsSectionIcon';
 import { scrollAndPulseSettingTarget } from './scrollAndPulseSettingTarget';
 import {
@@ -328,10 +329,7 @@ export function WebSettingsDialog({
       setActiveResultIndex(0);
     },
     onKeyDown: handleSearchKeyDown,
-    onClear: () => {
-      clearSearch();
-      focusSearch();
-    },
+    onClear: clearSearch,
   };
 
   const resultList = (listId: string) => (
@@ -376,7 +374,7 @@ export function WebSettingsDialog({
           className="border-theme bg-theme-surface hidden w-60 shrink-0 flex-col border-r sm:flex"
         >
           <div className="shrink-0 p-3 pb-2">
-            <SearchField
+            <SettingsSearchField
               listId="settings-sidebar-results"
               inputRef={sidebarSearchRef}
               {...searchProps}
@@ -478,7 +476,7 @@ export function WebSettingsDialog({
                   disabled={!mounted || !hasChanges}
                   onClick={restore}
                   className={classNames(
-                    'text-theme-muted hover:bg-theme-hover hover:text-theme inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40',
+                    'settings-control text-theme-muted hover:bg-theme-hover hover:text-theme inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40',
                     focusRing,
                   )}
                 >
@@ -492,7 +490,7 @@ export function WebSettingsDialog({
                 onClick={dismiss}
                 aria-label="Close Settings"
                 title="Close (Esc)"
-                className={classNames(toolButton, toolIdle)}
+                className={classNames(toolButton, toolIdle, 'settings-close')}
               >
                 <CloseIcon className="size-4" />
               </button>
@@ -500,7 +498,7 @@ export function WebSettingsDialog({
           </header>
 
           <div className="border-theme shrink-0 border-b px-4 py-2.5 sm:hidden">
-            <SearchField
+            <SettingsSearchField
               listId="settings-inline-results"
               inputRef={inlineSearchRef}
               {...searchProps}
@@ -578,69 +576,6 @@ export function WebSettingsDialog({
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-interface SearchFieldProps {
-  listId: string;
-  inputRef: RefObject<HTMLInputElement | null>;
-  query: string;
-  resultsVisible: boolean;
-  activeId: string;
-  onInput: (value: string) => void;
-  onKeyDown: (event: KeyboardEvent) => void;
-  onClear: () => void;
-}
-
-function SearchField({
-  listId,
-  inputRef,
-  query,
-  resultsVisible,
-  activeId,
-  onInput,
-  onKeyDown,
-  onClear,
-}: SearchFieldProps) {
-  return (
-    <div className="border-theme bg-theme/70 focus-within:border-secondary focus-within:ring-secondary/25 focus-within:bg-theme hover:bg-theme-hover flex h-9 items-center gap-2 rounded-lg border px-2.5 transition-colors focus-within:ring-2 sm:h-8">
-      <SearchIcon className="text-theme-subtle size-3.5 shrink-0" />
-      <input
-        ref={inputRef}
-        type="text"
-        value={query}
-        placeholder="Search settings"
-        aria-label="Search settings"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={resultsVisible}
-        {...(resultsVisible && {
-          'aria-controls': listId,
-          'aria-activedescendant': `${listId}-${activeId}`,
-        })}
-        onInput={(event) => onInput(event.currentTarget.value)}
-        onKeyDown={onKeyDown}
-        className="text-theme placeholder:text-theme-subtle text-ui min-w-0 flex-1 bg-transparent outline-none"
-      />
-      {query.length > 0 && (
-        <button
-          type="button"
-          aria-label="Clear settings search"
-          onClick={onClear}
-          className={classNames(
-            'text-theme-subtle hover:text-theme inline-flex size-5 shrink-0 items-center justify-center rounded',
-            focusRing,
-          )}
-        >
-          <CloseIcon className="size-3" />
-        </button>
-      )}
-      {query.length === 0 && (
-        <kbd className="border-theme bg-theme-elevated text-theme-subtle text-2xs hidden shrink-0 rounded border px-1.5 py-0.5 font-mono sm:inline">
-          /
-        </kbd>
-      )}
     </div>
   );
 }

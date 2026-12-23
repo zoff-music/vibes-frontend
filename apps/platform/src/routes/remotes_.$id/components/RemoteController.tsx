@@ -149,15 +149,23 @@ export function RemoteController() {
             aria-label="Room name"
             containerClassName="mb-0!"
             name="nextRoomId"
-            onChange={handleRoomInputChange}
+            enterKeyHint="go"
+            autoCapitalize="none"
+            autoComplete="off"
+            onInput={handleRoomInputChange}
             placeholder="Switch room…"
             maxLength={roomNameMaxLength}
             required
             value={roomInput}
           />
         </div>
-        <Button type="submit" size="field" variant="tertiary">
-          Go
+        <Button
+          type="submit"
+          size="field"
+          variant="primary"
+          disabled={roomFetcher.state !== 'idle' || !roomInput.trim()}
+        >
+          {roomFetcher.state === 'idle' ? 'Go' : 'Joining…'}
         </Button>
       </roomFetcher.Form>
 

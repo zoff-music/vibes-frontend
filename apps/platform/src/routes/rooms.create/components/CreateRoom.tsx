@@ -9,6 +9,7 @@ import {
   CheckIcon,
   CloseIcon,
   DiceIcon,
+  fieldControlClassName,
   ProviderMark,
   SegmentedToggle,
 } from '@vibes/ui/web';
@@ -213,18 +214,24 @@ export function CreateRoom() {
                     if (suggestions.onKeyDown(event)) event.preventDefault();
                   }}
                   onChange={(e) => setName(e.currentTarget.value)}
-                  className="border-theme bg-theme text-theme placeholder:text-theme-subtle focus:border-secondary focus:ring-secondary/25 h-11 w-full rounded-xl border pr-20 pl-3.5 text-sm focus:ring-2 focus:outline-hidden"
+                  className={classNames(
+                    fieldControlClassName({
+                      variant: 'inset',
+                      trailingAction: true,
+                    }),
+                    'w-full',
+                  )}
                   autoFocus
                 />
 
                 {nameAvailability === 'checking' && (
-                  <span className="border-theme-muted absolute top-1/2 right-11 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-t-transparent" />
+                  <span className="border-theme-muted absolute top-1/2 right-12 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-t-transparent" />
                 )}
                 {nameAvailability === 'available' && (
-                  <CheckIcon className="absolute top-1/2 right-11 h-4 w-4 -translate-y-1/2 text-green-500" />
+                  <CheckIcon className="absolute top-1/2 right-12 h-4 w-4 -translate-y-1/2 text-green-500" />
                 )}
                 {nameAvailability === 'taken' && (
-                  <CloseIcon className="text-error absolute top-1/2 right-11 h-4 w-4 -translate-y-1/2" />
+                  <CloseIcon className="text-error absolute top-1/2 right-12 h-4 w-4 -translate-y-1/2" />
                 )}
                 <Button
                   type="button"
@@ -298,11 +305,10 @@ export function CreateRoom() {
                 placeholder="For room control"
                 value={password}
                 onChange={handlePasswordChange}
+                aria-invalid={wobblePassword}
                 className={classNames(
-                  'h-11 w-full rounded-xl border bg-theme px-3.5 text-sm text-theme placeholder:text-theme-subtle focus:outline-hidden focus:ring-2',
-                  wobblePassword
-                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500/30'
-                    : 'border-theme focus:border-secondary focus:ring-secondary/25',
+                  fieldControlClassName({ variant: 'inset' }),
+                  'w-full',
                 )}
               />
               <p

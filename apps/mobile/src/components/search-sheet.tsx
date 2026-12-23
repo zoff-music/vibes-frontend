@@ -1,18 +1,20 @@
 import {
   generatedPlaylistPromptMaxLength,
   type Providers,
+  providerSearchMinLength,
   type RoomType,
 } from '@vibes/models';
-import { classNames } from '@vibes/shared';
-import { NativePressable as Pressable } from '@vibes/ui/native';
-import { getProviderDisplayName, getRoomLabels } from '@vibes/ui/shared';
+import {
+  getProviderDisplayName,
+  getRoomLabels,
+  playlistPromptExamples,
+} from '@vibes/ui/shared';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, Copy, Field, IconButton, Screen } from '@/components/native';
+import { GenerationToggle } from '@/components/generation-toggle';
+import { Button, Copy, Field, Screen, SheetHeader } from '@/components/native';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import { SearchResults } from '@/components/search-results';
 import { TabButton } from '@/components/tab-button';
-import { ZoffIcon } from '@/components/zoff-icon';
-import { useAppTheme } from '@/hooks/use-app-theme';
 import { useProviderSearch } from '@/hooks/use-provider-search';
 
 interface SearchRemoteCredentials {
@@ -45,7 +47,6 @@ export function SearchSheet({
   remoteCredentials,
   roomIdOverride,
 }: SearchSheetProps) {
-  const theme = useAppTheme();
   const labels = getRoomLabels(roomType);
   const [
     {
@@ -97,45 +98,52 @@ export function SearchSheet({
       : {}),
   });
 
+  const title = isAIMode ? 'Fill playlist' : labels.add;
+  const canSubmit =
+    !loading &&
+    (isAIMode
+      ? canGenerate && Boolean(query.trim())
+      : enabledProviders.length > 0 &&
+        query.trim().length >= providerSearchMinLength);
+  const submit = () => {
+    if (canSubmit) void search();
+  };
+
   return (
     <Screen>
       <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
+        <SheetHeader
+          title={title}
+          closeLabel={
+            isAIMode ? 'Close playlist fill' : `Close ${labels.item} search`
+          }
+          onClose={onClose}
+        />
         <ScrollView
           contentInsetAdjustmentBehavior="never"
-          contentContainerClassName="w-full max-w-3xl self-center px-5 pt-4 pb-32"
+          contentContainerClassName="w-full max-w-3xl self-center px-5 pb-32"
+          automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
         >
-          <View className="mb-6">
-            <View className="min-h-13 flex-row items-center justify-between">
-              <Text
-                className={classNames(
-                  'font-heading text-2xl',
-                  'text-mobile-text dark:text-mobile-dark-text',
-                )}
-              >
-                {isAIMode ? 'Fill playlist' : labels.add}
-              </Text>
-              <IconButton
-                accessibilityLabel={`Close ${labels.add.toLowerCase()}`}
-                icon="close"
-                onPress={onClose}
-              />
-            </View>
-            <View className="mt-2">
-              <Copy muted>
-                {isAIMode
-                  ? 'Describe the playlist you want AI to build.'
-                  : playlistImportAllowed
-                    ? `Search or paste a ${labels.item} or playlist link.`
-                    : `Search or paste a ${labels.item} link.`}
-              </Copy>
-            </View>
+          <View className="mb-4">
+            <Copy muted>
+              {isAIMode
+                ? 'Describe the playlist you want AI to build.'
+                : playlistImportAllowed
+                  ? `Search or paste a ${labels.item} or playlist link.`
+                  : `Search or paste a ${labels.item} link.`}
+            </Copy>
           </View>
+          {!isAIMode && enabledProviders.length === 0 && (
+            <View className="mb-4">
+              <Copy muted>This room has no enabled providers.</Copy>
+            </View>
+          )}
           {!isAIMode && enabledProviders.length > 0 && (
-            <View className="mb-4 flex-row items-center justify-between gap-3">
+            <View className="mb-4 gap-2">
               <View
                 accessibilityRole="tablist"
-                className="border-mobile-border bg-mobile-surface/80 dark:border-mobile-dark-border dark:bg-mobile-dark-card/90 flex-1 flex-row items-center gap-1 rounded-full border p-1"
+                className="border-mobile-border bg-mobile-surface/80 dark:border-mobile-dark-border dark:bg-mobile-dark-card/90 flex-row items-center gap-1 rounded-full border p-1"
               >
                 {enabledProviders.map((source) => (
                   <TabButton
@@ -148,7 +156,7 @@ export function SearchSheet({
                 ))}
               </View>
               {enabledProviders.length === 1 && roomType === 'MUSIC' && (
-                <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted shrink-0 text-xs">
+                <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-sm">
                   Only {getProviderDisplayName(enabledProviders[0])} enabled in
                   room
                 </Text>
@@ -158,49 +166,33 @@ export function SearchSheet({
           <View className="mb-4 flex-row items-center gap-3">
             <View className="min-w-0 flex-1">
               <Field
+                editable={isAIMode || enabledProviders.length > 0}
                 autoCapitalize={isAIMode ? 'sentences' : 'none'}
-                inputClassName="max-h-13 overflow-hidden"
-                multiline={false}
-                numberOfLines={1}
+                accessibilityLabel={
+                  isAIMode
+                    ? 'Playlist description'
+                    : `Search ${getProviderDisplayName(provider)}`
+                }
+                returnKeyType={isAIMode ? 'go' : 'search'}
+                {...(isAIMode && {
+                  maxLength: generatedPlaylistPromptMaxLength,
+                })}
                 value={query}
                 onChangeText={updateQuery}
-                onSubmitEditing={() => void search()}
+                onSubmitEditing={submit}
                 placeholder={
                   isAIMode
-                    ? roomType === 'WATCH'
-                      ? 'A trip through the solar system'
-                      : 'Late-night synthwave for a rainy drive'
-                    : `Search ${getProviderDisplayName(provider)} or paste a link`
+                    ? playlistPromptExamples[roomType][0]
+                    : `Search ${getProviderDisplayName(provider)}…`
                 }
               />
             </View>
-            <View className="size-13">
-              <Pressable
-                accessibilityLabel={
-                  isAIMode ? 'Turn off AI mode' : 'Fill playlist with AI'
-                }
-                accessibilityRole="switch"
-                accessibilityState={{
-                  checked: isAIMode,
-                }}
-                className={classNames(
-                  'size-13 items-center justify-center border active:opacity-70',
-                  'rounded-full',
-                  isAIMode && 'border-accent bg-accent',
-                  !isAIMode &&
-                    'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
-                  !isAIMode && false && 'border-[#55ffad] bg-[#010c08]',
-                  !canGenerate && 'opacity-45',
-                )}
-                onPress={toggleAIMode}
-              >
-                <ZoffIcon
-                  color={isAIMode ? '#ffffff' : theme.text}
-                  name="sparkles"
-                  size={22}
-                />
-              </Pressable>
-            </View>
+            <GenerationToggle
+              active={isAIMode}
+              disabled={loading || (!canGenerate && !isAIMode)}
+              label="Fill playlist with AI"
+              onPress={toggleAIMode}
+            />
           </View>
           {isAIMode && (
             <View className="mb-4">
@@ -216,9 +208,7 @@ export function SearchSheet({
           )}
           <View className="mb-4">
             <Button
-              disabled={
-                loading || (isAIMode && (!canGenerate || !query.trim()))
-              }
+              disabled={!canSubmit}
               icon={isAIMode ? 'sparkles' : 'search'}
               label={
                 loading
@@ -229,7 +219,7 @@ export function SearchSheet({
                     ? 'Generate playlist'
                     : 'Search'
               }
-              onPress={() => void search()}
+              onPress={submit}
             />
           </View>
           {authenticationRequired && (

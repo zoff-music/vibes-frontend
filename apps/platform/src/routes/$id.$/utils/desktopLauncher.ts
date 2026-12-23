@@ -6,6 +6,7 @@ import type {
   ProviderItem,
   SourceType,
 } from '@vibes/models';
+import { providerSearchMinLength } from '@vibes/models/limits';
 import {
   formatDuration,
   getProviderItemUrl,
@@ -13,7 +14,6 @@ import {
   safeWrapAsync,
 } from '@vibes/shared';
 import {
-  MINIMUM_SEARCH_QUERY_LENGTH,
   playbackRestrictionMessages,
   providerNames,
 } from '../../../components/queue/useAddToQueue';
@@ -170,9 +170,9 @@ export function createDesktopLauncher(current: () => LauncherRoom | null) {
     expiresAt: number,
   ): Promise<DesktopLauncherReply> => {
     const prompt = command.query.trim().replace(/\s+/g, ' ');
-    if (prompt.length < MINIMUM_SEARCH_QUERY_LENGTH) {
+    if (prompt.length < providerSearchMinLength) {
       return {
-        error: `Enter at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters to search.`,
+        error: `Enter at least ${providerSearchMinLength} characters to search.`,
       };
     }
     const link = lookup(prompt);

@@ -45,7 +45,7 @@ export function TizenRoomControls({
           method="post"
         >
           <button
-            className="border-tv-border bg-tv-surface w-full rounded-xl border-2 px-4 py-2 text-center text-sm whitespace-nowrap disabled:opacity-40"
+            className="border-tv-border bg-tv-surface min-h-14 w-full rounded-full border-2 px-5 py-2 text-center text-lg whitespace-nowrap disabled:opacity-40"
             disabled={!hasCurrentItem || !allowed || pending || voted}
             type="submit"
           >
@@ -53,7 +53,7 @@ export function TizenRoomControls({
           </button>
         </fetcher.Form>
         <button
-          className="border-tv-border bg-tv-surface flex-1 rounded-xl border-2 px-4 py-2 text-center text-sm whitespace-nowrap"
+          className="border-tv-border bg-tv-surface min-h-14 flex-1 rounded-full border-2 px-5 py-2 text-center text-lg whitespace-nowrap"
           onClick={onLeave}
           type="button"
         >

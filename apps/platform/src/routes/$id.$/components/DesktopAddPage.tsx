@@ -3,6 +3,7 @@ import { playlistAuthorizationUrl } from '@vibes/api';
 import {
   generatedPlaylistPromptMaxLength,
   type Providers,
+  providerSearchMinLength,
   type RoomV2,
 } from '@vibes/models';
 import {
@@ -17,7 +18,7 @@ import {
   showToast,
   useQueueStore,
 } from '@vibes/shared';
-import { getRoomLabels } from '@vibes/ui/shared';
+import { getRoomLabels, playlistPromptExamples } from '@vibes/ui/shared';
 import {
   AlertCircleIcon,
   CheckIcon,
@@ -31,7 +32,7 @@ import {
   ProviderAttributionMark,
   PushButton,
   roomToneText,
-  SearchIcon,
+  SearchField,
   SoundCloudIcon,
   SparklesIcon,
   textField,
@@ -55,7 +56,6 @@ import {
   toolIdle,
 } from '../../../components/desktop/desktopStyles';
 import {
-  MINIMUM_SEARCH_QUERY_LENGTH,
   type PlaylistPreview,
   type ProviderItem,
   playbackRestrictionMessages,
@@ -101,19 +101,6 @@ const EMPTY_BUCKET: ProviderSearchBucket = {
 };
 
 const PAGE_SIZE = 25;
-
-const aiSuggestions = {
-  MUSIC: [
-    'Late-night synthwave for a rainy drive',
-    'Sunday morning coffee jazz',
-    '2000s indie anthems',
-  ],
-  WATCH: [
-    'A trip through the solar system',
-    'Classic stand-up sets',
-    'Lo-fi cooking videos',
-  ],
-} as const;
 
 function mapSearchResults(
   data: RoomActionData | undefined,
@@ -576,7 +563,7 @@ export function DesktopAddPage({
   }, [trimmed]);
 
   const handleManualSearch = () => {
-    if (!trimmed) return;
+    if (!canSearch) return;
     if (isLinkQuery) {
       runLinkLookup(trimmed);
       return;
@@ -584,12 +571,6 @@ export function DesktopAddPage({
     if (activeTab === 'link') {
       setLinkError(
         `Paste a valid ${enabled.map((p) => providerNames[p]).join(' or ')} link.`,
-      );
-      return;
-    }
-    if (trimmed.length < MINIMUM_SEARCH_QUERY_LENGTH) {
-      setAddError(
-        `Enter at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters to search.`,
       );
       return;
     }
@@ -669,6 +650,7 @@ export function DesktopAddPage({
     linkSearching ||
     (activeProvider !== null && searchingProvider === activeProvider);
 
+  const canSearch = !isBusy && trimmed.length >= providerSearchMinLength;
   const ytCount =
     buckets.youtube.query === trimmed &&
     buckets.youtube.searched &&
@@ -852,40 +834,22 @@ export function DesktopAddPage({
                   handleManualSearch();
                 }}
               >
-                <div className="relative flex min-w-0 flex-1 items-center">
-                  <SearchIcon className="text-theme-muted pointer-events-none absolute left-2.5 size-3.5" />
-                  <input
-                    ref={inputRef}
+                <div className="min-w-0 flex-1">
+                  <SearchField
+                    compact
+                    inputRef={inputRef}
                     id={desktopAddFieldId}
-                    type="text"
-                    aria-label={placeholder}
-                    placeholder={placeholder}
+                    label={placeholder}
                     value={query}
-                    onInput={(event) => setQuery(event.currentTarget.value)}
-                    className={classNames(textField, 'h-8 pr-8 pl-8')}
+                    onInput={setQuery}
+                    onClear={() => setQuery('')}
                   />
-                  {query && (
-                    <button
-                      type="button"
-                      aria-label="Clear search"
-                      onClick={() => {
-                        setQuery('');
-                        inputRef.current?.focus();
-                      }}
-                      className={classNames(
-                        'text-theme-subtle hover:text-theme absolute right-1.5 inline-flex size-5 items-center justify-center rounded',
-                        focusRing,
-                      )}
-                    >
-                      <CloseIcon className="size-3" />
-                    </button>
-                  )}
                 </div>
                 <PushButton
                   type="submit"
                   variant="primary"
-                  disabled={!trimmed || isBusy}
-                  className="h-8 px-3.5"
+                  disabled={!canSearch}
+                  className="px-3.5"
                 >
                   {isBusy && (
                     <span className="size-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current" />
@@ -1334,7 +1298,7 @@ function EmptySearchHint({
     <>
       <FormSection
         title={`Search ${providerNames[provider]}`}
-        description={`Type at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters and press Enter or click Search to search ${providerNames[provider]}, or paste a link directly.`}
+        description={`Type at least ${providerSearchMinLength} characters and press Enter or click Search to search ${providerNames[provider]}, or paste a link directly.`}
       >
         <FormRow
           label={playlistImport ? 'Paste a link or playlist' : 'Paste a link'}
@@ -1698,14 +1662,14 @@ function FillWithAISection({
           maxLength={generatedPlaylistPromptMaxLength}
           value={prompt}
           onInput={(event) => setPrompt(event.currentTarget.value)}
-          placeholder={aiSuggestions[roomType][0]}
-          className={classNames(textField, 'h-8')}
+          placeholder={playlistPromptExamples[roomType][0]}
+          className={textField}
         />
         <PushButton
           type="submit"
           variant="primary"
           disabled={!trimmed || submitting}
-          className="h-8 px-3.5"
+          className="px-3.5"
         >
           {submitting && (
             <span className="size-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current" />
@@ -1715,7 +1679,7 @@ function FillWithAISection({
       </form>
       <div className="flex flex-wrap items-center gap-1.5 px-4 py-3">
         <span className="text-theme-subtle text-caption mr-1">Try</span>
-        {aiSuggestions[roomType].map((suggestion) => (
+        {playlistPromptExamples[roomType].map((suggestion) => (
           <button
             key={suggestion}
             type="button"

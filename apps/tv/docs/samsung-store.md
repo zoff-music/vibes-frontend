@@ -21,10 +21,11 @@ Generated from `apps/tv/CHANGELOG.md` by
 `pnpm --filter @vibes/tv release-notes`. Do not edit by hand.
 
 ```text
-New
-• Browse rooms with clearer activity and queue counts on Android TV, Google TV and Samsung TVs.
-• Larger queue text and vote counts are easier to read across the room.
-• Find the QR code beside the join instructions to add tracks and vote from your phone.
+Fixes
+• A yellow outline shows where the remote is pointing. Cyan marks the selected tab or filter.
+• Room entry and search now use consistent text, spacing and button sizes.
+• Changing between All, Music and Watch refreshes your last search from the first page.
+• Zoff’s usage reports now count active listening without adding extra page views.
 ```
 
 ## Packaging checklist

@@ -20,6 +20,7 @@ import {
   PlaylistItemContextMenus,
   QueueList,
   ScrollButton,
+  SearchField,
   SearchIcon,
 } from '@vibes/ui/web';
 import React, {
@@ -315,6 +316,29 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
       setVotingPlaylistItemId(null);
     }, [voteFetcher.data, voteFetcher.state, votingPlaylistItemId]);
 
+    const queueSearchLabel =
+      roomType === 'WATCH' ? 'Find video in queue' : 'Find song in queue';
+    const queueSearchField = !chatOpen && !membersOpen && queueSearchOpen && (
+      <SearchField
+        inputRef={queueSearchInputRef}
+        id={desktop ? 'desktop-queue-search' : 'web-queue-search'}
+        compact={desktop}
+        label={queueSearchLabel}
+        placeholder={`${queueSearchLabel}…`}
+        value={queueSearchQuery}
+        onInput={setQueueSearchQuery}
+        clearLabel="Clear queue search"
+        onClear={() => setQueueSearchQuery('')}
+        close={{
+          label: 'Close queue search',
+          onClick: () => {
+            setQueueSearchQuery('');
+            setQueueSearchOpen(false);
+          },
+        }}
+      />
+    );
+
     const usersCount = useRoomStore((state) =>
       state.room?.id === roomId ? state.usersCount : null,
     );
@@ -420,57 +444,9 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       <CloseIcon className="size-3.5" />
                     </button>
                   </div>
-                  {!chatOpen && !membersOpen && queueSearchOpen && (
+                  {queueSearchField && (
                     <div className="border-theme shrink-0 border-b px-3 pb-2.5">
-                      <label className="border-theme bg-theme text-theme-muted focus-within:ring-secondary flex h-7 w-full items-center gap-1.5 rounded-md border px-2 focus-within:ring-2">
-                        <SearchIcon className="size-3.5 shrink-0" />
-                        <input
-                          ref={queueSearchInputRef}
-                          id="desktop-queue-search"
-                          type="search"
-                          aria-label={
-                            roomType === 'WATCH'
-                              ? 'Find video in queue'
-                              : 'Find song in queue'
-                          }
-                          placeholder={
-                            roomType === 'WATCH'
-                              ? 'Find video in queue…'
-                              : 'Find song in queue…'
-                          }
-                          value={queueSearchQuery}
-                          onInput={(event) =>
-                            setQueueSearchQuery(event.currentTarget.value)
-                          }
-                          onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                              event.preventDefault();
-                              setQueueSearchQuery('');
-                              setQueueSearchOpen(false);
-                            }
-                          }}
-                          className="text-theme placeholder:text-theme-subtle min-w-0 flex-1 bg-transparent text-xs outline-none"
-                        />
-                        <button
-                          type="button"
-                          aria-label={
-                            queueSearchQuery
-                              ? 'Clear queue search'
-                              : 'Close queue search'
-                          }
-                          onClick={() => {
-                            if (queueSearchQuery) {
-                              setQueueSearchQuery('');
-                              queueSearchInputRef.current?.focus();
-                              return;
-                            }
-                            setQueueSearchOpen(false);
-                          }}
-                          className="text-theme-subtle hover:text-theme inline-flex size-4 shrink-0 items-center justify-center rounded"
-                        >
-                          <CloseIcon className="size-3" />
-                        </button>
-                      </label>
+                      {queueSearchField}
                     </div>
                   )}
                 </>
@@ -596,57 +572,7 @@ export const RoomQueue: React.FC<RoomQueueProps> = React.memo(
                       </button>
                     </div>
                   </div>
-                  {!chatOpen && !membersOpen && queueSearchOpen && (
-                    <label className="border-theme bg-theme text-theme-muted focus-within:ring-secondary flex h-9 w-full items-center gap-2 rounded-xl border px-3 focus-within:ring-2">
-                      <SearchIcon className="size-3.5 shrink-0" />
-                      <input
-                        ref={queueSearchInputRef}
-                        id="web-queue-search"
-                        type="search"
-                        aria-label={
-                          roomType === 'WATCH'
-                            ? 'Find video in queue'
-                            : 'Find song in queue'
-                        }
-                        placeholder={
-                          roomType === 'WATCH'
-                            ? 'Find video in queue…'
-                            : 'Find song in queue…'
-                        }
-                        value={queueSearchQuery}
-                        onInput={(event) =>
-                          setQueueSearchQuery(event.currentTarget.value)
-                        }
-                        onKeyDown={(event) => {
-                          if (event.key === 'Escape') {
-                            event.preventDefault();
-                            setQueueSearchQuery('');
-                            setQueueSearchOpen(false);
-                          }
-                        }}
-                        className="text-theme placeholder:text-theme-subtle min-w-0 flex-1 bg-transparent text-xs outline-none"
-                      />
-                      <button
-                        type="button"
-                        aria-label={
-                          queueSearchQuery
-                            ? 'Clear queue search'
-                            : 'Close queue search'
-                        }
-                        onClick={() => {
-                          if (queueSearchQuery) {
-                            setQueueSearchQuery('');
-                            queueSearchInputRef.current?.focus();
-                            return;
-                          }
-                          setQueueSearchOpen(false);
-                        }}
-                        className="text-theme-subtle hover:text-theme inline-flex size-5 shrink-0 items-center justify-center rounded"
-                      >
-                        <CloseIcon className="size-3.5" />
-                      </button>
-                    </label>
-                  )}
+                  {queueSearchField}
                 </div>
               )}
               <div

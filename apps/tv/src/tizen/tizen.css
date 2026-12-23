@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../../../../packages/tailwind/theme.css";
+@import "../tv-theme.css";
 
 @source "../../../../packages/ui/src/web";
 @source "../../../../packages/ui/src/shared";
@@ -8,14 +9,6 @@
   --font-heading: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
   --font-body: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
   --font-sans: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;
-  --color-tv-background: #120b1e;
-  --color-tv-card: #1a102a;
-  --color-tv-surface: #211435;
-  --color-tv-text: #e8dff5;
-  --color-tv-muted: #bfa8d6;
-  --color-tv-border: rgba(112, 72, 140, 0.55);
-  --color-accent: #00d9ff;
-  --color-primary: #ff2e97;
 }
 
 @font-face {
@@ -44,12 +37,12 @@ body,
   margin: 0;
   padding: 4rem;
   min-height: 100%;
-  color: #e8dff5;
-  background: #120b1e;
+  color: var(--color-tv-text);
+  background: var(--color-tv-background);
   font: 2rem sans-serif;
 }
 
-/* Plain selectors and colors keep remote focus visible on Chrome 76. */
+/* Tizen 6 (Chrome 76) supports :focus but not :focus-visible. */
 button,
 input,
 a[href] {
@@ -57,20 +50,25 @@ a[href] {
   border-width: 2px;
 }
 
+input::placeholder {
+  color: var(--color-tv-muted);
+  opacity: 1;
+}
+
 button[aria-pressed="true"],
 button[aria-selected="true"],
 a[aria-current="page"] {
-  border-color: #00d9ff;
-  box-shadow: inset 0 0 0 2px #00d9ff;
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
 button:focus,
 input:focus,
 a[href]:focus,
 [tabindex="0"]:focus {
-  border-color: #fff36a;
+  border-color: var(--color-tv-focus);
   outline: none;
-  box-shadow: inset 0 0 0 2px #fff36a;
+  box-shadow: inset 0 0 0 2px var(--color-tv-focus);
 }
 
 /* Flex gap is unsupported on Tizen 6. Sibling spacing also works on newer TVs. */

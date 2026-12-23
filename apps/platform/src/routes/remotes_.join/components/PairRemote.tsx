@@ -198,7 +198,19 @@ export function PairRemote() {
                   autoComplete="off"
                   autoCapitalize="none"
                   spellcheck={false}
-                  onChange={handleRemoteIdChange}
+                  enterKeyHint="next"
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.isComposing) return;
+                    const code =
+                      event.currentTarget.form?.elements.namedItem(
+                        'pairingCode',
+                      );
+                    if (code instanceof HTMLInputElement) {
+                      event.preventDefault();
+                      code.focus();
+                    }
+                  }}
+                  onInput={handleRemoteIdChange}
                   required
                   value={remoteId}
                 />
@@ -208,7 +220,8 @@ export function PairRemote() {
                   autoComplete="one-time-code"
                   autoCapitalize="characters"
                   spellcheck={false}
-                  onChange={handlePairingCodeChange}
+                  enterKeyHint="go"
+                  onInput={handlePairingCodeChange}
                   required
                   value={pairingCode}
                 />

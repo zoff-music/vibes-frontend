@@ -109,7 +109,8 @@ test('mobile actions use capsules and circles without changing TV defaults', () 
     'utf8',
   );
   assert.equal(controls.match(/shape = 'rounded'/g)?.length, 3);
-  assert.match(controls, /shape === 'pill' && 'rounded-full px-6'/);
+  assert.match(controls, /shape === 'pill' && 'rounded-full'/);
+  assert.match(controls, /shape === 'pill' \? 'px-6' : 'px-4'/);
   assert.match(controls, /shape === 'circle' && 'rounded-full'/);
   assert.match(controls, /min-h-13/);
   assert.match(controls, /size-13/);
@@ -129,14 +130,8 @@ test('mobile fields and their generative outline share the capsule geometry', ()
     'packages/ui/src/native/components/NativePrimitives.tsx',
     'utf8',
   );
-  assert.match(
-    field,
-    /!props.multiline &&\s*'rounded-full border pl-5 pr-5 text-lg focus:border-accent'/,
-  );
-  assert.match(
-    field,
-    /props.multiline &&\s*'rounded-3xl border pl-5 pr-5 text-lg focus:border-accent'/,
-  );
+  assert.match(field, /props.multiline \? 'rounded-3xl' : 'rounded-full'/);
+  assert.match(field, /focused \? focusBorder : controlBorder/);
 });
 
 test('glass controls preserve accessibility fallback and native interaction', () => {
@@ -244,7 +239,7 @@ test('menu clearance leaves eight points above measured menu across safe areas a
 test('measured bottom clearance cannot replace scroll content side padding', () => {
   for (const [file, spacing] of [
     ['settings/settings-screen', 'gap-4 p-4 pb-30'],
-    ['remote/remote-pairing', 'flex-1 justify-center gap-5 p-4 pb-30'],
+    ['remote/remote-pairing', 'grow justify-center gap-5 p-4 pb-30'],
     ['rooms/rooms-screen', 'grow px-6 pt-4 pb-32 md:py-12'],
   ]) {
     const source = readFileSync(

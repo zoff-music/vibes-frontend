@@ -145,11 +145,12 @@ export function ChatConversation({
             ref={inputRef}
             disabled={Boolean(restriction)}
             value={restriction || draft}
-            onChange={(event) => setDraft(event.currentTarget.value)}
+            enterKeyHint="send"
+            onInput={(event) => setDraft(event.currentTarget.value)}
             placeholder="Send a message…"
             maxLength={chatMessageMaxLength}
             className={classNames(
-              'border-theme bg-theme-surface text-theme placeholder:text-theme-muted focus:border-secondary focus:ring-secondary w-full border focus:ring-1 focus:outline-none',
+              'border-theme bg-theme-surface text-theme placeholder:text-theme-subtle focus:border-secondary focus:ring-secondary/25 w-full border focus:ring-2 focus:outline-none disabled:opacity-50',
               compact
                 ? 'text-ui h-8 rounded-md px-2.5'
                 : 'h-12 rounded-full px-4 text-base',

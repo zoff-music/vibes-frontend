@@ -4,6 +4,7 @@ import {
   getAPIErrorResponse,
   searchProvider,
 } from '@vibes/api';
+import { providerSearchMinLength } from '@vibes/models/limits';
 import { createErrorData } from '../../../../../utils/room-actions/error';
 import type { RoomActionData, RoomActionRequest } from '../clientAction';
 
@@ -152,9 +153,9 @@ export async function playlistAction(
   if (body.intent === 'search') {
     const prompt = body.prompt?.trim() ?? '';
 
-    if (!body.provider || prompt.length < MINIMUM_SEARCH_QUERY_LENGTH) {
+    if (!body.provider || prompt.length < providerSearchMinLength) {
       return {
-        error: `Search queries must contain at least ${MINIMUM_SEARCH_QUERY_LENGTH} characters`,
+        error: `Search queries must contain at least ${providerSearchMinLength} characters`,
         intent: body.intent,
       };
     }
@@ -175,5 +176,3 @@ export async function playlistAction(
 
   return { error: 'Unsupported playlist action', intent: body.intent };
 }
-
-const MINIMUM_SEARCH_QUERY_LENGTH = 3;

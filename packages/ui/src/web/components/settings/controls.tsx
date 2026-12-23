@@ -1,13 +1,16 @@
 import { classNames } from '@vibes/shared';
 import type { ComponentChildren } from 'preact';
 import type { ComponentProps } from 'preact/compat';
+import { fieldControlClassName } from '../fieldControlStyles';
 import { focusRing } from './styles';
 
 // macOS-style form building blocks: inset grouped sections, label/control
 // rows, switches and segmented controls, tinted with Zoff's pink accent.
 
-export const textField =
-  'h-7 w-full min-w-0 rounded-md border border-theme bg-theme px-2 text-ui text-theme placeholder:text-theme-subtle outline-none transition-shadow focus:border-secondary focus:ring-3 focus:ring-secondary/25 disabled:opacity-50';
+export const textField = classNames(
+  fieldControlClassName({ variant: 'compact' }),
+  'w-full',
+);
 
 interface SwitchProps {
   checked: boolean;
@@ -33,7 +36,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={classNames(
-        'relative inline-flex h-5.5 w-9.5 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:opacity-40',
+        'settings-switch relative inline-flex h-5.5 w-9.5 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:opacity-40',
         focusRing,
         checked && 'border-primary bg-primary',
         !checked &&
@@ -73,7 +76,7 @@ export function Segmented<T extends string>({
     <fieldset
       aria-label={label}
       className={classNames(
-        'border-theme bg-theme-hover m-0 inline-flex min-w-0 h-7 items-center gap-0.5 rounded-md border p-0.5',
+        'settings-control border-theme bg-theme-hover m-0 inline-flex min-w-0 h-8 items-center gap-0.5 rounded-lg border p-0.5',
         disabled && 'opacity-50',
         className,
       )}
@@ -88,7 +91,7 @@ export function Segmented<T extends string>({
             disabled={disabled}
             onClick={() => onChange(option)}
             className={classNames(
-              'flex h-full min-w-0 flex-1 items-center justify-center rounded px-3 text-xs font-medium whitespace-nowrap transition-colors',
+              'flex h-full min-w-0 flex-1 items-center justify-center rounded-md px-3 text-ui font-medium whitespace-nowrap transition-colors',
               focusRing,
               active && 'bg-theme-elevated text-theme shadow-xs',
               !active && 'text-theme-muted hover:text-theme',
@@ -206,7 +209,7 @@ export function pushButton(
   className?: string,
 ) {
   return classNames(
-    'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-ui font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40',
+    'settings-control inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-ui font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40',
     focusRing,
     variant === 'primary' &&
       'bg-primary text-on-primary shadow-xs hover:bg-primary-muted',

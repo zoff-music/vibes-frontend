@@ -116,7 +116,7 @@ export function HomeLanding({
           <p className="mt-3 text-[clamp(0.875rem,4vw,1rem)] leading-snug text-[#42264e] sm:text-[clamp(1rem,1.65vw,1.3125rem)] dark:text-[#f4eaff]">
             Always free · No account needed
           </p>
-          <div className="pointer-events-auto relative z-20 mt-4 sm:mt-5 sm:w-[min(48vw,36rem)] lg:w-[min(44vw,36rem)]">
+          <div className="pointer-events-auto relative z-20 mt-4 sm:mt-5 sm:w-[clamp(22rem,48vw,36rem)] lg:w-[min(44vw,36rem)]">
             {children}
           </div>
           <div className="mt-1.5 h-11">

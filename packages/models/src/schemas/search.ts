@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { providerSearchMinLength } from '../limits';
 import { playbackRestrictionSchema, sourceTypeSchema } from './playlist';
 
 export const providerItemSchema = /* @__PURE__ */ v.object({
@@ -45,7 +46,7 @@ export type ProviderSearchResponse = v.InferOutput<
 >;
 
 export const searchQuerySchema = /* @__PURE__ */ v.object({
-  q: v.pipe(v.string(), v.trim(), v.minLength(3)),
+  q: v.pipe(v.string(), v.trim(), v.minLength(providerSearchMinLength)),
   roomId: v.optional(v.pipe(v.string(), v.maxLength(200))),
 });
 

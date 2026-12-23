@@ -1,4 +1,7 @@
-import { playlistGenerationMessages } from '@vibes/ui/shared';
+import {
+  playlistGenerationMessages,
+  playlistPromptExamples,
+} from '@vibes/ui/shared';
 import {
   Button,
   GenerationSparkles,
@@ -52,11 +55,7 @@ export function GeneratedPlaylistScene({
               label="Playlist description"
               inputRef={inputRef}
               value={state.prompt}
-              placeholder={
-                watch
-                  ? 'A trip through the solar system'
-                  : 'Late-night synthwave for a rainy drive'
-              }
+              placeholder={playlistPromptExamples[watch ? 'WATCH' : 'MUSIC'][0]}
               onChange={noop}
               onToggle={noop}
               onSubmit={noop}

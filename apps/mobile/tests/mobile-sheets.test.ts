@@ -135,7 +135,7 @@ test('glass action tones keep palette fills instead of neutral system grey', asy
       assert.match(
         surface.props.className,
         tone === 'primary'
-          ? /bg-mobile-primary/
+          ? /bg-primary/
           : /bg-mobile-surface dark:bg-mobile-dark-surface/,
       );
       const glass = surface.props.children;
@@ -190,6 +190,28 @@ test('room and provider tabs share visible press feedback and action typography'
     tab.props.onPress();
   }
   assert.equal(presses, 2);
+
+  const surface = TabButton({
+    label: 'Watch',
+    tone: 'surface',
+    selected: true,
+    onPress: () => {},
+  });
+  assert.match(
+    surface.props.children[0].props.className,
+    /dark:text-mobile-dark-text/,
+  );
+
+  const segment = TabButton({
+    label: 'People',
+    count: 4,
+    selected: false,
+    variant: 'segment',
+    onPress: () => {},
+  });
+  assert.match(segment.props.className, /min-h-touch/);
+  assert.equal(segment.props.accessibilityLabel, 'People, 4');
+  assert.match(segment.props.children[0].props.className, /text-sm/);
   for (const file of ['rooms/room-chat-panel', 'search-sheet']) {
     assert.match(
       readFileSync(`apps/mobile/src/components/${file}.tsx`, 'utf8'),

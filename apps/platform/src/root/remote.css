@@ -1,4 +1,5 @@
 @import "@vibes/tailwind/styles.css";
+@import "./mobile-fields.css";
 @source "./CompactLayout.tsx";
 @source "./RemoteRoot.tsx";
 @source "../components/errors/StartupError.tsx";

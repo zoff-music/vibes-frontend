@@ -53,7 +53,7 @@ function ReactionRow() {
                 choose(emoji);
               }}
               className={classNames(
-                'min-h-11 min-w-14 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 active:opacity-65',
+                'min-h-touch min-w-14 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 active:opacity-65',
                 selected
                   ? 'border-primary bg-primary/10'
                   : 'border-mobile-border dark:border-mobile-dark-border',
@@ -72,7 +72,7 @@ function ReactionRow() {
           }
           accessibilityState={{ disabled: busy || !reactions }}
           disabled={busy || !reactions}
-          className="min-h-11 min-w-11 items-center justify-center active:opacity-65 disabled:opacity-50"
+          className="min-h-touch min-w-touch items-center justify-center active:opacity-65 disabled:opacity-50"
           onPress={() => setPickerOpen(true)}
         >
           <View className="border-mobile-border dark:border-mobile-dark-border size-9 items-center justify-center rounded-full border">
@@ -100,7 +100,7 @@ function ReactionRow() {
           {!reactions && (
             <Pressable
               accessibilityRole="button"
-              className="min-h-11 justify-center"
+              className="min-h-touch justify-center"
               onPress={() => void request()}
             >
               <Copy>Retry</Copy>

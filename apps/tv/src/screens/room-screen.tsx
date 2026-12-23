@@ -166,7 +166,7 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
             </View>
             <NativeButton
               shape="pill"
-              className="h-11 min-h-0 px-4"
+              size="compact"
               label="Leave"
               onPress={sessionActions.leaveRoom}
               tone="secondary"

@@ -109,7 +109,8 @@ export function RoomBrowser({
     setMounted(true);
   }, []);
 
-  useEffect(() => {
+  // Synchronize URL changes before the first keystroke can reach the field.
+  useLayoutEffect(() => {
     setQuery(search.q);
   }, [search.q]);
 

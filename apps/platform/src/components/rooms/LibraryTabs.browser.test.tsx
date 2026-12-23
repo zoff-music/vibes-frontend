@@ -57,13 +57,16 @@ it.each([320, 390, 640, 1280])(
     const groups = root.querySelectorAll('[role="tablist"], nav');
     expect(groups).toHaveLength(2);
     for (const group of groups) {
-      expect(group.getBoundingClientRect().height).toBe(44);
+      expect(group.getBoundingClientRect().height).toBe(width < 768 ? 50 : 44);
       expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth);
       for (const target of group.querySelectorAll('button,a')) {
         expect(getComputedStyle(target).fontSize).toBe(
-          width < 640 ? '11px' : '12px',
+          width < 768 ? '13px' : '12px',
         );
-        expect(target.getBoundingClientRect().height).toBe(34);
+        expect(target.getBoundingClientRect().height).toBe(
+          width < 768 ? 44 : 34,
+        );
+        expect(target.scrollWidth).toBeLessThanOrEqual(target.clientWidth);
         expect(target.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
       }
     }

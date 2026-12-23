@@ -39,7 +39,7 @@ export function MobileControlSurface({
     <View
       className={classNames(
         'rounded-full',
-        tone === 'primary' && 'bg-mobile-primary',
+        tone === 'primary' && 'bg-primary',
         tone !== 'primary' && 'bg-mobile-surface dark:bg-mobile-dark-surface',
       )}
     >

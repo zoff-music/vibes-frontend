@@ -1,0 +1,11 @@
+@theme {
+  --color-tv-background: #120b1e;
+  --color-tv-card: #1a102a;
+  --color-tv-surface: #211435;
+  --color-tv-text: #e8dff5;
+  --color-tv-muted: #bfa8d6;
+  --color-tv-border: rgba(112, 72, 140, 0.55);
+  --color-accent: #00d9ff;
+  --color-primary: #ff2e97;
+  --color-tv-focus: #fff36a;
+}

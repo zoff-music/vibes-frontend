@@ -101,14 +101,23 @@ test('native text inputs use explicit physical padding for cross-platform alignm
     'utf8',
   );
 
-  assert.match(primitives, /pl-5 pr-5/);
+  const chat = readFileSync(
+    'packages/ui/src/native/components/NativeChatConversation.tsx',
+    'utf8',
+  );
+  assert.match(primitives, /pl-5 text-lg/);
+  assert.match(primitives, /trailingAction \? 'pr-2' : 'pr-5'/);
   assert.match(primitives, /pt-2 pb-3\.5/);
   assert.match(
     primitives,
     /textAlignVertical=\{props\.multiline \? 'top' : 'center'\}/,
   );
-  assert.match(roomsScreen, /pl-5 pr-32 pt-2 pb-3\.5/);
-  assert.match(tvLanding, /pl-6 pr-6 pt-2\.5 pb-4/);
+  assert.doesNotMatch(roomsScreen, /inputClassName|pr-32|pr-44/);
+  assert.equal(tvLanding.match(/<NativeField/g)?.length, 2);
+  assert.doesNotMatch(tvLanding, /inputClassName/);
+  assert.match(chat, /<NativeField/);
+  assert.doesNotMatch(chat, /<TextInput/);
+  assert.match(chat, /returnKeyType="send"/);
 });
 
 afterEach(() => {

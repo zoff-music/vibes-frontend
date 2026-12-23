@@ -537,7 +537,7 @@ export function RoomScreen() {
           accessibilityRole="button"
           accessibilityLabel={`${listenerCount} ${listenerCount === 1 ? labels.participant : labels.participants}. Open People`}
           onPress={() => setPeopleTrigger((count) => count + 1)}
-          className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card h-11 flex-row items-center gap-2 rounded-full border px-3.5 active:opacity-75"
+          className="border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card min-h-touch flex-row items-center gap-2 rounded-full border px-3.5 active:opacity-75"
         >
           <View className="bg-accent size-2 rounded-full" />
           <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-sm">
@@ -552,7 +552,7 @@ export function RoomScreen() {
           accessibilityState={{ selected: favourite }}
           onPress={toggleRoomFavourite}
           className={classNames(
-            'size-11 items-center justify-center rounded-full border active:opacity-75',
+            'size-touch items-center justify-center rounded-full border active:opacity-75',
             favourite && 'border-primary/40 bg-primary/15',
             !favourite &&
               'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
@@ -618,7 +618,7 @@ export function RoomScreen() {
             accessibilityState={{ selected: favourite }}
             onPress={toggleRoomFavourite}
             className={classNames(
-              'size-11 items-center justify-center rounded-full border active:opacity-75',
+              'size-touch items-center justify-center rounded-full border active:opacity-75',
               favourite && 'border-primary/40 bg-primary/15',
               !favourite &&
                 'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',

@@ -5,7 +5,19 @@ export function useSpatialNavigation() {
     const handleKeyDown = (event: KeyboardEvent) => {
       const direction = getDirection(event.key);
 
-      if (!direction) return;
+      if (!direction || event.defaultPrevented || event.isComposing) return;
+
+      // Left and Right edit text until the caret reaches the corresponding edge.
+      const field = document.activeElement;
+      if (
+        field instanceof HTMLInputElement &&
+        field.selectionStart !== null &&
+        field.selectionEnd !== null
+      ) {
+        if (direction === 'left' && field.selectionEnd > 0) return;
+        if (direction === 'right' && field.selectionStart < field.value.length)
+          return;
+      }
 
       const candidates = getFocusableElements();
 
@@ -55,7 +67,14 @@ function getFocusableElements() {
     'button:not(:disabled), input:not(:disabled), a[href], [tabindex="0"]',
   );
 
-  return [...elements].filter((element) => element.offsetParent !== null);
+  const entry = document.querySelector('[data-room-entry="true"]');
+  return [...elements].filter((element) => {
+    if (element.offsetParent === null) return false;
+    // Suggestions overlap the library. Keep the header and open entry reachable.
+    return (
+      !entry || entry.contains(element) || Boolean(element.closest('header'))
+    );
+  });
 }
 
 function findNextElement(

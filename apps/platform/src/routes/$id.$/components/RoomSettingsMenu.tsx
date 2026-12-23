@@ -9,6 +9,7 @@ import {
 import { classNames } from '@vibes/shared';
 import {
   Button,
+  fieldControlClassName,
   LinkButton,
   ProviderMark,
   RemoteIcon,
@@ -66,6 +67,10 @@ export const RoomSettingsMenu = ({
   settingsMenuRef,
   providers,
 }: RoomSettingsMenuProps) => {
+  const passwordLabel = displayRoom?.hasPassword
+    ? 'Admin password'
+    : 'New admin password';
+  const canSubmitPassword = !isAuthenticating && Boolean(adminPassword);
   const adminPasswordRef = useAdminLoginFocus(focusAdminLogin);
   const [wobblePassword, setWobblePassword] = useState(false);
   const [canScrollDown, setCanScrollDown] = useState(false);
@@ -554,36 +559,43 @@ export const RoomSettingsMenu = ({
                 >
                   {wobblePassword ? 'Password required!' : 'Admin Access'}
                 </span>
-                <div className="flex gap-2">
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (canSubmitPassword) onJoinAdmin();
+                  }}
+                >
                   <input
                     type="password"
+                    aria-label={passwordLabel}
+                    aria-invalid={wobblePassword || Boolean(adminError)}
+                    autoComplete={
+                      displayRoom?.hasPassword
+                        ? 'current-password'
+                        : 'new-password'
+                    }
+                    enterKeyHint="go"
                     ref={adminPasswordRef}
                     value={adminPassword}
-                    onChange={(e) =>
+                    onInput={(e) =>
                       onAdminPasswordChange(e.currentTarget.value)
                     }
-                    placeholder={
-                      displayRoom?.hasPassword
-                        ? 'Login as admin'
-                        : 'Add password'
-                    }
+                    placeholder={passwordLabel}
                     className={classNames(
-                      'flex-1 rounded-xl border bg-theme-surface px-3 py-2 text-base text-theme outline-hidden transition-all focus:border-secondary/60 sm:text-sm',
-                      wobblePassword && 'border-red-500 ring-2 ring-red-500/50',
-                      !wobblePassword && 'border-theme',
+                      fieldControlClassName({ variant: 'inset' }),
+                      'flex-1',
                     )}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') onJoinAdmin();
-                    }}
                   />
                   <Button
-                    onClick={onJoinAdmin}
-                    disabled={isAuthenticating || !adminPassword}
+                    type="submit"
+                    disabled={!canSubmitPassword}
                     variant="primary"
+                    size="field"
                   >
-                    {isAuthenticating ? '...' : 'Go'}
+                    {isAuthenticating ? 'Checking…' : 'Go'}
                   </Button>
-                </div>
+                </form>
                 {adminError && (
                   <p
                     aria-live="polite"

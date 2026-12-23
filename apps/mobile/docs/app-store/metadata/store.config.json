@@ -22,7 +22,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "Fixes\n• The store age rating now reflects room chat and confirms Zoff has no location sharing or dating.",
+        "releaseNotes": "Fixes\n• Room entry, search and chat now use the same readable text and spacing. Buttons leave room for what you type.\n• Next moves from the remote ID to the pairing code or from a room name to its password. Pairing controls stay above the keyboard.\n• Selected tabs and playlist controls are easier to see in light and dark mode. Screen readers announce each settings switch by name.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",

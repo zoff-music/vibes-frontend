@@ -74,6 +74,11 @@ export function RoomSettingsModal({
               <input
                 aria-label="Admin password"
                 autoComplete="current-password"
+                enterKeyHint="go"
+                aria-invalid={
+                  fetcher.data?.intent === 'joinAdmin' &&
+                  Boolean(fetcher.data.error)
+                }
                 className={textField}
                 name="password"
                 placeholder="Admin password"
