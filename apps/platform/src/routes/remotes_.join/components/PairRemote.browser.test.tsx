@@ -9,8 +9,7 @@ vi.mock('../hooks/useScanner', () => ({
   useScanner: () => ({ scanning: false }),
 }));
 
-vi.mock('@vibes/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@vibes/api')>()),
+vi.mock('@vibes/api', () => ({
   plausibleClient: { trackPageview: vi.fn() },
 }));
 
