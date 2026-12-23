@@ -2,6 +2,7 @@ export const roomNameMaxLength = 100;
 export const displayNameMaxLength = 30;
 export const chatMessageMaxLength = 500;
 export const generatedPlaylistPromptMaxLength = 300;
+export const providerSearchMinLength = 3;
 
 export function limitRoomEntry(value: string, aiMode: boolean): string {
   return aiMode

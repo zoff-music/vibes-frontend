@@ -41,11 +41,7 @@ export const Input: React.FC<Props> = ({
           'aria-describedby': errorId,
           'aria-invalid': true,
         })}
-        className={classNames(
-          fieldControlClassName,
-          'w-full',
-          error ? 'border-error' : 'border-theme',
-        )}
+        className={classNames(fieldControlClassName(), 'w-full')}
         {...props}
       />
       {error && (

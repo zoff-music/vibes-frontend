@@ -4,7 +4,7 @@ import type { PickerEmoji } from '@vibes/ui/shared/emoji-picker';
 import { findPickerEmoji } from '@vibes/ui/shared/emoji-picker';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Text, View } from 'react-native';
-import { Copy, Field, Heading, IconButton } from '@/components/native';
+import { Copy, Field, SheetHeader } from '@/components/native';
 import { ScreenSafeArea } from '@/components/screen-safe-area';
 import { useAppTheme } from '@/hooks/use-app-theme';
 
@@ -37,17 +37,15 @@ export function ReactionPicker({
         pageSheet
         className="bg-mobile-background dark:bg-mobile-dark-background flex-1"
       >
-        <View className="mx-auto w-full max-w-2xl flex-1 gap-3 px-5 pt-4">
-          <View className="flex-row items-center justify-between">
-            <Heading>Choose an emoji</Heading>
-            <IconButton
-              accessibilityLabel="Close emoji picker"
-              icon="close"
-              onPress={onClose}
-            />
-          </View>
+        <SheetHeader
+          title="Choose an emoji"
+          closeLabel="Close emoji picker"
+          onClose={onClose}
+        />
+        <View className="mx-auto w-full max-w-2xl flex-1 gap-3 px-5">
           <Field
             placeholder="Search emoji"
+            returnKeyType="search"
             accessibilityLabel="Search emoji"
             value={query}
             onChangeText={(value) => {

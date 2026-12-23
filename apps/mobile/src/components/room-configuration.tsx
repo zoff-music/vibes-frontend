@@ -10,10 +10,10 @@ import {
   NativePressable as Pressable,
 } from '@vibes/ui/native';
 import { getProviderDisplayName, getRoomLabels } from '@vibes/ui/shared';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Card, Copy } from '@/components/native';
-import { useAppTheme } from '@/hooks/use-app-theme';
+import { SettingsSwitch } from '@/components/settings-switch';
 import { useThemePreference } from '@/providers/theme-provider';
 
 interface RoomConfigurationProps {
@@ -26,42 +26,6 @@ interface RoomConfigurationProps {
   onSettingsChange: (settings: RoomSettingsV2) => void;
   providers: Providers;
   settings: RoomSettingsV2;
-}
-
-interface SettingsSwitchProps {
-  description: string;
-  disabled?: boolean;
-  label: string;
-  onValueChange: (value: boolean) => void;
-  value: boolean;
-}
-
-function SettingsSwitch({
-  description,
-  disabled,
-  label,
-  onValueChange,
-  value,
-}: SettingsSwitchProps) {
-  const theme = useAppTheme();
-
-  return (
-    <View className="min-h-16 flex-row items-center justify-between gap-4 py-1">
-      <View className="min-w-0 flex-1 gap-1">
-        <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-base">
-          {label}
-        </Text>
-        <Copy muted>{description}</Copy>
-      </View>
-      <Switch
-        disabled={disabled}
-        ios_backgroundColor={theme.surface}
-        trackColor={{ false: theme.surface, true: theme.accent }}
-        value={value}
-        onValueChange={onValueChange}
-      />
-    </View>
-  );
 }
 
 export function RoomConfiguration({
@@ -216,7 +180,8 @@ export function RoomConfiguration({
                   accessibilityRole="switch"
                   accessibilityState={{ checked: isEnabled, disabled }}
                   className={classNames(
-                    'h-14 items-center justify-center rounded-full border px-3 active:opacity-80',
+                    'min-h-14 items-center justify-center rounded-full border px-3 active:opacity-80',
+                    disabled && 'opacity-40',
                     isEnabled && 'border-accent bg-accent/15',
                     !isEnabled &&
                       'border-mobile-border bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-surface',
@@ -258,10 +223,11 @@ function ModeButton({
 }: ModeButtonProps) {
   return (
     <Pressable
+      accessibilityLabel={label}
       accessibilityRole="radio"
       accessibilityState={{ checked: active, disabled }}
       className={classNames(
-        'min-h-10 flex-1 flex-row items-center justify-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
+        'min-h-touch min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 active:opacity-75',
         !active && 'border-transparent bg-transparent',
         active &&
           'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-surface',
@@ -281,7 +247,7 @@ function ModeButton({
       <Text
         numberOfLines={1}
         className={classNames(
-          'font-heading text-sm',
+          'font-heading min-w-0 shrink text-sm',
           active
             ? 'text-mobile-text dark:text-mobile-dark-text font-bold'
             : 'text-mobile-muted dark:text-mobile-dark-muted',

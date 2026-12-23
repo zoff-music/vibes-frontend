@@ -1,15 +1,20 @@
 import type { FetcherWithComponents } from '@kasperrt/smolter/preact';
-import type { RoomType, SourceType } from '@vibes/models';
+import {
+  type Providers,
+  providerSearchMinLength,
+  type RoomType,
+  type SourceType,
+} from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import { getRoomLabels } from '@vibes/ui/shared';
+import { getProviderDisplayName, getRoomLabels } from '@vibes/ui/shared';
 import {
   Button,
   CloseIcon,
-  Input,
   Modal,
   MotionProvider,
   PlusIcon,
   ProviderMark,
+  SearchField,
 } from '@vibes/ui/web';
 import { useState } from 'preact/compat';
 import type { ControllerActionData } from '../clientAction';
@@ -18,7 +23,7 @@ interface Props {
   fetcher: FetcherWithComponents<ControllerActionData>;
   isOpen: boolean;
   onClose: () => void;
-  providers: string[];
+  providers: Providers;
   roomId: string;
   roomType: RoomType;
 }
@@ -32,9 +37,22 @@ export function PlaylistItemSearchModal({
   roomType,
 }: Props) {
   const labels = getRoomLabels(roomType);
-  const [provider, setProvider] = useState<SourceType>('youtube');
-  const results =
-    fetcher.data?.intent === 'search' ? (fetcher.data.searchResults ?? []) : [];
+  const [selected, setProvider] = useState<SourceType>('youtube');
+  const provider = providers.includes(selected) ? selected : providers[0];
+  const [query, setQuery] = useState('');
+  const busy = fetcher.state !== 'idle';
+  const searching = busy && fetcher.formData?.get('intent') === 'search';
+  const canSearch =
+    Boolean(provider) &&
+    !busy &&
+    query.trim().length >= providerSearchMinLength;
+  const search = fetcher.data?.search;
+  const current =
+    !searching &&
+    fetcher.data?.roomId === roomId &&
+    search?.provider === provider &&
+    search?.query === query.trim();
+  const results = current ? search?.results : null;
 
   return (
     <MotionProvider>
@@ -53,7 +71,9 @@ export function PlaylistItemSearchModal({
               {labels.add}
             </h2>
             <p className="text-theme-muted mt-1 text-xs">
-              Search enabled providers from the remote.
+              {provider
+                ? `Enter at least ${providerSearchMinLength} characters to search.`
+                : 'This room has no enabled providers.'}
             </p>
           </div>
           <Button
@@ -73,54 +93,75 @@ export function PlaylistItemSearchModal({
             providers.length > 1 && 'min-[360px]:grid-cols-2',
           )}
         >
-          {providers.map((item) => {
-            const source = item as SourceType;
-
-            return (
-              <Button
-                key={item}
-                type="button"
-                size="none"
-                aria-pressed={provider === source}
-                onClick={() => setProvider(source)}
-                className={classNames(
-                  'h-11 min-w-0 px-2 py-0',
-                  provider === source && 'border-primary/60 bg-primary/10',
-                )}
-                variant={provider === source ? 'tertiary-active' : 'tertiary'}
-              >
-                <ProviderMark provider={source} />
-              </Button>
-            );
-          })}
+          {providers.map((source) => (
+            <Button
+              key={source}
+              type="button"
+              size="none"
+              aria-label={getProviderDisplayName(source)}
+              aria-pressed={provider === source}
+              onClick={() => setProvider(source)}
+              className={classNames(
+                'h-11 min-w-0 px-2 py-0',
+                provider === source && 'border-primary/60 bg-primary/10',
+              )}
+              variant={provider === source ? 'tertiary-active' : 'tertiary'}
+            >
+              <ProviderMark provider={source} />
+            </Button>
+          ))}
         </div>
 
         <fetcher.Form
           method="post"
+          aria-busy={searching}
+          onSubmit={(event) => {
+            if (!canSearch) event.preventDefault();
+          }}
           className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2"
         >
           <input type="hidden" name="intent" value="search" />
           <input type="hidden" name="roomId" value={roomId} />
-          <input type="hidden" name="provider" value={provider} />
-          <Input
-            containerClassName="mb-0!"
+          {provider && <input type="hidden" name="provider" value={provider} />}
+          <SearchField
             name="query"
-            minLength={3}
-            placeholder={`Search ${labels.items}`}
+            label={
+              provider
+                ? `Search ${getProviderDisplayName(provider)}`
+                : `Search ${labels.items}`
+            }
+            minLength={providerSearchMinLength}
+            value={query}
+            onInput={setQuery}
+            onClear={() => setQuery('')}
+            disabled={!provider}
             required
           />
-          <Button size="field" type="submit" variant="primary">
-            Search
+          <Button
+            size="field"
+            type="submit"
+            variant="primary"
+            disabled={!canSearch}
+          >
+            {searching ? 'Searching…' : 'Search'}
           </Button>
         </fetcher.Form>
-        {fetcher.data?.intent === 'search' && fetcher.data.error && (
+        {current && fetcher.data?.error && (
           <p role="alert" className="text-error mt-3">
             {fetcher.data.error}
           </p>
         )}
 
         <div className="mt-4 max-h-[50vh] space-y-2 overflow-y-auto">
-          {results.map((result) => (
+          {results?.length === 0 && (
+            <p
+              role="status"
+              className="text-theme-muted py-4 text-center text-sm"
+            >
+              No results found.
+            </p>
+          )}
+          {results?.map((result) => (
             <fetcher.Form
               key={`${result.source}-${result.id}`}
               method="post"
@@ -168,6 +209,7 @@ export function PlaylistItemSearchModal({
                 type="submit"
                 variant="primary"
                 size="icon"
+                disabled={busy}
                 aria-label={`Add ${result.title}`}
               >
                 <PlusIcon className="h-4 w-4" />

@@ -13,11 +13,11 @@ export function TizenRecoveryView({ onReload }: TizenRecoveryViewProps) {
           The screen could not recover. Reload it to try again.
         </p>
         <button
-          className="bg-accent mt-8 rounded-xl px-8 py-4 text-xl text-black focus-visible:ring-4 focus-visible:ring-white focus-visible:outline-none"
+          className="border-primary bg-primary text-tv-background mt-8 min-h-16 rounded-full border-2 px-8 text-2xl"
           onClick={reload}
           type="button"
         >
-          Reload
+          Try again
         </button>
       </section>
     </main>

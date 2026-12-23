@@ -52,6 +52,24 @@ export function RemoteControl({
 
   if (!remote) return null;
 
+  const canChangeRoom = Boolean(controller.nextRoomId.trim());
+  const changeRoom = () => {
+    if (canChangeRoom) void controllerActions.changeRoom();
+  };
+  const roomEntry = (
+    <View className="flex-row items-center gap-2">
+      <Field
+        wrapperClassName="min-w-0 flex-1"
+        autoCapitalize="none"
+        value={controller.nextRoomId}
+        onChangeText={controllerActions.setNextRoomId}
+        onSubmitEditing={changeRoom}
+        placeholder="Room name"
+        maxLength={roomNameMaxLength}
+      />
+      <Button disabled={!canChangeRoom} label="Go" onPress={changeRoom} />
+    </View>
+  );
   const displayedIsPlaying =
     room?.mode === 'host'
       ? Boolean(playback?.isPlaying)
@@ -105,23 +123,7 @@ export function RemoteControl({
           {!room && (
             <Card>
               <Copy muted>CHOOSE ROOM</Copy>
-              <View className="flex-row items-stretch gap-2">
-                <View className="flex-1">
-                  <Field
-                    autoCapitalize="none"
-                    value={controller.nextRoomId}
-                    onChangeText={controllerActions.setNextRoomId}
-                    onSubmitEditing={() => void controllerActions.changeRoom()}
-                    placeholder="Room name"
-                    maxLength={roomNameMaxLength}
-                  />
-                </View>
-                <Button
-                  disabled={!controller.nextRoomId.trim()}
-                  label="Go"
-                  onPress={() => void controllerActions.changeRoom()}
-                />
-              </View>
+              {roomEntry}
             </Card>
           )}
         </View>
@@ -143,25 +145,7 @@ export function RemoteControl({
                 <View className="gap-3 p-4">
                   <Card>
                     <Copy muted>CHANGE ROOM</Copy>
-                    <View className="flex-row items-stretch gap-2">
-                      <View className="flex-1">
-                        <Field
-                          autoCapitalize="none"
-                          value={controller.nextRoomId}
-                          onChangeText={controllerActions.setNextRoomId}
-                          onSubmitEditing={() =>
-                            void controllerActions.changeRoom()
-                          }
-                          placeholder="Room name"
-                          maxLength={roomNameMaxLength}
-                        />
-                      </View>
-                      <Button
-                        disabled={!controller.nextRoomId.trim()}
-                        label="Go"
-                        onPress={() => void controllerActions.changeRoom()}
-                      />
-                    </View>
+                    {roomEntry}
                   </Card>
                   <Card>
                     <Copy muted>NOW PLAYING</Copy>

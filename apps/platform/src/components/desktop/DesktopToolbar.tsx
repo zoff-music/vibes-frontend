@@ -5,12 +5,11 @@ import { getRoomLabels } from '@vibes/ui/shared';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  CloseIcon,
   ExplicitBadge,
   LibraryIcon,
   PlusIcon,
   roomTone,
-  SearchIcon,
+  SearchField,
   ShareIcon,
 } from '@vibes/ui/web';
 import { useEffect, useRef, useState } from 'preact/compat';
@@ -273,7 +272,7 @@ export function DesktopToolbar({
               aria-pressed={addOpen}
               title={`${roomLabels.add} (${desktopShortcut('⌘K')})`}
               className={classNames(
-                'border-theme inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
+                'border-theme inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-ui font-medium transition-colors',
                 focusRing,
                 addOpen && 'bg-theme-hover text-theme dark:bg-white/10',
                 !addOpen &&
@@ -327,7 +326,7 @@ function ToolbarTypeFilter({ search }: ToolbarTypeFilterProps) {
   return (
     <nav
       aria-label="Room type"
-      className="border-theme bg-theme-surface flex h-7 items-center gap-0.5 rounded-md border p-0.5"
+      className="border-theme bg-theme-surface flex h-8 items-center gap-0.5 rounded-lg border p-0.5"
     >
       {typeFilters.map(([roomType, label]) => {
         const active = search.roomType === roomType;
@@ -338,7 +337,7 @@ function ToolbarTypeFilter({ search }: ToolbarTypeFilterProps) {
             replace
             aria-current={active ? 'true' : false}
             className={classNames(
-              'flex h-full items-center rounded px-2.5 text-xs font-medium transition-colors',
+              'flex h-full items-center rounded-md px-2.5 text-ui font-medium transition-colors',
               focusRing,
               active && 'bg-theme-elevated text-theme shadow-xs',
               !active && 'text-theme-muted hover:text-theme',
@@ -377,54 +376,35 @@ function DesktopSearchField() {
     if (urlQuery) {
       void navigate(libraryUrl({ ...search, q: '' }), { replace: true });
     }
-    input.current?.focus();
   };
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitQuery(value);
-      }}
-      className="border-theme bg-theme-surface text-theme-muted focus-within:ring-secondary flex h-7 w-44 items-center gap-1 rounded-md border pr-1.5 pl-1.5 focus-within:ring-2 lg:w-56"
-    >
-      <button
-        type="submit"
-        aria-label={placeholder}
-        title="Search (Enter)"
-        className="text-theme-muted hover:text-theme inline-flex size-4 shrink-0 items-center justify-center rounded transition-colors"
+    <search aria-label={placeholder} className="w-48 lg:w-56">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitQuery(value);
+        }}
       >
-        <SearchIcon className="size-3.5" />
-      </button>
-      <input
-        ref={input}
-        id={desktopSearchId}
-        type="search"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={value}
-        onInput={(event) => {
-          const next = event.currentTarget.value;
-          setValue(next);
-          if (!next.trim() && urlQuery) {
-            void navigate(libraryUrl({ ...search, q: '' }), { replace: true });
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') clear();
-        }}
-        className="text-theme placeholder:text-theme-subtle min-w-0 flex-1 bg-transparent text-xs outline-none"
-      />
-      {value && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={clear}
-          className="text-theme-subtle hover:text-theme inline-flex size-4 shrink-0 items-center justify-center rounded"
-        >
-          <CloseIcon className="size-3" />
-        </button>
-      )}
-    </form>
+        <SearchField
+          compact
+          submitIcon
+          inputRef={input}
+          id={desktopSearchId}
+          label={placeholder}
+          maxLength={100}
+          value={value}
+          onInput={(next) => {
+            setValue(next);
+            if (!next.trim() && urlQuery) {
+              void navigate(libraryUrl({ ...search, q: '' }), {
+                replace: true,
+              });
+            }
+          }}
+          onClear={clear}
+        />
+      </form>
+    </search>
   );
 }

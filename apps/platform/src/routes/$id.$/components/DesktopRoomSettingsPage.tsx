@@ -45,6 +45,7 @@ export function DesktopRoomSettings({
   const fetcher = useFetcher<RoomActionData>();
   const setRoom = useRoomStore((state) => state.setRoom);
   const adminPasswordRef = useAdminLoginFocus(focusAdminLogin);
+  const canSubmitPassword = !isAuthenticating && Boolean(adminPassword);
   const locked = room.hasPassword && !isAdmin;
 
   const updateRoom = useCallback(
@@ -116,13 +117,15 @@ export function DesktopRoomSettings({
           className="flex flex-col gap-2 px-3 py-3"
           onSubmit={(event) => {
             event.preventDefault();
-            onJoinAdmin();
+            if (canSubmitPassword) onJoinAdmin();
           }}
         >
           <div className="flex items-center gap-2">
             <input
               ref={adminPasswordRef}
               type="password"
+              aria-invalid={Boolean(adminError)}
+              enterKeyHint="go"
               autoComplete={
                 room.hasPassword ? 'current-password' : 'new-password'
               }
@@ -141,7 +144,7 @@ export function DesktopRoomSettings({
             <PushButton
               type="submit"
               variant="primary"
-              disabled={isAuthenticating || !adminPassword}
+              disabled={!canSubmitPassword}
             >
               {isAuthenticating && 'Checking…'}
               {!isAuthenticating &&

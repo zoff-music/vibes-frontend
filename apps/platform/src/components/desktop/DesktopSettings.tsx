@@ -9,8 +9,8 @@ import {
   LibraryIcon,
   ResetIcon,
   roomToneText,
-  SearchIcon,
   type SettingsRoom,
+  SettingsSearchField,
   SettingsSectionIcon,
   scrollAndPulseSettingTarget,
 } from '@vibes/ui/web';
@@ -342,52 +342,22 @@ export function DesktopSettings({
           )}
         >
           <div className="shrink-0 p-3 pb-2">
-            <div className="border-theme bg-theme/70 focus-within:border-secondary focus-within:ring-secondary/25 focus-within:bg-theme hover:bg-theme-hover flex h-8 items-center gap-2 rounded-lg border px-2.5 transition-colors focus-within:ring-2">
-              <SearchIcon className="text-theme-subtle size-3.5 shrink-0" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={query}
-                placeholder="Search"
-                aria-label="Search settings"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded={isSearching && hasResults}
-                {...(isSearching &&
-                  hasResults && {
-                    'aria-controls': 'settings-search-results',
-                    'aria-activedescendant': `settings-search-result-${results[clampedResultIndex]?.id ?? ''}`,
-                  })}
-                onInput={(event) => {
-                  setQuery(event.currentTarget.value);
-                  setActiveResultIndex(0);
-                }}
-                onKeyDown={handleSearchKeyDown}
-                className="text-theme placeholder:text-theme-subtle text-ui min-w-0 flex-1 bg-transparent outline-none"
-              />
-              {isSearching && (
-                <button
-                  type="button"
-                  aria-label="Clear settings search"
-                  onClick={() => {
-                    setQuery('');
-                    setActiveResultIndex(0);
-                    searchInputRef.current?.focus();
-                  }}
-                  className={classNames(
-                    'text-theme-subtle hover:text-theme inline-flex size-4 shrink-0 items-center justify-center rounded',
-                    focusRing,
-                  )}
-                >
-                  <CloseIcon className="size-3" />
-                </button>
-              )}
-              {!isSearching && (
-                <kbd className="border-theme bg-theme-elevated text-theme-subtle text-2xs shrink-0 rounded border px-1.5 py-0.5 font-mono">
-                  /
-                </kbd>
-              )}
-            </div>
+            <SettingsSearchField
+              listId="settings-search-results"
+              inputRef={searchInputRef}
+              query={query}
+              resultsVisible={isSearching && hasResults}
+              activeId={results[clampedResultIndex]?.id ?? ''}
+              onInput={(value) => {
+                setQuery(value);
+                setActiveResultIndex(0);
+              }}
+              onKeyDown={handleSearchKeyDown}
+              onClear={() => {
+                setQuery('');
+                setActiveResultIndex(0);
+              }}
+            />
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-1.5">
@@ -416,7 +386,7 @@ export function DesktopSettings({
                   return (
                     <button
                       key={item.id}
-                      id={`settings-search-result-${item.id}`}
+                      id={`settings-search-results-${item.id}`}
                       type="button"
                       role="option"
                       aria-selected={selected}

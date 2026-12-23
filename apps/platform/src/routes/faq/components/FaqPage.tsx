@@ -2,7 +2,7 @@ import { useURLLocation } from '@kasperrt/smolter/preact';
 import {
   ArrowRightIcon,
   LinkButton,
-  SearchIcon,
+  SearchField,
   TableOfContents,
 } from '@vibes/ui/web';
 import { useEffect, useMemo, useState } from 'preact/compat';
@@ -71,24 +71,15 @@ export function FaqPage() {
           the queue or connect your devices.
         </p>
         <search className="mx-auto mt-7 block max-w-xl">
-          <label htmlFor="faq-search" className="sr-only">
-            Search questions
-          </label>
-          <div className="border-theme bg-theme-surface focus-within:border-secondary focus-within:ring-secondary/30 flex h-12 items-center gap-3 rounded-xl border px-4 shadow-xs transition-shadow focus-within:ring-2">
-            <SearchIcon
-              aria-hidden="true"
-              className="text-theme-muted size-5 shrink-0"
-            />
-            <input
-              id="faq-search"
-              type="search"
-              value={query}
-              onInput={(event) => setQuery(event.currentTarget.value)}
-              placeholder="Search, e.g. “remote” or “playlist”"
-              autoComplete="off"
-              className="text-theme placeholder:text-theme-subtle h-full min-w-0 flex-1 bg-transparent text-base focus:outline-none"
-            />
-          </div>
+          <SearchField
+            id="faq-search"
+            label="Search questions"
+            value={query}
+            onInput={setQuery}
+            onClear={() => setQuery('')}
+            placeholder="Search, e.g. “remote” or “playlist”"
+            autoComplete="off"
+          />
           <p role="status" className="text-theme-muted mt-3 text-sm">
             {term
               ? `${total} ${total === 1 ? 'answer' : 'answers'} for “${query.trim()}”`

@@ -1,6 +1,6 @@
 import { classNames } from '@vibes/shared';
 import { findPickerEmoji } from '@vibes/ui/shared/emoji-picker';
-import { CloseIcon, textField } from '@vibes/ui/web';
+import { CloseIcon, SearchField } from '@vibes/ui/web';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/compat';
 import { focusRing, toolButton } from './desktopStyles';
 
@@ -24,6 +24,12 @@ export function ReactionPicker({
   const [limit, setLimit] = useState(batchSize);
   const grid = useRef<HTMLDivElement>(null);
   const results = useMemo(() => findPickerEmoji(query), [query]);
+
+  const updateQuery = (value: string) => {
+    setQuery(value);
+    setLimit(batchSize);
+    if (grid.current) grid.current.scrollTop = 0;
+  };
 
   useLayoutEffect(() => {
     const panel = dialog.current;
@@ -72,17 +78,12 @@ export function ReactionPicker({
       }}
     >
       <div className="mb-2 flex items-center gap-2">
-        <input
-          className={textField}
-          type="search"
-          aria-label="Search emoji"
-          placeholder="Search emoji"
+        <SearchField
+          compact
+          label="Search emoji"
           value={query}
-          onInput={(event) => {
-            setQuery(event.currentTarget.value);
-            setLimit(batchSize);
-            if (grid.current) grid.current.scrollTop = 0;
-          }}
+          onInput={updateQuery}
+          onClear={() => updateQuery('')}
         />
         <button
           type="button"

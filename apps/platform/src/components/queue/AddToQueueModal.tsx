@@ -11,6 +11,7 @@ import {
   parseISODuration,
   resolvePlaylistItemThumbnail,
 } from '@vibes/shared';
+import { playlistPromptExamples } from '@vibes/ui/shared';
 import {
   AlertCircleIcon,
   Button,
@@ -178,7 +179,7 @@ export const AddToQueueModal: React.FC<Props> = ({
       {providerList.length > 1 && (
         <fieldset
           aria-label="Search source"
-          className="border-theme bg-theme-surface mb-3 inline-grid min-w-0 auto-cols-fr grid-flow-col rounded-xl border p-0.5"
+          className="choice-group border-theme bg-theme-surface mb-3 inline-grid min-w-0 auto-cols-fr grid-flow-col rounded-xl border p-0.5"
         >
           {providerList.map((p) => {
             const selected = selectedProvider === p;
@@ -186,7 +187,7 @@ export const AddToQueueModal: React.FC<Props> = ({
               <button
                 key={p}
                 type="button"
-                disabled={isAIMode}
+                disabled={isAIMode || isPrimaryActionBusy}
                 aria-pressed={selected}
                 onClick={() => {
                   setSelectedProvider(p);
@@ -196,7 +197,7 @@ export const AddToQueueModal: React.FC<Props> = ({
                   setPreviewPlaylist(null);
                 }}
                 className={classNames(
-                  'focus-visible:ring-secondary inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-[10px] border px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                  'focus-visible:ring-secondary inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 text-ui font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
                   selected
                     ? 'border-theme-strong bg-theme-elevated text-theme shadow-xs'
                     : 'text-theme-muted hover:text-theme border-transparent',
@@ -225,14 +226,13 @@ export const AddToQueueModal: React.FC<Props> = ({
                   : `Search ${providerNames[selectedProvider]}`
               }
               prefix={<SearchIcon className="size-4" />}
+              enterKeyHint={isAIMode ? 'go' : 'search'}
               inputRef={searchInputRef}
               value={searchQuery}
               placeholder={
                 isAIMode
-                  ? room.roomType === 'WATCH'
-                    ? 'A trip through the solar system'
-                    : 'Late-night synthwave for a rainy drive'
-                  : `Search ${providerNames[selectedProvider]}...`
+                  ? playlistPromptExamples[room.roomType][0]
+                  : `Search ${providerNames[selectedProvider]}…`
               }
               {...(isAIMode && { maxLength: generatedPlaylistPromptMaxLength })}
               onChange={handleSearchChange}
@@ -241,7 +241,10 @@ export const AddToQueueModal: React.FC<Props> = ({
               trailingContent={
                 searchQuery && (
                   <IconButton
-                    onClick={() => handleSearchChange('')}
+                    onClick={() => {
+                      handleSearchChange('');
+                      searchInputRef.current?.focus();
+                    }}
                     variant="ghost"
                     aria-label="Clear search"
                     className="relative z-20 mr-1"

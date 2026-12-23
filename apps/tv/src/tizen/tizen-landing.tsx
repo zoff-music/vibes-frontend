@@ -1,6 +1,7 @@
 import { Link, useFetcher } from '@kasperrt/smolter/preact';
 import {
   generatedPlaylistPromptMaxLength,
+  limitRoomEntry,
   type PlaylistItem,
   type PublicRoomV3,
   type RoomType,
@@ -10,6 +11,7 @@ import { classNames } from '@vibes/shared';
 import { chunkItems, getRoomLabels } from '@vibes/ui/shared';
 import { useEffect, useMemo, useRef, useState } from 'preact/compat';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
+import { useTvLibrary } from '@/hooks/use-tv-library';
 import type { TizenPlaybacksData } from '@/tizen/routes/resources.playbacks/clientLoader';
 import type { PublicRoomsData } from '@/tizen/routes/rooms.public/clientLoader';
 import { TizenRoomSuggestions } from '@/tizen/tizen-room-suggestions';
@@ -19,6 +21,7 @@ import {
   type RecentTvRoom,
   type TvRoomTypeFilter,
 } from '@/utils/recent-rooms';
+import { getTvRoomEntry } from '@/utils/room-entry';
 import zoffLogo from '../../assets/icon.png';
 
 interface TizenLandingProps {
@@ -33,8 +36,6 @@ interface TizenLandingProps {
   publicTotal: number;
   recentRooms: RecentTvRoom[];
 }
-
-type TizenLibraryTab = 'discover' | 'recent' | 'browse';
 
 interface TizenRoomCardItem {
   id: string;
@@ -58,11 +59,8 @@ export function TizenLanding({
   publicTotal,
   recentRooms,
 }: TizenLandingProps) {
-  const watch = roomType === 'WATCH';
-  const [activeTab, setActiveTab] = useState<TizenLibraryTab>('discover');
   const [composerOpen, setComposerOpen] = useState(false);
   const [value, setValue] = useState('');
-  const [query, setQuery] = useState('');
   const cardGridRef = useRef<HTMLDivElement>(null);
   const discoverRef = useRef<HTMLButtonElement>(null);
   const browser = useFetcher<PublicRoomsData>();
@@ -71,16 +69,17 @@ export function TizenLanding({
   const loadPlaybacksRef = useRef(playbacksFetcher.load);
   loadPlaybacksRef.current = playbacksFetcher.load;
 
-  const browseLoading = browser.state !== 'idle';
-  const result = browser.data?.result;
-
-  const loadRooms = (from = 0) => {
-    setActiveTab('browse');
+  const loadPage = (from: number, query: string) => {
     const params = new URLSearchParams({ from: String(from), q: query });
     if (roomType === 'MUSIC') params.set('type', 'music');
     if (roomType === 'WATCH') params.set('type', 'watch');
     void browser.load(`/rooms/public?${params}`);
   };
+
+  const [{ activeTab, query }, { selectTab, search, setQuery, goToPage }] =
+    useTvLibrary(roomType, loadPage);
+  const browseLoading = activeTab === 'browse' && browser.state !== 'idle';
+  const result = browseLoading ? null : browser.data?.result;
 
   const cards: TizenRoomCardItem[] = useMemo(() => {
     if (activeTab === 'recent') {
@@ -93,10 +92,7 @@ export function TizenLanding({
         }));
     }
 
-    const source =
-      activeTab === 'browse'
-        ? (browser.data?.result?.rooms ?? [])
-        : publicRooms;
+    const source = activeTab === 'browse' ? (result?.rooms ?? []) : publicRooms;
     return source.slice(0, 12).map((room) => ({
       id: room.id,
       name: room.name,
@@ -108,13 +104,7 @@ export function TizenLanding({
         hasInlinePlayback: true,
       }),
     }));
-  }, [
-    activeTab,
-    browser.data?.result?.rooms,
-    publicRooms,
-    recentRooms,
-    roomType,
-  ]);
+  }, [activeTab, result?.rooms, publicRooms, recentRooms, roomType]);
 
   const missingPlaybackIdsKey = useMemo(
     () =>
@@ -144,6 +134,7 @@ export function TizenLanding({
   const playbacks = playbacksFetcher.data?.playbacks ?? {};
 
   const submit = () => {
+    if (loading || !value.trim()) return;
     if (isAIMode) {
       onGenerateRoom(value);
       return;
@@ -156,19 +147,19 @@ export function TizenLanding({
       setComposerOpen(false);
       return;
     }
-    if (isAIMode !== ai) onToggleAIMode();
+    if (isAIMode !== ai) {
+      setValue((current) => limitRoomEntry(current, ai));
+      onToggleAIMode();
+    }
     setComposerOpen(true);
   };
 
-  let placeholder = 'Room name';
-  let submitLabel = 'Join or create room';
-  if (isAIMode) {
-    placeholder = watch
-      ? 'A trip through the solar system'
-      : 'Late-night synthwave for a rainy drive';
-    submitLabel = 'Generate playlist';
-  }
-  if (loading && isAIMode) submitLabel = generationMessage;
+  const { placeholder, submitLabel } = getTvRoomEntry(
+    roomType,
+    isAIMode,
+    loading,
+    generationMessage,
+  );
 
   const totalCount =
     activeTab === 'browse'
@@ -196,16 +187,16 @@ export function TizenLanding({
             ref={discoverRef}
             type="button"
             aria-pressed={activeTab === 'discover'}
-            onClick={() => setActiveTab('discover')}
-            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
+            onClick={() => selectTab('discover')}
+            className="border-tv-border bg-tv-surface rounded-xl border-2 px-5 py-3 text-xl"
           >
             Discover
           </button>
           <button
             type="button"
             aria-pressed={activeTab === 'recent'}
-            onClick={() => setActiveTab('recent')}
-            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
+            onClick={() => selectTab('recent')}
+            className="border-tv-border bg-tv-surface rounded-xl border-2 px-5 py-3 text-xl"
           >
             {recentRooms.length > 0
               ? `Recent (${recentRooms.length})`
@@ -214,8 +205,8 @@ export function TizenLanding({
           <button
             type="button"
             aria-pressed={activeTab === 'browse'}
-            onClick={() => loadRooms(0)}
-            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
+            onClick={() => selectTab('browse')}
+            className="border-tv-border bg-tv-surface rounded-xl border-2 px-5 py-3 text-xl"
           >
             Browse
           </button>
@@ -226,9 +217,9 @@ export function TizenLanding({
             type="button"
             aria-pressed={composerOpen && !isAIMode}
             onClick={() => openComposer(false)}
-            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-3 text-xl"
+            className="border-tv-border bg-tv-surface rounded-xl border-2 px-5 py-3 text-xl"
           >
-            + Join or create
+            <span aria-hidden="true">+</span> Join or create
           </button>
           <button
             type="button"
@@ -238,17 +229,18 @@ export function TizenLanding({
               'rounded-xl border-2 px-5 py-3 text-xl',
               composerOpen && isAIMode
                 ? 'border-primary bg-primary text-tv-background'
-                : 'border-tv-border bg-tv-card',
+                : 'border-tv-border bg-tv-surface',
             )}
           >
-            ✦ Generate with AI
+            <span aria-hidden="true">✦</span> Generate with AI
           </button>
         </div>
       </header>
 
       {composerOpen && (
-        <div className="relative z-30">
+        <div className="relative z-30" data-room-entry={suggestions.length > 0}>
           <form
+            aria-label="Room entry"
             className="tv-space-x-4 border-tv-border bg-tv-card flex items-center rounded-3xl border-2 px-6 py-4"
             onSubmit={(event) => {
               event.preventDefault();
@@ -256,9 +248,10 @@ export function TizenLanding({
             }}
           >
             <input
-              aria-label={isAIMode ? 'Playlist prompt' : 'Room name'}
+              autoFocus
+              aria-label={isAIMode ? 'Playlist description' : 'Room name'}
               className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 pt-2 pb-3 text-2xl"
-              onChange={(event) => setValue(event.currentTarget.value)}
+              onInput={(event) => setValue(event.currentTarget.value)}
               placeholder={placeholder}
               maxLength={
                 isAIMode ? generatedPlaylistPromptMaxLength : roomNameMaxLength
@@ -294,15 +287,16 @@ export function TizenLanding({
           className="tv-space-x-4 border-tv-border bg-tv-card flex items-center rounded-3xl border-2 px-6 py-4"
           onSubmit={(event) => {
             event.preventDefault();
-            loadRooms(0);
+            if (!browseLoading) search();
           }}
         >
           <input
             aria-label="Search public rooms"
+            enterKeyHint="search"
             placeholder="Search public rooms by name…"
             value={query}
-            maxLength={100}
-            onChange={(event) => setQuery(event.currentTarget.value)}
+            maxLength={roomNameMaxLength}
+            onInput={(event) => setQuery(event.currentTarget.value)}
             className="border-tv-border bg-tv-surface min-h-16 min-w-0 flex-1 rounded-full border-2 px-6 pt-2 pb-3 text-2xl"
           />
           <button
@@ -310,7 +304,7 @@ export function TizenLanding({
             disabled={browseLoading}
             className="border-primary bg-primary text-tv-background min-h-16 rounded-full border-2 px-8 text-2xl disabled:opacity-40"
           >
-            Search
+            {browseLoading ? 'Searching…' : 'Search'}
           </button>
         </form>
       )}
@@ -338,7 +332,7 @@ export function TizenLanding({
             to="/"
             prefetch="intent"
             aria-current={roomType === 'ALL' ? 'page' : false}
-            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-2 text-lg"
+            className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
           >
             All
           </Link>
@@ -346,7 +340,7 @@ export function TizenLanding({
             to="/?type=music"
             prefetch="intent"
             aria-current={roomType === 'MUSIC' ? 'page' : false}
-            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-2 text-lg"
+            className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
           >
             Music
           </Link>
@@ -354,7 +348,7 @@ export function TizenLanding({
             to="/?type=watch"
             prefetch="intent"
             aria-current={roomType === 'WATCH' ? 'page' : false}
-            className="border-tv-border bg-tv-card rounded-xl border-2 px-5 py-2 text-lg"
+            className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
           >
             Watch
           </Link>
@@ -366,30 +360,34 @@ export function TizenLanding({
           {error}
         </p>
       )}
-      {activeTab === 'browse' && browseLoading && (
+      {(browseLoading || loading) && cards.length === 0 && (
         <p className="text-tv-muted text-xl">Loading rooms…</p>
       )}
-      {activeTab === 'browse' && browser.data?.error && (
+      {activeTab === 'browse' && !browseLoading && browser.data?.error && (
         <p className="text-primary text-xl">{browser.data.error}</p>
       )}
 
       <div className="tv-space-y-6 flex flex-col" ref={cardGridRef}>
-        {!browseLoading && cards.length === 0 && (
-          <div className="border-tv-border bg-tv-card rounded-3xl border-2 p-12 text-center">
-            <p className="text-2xl font-bold">
-              {activeTab === 'recent'
-                ? 'No recent rooms yet'
-                : activeTab === 'browse'
-                  ? 'No rooms match your search'
-                  : 'No public rooms active right now'}
-            </p>
-            <p className="text-tv-muted mt-2 text-lg">
-              {activeTab === 'recent'
-                ? 'Rooms you join on this TV will appear here for one-click access.'
-                : 'Select Join or create or Generate with AI above to start a room.'}
-            </p>
-          </div>
-        )}
+        {!browseLoading &&
+          !loading &&
+          !error &&
+          (activeTab !== 'browse' || !browser.data?.error) &&
+          cards.length === 0 && (
+            <div className="border-tv-border bg-tv-card rounded-3xl border-2 p-12 text-center">
+              <p className="text-2xl font-bold">
+                {activeTab === 'recent'
+                  ? 'No recent rooms yet'
+                  : activeTab === 'browse'
+                    ? 'No rooms match your search'
+                    : 'No public rooms active right now'}
+              </p>
+              <p className="text-tv-muted mt-2 text-lg">
+                {activeTab === 'recent'
+                  ? 'Rooms you join on this TV will appear here for one-click access.'
+                  : 'Select Join or create or Generate with AI above to start a room.'}
+              </p>
+            </div>
+          )}
 
         {roomRows.map((row) => (
           <div
@@ -406,6 +404,8 @@ export function TizenLanding({
                 <button
                   key={room.id}
                   type="button"
+                  disabled={loading || browseLoading}
+                  aria-label={`Join ${room.name}`}
                   onClick={() => onJoinOrCreateRoom(room.id)}
                   className="border-tv-border bg-tv-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-2 p-0 text-left"
                 >
@@ -479,7 +479,7 @@ export function TizenLanding({
             type="button"
             className="border-tv-border bg-tv-card min-h-14 rounded-full border-2 px-7 disabled:opacity-40"
             disabled={browseLoading || result.from === 0}
-            onClick={() => loadRooms(Math.max(0, result.from - 12))}
+            onClick={() => goToPage(Math.max(0, result.from - 12))}
           >
             Previous
           </button>
@@ -491,7 +491,7 @@ export function TizenLanding({
             type="button"
             className="border-tv-border bg-tv-card min-h-14 rounded-full border-2 px-7 disabled:opacity-40"
             disabled={browseLoading || result.from + 12 >= result.total}
-            onClick={() => loadRooms(result.from + 12)}
+            onClick={() => goToPage(result.from + 12)}
           >
             Next
           </button>

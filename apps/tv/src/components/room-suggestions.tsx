@@ -49,7 +49,7 @@ export function RoomSuggestions({
             onPress={() => onSelect(room)}
             className={classNames(
               'min-h-16 flex-row items-center gap-4 rounded-2xl border-2 px-5 py-3',
-              focused ? 'border-accent bg-accent/10' : 'border-transparent',
+              focused ? 'border-tv-focus bg-tv-surface' : 'border-transparent',
             )}
           >
             <View
@@ -65,14 +65,17 @@ export function RoomSuggestions({
               >
                 {room.name}
               </Text>
-              <Text numberOfLines={1} className="text-tv-muted text-base">
+              <Text
+                numberOfLines={1}
+                className="font-heading text-tv-muted text-base"
+              >
                 {describeRoomSuggestion(room)}
               </Text>
             </View>
             <Text
               className={classNames(
                 'font-heading text-base font-bold',
-                focused ? 'text-accent' : 'text-tv-muted',
+                focused ? 'text-tv-focus' : 'text-tv-muted',
               )}
             >
               Join

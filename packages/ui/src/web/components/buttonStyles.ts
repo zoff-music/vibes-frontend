@@ -55,11 +55,11 @@ export function buttonClassName({
 
   const sizeClasses: Record<ButtonSize, string> = {
     none: '',
-    small: 'h-9 px-3.5 text-xs',
-    medium: 'h-10 px-4 text-sm',
+    small: 'control-button h-9 px-3.5 text-xs',
+    medium: 'control-button h-10 px-4 text-sm',
     field: 'h-11 px-4 text-sm',
     large: 'h-11 px-5 text-sm',
-    icon: 'h-9 w-9 shrink-0 p-0',
+    icon: 'control-icon h-9 w-9 shrink-0 p-0',
   };
 
   return classNames(

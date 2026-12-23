@@ -18,6 +18,7 @@ interface GenerativeInputProps {
   active: boolean;
   enabled: boolean;
   disabled: boolean;
+  enterKeyHint?: 'go' | 'search';
   inputRef: RefObject<HTMLInputElement | null>;
   value: string;
   placeholder: string;
@@ -37,6 +38,7 @@ export function GenerativeInput({
   active,
   enabled,
   disabled,
+  enterKeyHint = 'go',
   inputRef,
   value,
   placeholder,
@@ -121,6 +123,7 @@ export function GenerativeInput({
           // Removing the DOM property sets it to 0. Remove the HTML attribute instead.
           {...(maxLength !== undefined && { maxlength: maxLength })}
           disabled={disabled}
+          enterKeyHint={enterKeyHint}
           autoCapitalize="none"
           autoComplete="off"
           spellcheck={false}
@@ -136,12 +139,13 @@ export function GenerativeInput({
           onFocus={discovery.dismiss}
           onInput={(event) => onChange(event.currentTarget.value)}
           onKeyDown={(event) => {
+            if (event.isComposing) return;
             if (combobox?.onKeyDown(event)) {
               event.preventDefault();
               return;
             }
             if (event.key === 'Escape') discovery.dismiss();
-            if (event.key !== 'Enter' || event.isComposing) return;
+            if (event.key !== 'Enter') return;
             event.preventDefault();
             onSubmit();
           }}

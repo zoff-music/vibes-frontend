@@ -1,5 +1,6 @@
 import {
   generatedPlaylistPromptMaxLength,
+  limitRoomEntry,
   type PlaylistItem,
   type RoomType,
   roomNameMaxLength,
@@ -32,12 +33,14 @@ import { RoomSuggestions } from '@/components/room-suggestions';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { useRoomBrowser } from '@/hooks/use-room-browser';
 import { useRoomPlaybacks } from '@/hooks/use-room-playbacks';
+import { useTvLibrary } from '@/hooks/use-tv-library';
 import type { TvSessionActions, TvSessionState } from '@/hooks/use-tv-session';
 import { loadRoomSuggestions } from '@/requests/load-room-suggestions';
 import {
   formatTvNowPlaying,
   type TvRoomTypeFilter,
 } from '@/utils/recent-rooms';
+import { getTvRoomEntry } from '@/utils/room-entry';
 
 interface LandingScreenProps {
   isAIMode: boolean;
@@ -45,8 +48,6 @@ interface LandingScreenProps {
   session: TvSessionState;
   sessionActions: TvSessionActions;
 }
-
-type TvLibraryTab = 'discover' | 'recent' | 'browse';
 
 interface TvRoomCardItem {
   id: string;
@@ -72,12 +73,14 @@ export function LandingScreen({
 }: LandingScreenProps) {
   const { height, width } = useWindowDimensions();
   const compact = width <= compactScreenWidth || height <= compactScreenHeight;
-  const [activeTab, setActiveTab] = useState<TvLibraryTab>('discover');
+  const navSize = compact ? 'compact' : 'default';
   const [composerOpen, setComposerOpen] = useState(false);
   const [value, setValue] = useState('');
   const [focusedCardId, setFocusedCardId] = useState<string | null>(null);
-  const browser = useRoomBrowser(session.roomType);
-  const watch = session.roomType === 'WATCH';
+  const [browser, loadPage] = useRoomBrowser(session.roomType);
+  const [{ activeTab, query }, { selectTab, search, setQuery, goToPage }] =
+    useTvLibrary(session.roomType, loadPage);
+  const browseLoading = activeTab === 'browse' && browser.loading;
   const generationMessage = useGenerationMessage(isAIMode && session.loading);
   const [composerBottom, setComposerBottom] = useState(0);
   const suggestions = useRoomSuggestionSearch(
@@ -141,6 +144,7 @@ export function LandingScreen({
   const roomRows = chunkItems(cards, gridColumns);
 
   const submit = () => {
+    if (session.loading || !value.trim()) return;
     if (isAIMode) {
       void sessionActions.generateRoom(value);
       return;
@@ -153,32 +157,22 @@ export function LandingScreen({
     void joinOrCreate();
   };
 
-  let buttonLabel = value.trim() ? 'Join or create' : 'Enter a room name';
-  if (isAIMode) buttonLabel = 'Generate playlist';
-  if (session.loading && !isAIMode) buttonLabel = 'Tuning the signal…';
-  if (session.loading && isAIMode) buttonLabel = generationMessage;
-
-  const placeholder = isAIMode
-    ? watch
-      ? 'A trip through the solar system'
-      : 'Late-night synthwave for a rainy drive'
-    : 'Room name';
-
-  const selectTab = (tab: TvLibraryTab) => {
-    setActiveTab(tab);
-    if (tab === 'browse') {
-      void browser.load(0);
-    } else {
-      browser.showLive();
-    }
-  };
+  const { placeholder, submitLabel } = getTvRoomEntry(
+    session.roomType,
+    isAIMode,
+    session.loading,
+    generationMessage,
+  );
 
   const openComposer = (ai: boolean) => {
     if (composerOpen && isAIMode === ai) {
       setComposerOpen(false);
       return;
     }
-    if (isAIMode !== ai) onToggleAIMode();
+    if (isAIMode !== ai) {
+      setValue((current) => limitRoomEntry(current, ai));
+      onToggleAIMode();
+    }
     setComposerOpen(true);
   };
 
@@ -225,7 +219,7 @@ export function LandingScreen({
           <View className="flex-row items-center gap-2.5">
             <NativeButton
               label="Discover"
-              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
+              size={navSize}
               selected={activeTab === 'discover'}
               tone="secondary"
               onPress={() => selectTab('discover')}
@@ -236,14 +230,14 @@ export function LandingScreen({
                   ? `Recent (${session.recentRooms.length})`
                   : 'Recent'
               }
-              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
+              size={navSize}
               selected={activeTab === 'recent'}
               tone="secondary"
               onPress={() => selectTab('recent')}
             />
             <NativeButton
               label="Browse"
-              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
+              size={navSize}
               selected={activeTab === 'browse'}
               tone="secondary"
               onPress={() => selectTab('browse')}
@@ -254,7 +248,7 @@ export function LandingScreen({
             <NativeButton
               label="Join or create"
               icon="add"
-              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
+              size={navSize}
               selected={composerOpen && !isAIMode}
               tone="secondary"
               onPress={() => openComposer(false)}
@@ -262,7 +256,7 @@ export function LandingScreen({
             <NativeButton
               label="Generate with AI"
               icon="sparkles"
-              className={classNames('min-h-12', compact ? 'px-3' : 'px-5')}
+              size={navSize}
               selected={composerOpen && isAIMode}
               tone={composerOpen && isAIMode ? 'primary' : 'secondary'}
               onPress={() => openComposer(true)}
@@ -280,7 +274,10 @@ export function LandingScreen({
           >
             <NativeField
               shape="pill"
-              accessibilityLabel={isAIMode ? 'Playlist prompt' : 'Room name'}
+              preferred
+              accessibilityLabel={
+                isAIMode ? 'Playlist description' : 'Room name'
+              }
               autoCapitalize="none"
               onChangeText={setValue}
               onSubmitEditing={submit}
@@ -288,24 +285,20 @@ export function LandingScreen({
               maxLength={
                 isAIMode ? generatedPlaylistPromptMaxLength : roomNameMaxLength
               }
-              inputClassName="h-14 min-h-0 pl-6 pr-6 pt-2.5 pb-4 text-lg"
               value={value}
               wrapperClassName="min-w-0 flex-1"
             />
             <NativeButton
               shape="pill"
               disabled={session.loading || !value.trim()}
-              className="h-14 min-h-0 px-6"
-              label={buttonLabel}
+              label={submitLabel}
               onPress={submit}
-              preferred
               tone="primary"
             />
             <NativeButton
               shape="pill"
               accessibilityLabel="Close room entry"
               icon="close"
-              className="h-14 min-h-0 w-14 px-0"
               tone="secondary"
               onPress={() => setComposerOpen(false)}
             />
@@ -313,25 +306,29 @@ export function LandingScreen({
         )}
 
         {activeTab === 'browse' && (
-          <View className="border-tv-border bg-tv-card flex-row items-center gap-4 rounded-3xl border-2 px-5 py-3.5">
+          <View className="border-tv-border bg-tv-card flex-row items-center gap-4 rounded-3xl border-2 px-5 py-4">
             <NativeField
               shape="pill"
+              editable={!suggestionsShown}
               accessibilityLabel="Search public rooms"
               placeholder="Search public rooms by name…"
-              value={browser.query}
-              onChangeText={browser.setQuery}
-              maxLength={100}
-              onSubmitEditing={() => void browser.load(0)}
-              inputClassName="h-13 min-h-0 pl-6 pr-6 pt-2 pb-3.5 text-lg"
+              value={query}
+              onChangeText={setQuery}
+              maxLength={roomNameMaxLength}
+              autoCapitalize="none"
+              returnKeyType="search"
+              onSubmitEditing={() => {
+                if (!browseLoading) search();
+              }}
               wrapperClassName="min-w-0 flex-1"
             />
             <NativeButton
               shape="pill"
-              label="Search"
+              label={browseLoading ? 'Searching…' : 'Search'}
               icon="search"
-              onPress={() => void browser.load(0)}
-              disabled={browser.loading}
-              className="h-13 min-h-0 px-6"
+              onPress={search}
+              disabled={browseLoading}
+              focusable={!suggestionsShown}
               tone="primary"
             />
           </View>
@@ -368,11 +365,10 @@ export function LandingScreen({
                 label={option.label}
                 disabled={session.loading}
                 focusable={!suggestionsShown}
-                className="min-h-10 px-4"
+                size="compact"
                 tone="secondary"
                 selected={session.roomType === option.id}
                 onPress={() => {
-                  browser.showLive();
                   void sessionActions.changeRoomType(option.id);
                 }}
               />
@@ -388,27 +384,33 @@ export function LandingScreen({
           </View>
         )}
 
-        {(browser.loading || session.loading) && cards.length === 0 && (
+        {(browseLoading || session.loading) && cards.length === 0 && (
           <NativeCopy muted>Loading rooms…</NativeCopy>
         )}
-        {Boolean(browser.error) && <NativeCopy>{browser.error}</NativeCopy>}
-
-        {!browser.loading && !session.loading && cards.length === 0 && (
-          <View className="border-tv-border bg-tv-card items-center gap-3 rounded-3xl border-2 px-10 py-14">
-            <Text className="font-heading text-tv-text text-2xl font-bold">
-              {activeTab === 'recent'
-                ? 'No recent rooms yet'
-                : activeTab === 'browse'
-                  ? 'No rooms match your search'
-                  : 'No public rooms active right now'}
-            </Text>
-            <Text className="font-heading text-tv-muted text-base">
-              {activeTab === 'recent'
-                ? 'Rooms you join on this TV will appear here for one-click access.'
-                : 'Select Join or create or Generate with AI above to start a room.'}
-            </Text>
-          </View>
+        {activeTab === 'browse' && Boolean(browser.error) && (
+          <NativeCopy>{browser.error}</NativeCopy>
         )}
+
+        {!browseLoading &&
+          !session.loading &&
+          !session.error &&
+          (activeTab !== 'browse' || !browser.error) &&
+          cards.length === 0 && (
+            <View className="border-tv-border bg-tv-card items-center gap-3 rounded-3xl border-2 px-10 py-14">
+              <Text className="font-heading text-tv-text text-2xl font-bold">
+                {activeTab === 'recent'
+                  ? 'No recent rooms yet'
+                  : activeTab === 'browse'
+                    ? 'No rooms match your search'
+                    : 'No public rooms active right now'}
+              </Text>
+              <Text className="font-heading text-tv-muted text-base">
+                {activeTab === 'recent'
+                  ? 'Rooms you join on this TV will appear here for one-click access.'
+                  : 'Select Join or create or Generate with AI above to start a room.'}
+              </Text>
+            </View>
+          )}
 
         <View className={classNames(compact ? 'gap-4' : 'gap-6')}>
           {roomRows.map((row) => (
@@ -431,7 +433,7 @@ export function LandingScreen({
                       hasTVPreferredFocus={
                         row === roomRows[0] && colIndex === 0 && !composerOpen
                       }
-                      disabled={session.loading || browser.loading}
+                      disabled={session.loading || browseLoading}
                       focusable={!suggestionsShown}
                       onFocus={() => setFocusedCardId(room.id)}
                       onBlur={() =>
@@ -442,7 +444,7 @@ export function LandingScreen({
                       onPress={() => void sessionActions.loadRoom(room.id)}
                       className={classNames(
                         'overflow-hidden rounded-2xl border-2 bg-tv-card',
-                        focused ? 'border-[#fff36a]' : 'border-tv-border',
+                        focused ? 'border-tv-focus' : 'border-tv-border',
                       )}
                       {...(focused && {
                         style: focusedCardScaleStyle,
@@ -522,7 +524,7 @@ export function LandingScreen({
                           numberOfLines={1}
                           className={classNames(
                             'font-heading text-tv-muted mt-1',
-                            compact ? 'text-xs' : 'text-sm',
+                            compact ? 'text-sm' : 'text-base',
                           )}
                         >
                           {formatTvNowPlaying(
@@ -552,14 +554,13 @@ export function LandingScreen({
             <View className="flex-row items-center justify-between gap-4 pt-2">
               <NativeButton
                 shape="pill"
+                focusable={!suggestionsShown}
                 label="Previous"
                 tone="secondary"
-                className="min-h-12 px-6"
-                disabled={browser.loading || browser.result.from === 0}
+                size="compact"
+                disabled={browseLoading || browser.result.from === 0}
                 onPress={() =>
-                  void browser.load(
-                    Math.max(0, (browser.result?.from ?? 0) - 12),
-                  )
+                  goToPage(Math.max(0, (browser.result?.from ?? 0) - 12))
                 }
               />
               <NativeCopy muted>
@@ -568,16 +569,15 @@ export function LandingScreen({
               </NativeCopy>
               <NativeButton
                 shape="pill"
+                focusable={!suggestionsShown}
                 label="Next"
                 tone="secondary"
-                className="min-h-12 px-6"
+                size="compact"
                 disabled={
-                  browser.loading ||
+                  browseLoading ||
                   browser.result.from + 12 >= browser.result.total
                 }
-                onPress={() =>
-                  void browser.load((browser.result?.from ?? 0) + 12)
-                }
+                onPress={() => goToPage((browser.result?.from ?? 0) + 12)}
               />
             </View>
           )}

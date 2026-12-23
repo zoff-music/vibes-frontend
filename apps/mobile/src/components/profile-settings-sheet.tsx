@@ -1,15 +1,14 @@
 import { displayNameMaxLength, type SessionProfile } from '@vibes/models';
 import { useMutation, useRequest } from '@vibes/shared/use-request';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, ScrollView } from 'react-native';
 import {
   Button,
   Card,
   Copy,
   Field,
-  Heading,
-  IconButton,
   Screen,
+  SheetHeader,
 } from '@/components/native';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import { useAppTheme } from '@/hooks/use-app-theme';
@@ -68,6 +67,7 @@ export function ProfileSettingsSheet({
   }, [initialProfile, profileFetcherLoad, visible]);
 
   const save = async () => {
+    if (loading) return;
     const trimmedName = name.trim();
 
     if (!trimmedName) {
@@ -102,21 +102,25 @@ export function ProfileSettingsSheet({
     >
       <Screen>
         <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
-          <View className="flex-row items-center justify-between gap-4 px-5 py-4">
-            <Heading>Profile</Heading>
-            <IconButton
-              accessibilityLabel="Close profile settings"
-              icon="close"
-              onPress={onClose}
-            />
-          </View>
-          <View className="gap-4 px-5">
+          <SheetHeader
+            title="Profile"
+            closeLabel="Close profile settings"
+            onClose={onClose}
+          />
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            contentContainerClassName="px-5 pb-10"
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
+          >
             <Card>
               <Copy>
                 Your display name appears beside items you add and follows this
                 device across every room. It does not need to be unique.
               </Copy>
               <Field
+                accessibilityLabel="Display name"
+                returnKeyType="done"
                 autoCapitalize="words"
                 editable={!loading}
                 maxLength={displayNameMaxLength}
@@ -137,7 +141,7 @@ export function ProfileSettingsSheet({
                 onPress={() => void save()}
               />
             </Card>
-          </View>
+          </ScrollView>
         </SafeAreaView>
       </Screen>
     </Modal>

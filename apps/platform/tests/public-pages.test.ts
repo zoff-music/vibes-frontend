@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import type { PublicRoomV3 } from '@vibes/models';
+import { createCriticalCss } from '@vibes/serve/critical-css';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sitemapPaths } from '../src/routes/sitemap[.]xml/utils/paths';
 import { tvPlayStoreUrl } from '../src/seo/metadata';
@@ -75,6 +77,26 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+it('includes the phone field size before the room name receives autofocus', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('CRITICAL_CSS', 'true');
+  const request = new Request(new URL('/rooms/create', origin));
+  const inline = createCriticalCss({
+    clientDir: fileURLToPath(new URL('../dist/client/', import.meta.url)),
+    enabled: true,
+  });
+  const response = await inline(await build.default(request), request);
+  const html = await response.text();
+  const critical = html.match(
+    /<style id="critical-css">([\s\S]*?)<\/style>/,
+  )?.[1];
+  expect(html).toMatch(/<input[^>]*autofocus/i);
+  expect(html).not.toMatch(/user-scalable=no|maximum-scale=1/);
+  expect(critical).toMatch(
+    /input:not\([^{]+\{[^}]*font-size:max\(16px,\s*1rem\)/,
+  );
 });
 
 it.each(sitemapPaths)(

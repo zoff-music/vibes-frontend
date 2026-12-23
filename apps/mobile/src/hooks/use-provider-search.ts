@@ -4,6 +4,7 @@ import {
   type ProviderItem,
   type ProviderPlaylist,
   type Providers,
+  providerSearchMinLength,
   type RoomType,
   type SourceType,
 } from '@vibes/models';
@@ -223,8 +224,14 @@ export function useProviderSearch({
       return;
     }
 
-    if (!playlistLink && !itemLink && trimmedQuery.length < 3) {
-      setError('Search needs at least 3 characters.');
+    if (
+      !playlistLink &&
+      !itemLink &&
+      trimmedQuery.length < providerSearchMinLength
+    ) {
+      setError(
+        `Enter at least ${providerSearchMinLength} characters to search.`,
+      );
 
       return;
     }

@@ -26,8 +26,9 @@ export function TizenRoomSuggestions({
           key={room.id}
           type="button"
           disabled={disabled}
+          aria-label={`Join ${room.name}`}
           onClick={() => onSelect(room)}
-          className="tv-space-x-4 focus:border-accent focus:bg-accent/10 flex min-h-16 w-full items-center rounded-2xl border-2 border-transparent px-5 py-3 text-left outline-none"
+          className="tv-space-x-4 focus:bg-tv-surface flex min-h-16 w-full items-center rounded-2xl border-2 border-transparent px-5 py-3 text-left outline-none"
         >
           <span
             aria-hidden="true"

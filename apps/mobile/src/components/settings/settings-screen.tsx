@@ -3,7 +3,7 @@ import { classNames, safeWrapAsync } from '@vibes/shared';
 import { NativePressable as Pressable } from '@vibes/ui/native';
 import { getProviderDisplayName, issueReportLink } from '@vibes/ui/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import {
   Card,
   ContentColumn,
@@ -18,6 +18,7 @@ import {
   ScrollEdgeFades,
   useScrollEdgeFades,
 } from '@/components/scroll-edge-fades';
+import { SettingsSwitch } from '@/components/settings-switch';
 import { Toast, useToast } from '@/components/toast';
 import { ZoffIcon, type ZoffIconName } from '@/components/zoff-icon';
 import { useAppTheme } from '@/hooks/use-app-theme';
@@ -202,29 +203,15 @@ export function SettingsScreen() {
                             ))}
                           </View>
                           <View className="bg-mobile-border dark:bg-mobile-dark-border h-px" />
-                          <View className="min-h-12 flex-row items-center justify-between gap-4">
-                            <View className="min-w-0 flex-1 gap-0.5">
-                              <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-base">
-                                Match cover tint color
-                              </Text>
-                              <Copy muted>
-                                Tint the app using the current track’s artwork.
-                              </Copy>
-                            </View>
-                            <Switch
-                              accessibilityLabel="Match cover tint color"
-                              disabled={!coverTint.loaded}
-                              value={coverTint.enabled}
-                              ios_backgroundColor={theme.surface}
-                              trackColor={{
-                                false: theme.surface,
-                                true: theme.accent,
-                              }}
-                              onValueChange={(value) =>
-                                void setCoverTintEnabled(value)
-                              }
-                            />
-                          </View>
+                          <SettingsSwitch
+                            label="Match cover tint color"
+                            description="Tint the app using the current track’s artwork."
+                            disabled={!coverTint.loaded}
+                            value={coverTint.enabled}
+                            onValueChange={(enabled) =>
+                              void setCoverTintEnabled(enabled)
+                            }
+                          />
                         </Card>
                         <Toast message={themeWarning} />
                       </View>
@@ -238,53 +225,25 @@ export function SettingsScreen() {
                       <View className="gap-2">
                         <SectionLabel label="Playback & Room" />
                         <Card>
-                          <View className="min-h-14 flex-row items-center justify-between gap-4 py-1">
-                            <View className="min-w-0 flex-1 gap-0.5">
-                              <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-base">
-                                Player enabled
-                              </Text>
-                              <Copy muted>
-                                Play audio and video on this device while in a
-                                room.
-                              </Copy>
-                            </View>
-                            <Switch
-                              disabled={!playerPreferenceLoaded}
-                              ios_backgroundColor={theme.surface}
-                              trackColor={{
-                                false: theme.surface,
-                                true: theme.accent,
-                              }}
-                              value={playerEnabled}
-                              onValueChange={(enabled) =>
-                                void setPlayerEnabled(enabled)
-                              }
-                            />
-                          </View>
+                          <SettingsSwitch
+                            label="Player enabled"
+                            description="Play audio and video on this device while in a room."
+                            disabled={!playerPreferenceLoaded}
+                            value={playerEnabled}
+                            onValueChange={(enabled) =>
+                              void setPlayerEnabled(enabled)
+                            }
+                          />
                           <View className="bg-mobile-border dark:bg-mobile-dark-border h-px" />
-                          <View className="min-h-14 flex-row items-center justify-between gap-4 py-1">
-                            <View className="min-w-0 flex-1 gap-0.5">
-                              <Text className="font-heading text-mobile-text dark:text-mobile-dark-text text-base">
-                                Show chat
-                              </Text>
-                              <Copy muted>
-                                Enable the Chat tab inside active rooms.
-                              </Copy>
-                            </View>
-                            <Switch
-                              accessibilityLabel="Chat"
-                              disabled={!chat.loaded}
-                              value={chat.enabled}
-                              ios_backgroundColor={theme.surface}
-                              trackColor={{
-                                false: theme.surface,
-                                true: theme.accent,
-                              }}
-                              onValueChange={(value) =>
-                                void chat.setEnabled(value)
-                              }
-                            />
-                          </View>
+                          <SettingsSwitch
+                            label="Show chat"
+                            description="Enable the Chat tab inside active rooms."
+                            disabled={!chat.loaded}
+                            value={chat.enabled}
+                            onValueChange={(enabled) =>
+                              void chat.setEnabled(enabled)
+                            }
+                          />
                           {Boolean(chat.warning) && (
                             <Copy muted>{chat.warning}</Copy>
                           )}

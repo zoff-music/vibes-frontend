@@ -1,4 +1,5 @@
 @import "@vibes/tailwind/styles.css";
+@import "./root/mobile-fields.css";
 @import "./routes/_index/night-train.css";
 @source "./";
 @source not "./routes/embed.$";

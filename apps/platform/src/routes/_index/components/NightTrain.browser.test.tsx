@@ -399,6 +399,43 @@ it.each([320, 390, 1280])(
   },
 );
 
+it.each([320, 360, 390, 640, 767])(
+  'keeps both entry modes readable at %i px',
+  async (width) => {
+    await page.viewport(width, 800);
+    mount();
+    await document.fonts.ready;
+    const toggle = button('Toggle AI playlist generation');
+    const checkEntry = (label: string) => {
+      const field = root.querySelector('input');
+      if (!field) throw new Error('Missing room entry field');
+      const style = getComputedStyle(field);
+      const text = document.createElement('canvas').getContext('2d');
+      if (!text) throw new Error('Missing text measurer');
+      text.font = style.font;
+      const available =
+        field.getBoundingClientRect().width -
+        Number.parseFloat(style.borderLeftWidth) -
+        Number.parseFloat(style.borderRightWidth) -
+        Number.parseFloat(style.paddingLeft) -
+        Number.parseFloat(style.paddingRight);
+      expect(style.fontSize).toBe('16px');
+      expect(text.measureText(field.placeholder).width).toBeLessThanOrEqual(
+        available,
+      );
+      for (const action of [toggle.element(), button(label).element()]) {
+        expect(action.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+          44,
+        );
+        expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+      }
+    };
+    checkEntry('Start a room');
+    await toggle.click();
+    checkEntry('Generate room');
+  },
+);
+
 it('keeps room entry interactive while the discovery requests are pending', async () => {
   mount({
     roomDiscovery: new Promise(() => {}),

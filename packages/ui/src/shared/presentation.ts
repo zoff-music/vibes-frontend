@@ -63,6 +63,19 @@ export function chunkItems<Item>(
   return chunks;
 }
 
+export const playlistPromptExamples = {
+  MUSIC: [
+    'Late-night synthwave for a rainy drive',
+    'Sunday morning coffee jazz',
+    '2000s indie anthems',
+  ],
+  WATCH: [
+    'A trip through the solar system',
+    'Classic stand-up sets',
+    'Lo-fi cooking videos',
+  ],
+} as const;
+
 export const playlistGenerationMessages = [
   'Generating your playlist',
   'Finding picks that fit your idea',

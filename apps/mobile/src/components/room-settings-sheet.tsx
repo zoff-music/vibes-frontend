@@ -7,9 +7,8 @@ import {
   Card,
   Copy,
   Field,
-  Heading,
-  IconButton,
   Screen,
+  SheetHeader,
 } from '@/components/native';
 import { RoomConfiguration } from '@/components/room-configuration';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
@@ -75,6 +74,7 @@ export function RoomSettingsSheet({
   }, [room, visible]);
 
   const authenticate = async () => {
+    if (loading) return;
     const submittedPassword = password.trim();
 
     if (!submittedPassword) {
@@ -217,6 +217,9 @@ export function RoomSettingsSheet({
           </Copy>
           <Field
             autoCapitalize="none"
+            autoComplete={
+              activeRoom.hasPassword ? 'current-password' : 'new-password'
+            }
             secureTextEntry
             value={password}
             onChangeText={setPassword}
@@ -226,7 +229,7 @@ export function RoomSettingsSheet({
             }
           />
           <Button
-            disabled={loading || !password}
+            disabled={loading || !password.trim()}
             label={
               loading
                 ? 'Saving password…'
@@ -288,19 +291,17 @@ export function RoomSettingsSheet({
     >
       <Screen>
         <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
-          <View className="flex-row items-center justify-between gap-4 px-5 py-4">
-            <Heading>Room settings</Heading>
-            <IconButton
-              accessibilityLabel="Close room settings"
-              icon="close"
-              onPress={onClose}
-            />
-          </View>
+          <SheetHeader
+            title="Room settings"
+            closeLabel="Close room settings"
+            onClose={onClose}
+          />
           <FlatList
             contentContainerClassName="px-5 pb-10"
             data={sheetItems}
             keyExtractor={(item) => item}
             keyboardDismissMode="interactive"
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
             renderItem={renderSettings}
           />

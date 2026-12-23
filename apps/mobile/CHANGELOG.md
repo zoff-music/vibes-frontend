@@ -5,6 +5,14 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.5 - 2026-12-23
+
+### Fixes
+
+- Room entry, search and chat now use the same readable text and spacing. Buttons leave room for what you type.
+- Next moves from the remote ID to the pairing code or from a room name to its password. Pairing controls stay above the keyboard.
+- Selected tabs and playlist controls are easier to see in light and dark mode. Screen readers announce each settings switch by name.
+
 ## 0.11.4 - 2026-12-19
 
 ### Fixes

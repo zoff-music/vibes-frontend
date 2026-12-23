@@ -74,7 +74,12 @@ export default defineConfig({
           ],
           exclude: ['zustand/middleware'],
         },
-        resolve: { alias: aliases },
+        resolve: {
+          alias: [
+            ...aliases,
+            { find: /^@\//, replacement: `${root}apps/${app}/src/` },
+          ],
+        },
         oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
         test: {
           name: `${app}-browser`,

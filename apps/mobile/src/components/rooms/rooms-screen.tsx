@@ -38,6 +38,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import zoffLogo from '@/assets/images/splash-icon.png';
+import { GenerationToggle } from '@/components/generation-toggle';
 import { Button, Copy, Field, IconButton, Screen } from '@/components/native';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import {
@@ -375,6 +376,7 @@ export function RoomsScreen() {
   };
 
   const submitRoom = () => {
+    if (loading || generationLoading) return;
     if (controllerRemote) {
       setError(
         'Disconnect the active remote before joining or creating a room.',
@@ -570,6 +572,7 @@ export function RoomsScreen() {
             contentInsetAdjustmentBehavior="never"
             ref={landingScroll}
             contentContainerClassName="grow"
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
             onContentSizeChange={scrollEdgeFades.onContentSizeChange}
             onLayout={scrollEdgeFades.onLayout}
@@ -666,7 +669,7 @@ export function RoomsScreen() {
                               onPress={() =>
                                 void changeRoomTypeFilter(filter.id)
                               }
-                              className="relative min-h-[44px] min-w-[44px] items-center justify-center px-3 py-[15px] active:opacity-70"
+                              className="min-h-touch min-w-touch relative items-center justify-center px-3 py-[15px] active:opacity-70"
                             >
                               {selected && (
                                 <View
@@ -702,12 +705,6 @@ export function RoomsScreen() {
                           animate={generativeMotion}
                         >
                           <Field
-                            inputClassName={classNames(
-                              'min-h-14 text-base',
-                              isAIMode || loading
-                                ? 'pl-5 pr-44 pt-2 pb-3.5'
-                                : 'pl-5 pr-32 pt-2 pb-3.5',
-                            )}
                             accessibilityLabel={
                               isAIMode ? 'What’s the vibe?' : 'Room name'
                             }
@@ -735,38 +732,30 @@ export function RoomsScreen() {
                                     (isAIMode || !generationDiscovered)
                                   }
                                 >
-                                  <Pressable
-                                    accessibilityLabel={
-                                      isAIMode
-                                        ? 'Turn off AI mode'
-                                        : 'Generate with AI'
-                                    }
-                                    accessibilityRole="switch"
-                                    accessibilityState={{ checked: isAIMode }}
-                                    className={classNames(
-                                      'size-11 items-center justify-center rounded-full border active:opacity-70',
-                                      isAIMode && 'border-accent bg-accent',
-                                      !isAIMode &&
-                                        'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-card',
-                                    )}
+                                  <GenerationToggle
+                                    active={isAIMode}
+                                    disabled={loading || generationLoading}
+                                    inset
+                                    label="Generate with AI"
                                     onPress={() => {
                                       setGenerationDiscovered(true);
                                       toggleAIMode();
                                     }}
-                                  >
-                                    <ZoffIcon
-                                      color={isAIMode ? '#ffffff' : theme.text}
-                                      name="sparkles"
-                                      size={18}
-                                    />
-                                  </Pressable>
+                                  />
                                 </NativeGenerativeInvitation>
                                 <Pressable
                                   accessibilityRole="button"
                                   accessibilityLabel={submitLabel}
                                   disabled={loading || generationLoading}
+                                  accessibilityState={{
+                                    disabled: loading || generationLoading,
+                                  }}
                                   onPress={submitRoom}
-                                  className="bg-primary min-h-11 items-center justify-center rounded-full px-4 active:opacity-80"
+                                  className={classNames(
+                                    'bg-primary min-h-touch items-center justify-center rounded-full px-4 active:opacity-80',
+                                    (loading || generationLoading) &&
+                                      'opacity-40',
+                                  )}
                                 >
                                   <Text className="font-heading text-mobile-dark-background text-sm font-bold">
                                     {submitLabel}
@@ -790,7 +779,13 @@ export function RoomsScreen() {
                                 ? 'Search public rooms by name'
                                 : 'Filter saved rooms'
                             }
-                            accessibilityLabel="Search rooms by name"
+                            accessibilityLabel={
+                              activeTab === 'discover'
+                                ? 'Search public rooms'
+                                : 'Filter saved rooms'
+                            }
+                            autoCapitalize="none"
+                            returnKeyType="search"
                             onSubmitEditing={submitSearch}
                           />
                         </View>
@@ -819,7 +814,7 @@ export function RoomsScreen() {
                           accessibilityState={{ selected }}
                           onPress={() => selectLibraryTab(tab.id)}
                           className={classNames(
-                            'min-h-[44px] min-w-0 grow shrink items-center justify-center rounded-full px-1 active:opacity-75',
+                            'min-h-touch min-w-0 grow shrink items-center justify-center rounded-full px-1 active:opacity-75',
                             selected && 'bg-mobile-card dark:bg-primary/25',
                           )}
                         >

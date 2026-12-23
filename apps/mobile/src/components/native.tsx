@@ -77,6 +77,27 @@ export const Heading = NativeHeading;
 
 export const Copy = NativeCopy;
 
+interface SheetHeaderProps {
+  title: string;
+  closeLabel: string;
+  onClose: () => void;
+}
+
+export function SheetHeader({ title, closeLabel, onClose }: SheetHeaderProps) {
+  return (
+    <View className="flex-row items-center justify-between gap-4 px-5 py-4">
+      <View className="min-w-0 flex-1">
+        <Heading>{title}</Heading>
+      </View>
+      <IconButton
+        accessibilityLabel={closeLabel}
+        icon="close"
+        onPress={onClose}
+      />
+    </View>
+  );
+}
+
 interface ButtonProps {
   accessibilityLabel?: string;
   disabled?: boolean;

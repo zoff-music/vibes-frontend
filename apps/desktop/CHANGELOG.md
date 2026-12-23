@@ -4,6 +4,14 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.29 - 2026-12-23
+
+### Fixes
+
+- Search in the library, queue, settings and emoji picker now has consistent text, spacing and keyboard focus.
+- Clearing a search keeps the cursor in the field so you can type again right away.
+- Search and playlist controls now show when they’re ready to use.
+
 ## 0.1.28 - 2026-12-17
 
 ### Features

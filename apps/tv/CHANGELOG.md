@@ -5,6 +5,15 @@ The newest entry becomes the Google Play and Samsung Seller Office “What’s
 New” text (`pnpm --filter @vibes/tv release-notes`), so bullets are written
 for people using the app.
 
+## 0.8.3 - 2026-12-23
+
+### Fixes
+
+- A yellow outline shows where the remote is pointing. Cyan marks the selected tab or filter.
+- Room entry and search now use consistent text, spacing and button sizes.
+- Changing between All, Music and Watch refreshes your last search from the first page.
+- Zoff’s usage reports now count active listening without adding extra page views.
+
 ## 0.8.2 - 2026-12-11
 
 ### Features

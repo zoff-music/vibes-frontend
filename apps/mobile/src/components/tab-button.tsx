@@ -32,7 +32,7 @@ export function TabButton({
         accessibilityState={{ selected }}
         onPress={onPress}
         className={classNames(
-          'min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 active:opacity-75',
+          'min-h-touch min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 active:opacity-75',
           selected &&
             'border-mobile-border bg-mobile-card dark:border-mobile-dark-border dark:bg-mobile-dark-surface',
           !selected && 'border-transparent bg-transparent',
@@ -42,7 +42,7 @@ export function TabButton({
         <Text
           numberOfLines={1}
           className={classNames(
-            'font-heading text-xs',
+            'font-heading min-w-0 shrink text-sm',
             selected
               ? 'text-mobile-text dark:text-mobile-dark-text font-bold'
               : 'text-mobile-muted dark:text-mobile-dark-muted',
@@ -62,9 +62,9 @@ export function TabButton({
             <Text
               numberOfLines={1}
               className={classNames(
-                'font-heading text-[10px]',
+                'font-heading text-xs',
                 selected
-                  ? 'text-primary font-bold'
+                  ? 'text-mobile-text dark:text-mobile-dark-text font-bold'
                   : 'text-mobile-muted dark:text-mobile-dark-muted',
               )}
             >
@@ -78,7 +78,7 @@ export function TabButton({
 
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityLabel={count !== undefined ? `${label}, ${count}` : label}
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       onPress={onPress}
@@ -97,7 +97,7 @@ export function TabButton({
         <Text
           className={classNames(
             'font-heading text-lg',
-            selected
+            selected && tone === 'accent'
               ? 'text-mobile-dark-background'
               : 'text-mobile-text dark:text-mobile-dark-text',
           )}
@@ -109,7 +109,7 @@ export function TabButton({
         <Text
           className={classNames(
             'font-heading text-lg',
-            selected
+            selected && tone === 'accent'
               ? 'text-mobile-dark-background'
               : 'text-mobile-text dark:text-mobile-dark-text',
           )}

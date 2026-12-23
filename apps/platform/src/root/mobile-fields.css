@@ -1,0 +1,67 @@
+/* iOS zooms small fields on focus. Apply the same type before focus, even
+   on landscape phones, without restricting pinch zoom or resizing labels. */
+@media (width < 48rem), (pointer: coarse) {
+  :root:not([data-shell="desktop"]) {
+    --touch-size: max(44px, 2.75rem);
+
+    .web-settings {
+      --text-ui: 0.875rem;
+      --text-caption: 0.8125rem;
+    }
+
+    .control-button,
+    .control-icon,
+    .search-field,
+    .settings-control,
+    .choice-group > button,
+    .choice-group > a,
+    fieldset.settings-control > button {
+      min-height: var(--touch-size);
+    }
+
+    .choice-group,
+    fieldset.settings-control {
+      height: auto;
+      padding: 0.125rem;
+    }
+
+    .control-icon {
+      min-width: var(--touch-size);
+    }
+
+    .search-action,
+    .settings-close {
+      width: var(--touch-size);
+      height: var(--touch-size);
+    }
+
+    .settings-switch::before {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: var(--touch-size);
+      height: var(--touch-size);
+      transform: translate(-50%, -50%);
+    }
+
+    input:not(
+      [type="button"],
+      [type="checkbox"],
+      [type="color"],
+      [type="file"],
+      [type="hidden"],
+      [type="image"],
+      [type="radio"],
+      [type="range"],
+      [type="reset"],
+      [type="submit"]
+    ),
+    textarea,
+    select,
+    [contenteditable]:not([contenteditable="false"]) {
+      font-size: max(16px, 1rem);
+      line-height: 1.5;
+      letter-spacing: normal;
+    }
+  }
+}
