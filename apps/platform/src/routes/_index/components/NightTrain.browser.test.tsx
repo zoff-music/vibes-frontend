@@ -424,10 +424,15 @@ it.each([320, 360, 390, 640, 767])(
         available,
       );
       for (const action of [toggle.element(), button(label).element()]) {
-        expect(action.getBoundingClientRect().height).toBeGreaterThanOrEqual(
-          44,
-        );
-        expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+        // Switching modes briefly scales the action. Measure its resting hit area.
+        for (const animation of action.getAnimations()) {
+          if (animation.effect?.getComputedTiming().endTime !== Infinity) {
+            animation.finish();
+          }
+        }
+        const bounds = action.getBoundingClientRect();
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+        expect(bounds.right).toBeLessThanOrEqual(width);
       }
     };
     checkEntry('Start a room');
