@@ -21,20 +21,21 @@ Non-negotiable conventions. Follow strictly.
 - **Use `@vibes/api`** for ALL API calls / SSE.
 - **Only SSE hooks in `@vibes/api`** - reusable SSE subscription hooks are allowed. REST/request hooks, providers, stores, and application state orchestration are forbidden; REST capabilities remain plain React-free functions.
 - **NEVER use `fetch()` or `new EventSource()`** in app code. Only `@vibes/api` clients; native API construction may inject `expo/fetch`.
-- **Smolter REST boundary** - In every DOM app, including Desktop (`apps/platform` rendered inside `apps/desktop`), Cast, and Samsung Tizen, REST calls belong only in `loader`, `clientLoader`, `action`, or `clientAction` modules. Components may submit through fetchers and subscribe to SSE through `@vibes/api`, but must never execute REST requests inline.
+- **Web routing and data** - Platform, Cast, and Admin are web-first apps. All three must use Preact and Smolter. Reads belong in `loader` or `clientLoader`, writes in `action` or `clientAction`. Components use route data and fetchers, and may subscribe to SSE through `@vibes/api`. Keep REST calls out of components.
+- **Native exceptions** - Mobile, TV (Android TV and packaged Samsung Tizen), and Desktop are native app targets. Never impose Smolter, route loaders/actions, fetchers or a parallel route registry on these apps, even when the platform uses a DOM renderer. Prefer stock OS and SDK facilities and the smallest necessary platform code. Optimize cold start, CPU, memory and idle work. Reuse existing state, cancel stale requests, and release subscriptions and timers when their owner goes away.
 - **Desktop shell boundary** - `apps/desktop` is a Tauri 2 shell for Windows, macOS and Linux. Prefer Rust for native behavior and standalone controls when they preserve the shared appearance, interactions, accessibility and animations. Derive native colors from the shared theme at build time. Keep shared DOM components, routes, stores and API/SSE calls in `apps/platform` and shared packages. Use the Rust loopback server (`http://localhost:3018`, no Node) and a small typed bridge (`window.zoffDesktop`) for the embedded Platform client. Do not create a second route tree or make inline REST calls in `apps/desktop`.
-- **Native navigation** - Mobile uses Expo Router; Android TV keeps Expo’s registered root and single-screen session flow. Do not implement or add a native router or route registry. Native app hooks call typed API handlers directly. Samsung Tizen remains a Smolter DOM app.
+- **Native navigation** - Keep Expo Router on Mobile, the registered Expo root on Android TV, Samsung's packaged entrypoint and remote controls on Tizen, and native Tauri/Rust commands on Desktop. Mobile and TV hooks call typed `@vibes/api` request functions directly. Platform pages embedded in Desktop keep Platform’s web rules. Do not duplicate that router in the shell.
 - **Unified Build System** - Apps build through the pnpm workspace
 - **Content Hashing** - All assets use content-based hashing for cache busting
 
 ## File Layout
 
-- DOM apps keep flat routes in `src/routes`. Each route has `route.tsx`, separate `loader.ts`, `clientLoader.ts`, `action.ts`, `clientAction.ts`, boundaries and revalidation modules as needed.
-- Shared non-page DOM loaders/actions use `resources.<name>` routes: one plural word, no hyphens (for example `resources.recents`). Let discovery infer paths and IDs; see the skill for scope and module structure.
+- Platform, Cast, and Admin keep flat routes in `src/routes`. Each route has `route.tsx`, separate `loader.ts`, `clientLoader.ts`, `action.ts`, `clientAction.ts`, boundaries and revalidation modules as needed.
+- Shared non-page web loaders/actions use `resources.<name>` routes: one plural word, no hyphens (for example `resources.recents`). Let discovery infer paths and IDs; see the skill for scope and module structure.
 - Route-only helpers belong in that route's `utils` directory. Cross-route helpers belong in `src/utils`; constants belong in `src/constants`.
 - Root modules live in `src/root`. Client hydration and server rendering use `entry.client.tsx` and `entry.server.tsx`.
 - Mobile's only route tree is Expo Router's `src/app`; screens/components, hooks and typed request functions live outside it. Do not retain a parallel `src/routes` tree or native loader/action modules.
-- Android TV has a registered root; Tizen keeps its DOM routes in `src/tizen/routes`.
+- Both TV renderers use `useTvSession` and typed requests in `src/requests`. Keep Android TV screens in `src/screens` and Samsung's entrypoint and renderer in `src/tizen`. Neither has a route tree.
 - Desktop (`apps/desktop`) keeps its Tauri Rust shell in `src-tauri/` (including the loopback server in `src-tauri/src/server.rs`) and its build script, shell document, and typed webview bridge in `src/`; desktop-specific DOM components and routes live inside `apps/platform` (`src/components/desktop`, `src/routes/library`, `src/routes/preferences`, and desktop views under `src/routes/$id.$`).
 - Shared packages are `api`, `models`, `shared`, `ui`, `serve` and `tailwind`. Import other packages through their declared exports, never relative source paths.
 - Do not add forwarding packages or aliases that duplicate existing exports. Keep framework-required entrypoints.
@@ -104,12 +105,12 @@ const [error, playbackState] = await api.v2.put('/rooms/{id}/states', { id: room
 
 ## Rendering, Data and Navigation
 
-- DOM apps use Preact and `@kasperrt/smolter/preact`. Build plugins and server APIs use the corresponding `/vite` and `/server` subpaths.
-- Use Vite for client and server builds. Express integration, compression, metrics and tracing live in `@vibes/serve`.
+- Platform, Cast, and Admin use Preact and `@kasperrt/smolter/preact`. Build plugins and server APIs use the corresponding `/vite` and `/server` subpaths.
+- Use Vite for web client and server builds. Express integration, compression, metrics and tracing live in `@vibes/serve`.
 - Hydrate the server-rendered content with the same route data, theme and asset URLs. Do not replace existing SSR content with a mount-time loading screen.
 - Load styles and font preloads in the document head. Keep browser-only behavior behind client guards.
 - Preserve shared elements during navigation. Hash changes must not start page view transitions.
-- Use `shouldRevalidate` and targeted revalidation instead of refreshing every route after every action.
+- On the web, use `shouldRevalidate` and targeted revalidation instead of refreshing every route after every action.
 - Shared Zustand stores own room, queue and playback state. Subscribe to backend events through the SSE hooks in `@vibes/api`; do not implement parallel transports.
 - SoundCloud is available only for Music rooms. Keep official YouTube and SoundCloud players and Cast SDK behavior. Desktop uses `autoplayOnly` on WebView2, WKWebView and WebKitGTK (never showing click-to-play overlays) while keeping official provider controls, branding, attribution marks, and minimum player dimensions (YouTube ≥ 200 × 200 CSS px) unobstructed. Keep active room playback running when hidden or minimized.
 

@@ -18,6 +18,10 @@ test('packaged entry uses classic scripts and the hosted player without a local 
     assert.doesNotMatch(script, /127\.0\.0\.1:34771|PlayerService/);
     if (match[1].includes('tizen-classic')) {
       assert(script.includes(TV_PLAYER_PATH));
+      assert.doesNotMatch(
+        script,
+        /smolter|clientLoader|clientAction|expo\/fetch/i,
+      );
       assert.doesNotMatch(script, /https:\/\/zoff\.me\/tv-player/);
     }
   }

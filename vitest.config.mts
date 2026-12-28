@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { tizenAliases } from './apps/tv/tizen-aliases.mts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const aliases = [
@@ -67,17 +68,22 @@ export default defineConfig({
         root,
         plugins: [tailwindcss()],
         optimizeDeps: {
+          ...(app === 'tv' && {
+            entries: ['apps/tv/src/tizen/*.browser.test.tsx'],
+          }),
           include: [
             'preact/test-utils',
             'preact/compat',
-            '@kasperrt/smolter/utils',
+            ...(app === 'platform' ? ['@kasperrt/smolter/utils'] : []),
           ],
           exclude: ['zustand/middleware'],
         },
         resolve: {
           alias: [
             ...aliases,
-            { find: /^@\//, replacement: `${root}apps/${app}/src/` },
+            ...(app === 'tv'
+              ? tizenAliases
+              : [{ find: /^@\//, replacement: `${root}apps/${app}/src/` }]),
           ],
         },
         oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },

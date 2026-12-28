@@ -1,20 +1,16 @@
+import { usePlaybackStore } from '@vibes/shared';
 import {
   formatPlaybackSeconds,
   getPlaybackPresentation,
 } from '@vibes/ui/shared';
 import { Text, View } from 'react-native';
-import { useLivePlaybackPosition } from '@/hooks/use-live-playback-position';
 
 interface PlaybackStatusProps {
   durationSeconds: number;
-  hasRoom: boolean;
 }
 
-export function PlaybackStatus({
-  durationSeconds,
-  hasRoom,
-}: PlaybackStatusProps) {
-  const positionMs = useLivePlaybackPosition(hasRoom);
+export function PlaybackStatus({ durationSeconds }: PlaybackStatusProps) {
+  const positionMs = usePlaybackStore((state) => state.actualPositionMs);
   const durationMs = durationSeconds * millisecondsPerSecond;
   const { progress } = getPlaybackPresentation(positionMs, durationMs);
 

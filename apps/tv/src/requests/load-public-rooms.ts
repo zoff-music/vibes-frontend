@@ -1,25 +1,28 @@
 import { getRequestErrorMessage } from '@vibes/api';
 import type { PublicRoomResultV3 } from '@vibes/models';
-import type { RequestArgs, RequestResult } from '@vibes/shared/requests';
+import type { RequestResult } from '@vibes/shared/requests';
 import { tvApiV3 } from '@/lib/api';
+import type { TvRoomTypeFilter } from '@/utils/recent-rooms';
+
+interface PublicRoomPage {
+  from: number;
+  query?: string;
+  roomType: TvRoomTypeFilter;
+  signal: AbortSignal;
+}
 
 export async function loadPublicRooms({
-  params,
+  from,
+  query,
+  roomType,
   signal,
-}: RequestArgs): Promise<RequestResult<PublicRoomResultV3>> {
-  const offset = Number(params.from ?? 0);
-  const from = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0;
-  const roomType =
-    params.roomType === 'MUSIC' || params.roomType === 'WATCH'
-      ? params.roomType
-      : undefined;
+}: PublicRoomPage): Promise<RequestResult<PublicRoomResultV3>> {
   const [error, data] = await tvApiV3.get(
     '/rooms/public',
     {
       $search: {
-        ...(roomType && { roomType }),
-        live: false,
-        q: (params.q ?? '').slice(0, 100),
+        ...(roomType !== 'ALL' && { roomType }),
+        ...(query !== undefined && { live: false, q: query.slice(0, 100) }),
         from,
         to: from + 11,
       },

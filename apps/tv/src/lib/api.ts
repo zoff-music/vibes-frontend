@@ -9,6 +9,8 @@ import appConfig from '../../app.json';
 
 const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'https://zoff.me';
 
+export const tvPlatform = 'android-tv';
+
 export const tvAnalytics = createPlausibleClient({
   apiOrigin: apiUrl,
   fetcher: expoFetch,

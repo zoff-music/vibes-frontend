@@ -5,7 +5,7 @@ import { useCallback, useEffect } from 'preact/compat';
 
 interface PageActivityOptions {
   action?: string;
-  surface: Extract<PlausibleSurface, 'cast' | 'embed' | 'remote' | 'tv'>;
+  surface: Extract<PlausibleSurface, 'cast' | 'embed' | 'remote'>;
   roomId?: string | null;
 }
 

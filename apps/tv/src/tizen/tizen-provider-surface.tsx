@@ -1,5 +1,5 @@
 import type { PlaybackStateV2, PlaylistItem } from '@vibes/models';
-import { SoundCloudPlayer } from '@vibes/ui/web';
+import { SoundCloudPlayer } from '@vibes/ui/web/player/SoundCloudPlayer';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { YouTubeIframePlayer } from '@/tizen/youtube-iframe-player';
 

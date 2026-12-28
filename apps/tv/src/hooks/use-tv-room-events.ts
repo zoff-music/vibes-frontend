@@ -17,10 +17,11 @@ import {
 import { useMemo } from 'react';
 import { tvApiV3 } from '@/lib/api';
 
-export function useTvRoomEvents(roomId: string) {
+export function useTvRoomEvents(roomId: string, onReconnect: () => void) {
   const callbacks = useMemo(
     () => ({
       onConnected: synchronizeServerClock,
+      onReconnect,
       onGenerationUpdate: (update: RoomGenerationUpdate) => {
         const room = useRoomStore.getState().room;
 
@@ -65,7 +66,7 @@ export function useTvRoomEvents(roomId: string) {
         useRoomStore.getState().setUsersCount(count);
       },
     }),
-    [],
+    [onReconnect],
   );
   useRoomEventsV3(roomId || undefined, callbacks, tvApiV3);
 }

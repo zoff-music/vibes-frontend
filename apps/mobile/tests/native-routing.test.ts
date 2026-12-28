@@ -311,7 +311,11 @@ test('native apps use their Expo entrypoints without a second route tree', () =>
     readFileSync('apps/tv/src/index.ts', 'utf8'),
     /registerRootComponent/,
   );
-  assert.ok(existsSync('apps/tv/src/tizen/routes/_index/route.tsx'));
+  assert.equal(existsSync('apps/tv/src/tizen/routes'), false);
+  assert.match(
+    readFileSync('apps/tv/src/tizen/main.tsx', 'utf8'),
+    /render\(<TizenApp/,
+  );
 });
 
 test('all mobile screens use context insets before their first native layout', async () => {

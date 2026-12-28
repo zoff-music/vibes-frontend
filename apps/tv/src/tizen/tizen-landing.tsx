@@ -1,21 +1,16 @@
-import { Link, useFetcher } from '@kasperrt/smolter/preact';
 import {
   generatedPlaylistPromptMaxLength,
   limitRoomEntry,
-  type PlaylistItem,
-  type PublicRoomV3,
-  type RoomType,
   roomNameMaxLength,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
+import { useRoomSuggestionSearch } from '@vibes/shared/use-room-suggestion-search';
 import { chunkItems, getRoomLabels } from '@vibes/ui/shared';
-import { useEffect, useMemo, useRef, useState } from 'preact/compat';
+import { useEffect, useRef, useState } from 'preact/compat';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { useTvLibrary } from '@/hooks/use-tv-library';
-import type { TizenPlaybacksData } from '@/tizen/routes/resources.playbacks/clientLoader';
-import type { PublicRoomsData } from '@/tizen/routes/resources.rooms/clientLoader';
+import { loadRoomSuggestions } from '@/requests/load-room-suggestions';
 import { TizenRoomSuggestions } from '@/tizen/tizen-room-suggestions';
-import { useTizenRoomSuggestions } from '@/tizen/use-tizen-room-suggestions';
 import {
   formatTvNowPlaying,
   type RecentTvRoom,
@@ -29,22 +24,12 @@ interface TizenLandingProps {
   error: string;
   isAIMode: boolean;
   loading: boolean;
+  onChangeRoomType: (roomType: TvRoomTypeFilter) => void;
+  onJoinRoom: (id: string) => void;
   onGenerateRoom: (value: string) => void;
   onJoinOrCreateRoom: (value: string) => void;
   onToggleAIMode: () => void;
-  publicRooms: PublicRoomV3[];
-  publicTotal: number;
   recentRooms: RecentTvRoom[];
-}
-
-interface TizenRoomCardItem {
-  id: string;
-  name: string;
-  roomType: RoomType;
-  listenerCount?: number;
-  playlistItemCount?: number;
-  currentPlaylistItem?: PlaylistItem | null;
-  hasInlinePlayback?: boolean;
 }
 
 export function TizenLanding({
@@ -52,77 +37,35 @@ export function TizenLanding({
   error,
   isAIMode,
   loading,
+  onChangeRoomType,
+  onJoinRoom,
   onGenerateRoom,
   onJoinOrCreateRoom,
   onToggleAIMode,
-  publicRooms,
-  publicTotal,
   recentRooms,
 }: TizenLandingProps) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [value, setValue] = useState('');
   const cardGridRef = useRef<HTMLDivElement>(null);
   const discoverRef = useRef<HTMLButtonElement>(null);
-  const browser = useFetcher<PublicRoomsData>();
-  const suggestions = useTizenRoomSuggestions(value, composerOpen && !isAIMode);
-  const playbacksFetcher = useFetcher<TizenPlaybacksData>();
-  const loadPlaybacksRef = useRef(playbacksFetcher.load);
-  loadPlaybacksRef.current = playbacksFetcher.load;
-
-  const loadPage = (from: number, query: string) => {
-    const params = new URLSearchParams({ from: String(from), q: query });
-    if (roomType === 'MUSIC') params.set('type', 'music');
-    if (roomType === 'WATCH') params.set('type', 'watch');
-    void browser.load(`/resources/rooms?${params}`);
-  };
-
-  const [{ activeTab, query }, { selectTab, search, setQuery, goToPage }] =
-    useTvLibrary(roomType, loadPage);
-  const browseLoading = activeTab === 'browse' && browser.state !== 'idle';
-  const result = browseLoading ? null : browser.data?.result;
-
-  const cards: TizenRoomCardItem[] = useMemo(() => {
-    if (activeTab === 'recent') {
-      return recentRooms
-        .filter((room) => roomType === 'ALL' || room.roomType === roomType)
-        .map((room) => ({
-          id: room.id,
-          name: room.name,
-          roomType: room.roomType,
-        }));
-    }
-
-    const source = activeTab === 'browse' ? (result?.rooms ?? []) : publicRooms;
-    return source.slice(0, 12).map((room) => ({
-      id: room.id,
-      name: room.name,
-      roomType: room.roomType,
-      listenerCount: room.listenerCount,
-      playlistItemCount: room.playlistItemCount,
-      ...(room.currentPlaylistItem !== undefined && {
-        currentPlaylistItem: room.currentPlaylistItem,
-        hasInlinePlayback: true,
-      }),
-    }));
-  }, [activeTab, result?.rooms, publicRooms, recentRooms, roomType]);
-
-  const missingPlaybackIdsKey = useMemo(
-    () =>
-      cards
-        .filter((card) => !card.hasInlinePlayback)
-        .slice(0, 12)
-        .map((card) => card.id)
-        .join(','),
-    [cards],
+  const suggestions = useRoomSuggestionSearch(
+    value,
+    composerOpen && !isAIMode,
+    loadRoomSuggestions,
   );
-
-  useEffect(() => {
-    if (!missingPlaybackIdsKey) return;
-    void loadPlaybacksRef.current(
-      `/resources/playbacks?ids=${encodeURIComponent(missingPlaybackIdsKey)}`,
-    );
-  }, [missingPlaybackIdsKey]);
-
+  const [
+    {
+      activeTab,
+      cards,
+      query,
+      result,
+      totalCount,
+      playbacks,
+      error: libraryError,
+      loading: browseLoading,
+    },
+    { selectTab, search, setQuery, goToPage },
+  ] = useTvLibrary(roomType, recentRooms);
   useEffect(() => {
     const firstCard =
       cardGridRef.current?.querySelector<HTMLButtonElement>('button');
@@ -131,7 +74,6 @@ export function TizenLanding({
 
   const roomRows = chunkItems(cards, gridColumns);
   const generationMessage = useGenerationMessage(isAIMode && loading);
-  const playbacks = playbacksFetcher.data?.playbacks ?? {};
 
   const submit = () => {
     if (loading || !value.trim()) return;
@@ -160,13 +102,6 @@ export function TizenLanding({
     loading,
     generationMessage,
   );
-
-  const totalCount =
-    activeTab === 'browse'
-      ? (result?.total ?? 0)
-      : activeTab === 'discover'
-        ? publicTotal
-        : cards.length;
 
   return (
     <div className="tv-space-y-6 relative mx-auto flex h-full max-w-7xl flex-col overflow-y-auto px-14 py-9 2xl:max-w-none">
@@ -277,7 +212,7 @@ export function TizenLanding({
           <TizenRoomSuggestions
             rooms={suggestions}
             disabled={loading}
-            onSelect={(room) => onJoinOrCreateRoom(room.id)}
+            onSelect={(room) => onJoinRoom(room.id)}
           />
         </div>
       )}
@@ -328,50 +263,53 @@ export function TizenLanding({
         </div>
 
         <nav aria-label="Filter room type" className="tv-space-x-3 flex">
-          <Link
-            to="/"
-            prefetch="intent"
-            aria-current={roomType === 'ALL' ? 'page' : false}
+          <button
+            type="button"
+            onClick={() => onChangeRoomType('ALL')}
+            aria-pressed={roomType === 'ALL'}
             className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
           >
             All
-          </Link>
-          <Link
-            to="/?type=music"
-            prefetch="intent"
-            aria-current={roomType === 'MUSIC' ? 'page' : false}
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeRoomType('MUSIC')}
+            aria-pressed={roomType === 'MUSIC'}
             className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
           >
             Music
-          </Link>
-          <Link
-            to="/?type=watch"
-            prefetch="intent"
-            aria-current={roomType === 'WATCH' ? 'page' : false}
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeRoomType('WATCH')}
+            aria-pressed={roomType === 'WATCH'}
             className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
           >
             Watch
-          </Link>
+          </button>
         </nav>
       </div>
 
       {error && (
-        <p className="border-primary/40 bg-tv-card text-primary rounded-2xl border-2 px-6 py-4 text-xl">
+        <p
+          role="alert"
+          className="border-primary/40 bg-tv-card text-primary rounded-2xl border-2 px-6 py-4 text-xl"
+        >
           {error}
         </p>
       )}
       {(browseLoading || loading) && cards.length === 0 && (
         <p className="text-tv-muted text-xl">Loading rooms…</p>
       )}
-      {activeTab === 'browse' && !browseLoading && browser.data?.error && (
-        <p className="text-primary text-xl">{browser.data.error}</p>
+      {!browseLoading && libraryError && (
+        <p className="text-primary text-xl">{libraryError}</p>
       )}
 
       <div className="tv-space-y-6 flex flex-col" ref={cardGridRef}>
         {!browseLoading &&
           !loading &&
           !error &&
-          (activeTab !== 'browse' || !browser.data?.error) &&
+          !libraryError &&
           cards.length === 0 && (
             <div className="border-tv-border bg-tv-card rounded-3xl border-2 p-12 text-center">
               <p className="text-2xl font-bold">
@@ -395,9 +333,10 @@ export function TizenLanding({
             key={row.map((room) => room.id).join(':')}
           >
             {row.map((room) => {
-              const currentItem = room.hasInlinePlayback
-                ? (room.currentPlaylistItem ?? null)
-                : (playbacks[room.id]?.playback.currentPlaylistItem ?? null);
+              const currentItem =
+                room.currentPlaylistItem !== undefined
+                  ? room.currentPlaylistItem
+                  : (playbacks.get(room.id) ?? null);
               const labels = getRoomLabels(room.roomType);
 
               return (
@@ -406,7 +345,7 @@ export function TizenLanding({
                   type="button"
                   disabled={loading || browseLoading}
                   aria-label={`Join ${room.name}`}
-                  onClick={() => onJoinOrCreateRoom(room.id)}
+                  onClick={() => onJoinRoom(room.id)}
                   className="border-tv-border bg-tv-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-2 p-0 text-left"
                 >
                   <div className="relative h-40 w-full overflow-hidden bg-black 2xl:h-52">

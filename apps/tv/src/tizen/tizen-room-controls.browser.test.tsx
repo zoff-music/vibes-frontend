@@ -1,27 +1,22 @@
-import { createDataRouter, RouterProvider } from '@kasperrt/smolter/preact';
 import { plausibleClient } from '@vibes/api';
 import type { RoomV2 } from '@vibes/models';
 import { DEFAULT_ROOM_SETTINGS } from '@vibes/shared';
-import { usePageActivity } from '@vibes/ui/web';
 import { render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { clientAction } from './routes/_index/clientAction';
-import { shouldRevalidate } from './routes/_index/shouldRevalidate';
+import { useTvActivity } from '@/hooks/use-tv-activity';
+import { tvApi } from '@/lib/api';
 import { TizenRoomControls } from './tizen-room-controls';
-
-const post = vi.hoisted(() => vi.fn());
-vi.mock('./api', () => ({ tizenApi: { v2: { post } } }));
 
 const root = document.createElement('div');
 afterEach(() => {
   render(null, root);
   root.remove();
-  post.mockReset();
+  vi.restoreAllMocks();
 });
 
 function PlaybackActivity() {
-  usePageActivity({ roomId: 'Café & Jazz', surface: 'tv' });
+  useTvActivity('Café & Jazz');
   return null;
 }
 
@@ -44,17 +39,29 @@ it.each([true, false])(
     const track = vi
       .spyOn(plausibleClient, 'trackPageview')
       .mockResolvedValue();
-    const router = createDataRouter(
-      [{ path: '/', clientAction, shouldRevalidate }],
-      { url: new URL('/?room=cafe', location.origin).href },
-    );
+    const post = vi.spyOn(tvApi.v2, 'post');
     document.body.append(root);
     post.mockResolvedValue([
       null,
-      { voted: true, currentVotes: 1, requiredVotes: 2 },
+      {
+        action: 'skip',
+        skipped: false,
+        voted: true,
+        alreadyVoted: false,
+        currentVotes: 1,
+        requiredVotes: 2,
+        nextPlaylistItem: null,
+        playback: {
+          currentPlaylistItem: null,
+          isPlaying: false,
+          positionMs: 0,
+          serverTimeMs: 0,
+          updatedAt: '',
+        },
+      },
     ]);
     render(
-      <RouterProvider router={router}>
+      <>
         <PlaybackActivity />
         <TizenRoomControls
           room={room}
@@ -62,7 +69,7 @@ it.each([true, false])(
           hasCurrentItem
           onLeave={vi.fn()}
         />
-      </RouterProvider>,
+      </>,
       root,
     );
     await expect
@@ -96,6 +103,5 @@ it.each([true, false])(
       { signal: expect.any(AbortSignal) },
     );
     await expect.element(button).toBeDisabled();
-    expect(router.getSnapshot().url).toContain('?room=cafe');
   },
 );

@@ -5,6 +5,9 @@
   "types": "./src/web/index.ts",
   "exports": {
     "./web": "./src/web/index.ts",
+    "./web/icons": "./src/web/icons/index.tsx",
+    "./web/components/ExplicitBadge": "./src/web/components/ExplicitBadge.tsx",
+    "./web/components/ProviderAttributionMark": "./src/web/components/ProviderAttributionMark.tsx",
     "./web/components/DebugConsole": "./src/web/components/DebugConsole.tsx",
     "./web/components/Modal": "./src/web/components/Modal.tsx",
     "./web/components/ChatConversation": "./src/web/components/ChatConversation.tsx",

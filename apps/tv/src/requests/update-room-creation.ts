@@ -1,8 +1,9 @@
 import {
+  createRoomDiscoveryRequests,
   createRoomLifecycleRequests,
   getRequestErrorMessage,
 } from '@vibes/api';
-import type { Providers, RoomType } from '@vibes/models';
+import type { RoomType } from '@vibes/models';
 import { DEFAULT_ROOM_SETTINGS } from '@vibes/shared';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { tvApi } from '@/lib/api';
@@ -11,7 +12,6 @@ type CreateRoomInput =
   | {
       intent: 'create';
       name: string;
-      providers: Providers;
       roomType?: RoomType;
     }
   | { intent: 'generate'; prompt: string; roomType?: RoomType };
@@ -21,15 +21,12 @@ export interface CreateRoomData {
 }
 
 const requests = createRoomLifecycleRequests(tvApi);
+const discovery = createRoomDiscoveryRequests(tvApi);
 
 export async function updateRoomCreation({
   input,
   signal,
 }: MutationArgs<CreateRoomInput>): Promise<RequestResult<CreateRoomData>> {
-  if (!isCreateRoomInput(input)) {
-    return { data: null, error: 'That TV action is not supported.' };
-  }
-
   const roomType = input.roomType ?? 'MUSIC';
 
   if (roomType !== 'MUSIC' && roomType !== 'WATCH') {
@@ -39,7 +36,7 @@ export async function updateRoomCreation({
   if (input.intent === 'generate')
     return generateRoom(input.prompt, roomType, signal);
 
-  return createRoom(input.name, input.providers, roomType, signal);
+  return createRoom(input.name, roomType, signal);
 }
 
 async function generateRoom(
@@ -73,19 +70,27 @@ async function generateRoom(
 
 async function createRoom(
   name: string,
-  providers: Providers,
   roomType: RoomType,
   signal: AbortSignal,
 ): Promise<RequestResult<CreateRoomData>> {
   const displayName = name.trim();
+  if (!displayName) return { data: null, error: 'Enter a room name.' };
+  const [providerError, providers] = await discovery.fetchProviders({ signal });
+  if (providerError || !providers?.length) {
+    return {
+      data: null,
+      error: await getRequestErrorMessage(
+        providerError,
+        'Music providers are not available right now.',
+      ),
+    };
+  }
   const enabledSources = providers.filter(
     (provider) => roomType !== 'WATCH' || provider === 'youtube',
   );
 
-  if (!displayName) return { data: null, error: 'Enter a room name.' };
-
   if (enabledSources.length === 0) {
-    return { data: null, error: 'Providers are still loading.' };
+    return { data: null, error: 'YouTube is unavailable right now.' };
   }
 
   const [reservationError, reservation] = await requests.reserveRoom(
@@ -122,20 +127,4 @@ async function createRoom(
   }
 
   return { data: { roomId: room.id }, error: '' };
-}
-
-function isCreateRoomInput(input: unknown): input is CreateRoomInput {
-  if (!input || typeof input !== 'object' || !('intent' in input)) return false;
-
-  if (input.intent === 'generate') {
-    return 'prompt' in input && typeof input.prompt === 'string';
-  }
-
-  return (
-    input.intent === 'create' &&
-    'name' in input &&
-    typeof input.name === 'string' &&
-    'providers' in input &&
-    Array.isArray(input.providers)
-  );
 }

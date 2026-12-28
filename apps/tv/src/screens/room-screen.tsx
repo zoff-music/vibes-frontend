@@ -134,7 +134,6 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
           </View>
           <PlaybackStatus
             durationSeconds={currentPlaylistItem?.duration ?? 0}
-            hasRoom={Boolean(session.roomId)}
           />
         </View>
       </View>

@@ -12,15 +12,17 @@ what plays next. Use a browser or [get the Zoff apps](https://zoff.me/discovery/
 
 ## Development runtimes
 
-The DOM apps use Preact and `@kasperrt/smolter/preact`, with flat route modules
-under each app's `src/routes` (Tizen: `src/tizen/routes`). Smolter owns route
-matching, data requests, revalidation, and hydration; `@vibes/serve` supplies
+Platform, Cast, and Admin use Preact and `@kasperrt/smolter/preact`, with flat
+route modules under each app's `src/routes`. Smolter owns route matching,
+data requests, revalidation, and hydration. `@vibes/serve` supplies
 Express hosting, metrics, and Vite integration.
 
 Mobile uses Expo Router for native tabs, sheets, deep links, and screen navigation.
 Android TV uses Expo's root component and its existing single-screen room flow.
-Neither native bundle contains a second router or route registry. App hooks call
-the existing typed API handlers directly; Tizen keeps Smolter for DOM routing.
+Samsung Tizen mounts the TV renderer directly. Mobile and both TV renderers use
+typed request functions from app hooks. Desktop uses native Rust/Tauri commands
+and embeds the existing Platform pages. None of these native targets adds a
+Smolter router or a loader/action layer.
 
 | App | Command | Local URL |
 | --- | --- | --- |
@@ -97,9 +99,9 @@ subject to browser, device, and provider restrictions.
 | `@vibes/serve` | Node/Express serving, compression, metrics, and tracing |
 | `@vibes/tailwind` | Shared Tailwind configuration, theme tokens, and fonts |
 
-Apps do not import one another's UI. DOM REST reads and mutations belong in
-Smolter loaders/client loaders and actions/client actions, including Cast
-and Tizen. Native workflows compose the shared API from app-owned hooks.
+Apps do not import one another's UI. Platform, Cast, and Admin put REST
+reads and mutations in Smolter loaders/client loaders and actions/client actions.
+Native workflows compose the shared API from app-owned hooks.
 Components can trigger fetchers and subscribe to SSE without owning raw HTTP calls.
 
 ## Development
@@ -198,8 +200,8 @@ storage: it does not by itself guarantee retention of previous build files.
 
 ## Production deployment updates
 
-The DOM apps use [Smolter 0.6.2](https://github.com/kasperrt/smolter/releases/tag/v0.6.2)
-from the shared pnpm catalog without a local router patch.
+Platform, Cast, and Admin use the [Smolter](https://github.com/kasperrt/smolter)
+version pinned in the shared pnpm catalog.
 
 Platform, Admin and Cast each emit a per-build
 `_vibes-manifest.json`. The shared Express host serves it with

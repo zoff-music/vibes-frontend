@@ -907,9 +907,11 @@ and preferring Brotli for ties. Responses preserve the original MIME type,
 without sidecars retain the normal static-server path. Docker copies the full
 build output, including sidecars; no extra runtime compression tool is needed.
 
-DOM apps use Preact with the shared Smolter adapter and optional flat-file route
-manifest. React Compiler is disabled for these builds; native apps retain their
-React runtime. Compatibility imports resolve to Preact in web bundles. Measure
+Platform, Cast, and Admin use Preact with Smolter, flat route modules, and
+loaders and actions for REST. Platform keeps these rules when embedded in the
+Tauri shell. Mobile, TV, and Desktop use their own platform entrypoints.
+React Compiler is disabled for the web builds. Compatibility imports resolve
+to Preact in web bundles. Measure
 both transfer size and interaction performance when changing memoization.
 
 ### Route transitions (Smolter 0.5.6)

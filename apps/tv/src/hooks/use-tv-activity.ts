@@ -2,9 +2,9 @@ import { usePlaybackHeartbeat } from '@vibes/shared';
 import { useEffect } from 'react';
 import { reportActivity } from '@/requests/report-activity';
 
-export function useTvActivity(roomId: string) {
+export function useTvActivity(roomId: string | null) {
   useEffect(() => {
-    void reportActivity('trackPageview', roomId);
+    if (roomId !== null) void reportActivity('trackPageview', roomId);
   }, [roomId]);
 
   return usePlaybackHeartbeat(roomId, (id) =>

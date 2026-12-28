@@ -1,55 +1,42 @@
+import type { PlaylistItem } from '@vibes/models';
 import { useEffect, useState } from 'react';
-import {
-  loadRoomPlaybacks,
-  type TvRoomPlaybackEntry,
-} from '@/requests/load-room-playbacks';
+import { isAppVisible, subscribeToAppVisibility } from '@/lib/app-visibility';
+import { loadRoomPlaybacks } from '@/requests/load-room-playbacks';
 
-export function useRoomPlaybacks(
-  ids: readonly string[],
-): Record<string, TvRoomPlaybackEntry> {
-  const [playbacks, setPlaybacks] = useState<
-    Record<string, TvRoomPlaybackEntry>
-  >({});
-  const key = ids.join(',');
+const refreshMs = 60_000;
+
+export function useRoomPlaybacks(ids: readonly string[]) {
+  const [playbacks, setPlaybacks] = useState(
+    () => new Map<string, PlaylistItem | null>(),
+  );
 
   useEffect(() => {
-    if (!key) return;
-    const roomIds = key.split(',').filter(Boolean);
-    const controller = new AbortController();
+    if (!ids.length) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let controller: AbortController | undefined;
 
-    const applyIncoming = (incoming: Record<string, TvRoomPlaybackEntry>) => {
-      if (controller.signal.aborted) return;
-      setPlaybacks((previous) => {
-        let changed = false;
-        const merged: Record<string, TvRoomPlaybackEntry> = { ...previous };
-        for (const [id, entry] of Object.entries(incoming)) {
-          const prev = previous[id];
-          const same =
-            prev &&
-            prev.playback.currentPlaylistItem?.id ===
-              entry.playback.currentPlaylistItem?.id &&
-            prev.playback.isPlaying === entry.playback.isPlaying;
-          if (!same) {
-            merged[id] = entry;
-            changed = true;
-          }
-        }
-        return changed ? merged : previous;
-      });
+    const refresh = async () => {
+      const request = new AbortController();
+      controller = request;
+      const items = await loadRoomPlaybacks(ids, request.signal);
+      if (request.signal.aborted) return;
+      setPlaybacks(items);
+      timer = setTimeout(refresh, refreshMs);
     };
-
-    void loadRoomPlaybacks(roomIds, controller.signal).then(applyIncoming);
-    const timer = setInterval(() => {
-      void loadRoomPlaybacks(roomIds, controller.signal, true).then(
-        applyIncoming,
-      );
-    }, 60_000);
-
+    const stop = () => {
+      controller?.abort();
+      clearTimeout(timer);
+    };
+    const unsubscribe = subscribeToAppVisibility((visible) => {
+      stop();
+      if (visible) void refresh();
+    });
+    if (isAppVisible()) void refresh();
     return () => {
-      controller.abort();
-      clearInterval(timer);
+      unsubscribe();
+      stop();
     };
-  }, [key]);
+  }, [ids]);
 
   return playbacks;
 }

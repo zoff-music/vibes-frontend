@@ -1,8 +1,6 @@
 import {
   generatedPlaylistPromptMaxLength,
   limitRoomEntry,
-  type PlaylistItem,
-  type RoomType,
   roomNameMaxLength,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
@@ -21,7 +19,7 @@ import {
   musicIcon,
   watchIcon,
 } from '@vibes/ui/shared';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Image,
   ScrollView,
@@ -31,8 +29,6 @@ import {
 } from 'react-native';
 import { RoomSuggestions } from '@/components/room-suggestions';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
-import { useRoomBrowser } from '@/hooks/use-room-browser';
-import { useRoomPlaybacks } from '@/hooks/use-room-playbacks';
 import { useTvLibrary } from '@/hooks/use-tv-library';
 import type { TvSessionActions, TvSessionState } from '@/hooks/use-tv-session';
 import { loadRoomSuggestions } from '@/requests/load-room-suggestions';
@@ -47,16 +43,6 @@ interface LandingScreenProps {
   onToggleAIMode: () => void;
   session: TvSessionState;
   sessionActions: TvSessionActions;
-}
-
-interface TvRoomCardItem {
-  id: string;
-  name: string;
-  roomType: RoomType;
-  listenerCount?: number;
-  playlistItemCount?: number;
-  currentPlaylistItem?: PlaylistItem | null;
-  hasInlinePlayback?: boolean;
 }
 
 const roomTypeOptions: readonly { id: TvRoomTypeFilter; label: string }[] = [
@@ -77,10 +63,19 @@ export function LandingScreen({
   const [composerOpen, setComposerOpen] = useState(false);
   const [value, setValue] = useState('');
   const [focusedCardId, setFocusedCardId] = useState<string | null>(null);
-  const [browser, loadPage] = useRoomBrowser(session.roomType);
-  const [{ activeTab, query }, { selectTab, search, setQuery, goToPage }] =
-    useTvLibrary(session.roomType, loadPage);
-  const browseLoading = activeTab === 'browse' && browser.loading;
+  const [
+    {
+      activeTab,
+      cards,
+      query,
+      result,
+      totalCount,
+      playbacks,
+      error: libraryError,
+      loading: browseLoading,
+    },
+    { selectTab, search, setQuery, goToPage },
+  ] = useTvLibrary(session.roomType, session.recentRooms);
   const generationMessage = useGenerationMessage(isAIMode && session.loading);
   const [composerBottom, setComposerBottom] = useState(0);
   const suggestions = useRoomSuggestionSearch(
@@ -94,53 +89,6 @@ export function LandingScreen({
   const suggestionsShown =
     composerOpen && composerBottom > 0 && suggestions.length > 0;
 
-  const cards: TvRoomCardItem[] = useMemo(() => {
-    if (activeTab === 'recent') {
-      return session.recentRooms
-        .filter(
-          (room) =>
-            session.roomType === 'ALL' || room.roomType === session.roomType,
-        )
-        .map((room) => ({
-          id: room.id,
-          name: room.name,
-          roomType: room.roomType,
-        }));
-    }
-
-    const source =
-      activeTab === 'browse'
-        ? (browser.result?.rooms ?? [])
-        : session.publicRooms;
-
-    return source.slice(0, 12).map((room) => ({
-      id: room.id,
-      name: room.name,
-      roomType: room.roomType,
-      listenerCount: room.listenerCount,
-      playlistItemCount: room.playlistItemCount,
-      ...(room.currentPlaylistItem !== undefined && {
-        currentPlaylistItem: room.currentPlaylistItem,
-        hasInlinePlayback: true,
-      }),
-    }));
-  }, [
-    activeTab,
-    browser.result?.rooms,
-    session.publicRooms,
-    session.recentRooms,
-    session.roomType,
-  ]);
-
-  const missingPlaybackIds = useMemo(
-    () =>
-      cards
-        .filter((card) => !card.hasInlinePlayback)
-        .slice(0, 12)
-        .map((card) => card.id),
-    [cards],
-  );
-  const playbacks = useRoomPlaybacks(missingPlaybackIds);
   const roomRows = chunkItems(cards, gridColumns);
 
   const submit = () => {
@@ -150,11 +98,7 @@ export function LandingScreen({
       return;
     }
 
-    const joinOrCreate = async () => {
-      const result = await sessionActions.loadRoom(value);
-      if (result === 'notFound') await sessionActions.createRoom(value);
-    };
-    void joinOrCreate();
+    void sessionActions.joinOrCreateRoom(value);
   };
 
   const { placeholder, submitLabel } = getTvRoomEntry(
@@ -175,13 +119,6 @@ export function LandingScreen({
     }
     setComposerOpen(true);
   };
-
-  const totalCount =
-    activeTab === 'browse'
-      ? (browser.result?.total ?? 0)
-      : activeTab === 'discover'
-        ? session.publicTotal
-        : cards.length;
 
   return (
     <ScrollView
@@ -369,7 +306,7 @@ export function LandingScreen({
                 tone="secondary"
                 selected={session.roomType === option.id}
                 onPress={() => {
-                  void sessionActions.changeRoomType(option.id);
+                  sessionActions.changeRoomType(option.id);
                 }}
               />
             ))}
@@ -387,14 +324,12 @@ export function LandingScreen({
         {(browseLoading || session.loading) && cards.length === 0 && (
           <NativeCopy muted>Loading rooms…</NativeCopy>
         )}
-        {activeTab === 'browse' && Boolean(browser.error) && (
-          <NativeCopy>{browser.error}</NativeCopy>
-        )}
+        {Boolean(libraryError) && <NativeCopy>{libraryError}</NativeCopy>}
 
         {!browseLoading &&
           !session.loading &&
           !session.error &&
-          (activeTab !== 'browse' || !browser.error) &&
+          !libraryError &&
           cards.length === 0 && (
             <View className="border-tv-border bg-tv-card items-center gap-3 rounded-3xl border-2 px-10 py-14">
               <Text className="font-heading text-tv-text text-2xl font-bold">
@@ -419,9 +354,10 @@ export function LandingScreen({
               className={classNames('flex-row', compact ? 'gap-4' : 'gap-6')}
             >
               {row.map((room, colIndex) => {
-                const currentItem = room.hasInlinePlayback
-                  ? (room.currentPlaylistItem ?? null)
-                  : (playbacks[room.id]?.playback.currentPlaylistItem ?? null);
+                const currentItem =
+                  room.currentPlaylistItem !== undefined
+                    ? room.currentPlaylistItem
+                    : (playbacks.get(room.id) ?? null);
                 const labels = getRoomLabels(room.roomType);
                 const focused = focusedCardId === room.id;
 
@@ -545,39 +481,32 @@ export function LandingScreen({
           ))}
         </View>
 
-        {activeTab === 'browse' &&
-          browser.result &&
-          browser.result.total > 12 && (
-            <View className="flex-row items-center justify-between gap-4 pt-2">
-              <NativeButton
-                shape="pill"
-                focusable={!suggestionsShown}
-                label="Previous"
-                tone="secondary"
-                size="compact"
-                disabled={browseLoading || browser.result.from === 0}
-                onPress={() =>
-                  goToPage(Math.max(0, (browser.result?.from ?? 0) - 12))
-                }
-              />
-              <NativeCopy muted>
-                Page {Math.floor(browser.result.from / 12) + 1} of{' '}
-                {Math.ceil(browser.result.total / 12)}
-              </NativeCopy>
-              <NativeButton
-                shape="pill"
-                focusable={!suggestionsShown}
-                label="Next"
-                tone="secondary"
-                size="compact"
-                disabled={
-                  browseLoading ||
-                  browser.result.from + 12 >= browser.result.total
-                }
-                onPress={() => goToPage((browser.result?.from ?? 0) + 12)}
-              />
-            </View>
-          )}
+        {activeTab === 'browse' && result && result.total > 12 && (
+          <View className="flex-row items-center justify-between gap-4 pt-2">
+            <NativeButton
+              shape="pill"
+              focusable={!suggestionsShown}
+              label="Previous"
+              tone="secondary"
+              size="compact"
+              disabled={browseLoading || result.from === 0}
+              onPress={() => goToPage(Math.max(0, (result?.from ?? 0) - 12))}
+            />
+            <NativeCopy muted>
+              Page {Math.floor(result.from / 12) + 1} of{' '}
+              {Math.ceil(result.total / 12)}
+            </NativeCopy>
+            <NativeButton
+              shape="pill"
+              focusable={!suggestionsShown}
+              label="Next"
+              tone="secondary"
+              size="compact"
+              disabled={browseLoading || result.from + 12 >= result.total}
+              onPress={() => goToPage((result?.from ?? 0) + 12)}
+            />
+          </View>
+        )}
         {suggestionsShown && (
           <RoomSuggestions
             rooms={suggestions}

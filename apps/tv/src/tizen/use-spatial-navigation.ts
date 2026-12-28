@@ -1,11 +1,24 @@
 import { useEffect } from 'preact/compat';
 
-export function useSpatialNavigation() {
+const samsungBackKey = 10009;
+
+export function useSpatialNavigation(onBack: (() => void) | null = null) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const direction = getDirection(event.key);
+      if (event.defaultPrevented || event.isComposing) return;
+      if (
+        onBack &&
+        (event.keyCode === samsungBackKey ||
+          event.key === 'Escape' ||
+          event.key === 'GoBack')
+      ) {
+        event.preventDefault();
+        onBack();
+        return;
+      }
 
-      if (!direction || event.defaultPrevented || event.isComposing) return;
+      const direction = getDirection(event.key);
+      if (!direction) return;
 
       // Left and Right edit text until the caret reaches the corresponding edge.
       const field = document.activeElement;
@@ -45,7 +58,7 @@ export function useSpatialNavigation() {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [onBack]);
 }
 
 type Direction = 'down' | 'left' | 'right' | 'up';
