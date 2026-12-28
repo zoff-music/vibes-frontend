@@ -11,11 +11,12 @@ import appConfig from '../../app.json';
 
 export const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'https://zoff.me';
 const nativeFetch = Platform.OS === 'ios' ? globalThis.fetch : expoFetch;
+const userAgent = `ZoffMobile/${appConfig.expo.version} (${Platform.OS} ${Platform.Version})`;
 
 export const mobileAnalytics = createPlausibleClient({
   apiOrigin: apiUrl,
   fetcher: nativeFetch,
-  userAgent: `ZoffMobile/${appConfig.expo.version} (${Platform.OS} ${Platform.Version})`,
+  userAgent,
 });
 
 export const mobileApi = createApiClientWithBaseUrl(apiUrl, {
@@ -24,6 +25,9 @@ export const mobileApi = createApiClientWithBaseUrl(apiUrl, {
 
 export const mobileApiV3 = createApiV3ClientWithBaseUrl(apiUrl, {
   fetcher: nativeFetch,
+  // Android's default OkHttp agent is identical on phones and TVs.
+  customHeaders:
+    Platform.OS === 'android' ? { 'User-Agent': userAgent } : undefined,
 });
 
 export function createRemoteApi(remoteId: string, controllerToken: string) {
