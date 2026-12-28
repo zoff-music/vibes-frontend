@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, StatusBar, View } from 'react-native';
 import { TvLoadingScreen } from '@/components/tv-loading-screen';
 import { useTvSession } from '@/hooks/use-tv-session';
-import { tvAnalytics } from '@/lib/analytics';
+import { tvAnalytics } from '@/lib/api';
 import { LandingScreen } from '@/screens/landing-screen';
 import { RoomScreen } from '@/screens/room-screen';
 import appConfig from '../../app.json';

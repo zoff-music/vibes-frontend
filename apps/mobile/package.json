@@ -68,6 +68,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
     "@types/react": "19.3.3",
+    "@vibes/tailwind": "workspace:*",
     "postcss": "8.5.35",
     "typescript": "~7.0.2"
   },

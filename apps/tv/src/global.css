@@ -2,7 +2,7 @@
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css";
 @import "nativewind/theme";
-@import "../../../packages/tailwind/theme.css";
+@import "@vibes/tailwind/theme.css";
 @import "./tv-theme.css";
 @source "../../../packages/ui/src/native";
 

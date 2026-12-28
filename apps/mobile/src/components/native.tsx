@@ -193,12 +193,10 @@ export function Button({
 type FieldProps = Omit<ComponentProps<typeof NativeField>, 'shape'>;
 
 export const Field = forwardRef<TextInput, FieldProps>(function Field(
-  { autoCorrect = false, ...props },
+  { ...props },
   ref,
 ) {
-  return (
-    <NativeField {...props} autoCorrect={autoCorrect} shape="pill" ref={ref} />
-  );
+  return <NativeField {...props} shape="pill" ref={ref} />;
 });
 
 interface EmptyProps {

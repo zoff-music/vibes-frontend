@@ -4,7 +4,7 @@ import { DeviceType, deviceType } from 'expo-device';
 import { usePathname } from 'expo-router';
 import { type PropsWithChildren, useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
-import { mobileAnalytics } from '@/lib/analytics';
+import { mobileAnalytics } from '@/lib/api';
 import { useRoomSession } from '@/providers/app-provider';
 import appConfig from '../../../app.json';
 

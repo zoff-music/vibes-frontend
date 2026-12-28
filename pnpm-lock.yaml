@@ -578,6 +578,9 @@ importers:
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
+      '@vibes/tailwind':
+        specifier: workspace:*
+        version: link:../../packages/tailwind
       postcss:
         specifier: 8.5.35
         version: 8.5.35
@@ -785,6 +788,9 @@ importers:
       '@vibes/serve':
         specifier: workspace:*
         version: link:../../packages/serve
+      '@vibes/tailwind':
+        specifier: workspace:*
+        version: link:../../packages/tailwind
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
