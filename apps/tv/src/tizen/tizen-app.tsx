@@ -3,12 +3,7 @@ import {
   useRevalidator,
   useSubmit,
 } from '@kasperrt/smolter/preact';
-import {
-  getRoomAnalyticsPath,
-  type PlausiblePageview,
-  plausibleClient,
-  useRoomEventsV3,
-} from '@vibes/api';
+import { useRoomEventsV3 } from '@vibes/api';
 import {
   type PlaybackStateV2,
   type PlaylistItem,
@@ -22,9 +17,9 @@ import {
   PlaybackActivityProvider,
   safeWrap,
   synchronizeServerClock,
-  usePlaybackHeartbeat,
   usePlaybackStore,
 } from '@vibes/shared';
+import { usePageActivity } from '@vibes/ui/web';
 import {
   useCallback,
   useEffect,
@@ -42,7 +37,6 @@ import {
   type RecentTvRoom,
   rememberRecentTvRoom,
 } from '@/utils/recent-rooms';
-import appConfig from '../../app.json';
 
 const recentStorageKey = 'zoff.tizen.recent-rooms';
 
@@ -98,22 +92,11 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
       return next;
     });
   }, [room]);
-  const pageview = useMemo<PlausiblePageview>(
-    () => ({
-      path: loaderData.roomId ? getRoomAnalyticsPath(loaderData.roomId) : '/tv',
-      surface: 'tv',
-      app_platform: 'tizen',
-      device_class: 'tv',
-      app_version: appConfig.expo.version,
-    }),
-    [loaderData.roomId],
-  );
-  useEffect(() => {
-    void plausibleClient.trackPageview(pageview);
-  }, [pageview]);
-  const heartbeat = usePlaybackHeartbeat(loaderData.roomId, () =>
-    plausibleClient.trackPlayback(pageview),
-  );
+  const heartbeat = usePageActivity({
+    surface: 'tv',
+    roomId: loaderData.roomId,
+  });
+
   useEffect(() => {
     const snapshot = loaderData.snapshot;
     setRoom(snapshot?.room ?? null);

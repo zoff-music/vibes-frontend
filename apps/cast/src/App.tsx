@@ -1,11 +1,5 @@
-import {
-  getRoomAnalyticsPath,
-  type PlausiblePageview,
-  plausibleClient,
-} from '@vibes/api';
-import { PlaybackActivityProvider, usePlaybackHeartbeat } from '@vibes/shared';
-import { DebugConsole, ToastViewport } from '@vibes/ui/web';
-import { useEffect, useMemo } from 'preact/compat';
+import { PlaybackActivityProvider } from '@vibes/shared';
+import { DebugConsole, ToastViewport, usePageActivity } from '@vibes/ui/web';
 import { ActiveView } from './components/ActiveView';
 import { CastErrorBoundary } from './components/CastErrorBoundary';
 import { CastProvider, useCast } from './components/CastProvider';
@@ -15,21 +9,7 @@ import type { CastLoaderData } from './routes/$/clientLoader';
 const CastAppContent = () => {
   const { currentPlaylistItem, debugMode, roomId } = useCast();
 
-  const pageview = useMemo<PlausiblePageview>(
-    () => ({
-      path: roomId ? getRoomAnalyticsPath(roomId) : '/casting/receiver',
-      surface: 'cast',
-      app_platform: 'google-cast',
-      device_class: 'tv',
-    }),
-    [roomId],
-  );
-  useEffect(() => {
-    void plausibleClient.trackPageview(pageview);
-  }, [pageview]);
-  const heartbeat = usePlaybackHeartbeat(roomId, () =>
-    plausibleClient.trackPlayback(pageview),
-  );
+  const heartbeat = usePageActivity({ surface: 'cast', roomId });
 
   return (
     <>

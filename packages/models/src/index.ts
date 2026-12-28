@@ -18,5 +18,11 @@ export * from './schemas/session';
 export * from './schemas/songs';
 export * from './schemas/stats';
 export * from './schemas/tv-player';
+export type {
+  ActivityIntent,
+  PlausibleEventBody,
+  PlausiblePageview,
+  PlausibleSurface,
+} from './types/activities';
 export * from './types/casting';
 export type { RoomSnapshot } from './types/room-snapshot';

@@ -3,14 +3,18 @@ import { createDataRouter, RouterProvider } from '@kasperrt/smolter/preact';
 import { render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { activityAction } from '../../../constants/activities';
+import { clientAction } from '../../resources.activities/clientAction';
+import { shouldRevalidate } from '../shouldRevalidate';
 import { PairRemote } from './PairRemote';
 
 vi.mock('../hooks/useScanner', () => ({
   useScanner: () => ({ scanning: false }),
 }));
 
+const trackPageview = vi.hoisted(() => vi.fn());
 vi.mock('@vibes/api', () => ({
-  plausibleClient: { trackPageview: vi.fn() },
+  plausibleClient: { trackPageview },
 }));
 
 const root = document.createElement('div');
@@ -26,8 +30,10 @@ it('advances from the remote ID to the code and submits one complete pair', asyn
   const path = '/remotes/join';
   const router = createDataRouter(
     [
+      { path: activityAction, clientAction },
       {
         path,
+        shouldRevalidate,
         clientAction: async ({ request }) => {
           const form = await request.formData();
           submit(form.get('remoteId'), form.get('pairingCode'));
@@ -44,6 +50,11 @@ it('advances from the remote ID to the code and submits one complete pair', asyn
     </RouterProvider>,
     root,
   );
+  await expect
+    .poll(() => trackPageview.mock.calls)
+    .toEqual([
+      [{ path: '/remotes', surface: 'remote', app_platform: 'browser' }],
+    ]);
   const id = page.getByLabelText('Remote ID');
   const code = page.getByLabelText('Pairing code');
   const pair = page.getByRole('button', { name: 'Pair remote' });

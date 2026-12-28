@@ -1,15 +1,13 @@
-import { getRoomAnalyticsPath, type PlausiblePageview } from '@vibes/api';
-import { PlaybackActivityProvider, usePlaybackHeartbeat } from '@vibes/shared';
+import { PlaybackActivityProvider } from '@vibes/shared';
 import { msw98uiBoldFontFamily, msw98uiFontFamily } from '@vibes/ui/shared';
 import { useFonts } from 'expo-font';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, StatusBar, View } from 'react-native';
 import { TvLoadingScreen } from '@/components/tv-loading-screen';
+import { useTvActivity } from '@/hooks/use-tv-activity';
 import { useTvSession } from '@/hooks/use-tv-session';
-import { tvAnalytics } from '@/lib/api';
 import { LandingScreen } from '@/screens/landing-screen';
 import { RoomScreen } from '@/screens/room-screen';
-import appConfig from '../../app.json';
 import '@/global.css';
 
 export function TvHome() {
@@ -20,22 +18,7 @@ export function TvHome() {
   const [session, sessionActions] = useTvSession();
   const [isAIMode, setIsAIMode] = useState(false);
 
-  const pageview = useMemo<PlausiblePageview>(
-    () => ({
-      path: session.roomId ? getRoomAnalyticsPath(session.roomId) : '/tv',
-      surface: 'tv',
-      app_platform: 'android-tv',
-      device_class: 'tv',
-      app_version: appConfig.expo.version,
-    }),
-    [session.roomId],
-  );
-  useEffect(() => {
-    void tvAnalytics.trackPageview(pageview);
-  }, [pageview]);
-  const heartbeat = usePlaybackHeartbeat(session.roomId, () =>
-    tvAnalytics.trackPlayback(pageview),
-  );
+  const heartbeat = useTvActivity(session.roomId);
 
   useEffect(() => {
     if (!session.roomId) return;

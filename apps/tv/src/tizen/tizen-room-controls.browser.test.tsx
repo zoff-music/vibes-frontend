@@ -1,6 +1,8 @@
 import { createDataRouter, RouterProvider } from '@kasperrt/smolter/preact';
+import { plausibleClient } from '@vibes/api';
 import type { RoomV2 } from '@vibes/models';
 import { DEFAULT_ROOM_SETTINGS } from '@vibes/shared';
+import { usePageActivity } from '@vibes/ui/web';
 import { render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -18,6 +20,11 @@ afterEach(() => {
   post.mockReset();
 });
 
+function PlaybackActivity() {
+  usePageActivity({ roomId: 'Café & Jazz', surface: 'tv' });
+  return null;
+}
+
 it.each([true, false])(
   'respects TV skip permission %s on the current session',
   async (skipAllowed) => {
@@ -34,6 +41,9 @@ it.each([true, false])(
       hasPassword: false,
       settings: { ...DEFAULT_ROOM_SETTINGS, skipAllowed },
     };
+    const track = vi
+      .spyOn(plausibleClient, 'trackPageview')
+      .mockResolvedValue();
     const router = createDataRouter(
       [{ path: '/', clientAction, shouldRevalidate }],
       { url: new URL('/?room=cafe', location.origin).href },
@@ -45,6 +55,7 @@ it.each([true, false])(
     ]);
     render(
       <RouterProvider router={router}>
+        <PlaybackActivity />
         <TizenRoomControls
           room={room}
           roomId={room.id}
@@ -54,6 +65,19 @@ it.each([true, false])(
       </RouterProvider>,
       root,
     );
+    await expect
+      .poll(() => track.mock.calls)
+      .toEqual([
+        [
+          {
+            app_platform: 'tizen',
+            app_version: expect.any(String),
+            device_class: 'tv',
+            path: '/caf%C3%A9%20%26%20jazz',
+            surface: 'tv',
+          },
+        ],
+      ]);
     const button = page.getByRole('button', { name: 'Skip' });
     if (!skipAllowed) {
       await expect.element(button).toBeDisabled();

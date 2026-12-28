@@ -3,12 +3,15 @@ import {
   createApiClient,
   getAPIErrorMessage,
   getRateLimitMessage,
+  getRoomAnalyticsPath,
+  plausibleClient,
 } from '@vibes/api';
+import type { ActivityIntent } from '@vibes/models';
 import { safeWrapAsync } from '@vibes/shared';
 
 export interface CastActionData {
   error?: string;
-  intent: 'reportPlaybackFailure';
+  intent: 'reportPlaybackFailure' | ActivityIntent;
   ok: boolean;
 }
 
@@ -27,6 +30,21 @@ export async function clientAction({
 
   const castToken = formData.get('castToken');
   const roomId = formData.get('roomId');
+  const intent = formData.get('intent');
+  if (intent === 'trackPageview' || intent === 'trackPlayback') {
+    if (typeof roomId !== 'string' || (intent === 'trackPlayback' && !roomId)) {
+      return { intent, ok: false };
+    }
+
+    await plausibleClient[intent]({
+      path: roomId ? getRoomAnalyticsPath(roomId) : '/casting/receiver',
+      surface: 'cast',
+      app_platform: 'google-cast',
+      device_class: 'tv',
+    });
+    return { intent, ok: true };
+  }
+
   const playlistItemId = formData.get('playlistItemId');
 
   if (

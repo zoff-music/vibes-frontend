@@ -2,7 +2,12 @@ import {
   type ClientActionFunctionArgs,
   redirect,
 } from '@kasperrt/smolter/preact';
-import { getHttpError, getRequestErrorMessage } from '@vibes/api';
+import {
+  getHttpError,
+  getRequestErrorMessage,
+  getRoomAnalyticsPath,
+  plausibleClient,
+} from '@vibes/api';
 import type {
   Providers,
   RoomType,
@@ -10,6 +15,7 @@ import type {
 } from '@vibes/models';
 import { DEFAULT_ROOM_SETTINGS, safeWrapAsync } from '@vibes/shared';
 import { tizenApi } from '@/tizen/api';
+import appConfig from '../../../../app.json';
 
 export interface TizenSessionActionData {
   error: string;
@@ -32,6 +38,22 @@ export async function clientAction({
   }
 
   const intent = String(formData.get('intent') ?? '');
+  if (intent === 'trackPageview' || intent === 'trackPlayback') {
+    const roomId = formData.get('roomId');
+    if (typeof roomId !== 'string' || (intent === 'trackPlayback' && !roomId)) {
+      return { error: 'Invalid TV activity.' };
+    }
+
+    await plausibleClient[intent]({
+      path: roomId ? getRoomAnalyticsPath(roomId) : '/tv',
+      surface: 'tv',
+      app_platform: 'tizen',
+      device_class: 'tv',
+      app_version: appConfig.expo.version,
+    });
+    return { error: '' };
+  }
+
   const value = String(formData.get('value') ?? '').trim();
   if (intent === 'skip') return skipRoomItem(value, request);
 
