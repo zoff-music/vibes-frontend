@@ -4,9 +4,8 @@ import {
   roomNameMaxLength,
 } from '@vibes/models';
 import { getProviderItemUrl } from '@vibes/shared';
-import { NativeProviderAttributionMark } from '@vibes/ui/native';
+import { NativeArtwork, NativeProviderAttributionMark } from '@vibes/ui/native';
 import { getRoomLabels } from '@vibes/ui/shared';
-import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 import {
   Button,
@@ -152,13 +151,10 @@ export function RemoteControl({
                     <View className="flex-row items-center gap-3">
                       {currentPlaylistItem?.thumbnailUrl && (
                         <View className="size-20 overflow-hidden rounded-lg bg-black">
-                          <Image
+                          <NativeArtwork
                             accessibilityLabel={`Thumbnail for ${currentPlaylistItem.title}`}
-                            cachePolicy="memory-disk"
-                            contentFit="cover"
                             recyclingKey={currentPlaylistItem.id}
                             source={currentPlaylistItem.thumbnailUrl}
-                            style={thumbnailImageStyle}
                           />
                         </View>
                       )}
@@ -247,8 +243,3 @@ export function RemoteControl({
     </Screen>
   );
 }
-
-const thumbnailImageStyle = {
-  height: '100%' as const,
-  width: '100%' as const,
-};

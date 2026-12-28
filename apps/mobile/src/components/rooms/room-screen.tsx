@@ -8,13 +8,13 @@ import {
 } from '@vibes/shared';
 import { useMutation } from '@vibes/shared/use-request';
 import {
+  NativeArtwork,
   NativeExplicitBadge,
   NativeKeyboardAvoidingView,
   NativeProviderAttributionMark,
   NativePressable as Pressable,
 } from '@vibes/ui/native';
 import { getRoomLabels } from '@vibes/ui/shared';
-import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, Share, Text, View } from 'react-native';
@@ -284,12 +284,9 @@ export function RoomScreen() {
         <View className="flex-row items-center gap-3">
           {!playerEnabled && current?.thumbnailUrl && (
             <View className="size-13 shrink-0 overflow-hidden rounded-lg bg-black">
-              <ExpoImage
-                cachePolicy="memory-disk"
-                contentFit="cover"
+              <NativeArtwork
                 recyclingKey={current.id}
                 source={current.thumbnailUrl}
-                style={thumbnailImageStyle}
               />
             </View>
           )}
@@ -671,7 +668,3 @@ export function RoomScreen() {
 
 const roomHeaderBreakpoint = 600;
 const playbackResetPositionThresholdMs = 5_000;
-const thumbnailImageStyle = {
-  height: '100%' as const,
-  width: '100%' as const,
-};

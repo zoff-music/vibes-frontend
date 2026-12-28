@@ -1,8 +1,7 @@
 import type { PlaylistItem, RoomType } from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import { NativePressable as Pressable } from '@vibes/ui/native';
+import { NativeArtwork, NativePressable as Pressable } from '@vibes/ui/native';
 import { formatRoomQueueCount, getRoomLabels } from '@vibes/ui/shared';
-import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 import { ZoffIcon } from '@/components/zoff-icon';
 import { useAppTheme } from '@/hooks/use-app-theme';
@@ -85,13 +84,7 @@ export function RoomLibraryItem({
           )}
         >
           {item?.thumbnailUrl && (
-            <Image
-              cachePolicy="memory-disk"
-              contentFit="cover"
-              recyclingKey={item.id}
-              source={item.thumbnailUrl}
-              style={coverImageStyle}
-            />
+            <NativeArtwork recyclingKey={item.id} source={item.thumbnailUrl} />
           )}
           {!item?.thumbnailUrl && (
             <View className="size-full items-center justify-center">
@@ -182,5 +175,3 @@ export function RoomLibraryItem({
     </View>
   );
 }
-
-const coverImageStyle = { height: '100%' as const, width: '100%' as const };

@@ -1,5 +1,6 @@
 import { classNames } from '@vibes/shared';
 import {
+  NativeArtwork,
   NativeButton,
   NativeExplicitBadge,
   NativeIcon,
@@ -13,7 +14,6 @@ import {
   getScreenQueueCount,
   voteIcon,
 } from '@vibes/ui/shared';
-import { Image } from 'expo-image';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -103,12 +103,9 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                   compact ? 'size-12' : 'size-14',
                 )}
               >
-                <Image
-                  cachePolicy="memory-disk"
-                  contentFit="cover"
+                <NativeArtwork
                   recyclingKey={currentPlaylistItem.id}
                   source={currentPlaylistItem.thumbnailUrl}
-                  style={thumbnailImageStyle}
                 />
               </View>
             )}
@@ -218,12 +215,9 @@ export function RoomScreen({ session, sessionActions }: RoomScreenProps) {
                         {index + 1}
                       </Text>
                       <View className="border-tv-border size-11 shrink-0 overflow-hidden rounded-lg border bg-black">
-                        <Image
-                          cachePolicy="memory-disk"
-                          contentFit="cover"
+                        <NativeArtwork
                           recyclingKey={playlistItem.id}
                           source={playlistItem.thumbnailUrl}
-                          style={thumbnailImageStyle}
                         />
                       </View>
                       <View className="min-w-0 flex-1 justify-center gap-0.5">
@@ -308,7 +302,3 @@ const compactScreenWidth = 1100;
 const compactScreenHeight = 560;
 const compactQueueTrackHeight = 72;
 const defaultQueueTrackHeight = 80;
-const thumbnailImageStyle = {
-  height: '100%' as const,
-  width: '100%' as const,
-};

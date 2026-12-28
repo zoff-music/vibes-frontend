@@ -8,6 +8,7 @@ import {
 import { classNames } from '@vibes/shared';
 import { useRoomSuggestionSearch } from '@vibes/shared/use-room-suggestion-search';
 import {
+  NativeArtwork,
   NativeButton,
   NativeCopy,
   NativeField,
@@ -20,7 +21,6 @@ import {
   musicIcon,
   watchIcon,
 } from '@vibes/ui/shared';
-import { Image as ExpoImage } from 'expo-image';
 import { useMemo, useState } from 'react';
 import {
   Image,
@@ -457,12 +457,9 @@ export function LandingScreen({
                         )}
                       >
                         {currentItem?.thumbnailUrl && (
-                          <ExpoImage
-                            cachePolicy="memory-disk"
-                            contentFit="cover"
+                          <NativeArtwork
                             recyclingKey={currentItem.id}
                             source={currentItem.thumbnailUrl}
-                            style={coverImageStyle}
                           />
                         )}
                         {!currentItem?.thumbnailUrl && (
@@ -598,5 +595,4 @@ const gridColumns = 3;
 const spacerSlots = ['spacer-1', 'spacer-2'] as const;
 const compactScreenWidth = 1100;
 const compactScreenHeight = 560;
-const coverImageStyle = { height: '100%' as const, width: '100%' as const };
 const focusedCardScaleStyle = { transform: [{ scale: 1.03 }] };

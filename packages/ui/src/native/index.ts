@@ -1,4 +1,5 @@
 export { KeyboardAvoidingView as NativeKeyboardAvoidingView } from 'react-native-css/components/KeyboardAvoidingView';
+export { NativeArtwork } from './components/NativeArtwork';
 export { NativeChatConversation } from './components/NativeChatConversation';
 export { NativeExplicitBadge } from './components/NativeExplicitBadge';
 export {

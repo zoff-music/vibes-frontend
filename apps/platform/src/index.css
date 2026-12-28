@@ -371,7 +371,7 @@ html[data-shell="desktop"].boot-compact #root:empty {
 /* Keep row geometry in sync with the virtualized desktop queue. */
 .desktop-queue-row {
   display: flex;
-  height: var(--queue-row-height);
+  height: 58px;
   align-items: center;
   gap: 0.625rem;
   padding: 0 0.5rem;
