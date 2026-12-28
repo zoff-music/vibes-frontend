@@ -67,5 +67,5 @@ export function useTvRoomEvents(roomId: string) {
     }),
     [],
   );
-  useRoomEventsV3(roomId || undefined, callbacks, tvApiV3);
+  useRoomEventsV3(roomId || undefined, callbacks, tvApiV3, { client: 'tv' });
 }

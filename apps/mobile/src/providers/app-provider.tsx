@@ -519,7 +519,9 @@ export function AppProvider({ children }: PropsWithChildren) {
     ],
   );
 
-  useRoomEventsV3(roomId || undefined, roomEventCallbacks, mobileApiV3);
+  useRoomEventsV3(roomId || undefined, roomEventCallbacks, mobileApiV3, {
+    client: 'mobile',
+  });
 
   useRemoteEvents({
     client: mobileApi,

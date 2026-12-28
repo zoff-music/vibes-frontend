@@ -2,6 +2,8 @@ import {
   adminChangelogReactionResultSchema,
   adminChangelogReactionSearchSchema,
   adminCreateUserRequestSchema,
+  adminListenerPageSchema,
+  adminListenerSearchSchema,
   adminListenerUsageSchema,
   adminLoginRequestSchema,
   adminMessageUsageSchema,
@@ -90,6 +92,12 @@ const endpoints = {
   '/admin/searches/usage': {
     get: {
       response: adminSearchUsageSchema,
+    },
+  },
+  '/admin/listeners': {
+    get: {
+      $search: adminListenerSearchSchema,
+      response: adminListenerPageSchema,
     },
   },
   '/admin/listeners/usage': {

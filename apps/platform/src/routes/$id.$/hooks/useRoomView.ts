@@ -281,7 +281,9 @@ export function useRoomView(loaderData: RoomLoaderData, minimized = false) {
     ],
   );
 
-  useRoomEventsV3(isSSR ? undefined : id, sseCallbacks);
+  useRoomEventsV3(isSSR ? undefined : id, sseCallbacks, undefined, {
+    client: isDesktop ? 'desktop' : 'web',
+  });
 
   const handleCloseAddPlaylistItem = useCallback(() => open(''), [open]);
   const handleCloseCast = useCallback(() => open(''), [open]);

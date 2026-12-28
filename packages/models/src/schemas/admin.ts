@@ -2,6 +2,35 @@ import * as v from 'valibot';
 import { objectInputSchema } from './object-input';
 import { roomTypeSchema } from './room';
 
+export const adminListenerSearchSchema = /* @__PURE__ */ v.object({
+  from: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  to: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+});
+
+export const adminListenerPageSchema = /* @__PURE__ */ v.object({
+  ...adminListenerSearchSchema.entries,
+  total: v.number(),
+  count: v.number(),
+  entries: v.array(
+    v.object({
+      name: v.string(),
+      roomName: v.string(),
+      roomId: v.string(),
+      client: v.picklist([
+        'web',
+        'mobile',
+        'desktop',
+        'tv',
+        'embed',
+        'mcp',
+        'cast',
+        'unknown',
+      ]),
+    }),
+  ),
+});
+export type AdminListenerPage = v.InferOutput<typeof adminListenerPageSchema>;
+
 export const adminRoomSummaryV2Schema = /* @__PURE__ */ v.object({
   flagged: v.optional(v.boolean()),
   flaggedAt: v.optional(v.string()),

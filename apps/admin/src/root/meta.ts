@@ -13,7 +13,11 @@ export const adminMeta: MetaFunction<typeof loader> = ({
   }
 
   if (location.pathname === '/admin/users') {
-    title = 'Admin Users | Zoff';
+    title = 'Moderators | Zoff';
+  }
+
+  if (location.pathname === '/admin/users/listeners') {
+    title = 'Active Listeners | Zoff';
   }
 
   if (location.pathname === '/admin/logs') {

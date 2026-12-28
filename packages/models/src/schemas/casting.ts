@@ -98,6 +98,7 @@ const roomStreamQuery = /* @__PURE__ */ v.pipe(
   objectInputSchema,
   v.object({
     ...streamFields,
+    client: v.optional(v.picklist(['web', 'mobile', 'desktop', 'tv', 'embed'])),
     playlist: v.optional(v.picklist(['full', 'changes', 'none'])),
     members: v.optional(v.boolean()),
   }),
@@ -107,5 +108,5 @@ export const optionalRoomStreamQuerySchema = /* @__PURE__ */ v.optional(
 );
 export type RoomStreamSelection = Pick<
   v.InferOutput<typeof roomStreamQuery>,
-  'playlist' | 'members'
+  'playlist' | 'members' | 'client'
 >;

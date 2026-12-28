@@ -13,7 +13,7 @@ export function useRoomEventsV3(
   roomId: string | undefined,
   callbacks: RoomEventV3Callbacks,
   client: ApiV3Client = apiV3,
-  { playlist, members }: RoomStreamSelection = {},
+  { playlist, members, client: surface }: RoomStreamSelection = {},
 ) {
   const callbacksRef = useRef(callbacks);
   useEffect(() => {
@@ -54,8 +54,8 @@ export function useRoomEventsV3(
           onUsersUpdate: (value) => live().onUsersUpdate?.(value),
           onMembersUpdate: (value) => live().onMembersUpdate?.(value),
         },
-        playlist !== undefined || members !== undefined
-          ? { playlist, members }
+        playlist !== undefined || members !== undefined || surface !== undefined
+          ? { playlist, members, client: surface }
           : undefined,
       ).then(([error, stop]) => {
         if (!active) {
@@ -72,5 +72,5 @@ export function useRoomEventsV3(
       active = false;
       unsubscribe?.();
     };
-  }, [client, roomId, playlist, members]);
+  }, [client, roomId, playlist, members, surface]);
 }

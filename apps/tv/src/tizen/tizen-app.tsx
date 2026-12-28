@@ -182,7 +182,9 @@ export function TizenApp({ actionError, loaderData, loading }: TizenAppProps) {
     }),
     [revalidator, room?.mode],
   );
-  useRoomEventsV3(loaderData.roomId || undefined, callbacks, tizenApiV3);
+  useRoomEventsV3(loaderData.roomId || undefined, callbacks, tizenApiV3, {
+    client: 'tv',
+  });
 
   const submitRoomAction = useCallback(
     (intent: 'generate' | 'joinOrCreate', value: string) => {
