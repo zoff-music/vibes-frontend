@@ -2,8 +2,8 @@ import { useFetcher } from '@kasperrt/smolter/preact';
 import type { Providers, RoomV2 } from '@vibes/models';
 import { showToast, useRoomStore } from '@vibes/shared';
 import { useEffect, useState } from 'preact/compat';
+import type { RoomActionData } from '../../$id.$/clientAction';
 import { DesktopRoomSettings } from '../../$id.$/components/DesktopRoomSettingsPage';
-import type { RoomActionData } from '../../$id.$/utils/actions/clientAction';
 
 interface PreferencesRoomSettingsProps {
   room: RoomV2;

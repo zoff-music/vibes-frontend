@@ -2,7 +2,7 @@ import { useFetcher } from '@kasperrt/smolter/preact';
 import type { CastSession } from '@vibes/models';
 import { safeWrapAsync, showToast, usePlaybackStore } from '@vibes/shared';
 import { useCallback, useEffect, useRef } from 'preact/compat';
-import type { RoomActionData } from '../routes/$id.$/utils/actions/clientAction';
+import type { RoomActionData } from '../routes/$id.$/clientAction';
 import { useCastStore } from '../stores/castStore';
 
 type SyncPlaybackState = ReturnType<

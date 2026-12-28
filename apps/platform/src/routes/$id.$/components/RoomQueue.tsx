@@ -37,10 +37,10 @@ import {
 } from '../../../components/desktop/desktopStyles';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { desktopShortcut } from '../../../utils/desktopBridge';
+import type { RoomActionData } from '../clientAction';
 import { useQueueScrollControls } from '../hooks/useQueueScrollControls';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 import { useRoomQueueScroll } from '../hooks/useRoomQueueScroll';
-import type { RoomActionData } from '../utils/actions/clientAction';
 import { filterQueueItems } from '../utils/queueFilter';
 import { PlaybackProgress } from './PlaybackProgress';
 import { RoomGenerationStatus } from './RoomGenerationStatus';

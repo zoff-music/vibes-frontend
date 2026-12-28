@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/compat';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { useTvLibrary } from '@/hooks/use-tv-library';
 import type { TizenPlaybacksData } from '@/tizen/routes/resources.playbacks/clientLoader';
-import type { PublicRoomsData } from '@/tizen/routes/rooms.public/clientLoader';
+import type { PublicRoomsData } from '@/tizen/routes/resources.rooms/clientLoader';
 import { TizenRoomSuggestions } from '@/tizen/tizen-room-suggestions';
 import { useTizenRoomSuggestions } from '@/tizen/use-tizen-room-suggestions';
 import {
@@ -73,7 +73,7 @@ export function TizenLanding({
     const params = new URLSearchParams({ from: String(from), q: query });
     if (roomType === 'MUSIC') params.set('type', 'music');
     if (roomType === 'WATCH') params.set('type', 'watch');
-    void browser.load(`/rooms/public?${params}`);
+    void browser.load(`/resources/rooms?${params}`);
   };
 
   const [{ activeTab, query }, { selectTab, search, setQuery, goToPage }] =

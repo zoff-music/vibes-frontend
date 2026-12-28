@@ -1,6 +1,6 @@
 import { useFetcher } from '@kasperrt/smolter/preact';
 import type { RoomV2 } from '@vibes/models';
-import type { TizenSkipData } from './routes/rooms.$id.skip/clientAction';
+import type { TizenSkipData } from './routes/_index/clientAction';
 
 interface TizenRoomControlsProps {
   room: RoomV2;
@@ -39,11 +39,9 @@ export function TizenRoomControls({
   return (
     <div className="w-full shrink-0">
       <div className="tv-space-x-3 flex items-center">
-        <fetcher.Form
-          action={`/rooms/${encodeURIComponent(roomId)}/skip`}
-          className="flex-1"
-          method="post"
-        >
+        <fetcher.Form className="flex-1" method="post">
+          <input type="hidden" name="intent" value="skip" />
+          <input type="hidden" name="value" value={roomId} />
           <button
             className="border-tv-border bg-tv-surface min-h-14 w-full rounded-full border-2 px-5 py-2 text-center text-lg whitespace-nowrap disabled:opacity-40"
             disabled={!hasCurrentItem || !allowed || pending || voted}

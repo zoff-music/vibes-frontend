@@ -114,15 +114,17 @@ it('pages and filters the submitted search without submitting a draft or refresh
   const field = page.getByRole('textbox', { name: 'Search public rooms' });
   await field.fill(' jazz ');
   await userEvent.keyboard('{Enter}');
-  expect(load).toHaveBeenLastCalledWith('/rooms/public?from=0&q=jazz');
+  expect(load).toHaveBeenLastCalledWith('/resources/rooms?from=0&q=jazz');
   load.mockClear();
   await field.fill('rock');
   expect(load).not.toHaveBeenCalled();
   await page.getByRole('button', { name: 'Next' }).click();
-  expect(load).toHaveBeenCalledExactlyOnceWith('/rooms/public?from=12&q=jazz');
+  expect(load).toHaveBeenCalledExactlyOnceWith(
+    '/resources/rooms?from=12&q=jazz',
+  );
   await act(() => render(<Landing roomType="WATCH" />, root));
   expect(load).toHaveBeenLastCalledWith(
-    '/rooms/public?from=0&q=jazz&type=watch',
+    '/resources/rooms?from=0&q=jazz&type=watch',
   );
   await expect.element(field).toHaveValue('rock');
   await page.getByRole('button', { name: 'Recent' }).click();

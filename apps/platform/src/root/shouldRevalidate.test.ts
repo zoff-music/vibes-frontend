@@ -7,8 +7,8 @@ test('profile mutations refresh root data, not homepage discovery', () => {
   const url = new URL('http://localhost/');
 
   for (const formAction of [
-    '/resources/profile',
-    'http://localhost/resources/profile',
+    '/resources/profiles',
+    'http://localhost/resources/profiles',
   ]) {
     const args = {
       url,

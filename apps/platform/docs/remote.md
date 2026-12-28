@@ -18,7 +18,7 @@ player. The room panel uses the same dialog with the controller's own room
 actions and permission checks.
 
 Use `/resources/remotes` for the listening device's remote-management action.
-The controller uses `/resources/profile` for device settings and posts to
+The controller uses `/resources/profiles` for device settings and posts to
 `/remotes/disconnect` when unpairing.
 
 ## Visual preview

@@ -7,7 +7,7 @@ import {
 import type {
   RoomActionData,
   RoomActionIntent,
-} from '../../routes/$id.$/utils/actions/clientAction';
+} from '../../routes/$id.$/clientAction';
 
 export async function createErrorData(
   intent: RoomActionIntent,

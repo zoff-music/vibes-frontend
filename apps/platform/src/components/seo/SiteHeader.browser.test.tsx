@@ -30,7 +30,7 @@ function showHeader(pathname: string) {
     [
       ...routes,
       {
-        path: '/resources/profile',
+        path: '/resources/profiles',
         clientLoader: async () => ({ profile: { name: 'Listener' } }),
       },
     ],

@@ -186,7 +186,7 @@ export function GeneralSettings({ web = false }: SettingsVariantProps) {
   return (
     <>
       <AccountSettings
-        profilePath="/resources/profile"
+        profilePath="/resources/profiles"
         initialProfile={initialProfile}
       />
       <DesktopSystemSettings />

@@ -44,7 +44,7 @@ test('route data is private and uncacheable for reads, mutations and errors', as
     for (const method of ['GET', 'POST', 'PATCH', 'DELETE']) {
       for (const status of [200, 303, 400, 401, 500]) {
         const response = await fetch(
-          `${origin}${prefix}/_vibes?url=${encodeURIComponent(`/resources/root?status=${status}`)}`,
+          `${origin}${prefix}/_vibes?url=${encodeURIComponent(`/resources/roots?status=${status}`)}`,
           {
             method,
             redirect: 'manual',

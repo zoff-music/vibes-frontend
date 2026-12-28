@@ -3,7 +3,11 @@ import {
   redirect,
 } from '@kasperrt/smolter/preact';
 import { getHttpError, getRequestErrorMessage } from '@vibes/api';
-import type { Providers, RoomType } from '@vibes/models';
+import type {
+  Providers,
+  RoomType,
+  SkipPlaylistItemResponse,
+} from '@vibes/models';
 import { DEFAULT_ROOM_SETTINGS, safeWrapAsync } from '@vibes/shared';
 import { tizenApi } from '@/tizen/api';
 
@@ -11,9 +15,16 @@ export interface TizenSessionActionData {
   error: string;
 }
 
+export interface TizenSkipData {
+  error: string;
+  result: SkipPlaylistItemResponse | null;
+}
+
 export async function clientAction({
   request,
-}: ClientActionFunctionArgs): Promise<Response | TizenSessionActionData> {
+}: ClientActionFunctionArgs): Promise<
+  Response | TizenSessionActionData | TizenSkipData
+> {
   const [bodyError, formData] = await safeWrapAsync(request.formData());
 
   if (bodyError || !formData) {
@@ -22,6 +33,8 @@ export async function clientAction({
 
   const intent = String(formData.get('intent') ?? '');
   const value = String(formData.get('value') ?? '').trim();
+  if (intent === 'skip') return skipRoomItem(value, request);
+
   const roomType = formData.get('roomType') === 'WATCH' ? 'WATCH' : 'MUSIC';
 
   if (!value) return { error: 'Enter a room name or playlist description.' };
@@ -33,6 +46,31 @@ export async function clientAction({
     return joinOrCreateRoom(value, roomType, request.signal);
 
   return { error: 'That TV action is not supported.' };
+}
+
+async function skipRoomItem(
+  roomId: string,
+  request: Request,
+): Promise<TizenSkipData> {
+  if (request.method !== 'POST' || !roomId) {
+    return { error: 'Choose a room before skipping.', result: null };
+  }
+
+  const [error, result] = await tizenApi.v2.post(
+    '/rooms/{id}/skips',
+    { id: roomId },
+    {},
+    { signal: request.signal },
+  );
+
+  if (error || !result) {
+    return {
+      error: await getRequestErrorMessage(error, 'Could not skip. Try again.'),
+      result: null,
+    };
+  }
+
+  return { error: '', result };
 }
 
 async function generateRoom(

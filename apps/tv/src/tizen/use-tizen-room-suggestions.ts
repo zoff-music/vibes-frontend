@@ -5,7 +5,7 @@ import {
   roomSuggestionQuery,
 } from '@vibes/shared/room-suggestions';
 import { useEffect, useRef } from 'preact/compat';
-import type { PublicRoomsData } from '@/tizen/routes/rooms.public/clientLoader';
+import type { PublicRoomsData } from '@/tizen/routes/resources.rooms/clientLoader';
 
 /** Public rooms for the Samsung room entry, read through the public rooms route. */
 export function useTizenRoomSuggestions(value: string, enabled: boolean) {
@@ -18,7 +18,7 @@ export function useTizenRoomSuggestions(value: string, enabled: boolean) {
     if (!enabled || !query) return;
     const timer = setTimeout(() => {
       requested.current = query;
-      void load(`/rooms/public?${new URLSearchParams({ q: query })}`);
+      void load(`/resources/rooms?${new URLSearchParams({ q: query })}`);
     }, ROOM_SUGGESTION_DELAY_MS);
     return () => clearTimeout(timer);
   }, [enabled, query, load]);
