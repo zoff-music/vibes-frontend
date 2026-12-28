@@ -6,6 +6,7 @@ import { afterEach, test, vi } from 'vitest';
 const result = await build({
   stdin: {
     contents: `export { updateRoomSession } from './apps/mobile/src/requests/update-room-session';
+      export { updateRemoteSession } from './apps/mobile/src/requests/update-remote-session';
       export { state } from 'fixture';`,
     resolveDir: process.cwd(),
   },
@@ -53,7 +54,7 @@ const result = await build({
   ],
 });
 const source = Buffer.from(result.outputFiles[0].contents).toString('base64');
-const { updateRoomSession, state } = await import(
+const { updateRoomSession, updateRemoteSession, state } = await import(
   `data:text/javascript;base64,${source}`
 );
 const adminKey = 'zoff.mobile.room-admin.65-6c-65-63-74-72-6f';
@@ -154,6 +155,41 @@ test('explicit rejected admin authentication still fails without deleting saved 
   assert.equal(result.data, null);
   assert.match(result.error, /authenticate/);
   assert.equal(state.deleted.includes(adminKey), false);
+});
+
+test('remote sessions require both credentials before writing to secure storage', async () => {
+  const args = { params: {}, signal: new AbortController().signal };
+  Object.assign(state, { saved: [], deleted: [] });
+
+  for (const input of [
+    { intent: 'save' },
+    { intent: 'save', remoteId: 'screen', controllerToken: null },
+    { intent: 'save', remoteId: ' ', controllerToken: 'pair' },
+    { intent: 'save', remoteId: 'screen', controllerToken: '' },
+  ]) {
+    const result = await updateRemoteSession({ ...args, input });
+    assert.equal(result.data, null);
+    assert.ok(result.error);
+  }
+  assert.deepEqual(state.saved, []);
+
+  const input = { intent: 'save', remoteId: 'screen', controllerToken: 'pair' };
+  const saved = await updateRemoteSession({ ...args, input });
+  assert.equal(saved.data, true);
+  assert.deepEqual(state.saved, [
+    ['zoff.mobile.remote', 'screen'],
+    ['zoff.mobile.remote-token', 'pair'],
+  ]);
+
+  const cleared = await updateRemoteSession({
+    ...args,
+    input: { intent: 'clear' },
+  });
+  assert.equal(cleared.data, true);
+  assert.deepEqual(state.deleted, [
+    'zoff.mobile.remote',
+    'zoff.mobile.remote-token',
+  ]);
 });
 
 afterEach(() => {

@@ -205,8 +205,8 @@ export function RoomScreen() {
     if (result.error) setError(result.error);
   };
 
-  const leave = async () => {
-    await leaveRoom();
+  const leave = () => {
+    leaveRoom();
     router.replace('/');
   };
 
@@ -499,7 +499,7 @@ export function RoomScreen() {
         <IconButton
           accessibilityLabel="Leave room"
           icon="back"
-          onPress={() => void leave()}
+          onPress={leave}
         />
         <View className="min-w-0 flex-1 gap-0.5">
           <View className="flex-row items-center gap-2">
@@ -577,7 +577,7 @@ export function RoomScreen() {
         <IconButton
           accessibilityLabel="Leave room"
           icon="back"
-          onPress={() => void leave()}
+          onPress={leave}
         />
         <View className="min-w-0 flex-1 justify-center gap-0.5 overflow-hidden">
           <View className="flex-row items-center gap-1.5">

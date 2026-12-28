@@ -34,5 +34,15 @@ function isRemoteSessionActionInput(
 ): input is RemoteSessionActionInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
-  return input.intent === 'clear' || input.intent === 'save';
+  if (input.intent === 'clear') return true;
+
+  return (
+    input.intent === 'save' &&
+    'remoteId' in input &&
+    typeof input.remoteId === 'string' &&
+    input.remoteId.trim() !== '' &&
+    'controllerToken' in input &&
+    typeof input.controllerToken === 'string' &&
+    input.controllerToken.trim() !== ''
+  );
 }

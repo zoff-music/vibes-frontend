@@ -1,26 +1,31 @@
+import { useRemoteEvents } from '@vibes/api';
 import type {
   PlaybackStateV2,
   RemoteEventV2,
   RemotePairingV2,
   RemoteStatusV2,
+  RoomV2,
 } from '@vibes/models';
-import { getClientReferenceTimeMs } from '@vibes/shared';
 import { useMutation, useRequest } from '@vibes/shared/use-request';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { mobileApi } from '@/lib/api';
 import { loadMachine } from '@/requests/load-machine';
 import { updateMachine } from '@/requests/update-machine';
 
+import { getObservedPosition } from '@/utils/observed-position';
+
 interface UseMachineRemoteOptions {
+  onRoomChange: (roomId: string) => void;
+  roomMode?: RoomV2['mode'];
+  setLocalPlaying: (playing: boolean, positionMs?: number) => void;
   playbackRef: RefObject<PlaybackStateV2 | null>;
   roomId: string;
   setError: (message: string) => void;
 }
 
 interface MachineRemoteActions {
-  applyMachineRemoteEvent: (event: RemoteEventV2) => void;
   disableMachineRemote: () => Promise<void>;
   enableMachineRemote: () => Promise<void>;
-  refreshMachineRemote: () => Promise<void>;
 }
 
 interface MachineRemoteState {
@@ -29,6 +34,9 @@ interface MachineRemoteState {
 }
 
 export function useMachineRemote({
+  onRoomChange,
+  roomMode,
+  setLocalPlaying,
   playbackRef,
   roomId,
   setError,
@@ -137,25 +145,51 @@ export function useMachineRemote({
     void refreshMachineRemote();
   }, [refreshMachineRemote]);
 
+  const handleRemoteRoomUpdate = useCallback(
+    (event: RemoteEventV2) => {
+      if (event.origin !== 'controller' || !event.roomId) return;
+
+      onRoomChange(event.roomId);
+    },
+    [onRoomChange],
+  );
+
+  const handleRemoteStateUpdate = useCallback(
+    (event: RemoteEventV2) => {
+      applyMachineRemoteEvent(event);
+
+      if (
+        event.origin !== 'controller' ||
+        event.roomId !== roomId ||
+        roomMode !== 'server'
+      ) {
+        return;
+      }
+
+      const isCurrentPlaylistItem =
+        !event.currentPlaylistItemId ||
+        event.currentPlaylistItemId ===
+          playbackRef.current?.currentPlaylistItem?.id;
+      setLocalPlaying(
+        event.playbackIsPlaying,
+        isCurrentPlaylistItem ? event.playbackPositionMs : undefined,
+      );
+    },
+    [applyMachineRemoteEvent, playbackRef, roomMode, roomId, setLocalPlaying],
+  );
+
+  useRemoteEvents({
+    client: mobileApi,
+    onRoomUpdate: handleRemoteRoomUpdate,
+    onStateUpdate: handleRemoteStateUpdate,
+    ...(machineRemote?.enabled ? { remoteId: machineRemote.id } : {}),
+  });
+
   return [
     { machinePairing, machineRemote },
     {
-      applyMachineRemoteEvent,
       disableMachineRemote,
       enableMachineRemote,
-      refreshMachineRemote,
     },
   ];
-}
-
-export function getObservedPosition(playback: PlaybackStateV2 | null) {
-  if (!playback) return 0;
-
-  if (!playback.isPlaying) return playback.positionMs;
-
-  const referenceTimeMs = getClientReferenceTimeMs(playback.serverTimeMs);
-  const elapsed = Math.max(Date.now() - referenceTimeMs, 0);
-  const duration = (playback.currentPlaylistItem?.duration ?? 0) * 1_000;
-
-  return Math.min(playback.positionMs + elapsed, duration || Number.MAX_VALUE);
 }

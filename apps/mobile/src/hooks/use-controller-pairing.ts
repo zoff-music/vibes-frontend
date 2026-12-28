@@ -3,8 +3,8 @@ import { safeWrap } from '@vibes/shared';
 import { useMutation } from '@vibes/shared/use-request';
 import { type BarcodeScanningResult, useCameraPermissions } from 'expo-camera';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ControllerRemoteSession } from '@/hooks/use-controller-session';
 import { triggerSelectionFeedback } from '@/lib/interaction-feedback';
-import type { ControllerRemoteSession } from '@/providers/app-provider';
 import type { ControllerRemoteActionData } from '@/requests/update-controller';
 import { updateController } from '@/requests/update-controller';
 

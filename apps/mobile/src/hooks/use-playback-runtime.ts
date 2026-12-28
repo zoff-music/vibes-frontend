@@ -5,8 +5,8 @@ import {
 } from '@vibes/shared';
 import { useRequest } from '@vibes/shared/use-request';
 import { type MutableRefObject, useCallback, useRef, useState } from 'react';
-import { getObservedPosition } from '@/hooks/use-machine-remote';
 import { loadPlayback } from '@/requests/load-playback';
+import { getObservedPosition } from '@/utils/observed-position';
 
 interface PlaybackRuntimeOptions {
   roomId: string;
