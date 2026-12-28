@@ -1,11 +1,10 @@
-import routes from 'virtual:smolter/routes';
-import {
-  configureApplication,
-  mountApplication,
-} from '@kasperrt/smolter/preact/client';
-import { applicationEnvironment } from '@vibes/shared/navigation';
+import { render } from 'preact';
+import { TizenApp } from '@/tizen/tizen-app';
 import '@/tizen/tizen.css';
 
-configureApplication(applicationEnvironment);
-
-mountApplication(routes, undefined, { hash: true });
+const root = document.getElementById('root');
+if (root) {
+  // Remove the packaged startup message before Preact takes over.
+  root.textContent = '';
+  render(<TizenApp />, root);
+}

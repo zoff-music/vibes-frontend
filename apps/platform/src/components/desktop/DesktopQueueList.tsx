@@ -221,7 +221,6 @@ export const DesktopQueueList = React.memo(function DesktopQueueList({
       className="relative"
       aria-label={`Up next, ${total} ${itemLabel}s`}
       style={{
-        '--queue-row-height': `${QUEUE_ROW_HEIGHT}px`,
         paddingTop: `${topSpacer}px`,
         // An explicit height (not bottom padding) keeps the scroll height
         // fixed while rows are swapped, so WebKit never clamps the scroll
@@ -410,11 +409,11 @@ const DesktopQueueRow = React.memo(function DesktopQueueRow({
         </div>
       </div>
       <div
-        className={
+        className={classNames(
           readingTitle || voteCount > 0
             ? 'flex shrink-0 flex-row-reverse items-center gap-1'
-            : 'contents'
-        }
+            : 'contents',
+        )}
       >
         <button
           type="button"

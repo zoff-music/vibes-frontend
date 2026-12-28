@@ -10,12 +10,12 @@ import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { safeParse } from 'valibot';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
-type CreateRoomActionInput =
+type CreateRoomInput =
   | { intent: 'create'; request: CreateRoomRequestV2 }
   | { intent: 'generate'; prompt: string; roomType?: RoomType }
   | { intent: 'reserve'; name?: string };
 
-export type CreateRoomActionData =
+export type CreateRoomResult =
   | { intent: 'created'; roomId: string }
   | { intent: 'generated'; roomId: string }
   | { intent: 'reserved'; reservation: RoomNameReservation };
@@ -25,8 +25,8 @@ const requests = createRoomLifecycleRequests(mobileApi);
 export async function updateRoomCreation({
   input,
   signal,
-}: MutationArgs): Promise<RequestResult<CreateRoomActionData>> {
-  if (!isCreateRoomActionInput(input)) {
+}: MutationArgs<CreateRoomInput>): Promise<RequestResult<CreateRoomResult>> {
+  if (!isCreateRoomInput(input)) {
     return { data: null, error: 'The room request was invalid.' };
   }
 
@@ -104,9 +104,7 @@ export async function updateRoomCreation({
   return { data: { intent: 'created', roomId: room.id }, error: '' };
 }
 
-function isCreateRoomActionInput(
-  input: unknown,
-): input is CreateRoomActionInput {
+function isCreateRoomInput(input: unknown): input is CreateRoomInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) {
     return false;
   }

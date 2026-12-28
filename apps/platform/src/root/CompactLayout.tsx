@@ -17,8 +17,11 @@ import { embedBasePath } from '../utils/platformPaths';
 import { ClientScripts } from './ClientScripts';
 import type { loader } from './compact/loader';
 
-interface CompactLayoutProps {
+export interface LayoutProps {
   children: ReactNode;
+}
+
+interface CompactLayoutProps extends LayoutProps {
   embed?: boolean;
   navigationStyles?: string;
   stylesUrl: string;

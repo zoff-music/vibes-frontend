@@ -7,7 +7,7 @@ export function shouldRevalidate({
 }: ShouldRevalidateFunctionArgs) {
   return (
     Boolean(formAction) &&
-    new URL(formAction ?? '', currentUrl).pathname === '/resources/profile' &&
+    new URL(formAction ?? '', currentUrl).pathname === '/resources/profiles' &&
     formMethod?.toUpperCase() === 'POST'
   );
 }

@@ -56,7 +56,9 @@ const LazyAddModal = lazy(async () => {
 });
 
 const LazyRoomSettings = lazy(async () => {
-  const module = await import('./DesktopRoomSettingsPage');
+  const module = await import(
+    '../../../components/desktop/DesktopRoomSettings'
+  );
   return { default: module.DesktopRoomSettings };
 });
 

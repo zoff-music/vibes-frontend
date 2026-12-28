@@ -1,6 +1,6 @@
+import { api, createRequestClient } from '@vibes/api';
 import { emptyObjectSchema } from '@vibes/models';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { api, createRequestClient } from '../../../packages/api/src/client';
 
 const mocks = vi.hoisted(() => ({
   panel: vi.fn<() => Promise<void>>(),

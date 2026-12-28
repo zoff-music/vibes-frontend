@@ -10,15 +10,13 @@ TV platforms run different application technologies:
 - Samsung TV requires a browser-based application package, so that target uses
   Tailwind, spatial remote navigation, and official provider iframes.
 
-## Route data
+## Room sessions
 
-Android TV uses Expo's registered root component and its existing room/session
-state, including directional focus and hardware Back. App hooks call typed
-request handlers directly; there is no second router or module registry.
-Native request functions live in `src/requests`, separate from `src/screens`;
-Android TV has no `src/routes` tree or loader/action modules.
-The Samsung Tizen DOM renderer keeps `@kasperrt/smolter/preact` with flat routes
-under `src/tizen/routes`.
+Both renderers use `useTvSession` and call typed functions in `src/requests`
+directly. Android TV starts from Expo's registered root. Samsung Tizen mounts
+the packaged renderer from `src/tizen/main.tsx` and handles remote keys and
+visibility changes on the device. Keep focus, Back and provider surfaces in
+each renderer. Neither target needs Smolter or a loader/action layer.
 
 ## Visual preview
 
@@ -147,17 +145,19 @@ the Internet privilege for the Zoff API and provider players.
 
 The package requires Tizen 6.0 or newer. The build targets Chrome 76 and emits classic scripts because the
 TV's packaged-file loader supplies no JavaScript MIME type for module scripts.
-It also converts newer CSS features, including cascade layers, and bundles
-core-js runtime polyfills. Assets retain content hashes. Signing certificates
-remain external; the build does not create or publish a signed widget.
+It also converts newer CSS features, including cascade layers. The build uses
+`core-js-compat` to include stable polyfills needed by that browser target.
+Keep `core-js` and `core-js-compat` at the same version. Assets retain content
+hashes. Signing certificates remain external. The build produces an unsigned
+package for Tizen Studio.
 
 The Samsung renderer uses padding gutters and physical sibling margins instead
 of CSS `gap`. Plain `:focus` borders and inset shadows show remote focus in yellow;
 selected room types and toggles retain cyan borders. These rules do not depend
-on flex gap, `:focus-visible`, or modern color functions. Music/Watch links are
+on flex gap, `:focus-visible`, or modern color functions. Music/Watch filters are
 included in directional navigation. Skip follows the room's host/admin and skip
 settings, displays vote progress when needed, and updates playback through SSE.
-The landing screen initially focuses its first room, or Live rooms when empty,
+The landing screen initially focuses its first room, or Discover when empty,
 without opening the input keyboard. The smaller white-on-black QR sits in the
 bottom-right corner; its logo uses flex centering instead of CSS transforms.
 

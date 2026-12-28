@@ -1,7 +1,7 @@
 {
   "name": "@vibes/mobile",
   "main": "expo-router/entry",
-  "version": "0.11.5",
+  "version": "0.11.6",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-community/slider": "5.2.2",
@@ -68,6 +68,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
     "@types/react": "19.3.3",
+    "@vibes/tailwind": "workspace:*",
     "postcss": "8.5.35",
     "typescript": "~7.0.2"
   },

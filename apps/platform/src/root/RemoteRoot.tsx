@@ -2,15 +2,15 @@ import { Outlet } from '@kasperrt/smolter/preact';
 import { useThemeStore } from '@vibes/shared/themeStore';
 import navigationStyles from '@vibes/tailwind/navigation.css?inline';
 import { ToastViewport } from '@vibes/ui/web';
-import { type ReactNode, useEffect } from 'preact/compat';
+import { useEffect } from 'preact/compat';
 import { SiteLayout } from '../components/layout/SiteLayout';
-import { CompactLayout } from './CompactLayout';
+import { CompactLayout, type LayoutProps } from './CompactLayout';
 import stylesUrl from './remote.css?url';
 
 export { ErrorBoundary } from '../routes/remotes_.$id/ErrorBoundary';
 export { shouldRevalidate } from './compact/shouldRevalidate';
 
-export function Layout({ children }: { children: ReactNode }) {
+export function Layout({ children }: LayoutProps) {
   return (
     <CompactLayout stylesUrl={stylesUrl} navigationStyles={navigationStyles}>
       {children}

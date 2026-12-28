@@ -242,6 +242,25 @@
   box-shadow: 0 12px 32px var(--theme-shadow);
 }
 
+/* Paint the toolbar and sidebar until the desktop client mounts. */
+html[data-shell="desktop"] #root:empty {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(var(--theme-border), var(--theme-border)) 14.5rem 3.25rem /
+    100% 1px no-repeat,
+    linear-gradient(
+      90deg,
+      var(--theme-bg-surface) 14.5rem,
+      var(--theme-border) 14.5rem calc(14.5rem + 1px),
+      transparent calc(14.5rem + 1px)
+    );
+}
+
+html[data-shell="desktop"].boot-compact #root:empty {
+  background: none;
+}
+
 /* Desktop GPU/CPU savings & native flat elevation: avoid expensive
    backdrop-filter blur readbacks over video and heavy 60px web shadows. */
 .desktop-shell :is(.panel-surface, .panel-strong, .crt-frame, .neon-panel) {
@@ -352,7 +371,7 @@
 /* Keep row geometry in sync with the virtualized desktop queue. */
 .desktop-queue-row {
   display: flex;
-  height: var(--queue-row-height);
+  height: 58px;
   align-items: center;
   gap: 0.625rem;
   padding: 0 0.5rem;

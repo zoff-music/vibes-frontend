@@ -20,6 +20,7 @@
   },
   "include": [
     "vitest.config.mts",
+    "apps/tv/vitest.config.mts",
     "apps/*/tests/**/*.ts",
     "packages/*/tests/**/*.ts",
     "packages/*/tests/**/*.tsx"

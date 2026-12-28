@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import compat from 'core-js-compat';
 import { build, transform } from 'esbuild';
 import postcss from 'postcss';
 import presetEnv from 'postcss-preset-env';
@@ -55,9 +56,17 @@ for (const match of html.matchAll(
   );
 }
 
+// Match the packaged SDK's Chrome floor. Loading all of core-js/stable
+// also patches browsers and features that are older than supported TVs.
+const { list: requiredModules } = compat({
+  targets: { chrome: '76' },
+  modules: compat.entries['core-js/stable'],
+});
 const polyfills = await build({
   stdin: {
-    contents: "import 'core-js/stable';",
+    contents: requiredModules
+      .map((name) => `import 'core-js/modules/${name}.js';`)
+      .join('\n'),
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,

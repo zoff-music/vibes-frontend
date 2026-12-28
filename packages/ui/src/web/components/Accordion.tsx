@@ -47,9 +47,9 @@ export function Accordion({
       <div className="invisible grid grid-rows-[0fr] opacity-0 group-open/accordion:visible group-open/accordion:grid-rows-[1fr] group-open/accordion:opacity-100 motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 motion-safe:ease-out motion-reduce:transition-none">
         <div className="min-h-0 overflow-hidden">
           <div
-            className={
-              variant === 'settings' ? 'px-4 pb-3' : 'px-5 pb-5 sm:px-6'
-            }
+            className={classNames(
+              variant === 'settings' ? 'px-4 pb-3' : 'px-5 pb-5 sm:px-6',
+            )}
           >
             {children}
           </div>

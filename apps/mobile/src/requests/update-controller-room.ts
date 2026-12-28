@@ -3,23 +3,25 @@ import type { RoomUpdateV2, RoomV2 } from '@vibes/models';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { createRemoteApi, getRemoteRequestErrorMessage } from '@/lib/api';
 
-type ControllerRoomActionInput =
+type ControllerRoomInput =
   | { intent: 'authenticate'; password: string; roomId: string }
   | { intent: 'logout'; roomId: string }
   | { intent: 'settings'; roomId: string; update: RoomUpdateV2 };
 
-export type ControllerRoomActionData =
+export type ControllerRoomResult =
   { intent: 'roomUpdated'; room: RoomV2 } | { intent: 'success' };
 
 export async function updateControllerRoom({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<ControllerRoomActionData>> {
+}: MutationArgs<ControllerRoomInput>): Promise<
+  RequestResult<ControllerRoomResult>
+> {
   const remoteId = params.id;
   const controllerToken = params.controllerToken;
 
-  if (!remoteId || !controllerToken || !isControllerRoomActionInput(input)) {
+  if (!remoteId || !controllerToken || !isControllerRoomInput(input)) {
     return { data: null, error: 'The controlled-room request was invalid.' };
   }
 
@@ -61,16 +63,14 @@ export async function updateControllerRoom({
 async function failure(
   error: Error | null,
   fallback: string,
-): Promise<RequestResult<ControllerRoomActionData>> {
+): Promise<RequestResult<ControllerRoomResult>> {
   return {
     data: null,
     error: await getRemoteRequestErrorMessage(error, fallback),
   };
 }
 
-function isControllerRoomActionInput(
-  input: unknown,
-): input is ControllerRoomActionInput {
+function isControllerRoomInput(input: unknown): input is ControllerRoomInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return ['authenticate', 'logout', 'settings'].includes(String(input.intent));

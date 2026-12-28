@@ -101,6 +101,10 @@ test('file routes need no explicit IDs and retain room patterns', () => {
 
 test('shared resources are inferred without UI or aliases', () => {
   for (const [path, handler] of [
+    ['/resources/profiles', 'clientLoader'],
+    ['/resources/profiles', 'clientAction'],
+    ['/resources/roots', 'clientLoader'],
+    ['/resources/roots', 'loader'],
     ['/resources/recents', 'clientLoader'],
     ['/resources/reactions', 'clientLoader'],
     ['/resources/reactions', 'clientAction'],

@@ -24,6 +24,7 @@ interface SearchRemoteCredentials {
 
 interface SearchSheetProps {
   roomType: RoomType;
+  roomDetailsMessage?: string;
   canGenerate: boolean;
   generationUnavailableReason: string;
   onAdded?: () => Promise<void>;
@@ -37,6 +38,7 @@ interface SearchSheetProps {
 
 export function SearchSheet({
   roomType,
+  roomDetailsMessage,
   canGenerate,
   generationUnavailableReason,
   onAdded,
@@ -111,7 +113,7 @@ export function SearchSheet({
 
   return (
     <Screen>
-      <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
+      <SafeAreaView pageSheet edges={['top', 'bottom']} className="flex-1">
         <SheetHeader
           title={title}
           closeLabel={
@@ -136,7 +138,9 @@ export function SearchSheet({
           </View>
           {!isAIMode && enabledProviders.length === 0 && (
             <View className="mb-4">
-              <Copy muted>This room has no enabled providers.</Copy>
+              <Copy muted>
+                {roomDetailsMessage || 'This room has no enabled providers.'}
+              </Copy>
             </View>
           )}
           {!isAIMode && enabledProviders.length > 0 && (
@@ -287,6 +291,3 @@ export function SearchSheet({
     </Screen>
   );
 }
-const safeAreaStyle = {
-  flex: 1,
-};

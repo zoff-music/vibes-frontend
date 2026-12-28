@@ -29,13 +29,13 @@ import {
   useState,
 } from 'preact/compat';
 import { useRemoteControl } from '../../../components/remote/RemoteControlProvider';
+import { GENERATION_REFRESH_DELAY_MS } from '../../../constants/generation';
 import { useRememberRoom } from '../../../hooks/useRememberRoom';
 import { useAppRootData } from '../../../root/clientRootData';
 import { useCastStore } from '../../../stores/castStore';
 import { publicUrl } from '../../../utils/desktopBridge';
-import { GENERATION_REFRESH_DELAY_MS } from '../constants';
+import type { RoomActionData } from '../clientAction';
 import type { RoomLoaderData } from '../loader';
-import type { RoomActionData } from '../utils/actions/clientAction';
 import { retainRoomData } from '../utils/roomPanel';
 import {
   createRoomShareDescription,

@@ -4,3 +4,4 @@ export { clientLoader } from './clientLoader';
 export { PairRemote as default } from './components/PairRemote';
 export { loader } from './loader';
 export { remoteMeta as meta } from './meta';
+export { shouldRevalidate } from './shouldRevalidate';

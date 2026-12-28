@@ -7,7 +7,7 @@ import {
 } from '@vibes/shared';
 import { Button, CloseIcon, IconButton } from '@vibes/ui/web';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/compat';
-import type { RoomActionData } from '../utils/actions/clientAction';
+import type { RoomActionData } from '../clientAction';
 
 type Action = ModerationRequest['action'];
 

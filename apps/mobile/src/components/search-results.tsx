@@ -1,8 +1,7 @@
 import type { ProviderItem, SourceType } from '@vibes/models';
 import { classNames, formatDuration, parseISODuration } from '@vibes/shared';
-import { NativePressable as Pressable } from '@vibes/ui/native';
+import { NativeArtwork, NativePressable as Pressable } from '@vibes/ui/native';
 import { getProviderDisplayName } from '@vibes/ui/shared';
-import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
 import { Empty } from '@/components/native';
@@ -41,11 +40,7 @@ export function SearchResults({
               onPress={() => void onAdd(result)}
             >
               <View className="h-12 w-16 overflow-hidden rounded-lg bg-black">
-                <Image
-                  contentFit="cover"
-                  source={result.thumbnailUrl}
-                  style={thumbnailImageStyle}
-                />
+                <NativeArtwork source={result.thumbnailUrl} />
               </View>
               <View className="min-w-0 flex-1 gap-1">
                 <Text
@@ -87,7 +82,3 @@ export function SearchResults({
     </View>
   );
 }
-const thumbnailImageStyle = {
-  height: '100%' as const,
-  width: '100%' as const,
-};

@@ -40,7 +40,7 @@ function RemoteSettings() {
   const defaults = useDeviceDefaultsRestore();
   return (
     <WebSettingsDialog
-      profilePath="/resources/profile"
+      profilePath="/resources/profiles"
       initialProfile={{ name: 'Listener' }}
       defaults={defaults}
       onClose={close}
@@ -105,14 +105,14 @@ it('enables reset when an existing device preference is restored during hydratio
 it('keeps name edits through revalidation and failed saves on the supplied profile route', async () => {
   const settings = () => (
     <WebSettingsDialog
-      profilePath="/admin/resources/profile"
+      profilePath="/admin/resources/profiles"
       defaults={{ hasChanges: false, restore: vi.fn() }}
       onClose={close}
     />
   );
   await act(() => render(settings(), root));
   expect(fetcher.load).toHaveBeenCalledExactlyOnceWith(
-    '/admin/resources/profile',
+    '/admin/resources/profiles',
   );
   const name = page.getByRole('textbox', { name: /Display name/ });
   const save = page.getByRole('button', { name: 'Save' });
@@ -133,7 +133,7 @@ it('keeps name edits through revalidation and failed saves on the supplied profi
   expect(fetcher.submit).toHaveBeenCalledExactlyOnceWith(
     root.querySelector('form'),
     {
-      action: '/admin/resources/profile',
+      action: '/admin/resources/profiles',
       method: 'post',
     },
   );

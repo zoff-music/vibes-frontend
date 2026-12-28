@@ -1,6 +1,7 @@
 import type { PlaylistItem } from '@vibes/models';
 import { classNames, getProviderItemUrl } from '@vibes/shared';
 import {
+  NativeArtwork,
   NativeProviderAttributionMark,
   NativePressable as Pressable,
 } from '@vibes/ui/native';
@@ -8,7 +9,6 @@ import {
   formatPlaybackSeconds,
   getProviderDisplayName,
 } from '@vibes/ui/shared';
-import { Image } from 'expo-image';
 import { memo, type ReactElement, useCallback } from 'react';
 import { FlatList, type FlatListProps, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -62,12 +62,9 @@ const QueueItem = memo(function QueueItem({
       }}
     >
       <View className="size-12 overflow-hidden rounded-lg bg-black">
-        <Image
-          cachePolicy="memory-disk"
-          contentFit="cover"
+        <NativeArtwork
           recyclingKey={playlistItem.id}
           source={playlistItem.thumbnailUrl}
-          style={thumbnailImageStyle}
         />
       </View>
       <View className="min-w-0 flex-1 gap-1">
@@ -280,8 +277,3 @@ export function Queue({
     </View>
   );
 }
-
-const thumbnailImageStyle = {
-  height: '100%' as const,
-  width: '100%' as const,
-};

@@ -16,13 +16,16 @@ interface Results {
   items: DesktopLauncherItem[];
 }
 
-interface ResultActionsProps {
-  item: DesktopLauncherItem;
-  add: (id: string) => Promise<void>;
+interface RefreshProps {
   refresh: () => void;
 }
 
-function Refresh({ refresh }: { refresh: () => void }) {
+interface ResultActionsProps extends RefreshProps {
+  item: DesktopLauncherItem;
+  add: (id: string) => Promise<void>;
+}
+
+function Refresh({ refresh }: RefreshProps) {
   return (
     <Action
       title="Refresh Room"

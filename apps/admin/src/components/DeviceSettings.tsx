@@ -14,7 +14,7 @@ export function DeviceSettings({ onClose }: DeviceSettingsProps) {
     <WebSettingsDialog
       defaults={defaults}
       onClose={onClose}
-      profilePath="/admin/resources/profile"
+      profilePath="/admin/resources/profiles"
       initialProfile={rootData.sessionProfile}
     />
   );

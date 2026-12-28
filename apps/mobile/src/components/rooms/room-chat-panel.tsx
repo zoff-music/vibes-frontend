@@ -129,7 +129,7 @@ export function RoomChatPanel({
 
   const chat = useChatTimeline(roomId, enabled, restrictions);
   const [error, setError] = useState('');
-  const [, fetcherSubmit] = useMutation(updateMessages, {
+  const [, sendChatMessage] = useMutation(updateMessages, {
     id: roomId,
   });
   useRoomMessages(
@@ -141,7 +141,7 @@ export function RoomChatPanel({
     mobileApi,
   );
   const send = async (text: string) => {
-    const result = await fetcherSubmit({
+    const result = await sendChatMessage({
       text,
     });
     setError(result.error);

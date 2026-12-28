@@ -7,10 +7,12 @@
     "paths": {
       "react": ["../../node_modules/preact/compat"],
       "react-dom": ["../../node_modules/preact/compat"],
+      "@/lib/api": ["./src/tizen/api.ts"],
+      "@/lib/app-visibility": ["./src/tizen/app-visibility.ts"],
       "@/*": ["./src/*"]
     },
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src/tizen", "src/smolter-env.d.ts"],
+  "include": ["src/tizen"],
   "exclude": []
 }

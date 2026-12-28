@@ -1,4 +1,4 @@
-export { clientAction } from './clientAction';
+export { clientAction } from '../$id.$/clientAction';
 export { clientLoader } from './clientLoader';
 export { loader } from './loader';
 

@@ -2,11 +2,12 @@
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css";
 @import "nativewind/theme";
-@import "../../../packages/tailwind/theme.css";
+@import "@vibes/tailwind/theme.css";
 @source "../../../packages/ui/src/native";
 
 @theme {
   --spacing-touch: 44px;
+  --elevation-toast: 50;
   --font-heading: "MSW98UI";
   --font-body: "MSW98UI";
   --font-sans: "MSW98UI";

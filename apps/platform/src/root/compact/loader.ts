@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { getThemeFromCookies } from '@vibes/serve/theme';
 import { parseColorScheme } from '@vibes/shared';
+import { getThemeFromCookies } from '@vibes/shared/theme-cookie';
 import { getServerApi } from '../../http.server';
 import { isEmbedPath, isRemoteDeviceSettings } from '../../utils/platformPaths';
 

@@ -1,4 +1,8 @@
-import { createMessageSchema, type RoomMessage } from '@vibes/models';
+import {
+  type CreateMessageRequest,
+  createMessageSchema,
+  type RoomMessage,
+} from '@vibes/models';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { safeParse } from 'valibot';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
@@ -7,7 +11,7 @@ export async function updateMessages({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<RoomMessage>> {
+}: MutationArgs<CreateMessageRequest>): Promise<RequestResult<RoomMessage>> {
   const parsed = safeParse(createMessageSchema, input);
 
   if (!parsed.success)

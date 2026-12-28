@@ -6,7 +6,7 @@ import {
 } from '@vibes/api';
 import { providerSearchMinLength } from '@vibes/models/limits';
 import { createErrorData } from '../../../../../utils/room-actions/error';
-import type { RoomActionData, RoomActionRequest } from '../clientAction';
+import type { RoomActionData, RoomActionRequest } from '../../../clientAction';
 
 export async function playlistAction(
   roomId: string,

@@ -63,7 +63,7 @@ export default defineConfig({
           maxConcurrency: 4,
         },
       })),
-      ...['platform', 'tv'].map((app) => ({
+      {
         root,
         plugins: [tailwindcss()],
         optimizeDeps: {
@@ -77,23 +77,26 @@ export default defineConfig({
         resolve: {
           alias: [
             ...aliases,
-            { find: /^@\//, replacement: `${root}apps/${app}/src/` },
+            { find: /^@\//, replacement: `${root}apps/platform/src/` },
           ],
         },
-        oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
+        oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
         test: {
-          name: `${app}-browser`,
-          include: [`apps/${app}/src/**/*.browser.test.tsx`],
+          name: 'platform-browser',
+          include: ['apps/platform/src/**/*.browser.test.tsx'],
           setupFiles: ['./packages/shared/tests/setup.browser.ts'],
           browser: {
             enabled: true,
             headless: true,
             provider: playwright(),
-            instances: [{ browser: 'chromium' as const }],
+            instances: [{ browser: 'chromium' }],
           },
         },
-      })),
-      './packages/ui/vitest.config.mts',
+      },
+      // Desktop CI only checks out its own app, Platform and the packages.
+      ...owners
+        .map((owner) => `./${owner}/vitest.config.mts`)
+        .filter((file) => existsSync(new URL(file, import.meta.url))),
     ],
   },
 });

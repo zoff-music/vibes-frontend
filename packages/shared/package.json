@@ -9,6 +9,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
+    "./theme-cookie": "./src/themeCookie.ts",
     "./themeStore": "./src/stores/themeStore.ts",
     "./chatPreferenceStore": "./src/stores/chatPreferenceStore.ts",
     ".": "./src/index.ts",

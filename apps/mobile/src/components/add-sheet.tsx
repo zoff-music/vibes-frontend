@@ -1,11 +1,12 @@
-import type { RoomV2 } from '@vibes/models';
-import { useRequest } from '@vibes/shared/use-request';
 import { useEffect, useState } from 'react';
 import { Modal } from 'react-native';
 import { SearchSheet } from '@/components/search-sheet';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useRoomActions, useRoomSession } from '@/providers/app-provider';
-import { loadController } from '@/requests/load-controller';
+import {
+  type ControllerTarget,
+  loadControllerTarget,
+} from '@/requests/load-controller-target';
 
 interface AddPlaylistItemSheetProps {
   onClose: () => void;
@@ -20,46 +21,40 @@ export function AddPlaylistItemSheet({
   const { controllerRemote, room, playlistItems } = useRoomSession();
   const { refresh } = useRoomActions();
   const roomId = controllerRemote?.roomId ?? room?.id ?? '';
-  const [, roomFetcherLoad] = useRequest(loadController, {
-    controllerToken: controllerRemote?.controllerToken ?? '',
-    id: controllerRemote?.id ?? '',
-  });
-  const [targetRoom, setTargetRoom] = useState<RoomV2 | null>(room);
-  const [targetPlaylistItemCount, setTargetPlaylistItemCount] = useState(
-    playlistItems.length,
-  );
+  const remoteId = controllerRemote?.id;
+  const controllerToken = controllerRemote?.controllerToken;
+  const [target, setTarget] = useState<ControllerTarget | null>(null);
+  const [targetError, setTargetError] = useState('');
 
   useEffect(() => {
-    if (!controllerRemote?.roomId) {
-      setTargetRoom(room);
-      setTargetPlaylistItemCount(playlistItems.length);
+    if (!visible || !controllerToken || !remoteId || !roomId) return;
+    const request = new AbortController();
+    setTarget(null);
+    setTargetError('');
+    void loadControllerTarget({
+      controllerToken,
+      remoteId,
+      roomId,
+      signal: request.signal,
+    }).then((next) => {
+      if (request.signal.aborted) return;
+      if (!next)
+        setTargetError(
+          'Could not load the controlled room. Reopen Add to retry.',
+        );
+      setTarget(next);
+    });
+    return () => request.abort();
+  }, [controllerToken, remoteId, roomId, visible]);
 
-      return;
-    }
-
-    const loadRoom = async () => {
-      const result = await roomFetcherLoad({
-        params: {
-          controllerToken: controllerRemote.controllerToken,
-          id: controllerRemote.id,
-        },
-      });
-      const snapshot = result.data?.snapshot;
-
-      if (!snapshot) return;
-
-      setTargetRoom(snapshot.room);
-      setTargetPlaylistItemCount(snapshot.playlistItems.length);
-    };
-    void loadRoom();
-  }, [
-    controllerRemote?.controllerToken,
-    controllerRemote?.id,
-    controllerRemote?.roomId,
-    room,
-    roomFetcherLoad,
-    playlistItems.length,
-  ]);
+  const currentTarget =
+    target && target.room.id === roomId && target.remoteId === remoteId
+      ? target
+      : null;
+  const targetRoom = controllerRemote ? currentTarget?.room : room;
+  const targetPlaylistItemCount = controllerRemote
+    ? (currentTarget?.playlistItemCount ?? 0)
+    : playlistItems.length;
 
   if (!roomId) return null;
 
@@ -76,8 +71,7 @@ export function AddPlaylistItemSheet({
   let generationUnavailableReason = '';
 
   if (!targetRoom) {
-    generationUnavailableReason =
-      'Room details are still loading. Try again in a moment.';
+    generationUnavailableReason = targetError || 'Loading room details…';
   }
 
   if (targetRoom && !hasGenerationPermission) {
@@ -128,6 +122,10 @@ export function AddPlaylistItemSheet({
       onRequestClose={onClose}
     >
       <SearchSheet
+        key={`${remoteId ?? ''}:${roomId}`}
+        {...(!targetRoom && {
+          roomDetailsMessage: generationUnavailableReason,
+        })}
         roomType={targetRoom?.roomType ?? 'MUSIC'}
         canGenerate={canGenerate}
         generationUnavailableReason={generationUnavailableReason}

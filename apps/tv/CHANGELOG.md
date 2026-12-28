@@ -5,6 +5,15 @@ The newest entry becomes the Google Play and Samsung Seller Office “What’s
 New” text (`pnpm --filter @vibes/tv release-notes`), so bullets are written
 for people using the app.
 
+## 0.8.4 - 2026-12-28
+
+### Fixes
+
+- Samsung TVs open room links directly, including names with spaces, accents and punctuation. Press Back to return to browsing.
+- Opening a room no longer offers to create it again if its playlist fails to load.
+- Browsing keeps your place as rooms load. Clearing a search or leaving a room stops pending requests.
+- Android TV now follows the app’s dark appearance from launch.
+
 ## 0.8.3 - 2026-12-23
 
 ### Fixes

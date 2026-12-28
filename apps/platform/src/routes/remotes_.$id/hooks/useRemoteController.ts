@@ -6,8 +6,6 @@ import {
 } from '@kasperrt/smolter/preact';
 import {
   createApiV3Client,
-  getRoomAnalyticsPath,
-  plausibleClient,
   useRemoteEvents,
   useRoomEventsV3,
 } from '@vibes/api';
@@ -26,6 +24,7 @@ import {
   useQueueStore,
   useRoomStore,
 } from '@vibes/shared';
+import { usePageActivity } from '@vibes/ui/web';
 import {
   type ChangeEvent,
   useCallback,
@@ -34,6 +33,7 @@ import {
   useRef,
   useState,
 } from 'preact/compat';
+import { activityAction } from '../../../constants/activities';
 import { type ControllerActionData } from '../clientAction';
 import type { ControllerLoaderData } from '../utils/createControllerRoomData';
 import { retainController } from '../utils/retainedController';
@@ -94,14 +94,11 @@ export function useRemoteController() {
     [remoteId],
   );
 
-  useEffect(() => {
-    const path = room?.id ? getRoomAnalyticsPath(room.id) : '/remotes';
-    void plausibleClient.trackPageview({
-      path,
-      surface: 'remote',
-      app_platform: 'browser',
-    });
-  }, [room?.id]);
+  usePageActivity({
+    action: activityAction,
+    surface: 'remote',
+    roomId: room?.id,
+  });
 
   useEffect(() => {
     if (loaderData.room) setRoom(loaderData.room);

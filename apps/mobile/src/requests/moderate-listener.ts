@@ -7,7 +7,7 @@ export async function moderateListener({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<ModerationRequest>> {
+}: MutationArgs<ModerationRequest>): Promise<RequestResult<ModerationRequest>> {
   const parsed = safeParse(moderationRequestSchema, input);
 
   if (!parsed.success)

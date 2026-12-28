@@ -21,11 +21,12 @@ The only route tree is `src/app`. Screens and layout controls live under
 `src/components`, workflows in `src/hooks`, and named typed API functions in
 `src/requests`. There are no native loader/action route modules.
 
-App hooks call typed request handlers through `@vibes/api`. The small shared
-request hook handles pending state and abort cleanup; it does not match paths,
-cache routes, or implement navigation. Initial preferences, profile, discovery,
-and remote-session data are loaded by the app provider. Mutations update their
-own state or explicitly refresh the affected room.
+App hooks call typed request handlers through `@vibes/api`. Shared request
+hooks cancel superseded requests and clean up on unmount. Only controls that
+show a loading state track it, so background requests do not trigger extra
+renders. The app provider loads initial preferences, profile, discovery and
+remote-session data. Mutations update their own state or explicitly refresh
+the affected room.
 
 ## Visual preview
 

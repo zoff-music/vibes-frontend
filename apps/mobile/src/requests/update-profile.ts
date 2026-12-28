@@ -1,23 +1,22 @@
 import { createSessionProfileRequests } from '@vibes/api';
 import {
   type SessionProfile,
+  type UpdateSessionProfileRequest,
   updateSessionProfileRequestSchema,
 } from '@vibes/models';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { safeParse } from 'valibot';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
-interface SessionProfileActionInput {
-  name: string;
-}
-
 const requests = createSessionProfileRequests(mobileApi);
 
 export async function updateProfile({
   input,
   signal,
-}: MutationArgs): Promise<RequestResult<SessionProfile>> {
-  if (!isSessionProfileActionInput(input) || !input.name.trim()) {
+}: MutationArgs<UpdateSessionProfileRequest>): Promise<
+  RequestResult<SessionProfile>
+> {
+  if (!isSessionProfileInput(input) || !input.name.trim()) {
     return { data: null, error: 'Enter a name.' };
   }
 
@@ -44,9 +43,9 @@ export async function updateProfile({
   return { data: profile, error: '' };
 }
 
-function isSessionProfileActionInput(
+function isSessionProfileInput(
   input: unknown,
-): input is SessionProfileActionInput {
+): input is UpdateSessionProfileRequest {
   return Boolean(
     input &&
       typeof input === 'object' &&

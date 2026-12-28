@@ -11,7 +11,7 @@ interface RemoteCredentials {
   remoteId: string;
 }
 
-type SearchActionInput =
+type SearchInput =
   | {
       credentials?: RemoteCredentials;
       intent: 'addPlaylist';
@@ -28,7 +28,7 @@ type SearchActionInput =
       prompt: string;
     };
 
-export interface SearchActionData {
+export interface SearchResult {
   intent: 'playlistQueued' | 'success';
   queuedCount?: number;
 }
@@ -37,12 +37,12 @@ export async function updateSearch({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<SearchActionData>> {
+}: MutationArgs<SearchInput>): Promise<RequestResult<SearchResult>> {
   const roomId = params.id;
 
   if (!roomId) return { data: null, error: 'A room is required.' };
 
-  if (!isSearchActionInput(input)) {
+  if (!isSearchInput(input)) {
     return { data: null, error: 'The playlist request was invalid.' };
   }
 
@@ -101,11 +101,11 @@ export async function updateSearch({
 async function failure(
   error: Error,
   fallback: string,
-): Promise<RequestResult<SearchActionData>> {
+): Promise<RequestResult<SearchResult>> {
   return { data: null, error: await getRequestErrorMessage(error, fallback) };
 }
 
-function isSearchActionInput(input: unknown): input is SearchActionInput {
+function isSearchInput(input: unknown): input is SearchInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return ['addPlaylist', 'addPlaylistItem', 'generate'].includes(

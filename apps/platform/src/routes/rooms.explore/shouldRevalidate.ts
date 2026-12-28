@@ -20,7 +20,7 @@ export function shouldRevalidate({
 
   if (
     formAction &&
-    new URL(formAction, currentUrl).pathname === '/resources/profile'
+    new URL(formAction, currentUrl).pathname === '/resources/profiles'
   ) {
     return false;
   }

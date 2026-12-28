@@ -2,11 +2,11 @@ import { createRoomQueueRequests } from '@vibes/api';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
-type RoomQueueActionInput =
+type RoomQueueInput =
   | { intent: 'remove'; playlistItemId: string }
   | { intent: 'vote'; playlistItemId: string };
 
-export interface RoomQueueActionData {
+export interface RoomQueueResult {
   intent: 'success';
 }
 
@@ -16,10 +16,10 @@ export async function updateQueue({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<RoomQueueActionData>> {
+}: MutationArgs<RoomQueueInput>): Promise<RequestResult<RoomQueueResult>> {
   const roomId = params.id;
 
-  if (!roomId || !isRoomQueueActionInput(input)) {
+  if (!roomId || !isRoomQueueInput(input)) {
     return { data: null, error: 'The queue request was invalid.' };
   }
 
@@ -45,7 +45,7 @@ export async function updateQueue({
   return { data: { intent: 'success' }, error: '' };
 }
 
-function isRoomQueueActionInput(input: unknown): input is RoomQueueActionInput {
+function isRoomQueueInput(input: unknown): input is RoomQueueInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return input.intent === 'remove' || input.intent === 'vote';

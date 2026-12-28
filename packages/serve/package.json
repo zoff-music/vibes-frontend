@@ -12,7 +12,6 @@
     ".": "./src/index.ts",
     "./precompress": "./src/precompress.ts",
     "./request-headers": "./src/requestHeaders.ts",
-    "./theme": "./src/theme.ts",
     "./vite": "./src/vite.ts"
   },
   "scripts": {

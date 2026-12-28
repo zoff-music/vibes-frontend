@@ -2,19 +2,25 @@ import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { setSecureValue } from '@/lib/secure-storage';
 import { chatPreferenceStorageKey } from '@/lib/storage-keys';
 
-export interface ChatPreferenceActionData {
+export interface ChatPreferenceResult {
   enabled: boolean;
   warning: string;
 }
 
 export async function updateChatPreference({
   input,
-}: MutationArgs): Promise<RequestResult<ChatPreferenceActionData>> {
-  if (!input || typeof input !== 'object' || !('enabled' in input)) {
+}: MutationArgs<{ enabled: boolean }>): Promise<
+  RequestResult<ChatPreferenceResult>
+> {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    typeof input.enabled !== 'boolean'
+  ) {
     return { data: null, error: 'The chat preference was invalid.' };
   }
 
-  const enabled = input.enabled === true;
+  const { enabled } = input;
   const [error] = await setSecureValue(
     chatPreferenceStorageKey,
     enabled ? 'true' : 'false',

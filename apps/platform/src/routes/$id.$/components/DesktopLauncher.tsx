@@ -2,7 +2,7 @@ import { useFetcher } from '@kasperrt/smolter/preact';
 import type { Providers, RoomV2 } from '@vibes/models';
 import { useEffect, useRef } from 'preact/hooks';
 import { desktopBridge } from '../../../utils/desktopBridge';
-import type { RoomActionData } from '../utils/actions/clientAction';
+import type { RoomActionData } from '../clientAction';
 import { resolveRoomProviders } from '../utils/desktopAddSearch';
 import {
   createDesktopLauncher,

@@ -34,10 +34,10 @@ Generated from `apps/tv/CHANGELOG.md` by
 
 ```text
 Fixes
-• A yellow outline shows where the remote is pointing. Cyan marks the selected tab or filter.
-• Room entry and search now use consistent text, spacing and button sizes.
-• Changing between All, Music and Watch refreshes your last search from the first page.
-• Zoff’s usage reports now count active listening without adding extra page views.
+• Samsung TVs open room links directly, including names with spaces, accents and punctuation. Press Back to return to browsing.
+• Opening a room no longer offers to create it again if its playlist fails to load.
+• Browsing keeps your place as rooms load. Clearing a search or leaving a room stops pending requests.
+• Android TV now follows the app’s dark appearance from launch.
 ```
 
 ## Pre-release checklist

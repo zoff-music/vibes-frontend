@@ -1,6 +1,7 @@
 import { useFetcher, useSearchParams } from '@kasperrt/smolter/preact';
-import { plausibleClient } from '@vibes/api';
+import { usePageActivity } from '@vibes/ui/web';
 import { type ChangeEvent, useEffect, useRef, useState } from 'preact/compat';
+import { activityAction } from '../../../constants/activities';
 import { type PairActionData } from '../clientAction';
 import { useScanner } from './useScanner';
 
@@ -34,13 +35,7 @@ export function usePairRemote() {
     if (pairingToken) setScanning(false);
   }, [pairingToken, setScanning]);
 
-  useEffect(() => {
-    void plausibleClient.trackPageview({
-      path: '/remotes',
-      surface: 'remote',
-      app_platform: 'browser',
-    });
-  }, []);
+  usePageActivity({ action: activityAction, surface: 'remote' });
 
   useEffect(() => {
     const pairingKey = `${scannedRemoteId}:${pairingToken}`;

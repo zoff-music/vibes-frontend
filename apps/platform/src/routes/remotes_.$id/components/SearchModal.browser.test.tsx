@@ -13,7 +13,11 @@ import { PlaylistItemSearchModal } from './SearchModal';
 
 const root = document.createElement('div');
 
-function Search({ roomId }: { roomId: string }) {
+interface SearchProps {
+  roomId: string;
+}
+
+function Search({ roomId }: SearchProps) {
   const fetcher = useFetcher<ControllerActionData>();
   return (
     <PlaylistItemSearchModal

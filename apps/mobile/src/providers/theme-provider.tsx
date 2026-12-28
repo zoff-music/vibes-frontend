@@ -28,7 +28,7 @@ type ThemeContextValue = readonly [
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function AppThemeProvider({ children }: PropsWithChildren) {
-  const [, preferenceFetcherSubmit] = useMutation(updateThemePreference);
+  const [, savePreference] = useMutation(updateThemePreference);
   const systemScheme = useColorScheme();
   const loadedPreference = useInitialData().theme;
   const [preference, setPreferenceValue] = useState<ThemePreference>('auto');
@@ -45,7 +45,7 @@ export function AppThemeProvider({ children }: PropsWithChildren) {
 
   const setPreference = useCallback(
     async (nextPreference: ThemePreference) => {
-      const result = await preferenceFetcherSubmit(nextPreference);
+      const result = await savePreference(nextPreference);
 
       if (!result.data) return;
 
@@ -57,7 +57,7 @@ export function AppThemeProvider({ children }: PropsWithChildren) {
       setPreferenceValue(result.data.preference);
       setWarning(result.data.warning);
     },
-    [preferenceFetcherSubmit],
+    [savePreference],
   );
 
   const resolvedScheme =

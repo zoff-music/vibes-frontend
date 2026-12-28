@@ -35,3 +35,4 @@ export const createMessageSchema = /* @__PURE__ */ v.object({
     ),
   ),
 });
+export type CreateMessageRequest = v.InferInput<typeof createMessageSchema>;

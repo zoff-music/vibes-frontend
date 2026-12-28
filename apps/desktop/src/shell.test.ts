@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import { createShellDocument, readHeadTags } from './shell';
 
+const bootScript = '  window.boot = 1;\n';
+const fragments = {
+  artwork: '<script>window.artwork = 1;</script>',
+  theme: '<script>window.theme = 1;</script>',
+  tray: '<main class="tray-player">Playback</main>',
+};
+
 const viteDocument = `<!doctype html><html><head>
 <script type="module" crossorigin src="/assets/entry-abc.js"></script>
 <link rel="modulepreload" crossorigin href="/assets/vendor-def.js">
@@ -20,7 +27,8 @@ it('builds a client-rendered desktop document', () => {
     headTags: readHeadTags(viteDocument),
     stylesheet: '/assets/index-123.css',
     font: '/assets/font.woff2',
-    themeScript: '  window.theme = 1;\n',
+    fragments,
+    bootScript,
   });
 
   expect(html.startsWith('<!doctype html>')).toBe(true);
@@ -32,7 +40,12 @@ it('builds a client-rendered desktop document', () => {
   // The root is empty so the client mounts without hydration; until then the
   // boot styles paint the window frame.
   expect(html).toContain('<div id="root"></div>');
-  expect(html).toContain('#root:empty{');
+  expect(html).not.toContain('<style>');
+  expect(html).toContain(fragments.artwork);
+  expect(html).toContain('<script>window.boot = 1;</script>');
+  expect(html.indexOf('window.boot')).toBeLessThan(
+    html.indexOf('window.theme'),
+  );
   // The theme script runs before the stylesheet so the first paint is themed.
   expect(html.indexOf('window.theme')).toBeLessThan(
     html.indexOf('index-123.css'),
@@ -43,20 +56,23 @@ it('omits the font preload when no font was found', () => {
   const html = createShellDocument({
     headTags: [],
     stylesheet: '/assets/index.css',
-    themeScript: '',
+    fragments,
+    bootScript,
   });
   expect(html).not.toContain('as="font"');
 });
 
 it('loads only the native tray controls and shared styles in the popover', () => {
-  const tray = '<main class="tray-player">Playback</main>';
   const html = createShellDocument({
     headTags: readHeadTags(viteDocument),
     stylesheet: '/assets/index-123.css',
-    themeScript: 'window.theme = 1;',
-    tray,
+    fragments,
+    bootScript,
+    tray: true,
   });
-  expect(html).toContain(tray);
+  expect(html).toContain(fragments.tray);
+  expect(html).toContain(fragments.theme);
+  expect(html).not.toContain(fragments.artwork);
   expect(html).toContain('href="/assets/index-123.css"');
   expect(html).not.toContain('modulepreload');
   expect(html).not.toContain('entry-abc.js');

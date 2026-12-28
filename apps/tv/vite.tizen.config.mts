@@ -1,6 +1,5 @@
-import { fileURLToPath, URL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
-import { applicationPlugins } from '@vibes/serve/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -12,22 +11,28 @@ export default defineConfig({
     outDir: 'dist/tizen',
     rollupOptions: {
       input: 'tizen.html',
+      output: { codeSplitting: false },
     },
   },
-  plugins: [
-    ...applicationPlugins({
-      ssr: false,
-      deployment: false,
-      directory: 'src/tizen/routes',
-      // Packaged Tizen pages require one classic script, not module imports.
-      splitRoutes: false,
-    }),
-    tailwindcss(),
-  ],
+  plugins: [tailwindcss()],
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+    alias: [
+      // Keep Expo networking and AppState out of the Samsung package.
+      {
+        find: /^@\/lib\/(api|app-visibility)$/,
+        replacement: fileURLToPath(
+          new URL('./src/tizen/$1.ts', import.meta.url),
+        ),
+      },
+      {
+        find: /^@\//,
+        replacement: fileURLToPath(new URL('./src/', import.meta.url)),
+      },
+      { find: /^react$/, replacement: 'preact/compat' },
+      { find: /^react-dom$/, replacement: 'preact/compat' },
+      { find: /^react\/jsx-runtime$/, replacement: 'preact/jsx-runtime' },
+    ],
   },
   server: {
     proxy: {

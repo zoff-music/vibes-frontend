@@ -3,14 +3,14 @@ import { setSecureValue } from '@/lib/secure-storage';
 import { themePreferenceStorageKey } from '@/lib/storage-keys';
 import type { ThemePreference } from '@/providers/theme-provider';
 
-export interface ThemeActionData {
+export interface ThemeResult {
   preference: ThemePreference;
   warning: string;
 }
 
 export async function updateThemePreference({
   input,
-}: MutationArgs): Promise<RequestResult<ThemeActionData>> {
+}: MutationArgs<ThemePreference>): Promise<RequestResult<ThemeResult>> {
   if (!isThemePreference(input)) {
     return { data: null, error: 'The theme preference was invalid.' };
   }

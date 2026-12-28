@@ -1,90 +1,58 @@
 import { useFetcher, useURLLocation } from '@kasperrt/smolter/preact';
-import { useRoomStore } from '@vibes/shared';
-import type { SettingsRoom } from '@vibes/ui/web';
+import type { SettingsTab } from '@vibes/ui/shared';
 import { useEffect, useRef } from 'preact/compat';
-import { PreferencesRoomSettings } from '../../routes/preferences/components/PreferencesRoomSettings';
+import { useDesktopSettingsRoom } from '../../hooks/useDesktopSettingsRoom';
 import type { PreferencesLoaderData } from '../../routes/preferences/utils/settingsRoom';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
-import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
-import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
 import { settingsHref } from '../../utils/desktopSettings';
 import { DesktopSettings } from './DesktopSettings';
+import { SettingsRoomTab } from './SettingsRoomTab';
 
-/**
- * Floating Settings modal hosted by DesktopShell when opened outside a room
- * (for example over Discover, Recent Rooms, or New Room). Closes automatically
- * if the user navigates elsewhere, and loads background room settings on demand.
- */
+/** Subscribe to playing-room state only while Settings is open over the workspace. */
 export function DesktopSettingsOverlay() {
+  const tab = useDesktopUiStore((state) => state.settingsModal);
+  if (!tab) return null;
+  return <OpenSettingsOverlay tab={tab} />;
+}
+
+interface OpenSettingsOverlayProps {
+  tab: SettingsTab;
+}
+
+function OpenSettingsOverlay({ tab }: OpenSettingsOverlayProps) {
   const location = useURLLocation();
-  const settingsModal = useDesktopUiStore((state) => state.settingsModal);
   const openSettings = useDesktopUiStore((state) => state.openSettings);
   const closeSettings = useDesktopUiStore((state) => state.closeSettings);
-  const floatingRoom = useDesktopUiStore((state) => state.floatingRoom);
-  const activeRoomId = usePersistentPlayerStore((state) => state.activeRoomId);
-  const storeRoom = useRoomStore((state) => state.room);
-  const libraryRooms = useRoomLibraryStore((state) => state.rooms);
-  const roomFetcher = useFetcher<PreferencesLoaderData>();
-  const lastPathRef = useRef(location.pathname);
+  const { data, load, state } = useFetcher<PreferencesLoaderData>();
+  const room = useDesktopSettingsRoom(data?.room);
+  const roomId = room?.id;
+  const openedAt = useRef(location.pathname);
+  const requested = useRef<string | null>(null);
 
   useEffect(() => {
-    if (lastPathRef.current !== location.pathname) {
-      lastPathRef.current = location.pathname;
-      if (settingsModal) closeSettings();
-    }
-  }, [closeSettings, location.pathname, settingsModal]);
-
-  const roomId = floatingRoom?.id ?? activeRoomId ?? null;
+    if (openedAt.current !== location.pathname) closeSettings();
+  }, [closeSettings, location.pathname]);
 
   useEffect(() => {
-    if (
-      settingsModal !== 'room' ||
-      !roomId ||
-      roomFetcher.state !== 'idle' ||
-      roomFetcher.data?.room?.id === roomId
-    ) {
-      return;
-    }
-    void roomFetcher.load(settingsHref('room', roomId));
-  }, [roomFetcher, roomId, settingsModal]);
-
-  if (!settingsModal) return null;
-
-  const loaded =
-    roomFetcher.data?.room?.id === roomId ? roomFetcher.data.room : null;
-  const known = storeRoom?.id === roomId ? storeRoom : null;
-  const saved = libraryRooms.find((entry) => entry.id === roomId);
-  const room: SettingsRoom | null = roomId
-    ? {
-        id: roomId,
-        name:
-          loaded?.name ??
-          known?.name ??
-          floatingRoom?.name ??
-          saved?.name ??
-          roomId,
-        roomType:
-          loaded?.roomType ?? known?.roomType ?? saved?.roomType ?? 'MUSIC',
-      }
-    : null;
+    if (tab !== 'room' || !roomId || requested.current === roomId) return;
+    requested.current = roomId;
+    void load(settingsHref('room', roomId));
+  }, [load, roomId, tab]);
 
   return (
     <DesktopSettings
-      tab={settingsModal}
+      tab={tab}
       room={room}
-      onSelect={(next) => openSettings(next)}
+      onSelect={openSettings}
       onClose={closeSettings}
     >
-      {loaded && (
-        <PreferencesRoomSettings
-          room={loaded}
-          providers={roomFetcher.data?.providers ?? []}
+      {room && (
+        <SettingsRoomTab
+          room={room}
+          {...(data && { data })}
+          loading={state !== 'idle' || requested.current !== room.id}
+          onRetry={() => void load(settingsHref('room', room.id))}
         />
-      )}
-      {!loaded && (
-        <p role="status" className="text-theme-muted px-1 text-xs">
-          Loading {room?.name ?? 'room'}…
-        </p>
       )}
     </DesktopSettings>
   );

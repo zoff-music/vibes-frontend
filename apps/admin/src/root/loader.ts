@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import type { SessionProfile } from '@vibes/models';
-import { getThemeFromCookies } from '@vibes/serve/theme';
+import { getThemeFromCookies } from '@vibes/shared/theme-cookie';
 import { getServerApi } from '../http.server';
 import { loader as loadSession } from '../utils/admin-session/loader';
 import { isDeviceSettingsOpen } from '../utils/deviceSettings';

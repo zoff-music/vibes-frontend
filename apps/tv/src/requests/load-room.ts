@@ -23,6 +23,7 @@ export async function loadRoom({
   const [roomError, room] = await readRequests.resolveRoom(roomName, {
     signal,
   });
+  if (signal.aborted) return { data: null, error: '' };
   if (roomError || !room) {
     if (getHttpError(roomError)?.response.status === notFoundStatus)
       return { data: null, error: roomNotFoundError };
@@ -40,20 +41,17 @@ export async function loadRoom({
   ]);
   const [playlistItemsError, playlistItems] = playlistResult;
   const [playbackError, playback] = playbackResult;
-  const error = roomError ?? playlistItemsError ?? playbackError;
+  const error = playlistItemsError ?? playbackError;
   const snapshot =
-    room && playlistItems && playback
-      ? { playback, room, playlistItems }
-      : null;
+    playlistItems && playback ? { playback, room, playlistItems } : null;
 
   if (error || !snapshot) {
-    if (getHttpError(error)?.response.status === notFoundStatus) {
-      return { data: null, error: roomNotFoundError };
-    }
-
     return {
       data: null,
-      error: await getRequestErrorMessage(error, 'Could not find that room.'),
+      error: await getRequestErrorMessage(
+        error,
+        'Could not load the room. Try again.',
+      ),
     };
   }
 

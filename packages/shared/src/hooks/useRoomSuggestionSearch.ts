@@ -1,6 +1,6 @@
 import type { PublicRoomV3 } from '@vibes/models';
 import { useEffect, useState } from 'react';
-import type { MutationArgs, RequestResult } from '../requests';
+import type { RequestArgs, RequestResult } from '../requests';
 import {
   ROOM_SUGGESTION_DELAY_MS,
   rankRoomSuggestions,
@@ -9,7 +9,7 @@ import {
 import { useRequest } from './use-request';
 
 type SuggestionRequest = (
-  args: MutationArgs,
+  args: RequestArgs,
 ) => Promise<RequestResult<PublicRoomV3[]>>;
 
 interface SuggestionResult {
@@ -31,7 +31,7 @@ export function useRoomSuggestionSearch(
     query: '',
     rooms: [],
   });
-  const [, load] = useRequest(request);
+  const [cancel, load] = useRequest(request);
 
   useEffect(() => {
     if (!enabled || !query) return;
@@ -45,8 +45,9 @@ export function useRoomSuggestionSearch(
     return () => {
       current = false;
       clearTimeout(timer);
+      cancel();
     };
-  }, [enabled, query, load]);
+  }, [enabled, query, load, cancel]);
 
   // Until the new search answers, narrow the previous results instead of flashing.
   const known =

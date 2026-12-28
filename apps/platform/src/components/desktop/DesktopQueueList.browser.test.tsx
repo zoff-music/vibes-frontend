@@ -57,6 +57,8 @@ it('measures the inspector before loading covers and keeps the last row usable a
   if (!scroller) throw new Error('Missing queue viewport');
   const covers = () => scroller.querySelectorAll('img[data-artwork]').length;
   expect(covers()).toBe(9);
+  const row = scroller.querySelector('.desktop-queue-row');
+  expect(row?.getBoundingClientRect().height).toBe(QUEUE_ROW_HEIGHT);
   expect(scroller.scrollHeight).toBe(items.length * QUEUE_ROW_HEIGHT);
   scroller.scrollTop = scroller.scrollHeight;
   const last = () =>

@@ -8,7 +8,7 @@ const requests = createCastingRequests(mobileApi);
 export async function updateCast({
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<CastingTokenResponse>> {
+}: MutationArgs<void>): Promise<RequestResult<CastingTokenResponse>> {
   const roomId = params.roomId;
 
   if (!roomId) return { data: null, error: 'A room is required.' };

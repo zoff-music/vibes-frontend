@@ -11,7 +11,7 @@ export function shouldRevalidate({
   if (currentUrl.pathname !== nextUrl.pathname) return defaultShouldRevalidate;
   if (
     formAction &&
-    new URL(formAction, currentUrl).pathname === '/admin/resources/profile'
+    new URL(formAction, currentUrl).pathname === '/admin/resources/profiles'
   ) {
     return false;
   }

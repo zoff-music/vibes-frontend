@@ -1,4 +1,5 @@
 Fixes
-• Room entry, search and chat now use the same readable text and spacing. Buttons leave room for what you type.
-• Next moves from the remote ID to the pairing code or from a room name to its password. Pairing controls stay above the keyboard.
-• Selected tabs and playlist controls are easier to see in light and dark mode. Screen readers announce each settings switch by name.
+• Switching rooms or leaving while a room is loading no longer brings the previous room back.
+• The remote shows the current room and queue count without downloading the whole queue.
+• Closing the Add panel stops its background lookups. Cover colors now follow the current track when you switch songs quickly.
+• A playlist or playback error no longer prompts you to create a room that already exists.

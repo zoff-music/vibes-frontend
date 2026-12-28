@@ -5,8 +5,8 @@ import {
 } from '@vibes/shared';
 import { useRequest } from '@vibes/shared/use-request';
 import { type MutableRefObject, useCallback, useRef, useState } from 'react';
-import { getObservedPosition } from '@/hooks/use-machine-remote';
 import { loadPlayback } from '@/requests/load-playback';
+import { getObservedPosition } from '@/utils/observed-position';
 
 interface PlaybackRuntimeOptions {
   roomId: string;
@@ -42,7 +42,7 @@ export function usePlaybackRuntime({
   PlaybackRuntimeState,
   PlaybackRuntimeActions,
 ] {
-  const [, playbackLoaderLoad] = useRequest(loadPlayback);
+  const [, readPlayback] = useRequest(loadPlayback);
   const [playback, setPlayback] = useState<PlaybackStateV2 | null>(null);
   const [authoritativePlayback, setAuthoritativePlayback] =
     useState<PlaybackStateV2 | null>(null);
@@ -189,7 +189,9 @@ export function usePlaybackRuntime({
   const resetLocalPlayback = useCallback(async () => {
     if (!roomId) return;
 
-    const result = await playbackLoaderLoad({ params: { id: roomId } });
+    const previous = authoritativePlaybackRef.current;
+    const result = await readPlayback({ params: { id: roomId } });
+    if (previous !== authoritativePlaybackRef.current) return;
 
     if (!result.data) {
       setError(result.error || 'Could not reset playback position.');
@@ -207,7 +209,7 @@ export function usePlaybackRuntime({
     setHasLocalPlaybackPositionDrift(false);
     setPlaybackResetVersion((version) => version + 1);
     setError('');
-  }, [playbackLoaderLoad, roomId, setError]);
+  }, [readPlayback, roomId, setError]);
 
   return [
     {

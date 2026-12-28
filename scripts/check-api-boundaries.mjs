@@ -1,14 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { extname, join, relative } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path/posix';
 
-const webRouteSourceDirectories = [
-  'apps/admin/src',
-  'apps/cast',
-  'apps/desktop/src',
-  'apps/platform/src',
-  'apps/tv/src/tizen',
-];
-const nativeSourceDirectories = ['apps/mobile/src', 'apps/tv/src'];
+const webApps = ['admin', 'cast', 'platform'];
+const nativeApps = ['desktop', 'mobile', 'tv'];
+const smolter = '@kasperrt/smolter';
+const webRouteSourceDirectories = webApps.map((app) =>
+  app === 'cast' ? 'apps/cast' : `apps/${app}/src`,
+);
+const nativeSourceDirectories = nativeApps.map((app) => `apps/${app}/src`);
 const literalRequestCallPattern =
   /\.[ \t]*(?:delete|get|patch|post|put|roomExists)[ \t]*\([ \t\r\n]*['"]\//;
 const requestCapabilityPattern =
@@ -16,7 +15,7 @@ const requestCapabilityPattern =
 const requestFactoryPattern =
   /\bcreate[A-Z][A-Za-z0-9]*(?:Request|Requests)\s*\(/;
 const routeDataModulePattern =
-  /\/(?:action|clientAction|clientLoader|loader)\.(?:ts|tsx)$/;
+  /\/(?:action|clientAction|clientLoader|loader)\.[cm]?[jt]sx?$/;
 
 function listSourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -24,14 +23,22 @@ function listSourceFiles(directory) {
     if (['node_modules', 'dist', 'build', '.expo'].includes(entry.name))
       return [];
     if (entry.isDirectory()) return listSourceFiles(path);
-    return ['.ts', '.tsx'].includes(extname(entry.name)) ? [path] : [];
+    return /\.[cm]?[jt]sx?$/.test(entry.name) ? [path] : [];
   });
 }
 
 function hasClientRequestCall(source) {
   if (literalRequestCallPattern.test(source)) return true;
 
-  const clientNames = new Set(['api', 'serverApi']);
+  if (
+    /\b(?:getDesktopRelease|getProviders|searchProvider)\s*\(/.test(source) ||
+    /\bplausibleClient(?:\.(?:trackPlayback|trackPageview)|\[[^\]]+\])\s*\(/.test(
+      source,
+    )
+  )
+    return true;
+
+  const clientNames = new Set(['api', 'adminApi', 'serverApi']);
   const clientDeclarationPattern =
     /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:createApiClient|getServerApi)\s*\(/g;
   for (const match of source.matchAll(clientDeclarationPattern)) {
@@ -58,21 +65,41 @@ function hasClientRequestCall(source) {
 
   return [
     ...source.matchAll(
-      /\b([A-Za-z_$][\w$]*)\.(?:delete|get|patch|post|put|roomExists)\s*\(/g,
+      /\b([A-Za-z_$][\w$]*)(?:\.v\d+)?\.(?:delete|get|patch|post|put|roomExists)\s*\(/g,
     ),
   ].some((match) => clientNames.has(match[1]));
 }
 
 const violations = [];
 
-for (const directory of [
-  'apps/desktop/src/routes',
-  'apps/mobile/src/routes',
-  'apps/tv/src/routes',
-]) {
-  if (existsSync(directory) && listSourceFiles(directory).length > 0) {
+for (const app of [...webApps, ...nativeApps]) {
+  const file = `apps/${app}/package.json`;
+  const manifest = JSON.parse(readFileSync(file, 'utf8'));
+  if (webApps.includes(app) && !manifest.dependencies?.[smolter]) {
+    violations.push(`${file}: web apps require Smolter loaders and actions`);
+  }
+  if (
+    nativeApps.includes(app) &&
+    (manifest.dependencies?.[smolter] || manifest.devDependencies?.[smolter])
+  ) {
+    violations.push(`${file}: keep Smolter out of native apps`);
+  }
+}
+
+function checkTransport(repositoryPath, source) {
+  if (
+    /\bfetch\s*\(|\bnew\s+EventSource\s*\(|['"]wiretyped(?:\/[^'"]*)?['"]/.test(
+      source,
+    )
+  ) {
+    violations.push(`${repositoryPath}: use @vibes/api for HTTP and SSE`);
+  }
+  if (
+    /['"]expo\/fetch['"]/.test(source) &&
+    !/^apps\/(mobile|tv)\/src\/lib\/api\.ts$/.test(repositoryPath)
+  ) {
     violations.push(
-      `${directory}: ${directory.startsWith('apps/desktop/') ? 'desktop shell must reuse apps/platform routes instead of adding a second route tree' : 'native apps must not have a second route tree'}`,
+      `${repositoryPath}: inject Expo fetch only when constructing the native API client`,
     );
   }
 }
@@ -155,8 +182,9 @@ for (const sourceDirectory of webRouteSourceDirectories) {
   for (const file of listSourceFiles(sourceDirectory)) {
     const repositoryPath = relative('.', file);
     const source = readFileSync(file, 'utf8');
+    checkTransport(repositoryPath, source);
     if (
-      /\/(?:route|root)\.tsx?$/.test(repositoryPath) &&
+      /\/(?:route|root)\.[cm]?[jt]sx?$/.test(repositoryPath) &&
       /export\s+(?:async\s+)?(?:function|const|let)\s+(?:ErrorBoundary|HydrateFallback|shouldRevalidate|meta|links|loader|clientLoader|action|clientAction)\b/.test(
         source,
       )
@@ -185,11 +213,30 @@ for (const sourceDirectory of webRouteSourceDirectories) {
 for (const sourceDirectory of nativeSourceDirectories) {
   for (const file of listSourceFiles(sourceDirectory)) {
     const repositoryPath = relative('.', file);
-    if (repositoryPath.includes('/tizen/')) continue;
     const source = readFileSync(file, 'utf8');
-    const isRequestModule = repositoryPath.includes('/src/requests/');
-    const isApiConstructionModule = /\/lib\/api\.ts$/.test(repositoryPath);
-    if (routeDataModulePattern.test(repositoryPath)) {
+    checkTransport(repositoryPath, source);
+    const isRequestModule = /^apps\/(mobile|tv)\/src\/requests\//.test(
+      repositoryPath,
+    );
+    const isApiConstructionModule =
+      /^apps\/(?:(?:mobile|tv)\/src\/lib|tv\/src\/tizen)\/api\.ts$/.test(
+        repositoryPath,
+      );
+    if (
+      repositoryPath.includes('/routes/') ||
+      source.includes(smolter) ||
+      source.includes('virtual:smolter/')
+    ) {
+      violations.push(
+        `${repositoryPath}: native apps use platform navigation without Smolter or a second route tree`,
+      );
+    }
+    if (
+      routeDataModulePattern.test(repositoryPath) ||
+      /export\s+(?:async\s+)?(?:function|const|let)\s+(?:loader|action|clientLoader|clientAction)\b/.test(
+        source,
+      )
+    ) {
       violations.push(
         `${repositoryPath}: native requests are not route loaders/actions`,
       );
@@ -205,12 +252,13 @@ for (const sourceDirectory of nativeSourceDirectories) {
       );
     }
     if (
-      /createApiClient[A-Za-z]*\s*\(/.test(source) &&
-      !isApiConstructionModule &&
-      !isRequestModule
+      /\bcreate(?:Api(?:V3)?Client[A-Za-z]*|PlausibleClient)\s*\(/.test(
+        source,
+      ) &&
+      !isApiConstructionModule
     ) {
       violations.push(
-        `${repositoryPath}: native API clients must be constructed in the app API module or request modules`,
+        `${repositoryPath}: native API clients must be constructed in the app API module`,
       );
     }
   }

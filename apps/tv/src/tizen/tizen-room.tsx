@@ -6,11 +6,9 @@ import {
   getRoomLabels,
   getScreenQueueCount,
 } from '@vibes/ui/shared';
-import {
-  ExplicitBadge,
-  ProviderAttributionMark,
-  VoteIcon,
-} from '@vibes/ui/web';
+import { ExplicitBadge } from '@vibes/ui/web/components/ExplicitBadge';
+import { ProviderAttributionMark } from '@vibes/ui/web/components/ProviderAttributionMark';
+import { VoteIcon } from '@vibes/ui/web/icons';
 import { useEffect, useRef, useState } from 'preact/compat';
 import { QrCode } from '@/tizen/qr-code';
 import { TizenPlaybackStatus } from '@/tizen/tizen-playback-status';
@@ -116,10 +114,7 @@ export function TizenRoom({
               />
             )}
           </div>
-          <TizenPlaybackStatus
-            durationSeconds={current?.duration ?? 0}
-            playback={playback}
-          />
+          <TizenPlaybackStatus durationSeconds={current?.duration ?? 0} />
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import type { RemoteStatusV2, SessionProfile } from '@vibes/models';
-import { getThemeFromCookies } from '@vibes/serve/theme';
+import { getThemeFromCookies } from '@vibes/shared/theme-cookie';
 import { getServerApi } from '../http.server';
 import { embedBasePath } from '../utils/platformPaths';
 import { createEmptyRemoteStatus } from '../utils/remoteStatus';

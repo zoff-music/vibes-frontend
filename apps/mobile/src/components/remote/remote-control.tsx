@@ -4,9 +4,8 @@ import {
   roomNameMaxLength,
 } from '@vibes/models';
 import { getProviderItemUrl } from '@vibes/shared';
-import { NativeProviderAttributionMark } from '@vibes/ui/native';
+import { NativeArtwork, NativeProviderAttributionMark } from '@vibes/ui/native';
 import { getRoomLabels } from '@vibes/ui/shared';
-import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 import {
   Button,
@@ -77,7 +76,7 @@ export function RemoteControl({
 
   return (
     <Screen>
-      <SafeAreaView edges={['top']} style={safeAreaStyle}>
+      <SafeAreaView edges={['top']} className="flex-1">
         <View className="gap-3 p-4">
           <Card>
             <View className="flex-row items-center justify-between gap-3">
@@ -152,13 +151,10 @@ export function RemoteControl({
                     <View className="flex-row items-center gap-3">
                       {currentPlaylistItem?.thumbnailUrl && (
                         <View className="size-20 overflow-hidden rounded-lg bg-black">
-                          <Image
+                          <NativeArtwork
                             accessibilityLabel={`Thumbnail for ${currentPlaylistItem.title}`}
-                            cachePolicy="memory-disk"
-                            contentFit="cover"
                             recyclingKey={currentPlaylistItem.id}
                             source={currentPlaylistItem.thumbnailUrl}
-                            style={thumbnailImageStyle}
                           />
                         </View>
                       )}
@@ -232,6 +228,7 @@ export function RemoteControl({
               }
             />
             <RoomSettingsSheet
+              key={`${controller.remoteId}:${room.id}`}
               controllerToken={controller.controllerToken}
               providers={providers}
               remoteId={controller.remoteId}
@@ -247,9 +244,3 @@ export function RemoteControl({
     </Screen>
   );
 }
-
-const safeAreaStyle = { flex: 1 };
-const thumbnailImageStyle = {
-  height: '100%' as const,
-  width: '100%' as const,
-};

@@ -12,19 +12,20 @@ const { load, rooms } = vi.hoisted(() => ({
   load: vi.fn(),
   rooms: [] as PublicRoomV3[],
 }));
-vi.mock('@kasperrt/smolter/preact', () => ({
-  Link: 'a',
-  useFetcher: () => ({
-    load,
-    state: 'idle',
-    data: { result: { rooms, from: 0, total: 24 } },
-  }),
+vi.mock('@/lib/api', () => ({
+  tvApi: { v2: { get: vi.fn() } },
+  tvApiV3: { get: load },
 }));
 
 const root = document.createElement('div');
 const join = vi.fn();
+const changeType = vi.fn();
 
-function Landing({ roomType }: { roomType: TvRoomTypeFilter }) {
+interface LandingProps {
+  roomType: TvRoomTypeFilter;
+}
+
+function Landing({ roomType }: LandingProps) {
   useSpatialNavigation();
   return (
     <TizenLanding
@@ -32,10 +33,10 @@ function Landing({ roomType }: { roomType: TvRoomTypeFilter }) {
       loading={false}
       error=""
       isAIMode={false}
-      publicRooms={[]}
-      publicTotal={0}
       recentRooms={[]}
       onJoinOrCreateRoom={join}
+      onJoinRoom={join}
+      onChangeRoomType={changeType}
       onGenerateRoom={() => {}}
       onToggleAIMode={() => {}}
     />
@@ -44,6 +45,7 @@ function Landing({ roomType }: { roomType: TvRoomTypeFilter }) {
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  load.mockResolvedValue([null, { rooms, from: 0, total: 24 }]);
   await page.viewport(1280, 720);
   document.body.append(root);
   await act(() => render(<Landing roomType="ALL" />, root));
@@ -114,15 +116,29 @@ it('pages and filters the submitted search without submitting a draft or refresh
   const field = page.getByRole('textbox', { name: 'Search public rooms' });
   await field.fill(' jazz ');
   await userEvent.keyboard('{Enter}');
-  expect(load).toHaveBeenLastCalledWith('/rooms/public?from=0&q=jazz');
+  expect(load).toHaveBeenLastCalledWith(
+    '/rooms/public',
+    {
+      $search: { from: 0, to: 11, q: 'jazz', live: false },
+    },
+    { signal: expect.any(AbortSignal), retry: 0 },
+  );
   load.mockClear();
   await field.fill('rock');
   expect(load).not.toHaveBeenCalled();
   await page.getByRole('button', { name: 'Next' }).click();
-  expect(load).toHaveBeenCalledExactlyOnceWith('/rooms/public?from=12&q=jazz');
+  expect(load).toHaveBeenCalledExactlyOnceWith(
+    '/rooms/public',
+    { $search: { from: 12, to: 23, q: 'jazz', live: false } },
+    { signal: expect.any(AbortSignal), retry: 0 },
+  );
+  await page.getByRole('button', { name: 'Watch', exact: true }).click();
+  expect(changeType).toHaveBeenCalledExactlyOnceWith('WATCH');
   await act(() => render(<Landing roomType="WATCH" />, root));
   expect(load).toHaveBeenLastCalledWith(
-    '/rooms/public?from=0&q=jazz&type=watch',
+    '/rooms/public',
+    { $search: { from: 0, to: 11, q: 'jazz', live: false, roomType: 'WATCH' } },
+    { signal: expect.any(AbortSignal), retry: 0 },
   );
   await expect.element(field).toHaveValue('rock');
   await page.getByRole('button', { name: 'Recent' }).click();

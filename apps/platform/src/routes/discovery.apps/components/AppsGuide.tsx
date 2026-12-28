@@ -1,0 +1,127 @@
+import { Link, useLoaderData } from '@kasperrt/smolter/preact';
+import { Accordion } from '@vibes/ui/web';
+import { ExploreZoff } from '../../../components/discovery/ExploreZoff';
+import { GuideLink } from '../../../components/discovery/FeatureSection';
+import { SitePage } from '../../../components/layout/SitePage';
+import { page } from '../../../seo/pages/apps';
+import type { clientLoader } from '../clientLoader';
+import { useDetectedSystem } from '../hooks/useDetectedSystem';
+import type { loader } from '../loader';
+import { AppsHeroPreview } from './AppsHeroPreview';
+import { DesktopDownloads } from './DesktopDownloads';
+import { DownloadHero } from './DownloadHero';
+import { MobileShowcase } from './MobileShowcase';
+import { RemotePreview } from './RemotePreview';
+import { TvShowcase } from './TvShowcase';
+
+const platformAnchors = [
+  { href: '#desktop-downloads', label: 'Desktop' },
+  { href: '#mobile-apps', label: 'Mobile & iPad' },
+  { href: '#tv-and-cast', label: 'TV & Cast' },
+  { href: '#remote', label: 'Remote' },
+];
+
+export function AppsGuide() {
+  const data = useLoaderData<typeof loader | typeof clientLoader>();
+  const { system, appleSilicon } = useDetectedSystem(data.system);
+
+  return (
+    <SitePage>
+      <article aria-labelledby="page-heading">
+        <header className="pt-8 pb-12 sm:pt-12 sm:pb-16">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="min-w-0 lg:col-span-5">
+              <h1
+                id="page-heading"
+                className="font-pixel text-4xl leading-[1.08] tracking-tight normal-case sm:text-5xl"
+              >
+                {page.heading}
+              </h1>
+              <p className="text-theme-muted mt-4 max-w-lg text-base leading-relaxed sm:text-lg">
+                {page.introduction}
+              </p>
+
+              <DownloadHero
+                system={system}
+                appleSilicon={appleSilicon}
+                release={data.release}
+              />
+
+              <p className="text-theme-subtle mt-3 text-xs">
+                Always free · No account needed
+              </p>
+
+              <nav
+                aria-label="Jump to platform"
+                className="border-theme mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t pt-4 text-xs font-medium"
+              >
+                {platformAnchors.map((anchor) => (
+                  <Link
+                    key={anchor.href}
+                    to={anchor.href}
+                    prefetch="none"
+                    className="text-theme-muted hover:text-theme focus-visible:ring-secondary rounded transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    {anchor.label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            <div className="min-w-0 lg:col-span-7">
+              <AppsHeroPreview />
+            </div>
+          </div>
+        </header>
+
+        <DesktopDownloads
+          system={system}
+          appleSilicon={appleSilicon}
+          release={data.release}
+        />
+
+        <MobileShowcase system={system} />
+
+        <TvShowcase />
+
+        <RemotePreview />
+
+        <section
+          aria-labelledby="guide-questions-heading"
+          className="border-theme grid gap-8 border-t py-14 sm:py-18 lg:grid-cols-5 lg:gap-12"
+        >
+          <div className="lg:col-span-2">
+            <p className="text-theme-muted mb-2 text-sm font-medium">
+              Questions
+            </p>
+            <h2
+              id="guide-questions-heading"
+              className="font-pixel text-3xl tracking-tight normal-case sm:text-4xl"
+            >
+              Common questions
+            </h2>
+            <GuideLink to="/faq">All questions</GuideLink>
+          </div>
+          <div className="border-theme bg-theme-surface min-w-0 overflow-hidden rounded-2xl border lg:col-span-3">
+            {page.questions.map((section) => (
+              <Accordion
+                key={section.title}
+                variant="row"
+                title={
+                  <h3 className="text-theme font-sans text-sm font-medium tracking-normal normal-case">
+                    {section.title}
+                  </h3>
+                }
+              >
+                <p className="text-theme-muted max-w-3xl text-sm leading-relaxed">
+                  {section.body}
+                </p>
+              </Accordion>
+            ))}
+          </div>
+        </section>
+      </article>
+      <ExploreZoff currentSlug={page.slug} />
+    </SitePage>
+  );
+}

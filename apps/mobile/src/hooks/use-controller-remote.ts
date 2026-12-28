@@ -119,7 +119,7 @@ export function useControllerRemote(): readonly [
     session: controllerRemote,
     setError,
   });
-  const [, remoteLoaderLoad] = useRequest(loadController, {
+  const [, readController] = useRequest(loadController, {
     controllerToken,
     id: remoteId,
   });
@@ -195,7 +195,7 @@ export function useControllerRemote(): readonly [
     if (!remoteId || !controllerToken || pairing) return;
 
     const requestId = ++refreshRequestRef.current;
-    const result = await remoteLoaderLoad();
+    const result = await readController();
 
     if (
       credentialsRef.current !== credentialsKey ||
@@ -203,7 +203,7 @@ export function useControllerRemote(): readonly [
     )
       return;
 
-    // Cancelled resource loads have neither data nor an error.
+    // A superseded request has no result to apply.
     if (!result.data && !result.error) return;
 
     if (!result.data) {
@@ -267,7 +267,7 @@ export function useControllerRemote(): readonly [
     credentialsKey,
     pairing,
     remoteId,
-    remoteLoaderLoad,
+    readController,
   ]);
 
   useEffect(() => {

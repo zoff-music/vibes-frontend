@@ -1,20 +1,13 @@
-import { useRemoteEvents, useRoomEventsV3 } from '@vibes/api';
-import type { RoomMembers } from '@vibes/models';
-import {
-  type PlaybackStateV2,
-  type PlaylistItem,
-  type PlaylistItemIdUpdate,
-  type PlaylistItemPositionUpdate,
-  type Providers,
-  type RemoteEventV2,
-  type RemotePairingV2,
-  type RemoteStatusV2,
-  type RoomGenerationUpdate,
-  type RoomHostUpdate,
-  type RoomV2,
+import type {
+  PlaybackStateV2,
+  PlaylistItem,
+  Providers,
+  RemotePairingV2,
+  RemoteStatusV2,
+  RoomMembers,
+  RoomV2,
 } from '@vibes/models';
 import { synchronizeServerClock } from '@vibes/shared';
-import { useMutation, useRequest } from '@vibes/shared/use-request';
 import {
   createContext,
   type PropsWithChildren,
@@ -27,30 +20,19 @@ import {
 } from 'react';
 import { useToast } from '@/components/toast';
 import { useAppResume } from '@/hooks/use-app-resume';
+import {
+  type ControllerRemoteSession,
+  type ControllerSessionActions,
+  useControllerSession,
+} from '@/hooks/use-controller-session';
 import { useMachineRemote } from '@/hooks/use-machine-remote';
+import { useMobileRoomEvents } from '@/hooks/use-mobile-room-events';
 import { usePlaybackRuntime } from '@/hooks/use-playback-runtime';
 import { usePlayerPreference } from '@/hooks/use-player-preference';
-import { mobileApi, mobileApiV3 } from '@/lib/api';
-import {
-  filterMobilePlaylistItems,
-  isMobileProvider,
-  normalizeMobilePlayback,
-  normalizeMobileRoom,
-  positionMobilePlaylistItem,
-} from '@/lib/mobile-content';
+import { normalizeMobileRoom } from '@/lib/mobile-content';
 import { useInitialData } from '@/providers/initial-data-provider';
 import { loadRoom } from '@/requests/load-room';
-import { updateRemoteSession } from '@/requests/update-remote-session';
 import { updateRoomSession } from '@/requests/update-room-session';
-
-interface ControllerSessionActions {
-  activateControllerRemote: (
-    remoteId: string,
-    controllerToken: string,
-    roomId: string,
-  ) => Promise<void>;
-  clearControllerRemote: () => Promise<void>;
-}
 
 interface PlaybackActions {
   observeLocalPlaybackPosition: (positionMs: number) => void;
@@ -63,7 +45,7 @@ interface PlaybackActions {
 
 interface RoomActions {
   forgetRoomAdminPassword: (roomId: string) => Promise<void>;
-  leaveRoom: () => Promise<void>;
+  leaveRoom: () => void;
   refresh: () => Promise<void>;
   rememberRoomAdminPassword: (
     roomId: string,
@@ -96,12 +78,6 @@ interface RoomSessionState {
 
 export type RoomJoinResult = 'error' | 'joined' | 'notFound';
 
-export interface ControllerRemoteSession {
-  controllerToken: string;
-  id: string;
-  roomId: string;
-}
-
 const ControllerSessionActionsContext =
   createContext<ControllerSessionActions | null>(null);
 const PlaybackActionsContext = createContext<PlaybackActions | null>(null);
@@ -126,14 +102,10 @@ const RoomNavigationContext = createContext<RoomNavigationState | null>(null);
 const MachineRemoteContext = createContext<MachineRemoteState | null>(null);
 
 export function AppProvider({ children }: PropsWithChildren) {
-  const [, roomLoaderLoad] = useRequest(loadRoom);
-  const [, roomSessionActionSubmit] = useMutation(updateRoomSession);
-  const [, remoteSessionFetcherSubmit] = useMutation(updateRemoteSession);
+  const opening = useRef<AbortController | null>(null);
+  const refreshing = useRef<AbortController | null>(null);
+  const activeRoomId = useRef('');
   const { showToast } = useToast();
-  const [presence, setPresence] = useState<{
-    id: string;
-    members: RoomMembers;
-  } | null>(null);
   const [roomId, setRoomIdValue] = useState('');
   const [room, setRoom] = useState<RoomV2 | null>(null);
   const [playlistItems, setPlaylistItems] = useState<PlaylistItem[]>([]);
@@ -147,9 +119,6 @@ export function AppProvider({ children }: PropsWithChildren) {
     loaded: playerPreferenceLoaded,
     warning: playerPreferenceWarning,
   } = playerPreference;
-  const storedRemoteSession = useInitialData().remoteSession;
-  const [controllerRemote, setControllerRemote] =
-    useState<ControllerRemoteSession | null>(null);
   const roomModeRef = useRef<RoomV2['mode'] | null>(null);
   const pendingGeneratedRoomRef = useRef('');
   const authenticatedRoomIdsRef = useRef(new Set<string>());
@@ -173,12 +142,6 @@ export function AppProvider({ children }: PropsWithChildren) {
       setLocalPlaying,
     },
   ] = usePlaybackRuntime({ roomId, roomModeRef, setError });
-  const currentPlaylistItemId = playback?.currentPlaylistItem?.id;
-  const [
-    { machinePairing, machineRemote },
-    { applyMachineRemoteEvent, disableMachineRemote, enableMachineRemote },
-  ] = useMachineRemote({ playbackRef, roomId, setError });
-
   useEffect(() => {
     showToast(error);
   }, [error, showToast]);
@@ -214,7 +177,19 @@ export function AppProvider({ children }: PropsWithChildren) {
     });
   }, []);
 
-  const leaveRoom = useCallback(async () => {
+  const cancelRoomRequests = useCallback(() => {
+    opening.current?.abort();
+    refreshing.current?.abort();
+    opening.current = null;
+    refreshing.current = null;
+  }, []);
+
+  useEffect(() => cancelRoomRequests, [cancelRoomRequests]);
+
+  const leaveRoom = useCallback(() => {
+    cancelRoomRequests();
+    activeRoomId.current = '';
+    setLoading(false);
     pendingGeneratedRoomRef.current = '';
     setRoomIdValue('');
     setRoom(null);
@@ -222,39 +197,10 @@ export function AppProvider({ children }: PropsWithChildren) {
     roomModeRef.current = null;
     clearPlayback();
     setError('');
-  }, [clearPlayback]);
+  }, [cancelRoomRequests, clearPlayback]);
 
-  const clearControllerRemote = useCallback(async () => {
-    setControllerRemote(null);
-    const result = await remoteSessionFetcherSubmit({ intent: 'clear' });
-
-    if (result.error) setError(result.error);
-  }, [remoteSessionFetcherSubmit]);
-
-  const activateControllerRemote = useCallback(
-    async (remoteId: string, controllerToken: string, remoteRoomId: string) => {
-      pendingGeneratedRoomRef.current = '';
-      setRoomIdValue('');
-      setRoom(null);
-      setPlaylistItems([]);
-      roomModeRef.current = null;
-      clearPlayback();
-      setControllerRemote({
-        controllerToken,
-        id: remoteId,
-        roomId: remoteRoomId,
-      });
-      setError('');
-      const result = await remoteSessionFetcherSubmit({
-        controllerToken,
-        intent: 'save',
-        remoteId,
-      });
-
-      if (result.error) setError(result.error);
-    },
-    [clearPlayback, remoteSessionFetcherSubmit],
-  );
+  const { controllerRemote, controllerActions, resetController } =
+    useControllerSession({ leaveRoom, setError });
 
   const applyRoomUpdate = useCallback((incomingRoom: RoomV2) => {
     let nextRoom = getLocallyAuthorizedRoom(
@@ -271,11 +217,17 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!roomId) {
-      return;
-    }
+    if (!roomId || roomId !== activeRoomId.current || opening.current) return;
 
-    const result = await roomLoaderLoad({ params: { id: roomId } });
+    refreshing.current?.abort();
+    const request = new AbortController();
+    refreshing.current = request;
+    const result = await loadRoom({
+      params: { id: roomId },
+      signal: request.signal,
+    });
+    if (request.signal.aborted) return;
+    refreshing.current = null;
 
     if (!result.data) {
       setError(result.error || 'Could not refresh room.');
@@ -301,7 +253,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     synchronizeServerClock(snapshot.playback.serverTimeMs);
     applyPlaybackUpdate(snapshot.playback);
     setError('');
-  }, [applyPlaybackUpdate, applyRoomUpdate, roomId, roomLoaderLoad]);
+  }, [applyPlaybackUpdate, applyRoomUpdate, roomId]);
 
   useAppResume(refresh);
 
@@ -322,11 +274,17 @@ export function AppProvider({ children }: PropsWithChildren) {
         pendingGeneratedRoomRef.current = '';
       }
 
+      cancelRoomRequests();
+      const request = new AbortController();
+      opening.current = request;
       setLoading(true);
-      const result = await roomSessionActionSubmit(
-        { intent: 'open', ...(password ? { password } : {}) },
-        { params: { id: normalized } },
-      );
+      const result = await updateRoomSession({
+        input: { intent: 'open', ...(password ? { password } : {}) },
+        params: { id: normalized },
+        signal: request.signal,
+      });
+      if (request.signal.aborted) return 'error';
+      opening.current = null;
       setLoading(false);
 
       if (result.data?.intent !== 'joined') {
@@ -337,6 +295,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       }
 
       const { snapshot, warning } = result.data;
+      activeRoomId.current = snapshot.room.id;
       setRoomIdValue(snapshot.room.id);
 
       if (snapshot.room.isAdmin) {
@@ -351,7 +310,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       synchronizeServerClock(snapshot.playback.serverTimeMs);
       applyPlaybackUpdate(snapshot.playback);
       setError(warning);
-      setControllerRemote(null);
+      resetController();
 
       return 'joined';
     },
@@ -359,7 +318,8 @@ export function AppProvider({ children }: PropsWithChildren) {
       applyPlaybackUpdate,
       applyRoomUpdate,
       clearLocalOverrides,
-      roomSessionActionSubmit,
+      resetController,
+      cancelRoomRequests,
     ],
   );
 
@@ -372,7 +332,10 @@ export function AppProvider({ children }: PropsWithChildren) {
       pendingGeneratedRoomRef.current = normalized;
       const result = await setRoomId(normalized);
 
-      if (result !== 'joined') {
+      if (
+        result !== 'joined' &&
+        pendingGeneratedRoomRef.current === normalized
+      ) {
         pendingGeneratedRoomRef.current = '';
       }
 
@@ -381,170 +344,28 @@ export function AppProvider({ children }: PropsWithChildren) {
     [setRoomId],
   );
 
-  const handleRemoteRoomUpdate = useCallback(
-    (event: RemoteEventV2) => {
-      if (event.origin !== 'controller' || !event.roomId) return;
-
-      void setRoomId(event.roomId);
-    },
-    [setRoomId],
-  );
-
-  const handleRemoteStateUpdate = useCallback(
-    (event: RemoteEventV2) => {
-      applyMachineRemoteEvent(event);
-
-      if (
-        event.origin !== 'controller' ||
-        event.roomId !== roomId ||
-        room?.mode !== 'server'
-      ) {
-        return;
-      }
-
-      const isCurrentPlaylistItem =
-        !event.currentPlaylistItemId ||
-        event.currentPlaylistItemId === currentPlaylistItemId;
-      setLocalPlaying(
-        event.playbackIsPlaying,
-        isCurrentPlaylistItem ? event.playbackPositionMs : undefined,
-      );
-    },
-    [
-      applyMachineRemoteEvent,
-      currentPlaylistItemId,
-      room?.mode,
-      roomId,
-      setLocalPlaying,
-    ],
-  );
-
-  const handleUsersUpdate = useCallback((count: number) => {
-    setRoom((currentRoom) => {
-      if (!currentRoom) return currentRoom;
-
-      return { ...currentRoom, userCount: count };
-    });
-  }, []);
-
-  const handleGenerationUpdate = useCallback((update: RoomGenerationUpdate) => {
-    setRoom((currentRoom) => {
-      if (!currentRoom) return currentRoom;
-
-      if (update.status === 'generating') {
-        return {
-          ...currentRoom,
-          generationError: undefined,
-          isGenerating: true,
-        };
-      }
-
-      if (update.status === 'failed') {
-        return {
-          ...currentRoom,
-          generationError:
-            update.error ?? 'Playlist generation could not be completed.',
-          isGenerating: false,
-        };
-      }
-
-      return {
-        ...currentRoom,
-        generationError: undefined,
-        isGenerating: false,
-      };
-    });
-
-    if (update.status !== 'generating') {
-      pendingGeneratedRoomRef.current = '';
-    }
-  }, []);
-
-  const roomEventCallbacks = useMemo(
-    () => ({
-      onConnected: synchronizeServerClock,
-      onGenerationUpdate: handleGenerationUpdate,
-      onHostUpdate: ({ userId, message }: RoomHostUpdate) => {
-        if (!room || room.hostId === userId) return;
-
-        setRoom((currentRoom) =>
-          currentRoom ? { ...currentRoom, hostId: userId } : null,
-        );
-        showToast(
-          userId && userId === room.userId
-            ? 'Host left, you are the new host.'
-            : message,
-        );
-      },
-      onPlaybackUpdate: (nextPlayback: PlaybackStateV2) =>
-        applyPlaybackUpdate(normalizeMobilePlayback(nextPlayback)),
-      onRoomUpdate: applyRoomUpdate,
-      onPlaylistItemAdded: (playlistItem: PlaylistItem) => {
-        if (!isMobileProvider(playlistItem.sourceType)) return;
-
-        setPlaylistItems((current) => {
-          if (current.some((item) => item.id === playlistItem.id))
-            return current;
-
-          return [...current, playlistItem];
-        });
-      },
-      onPlaylistItemRemoved: ({ id }: PlaylistItemIdUpdate) => {
-        setPlaylistItems((current) =>
-          current.filter((playlistItem) => playlistItem.id !== id),
-        );
-      },
-      onPlaylistItemUpdated: ({
-        playlistItem,
-        position,
-      }: PlaylistItemPositionUpdate) => {
-        setPlaylistItems((current) =>
-          positionMobilePlaylistItem(current, playlistItem, position),
-        );
-      },
-      onPlaylistItemsUpdate: (nextPlaylistItems: PlaylistItem[]) =>
-        setPlaylistItems(filterMobilePlaylistItems(nextPlaylistItems)),
-      onMembersUpdate: (members: RoomMembers) =>
-        setPresence({ id: roomId, members }),
-      onUsersUpdate: handleUsersUpdate,
-    }),
-    [
-      applyPlaybackUpdate,
-      applyRoomUpdate,
-      handleGenerationUpdate,
-      handleUsersUpdate,
-      roomId,
-      room,
-      showToast,
-    ],
-  );
-
-  useRoomEventsV3(roomId || undefined, roomEventCallbacks, mobileApiV3);
-
-  useRemoteEvents({
-    client: mobileApi,
-    onRoomUpdate: handleRemoteRoomUpdate,
-    onStateUpdate: handleRemoteStateUpdate,
-    ...(machineRemote?.enabled ? { remoteId: machineRemote.id } : {}),
+  const [
+    { machinePairing, machineRemote },
+    { disableMachineRemote, enableMachineRemote },
+  ] = useMachineRemote({
+    onRoomChange: setRoomId,
+    playbackRef,
+    roomId,
+    roomMode: room?.mode,
+    setError,
+    setLocalPlaying,
   });
 
-  useEffect(() => {
-    if (storedRemoteSession) {
-      setControllerRemote({
-        controllerToken: storedRemoteSession.controllerToken,
-        id: storedRemoteSession.id,
-        roomId: '',
-      });
-    }
-  }, [storedRemoteSession]);
+  const members = useMobileRoomEvents({
+    roomId,
+    room,
+    pendingGeneratedRoomRef,
+    applyPlaybackUpdate,
+    applyRoomUpdate,
+    setPlaylistItems,
+    setRoom,
+  });
 
-  const controllerActionsValue = useMemo<ControllerSessionActions>(
-    () => ({
-      activateControllerRemote,
-      clearControllerRemote,
-    }),
-    [activateControllerRemote, clearControllerRemote],
-  );
   const playbackActionsValue = useMemo<PlaybackActions>(
     () => ({
       observeLocalPlaybackPosition,
@@ -604,7 +425,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   );
   const roomSessionValue = useMemo<RoomSessionState>(
     () => ({
-      ...(presence?.id === roomId && { members: presence.members }),
+      ...(members && { members }),
       controllerRemote,
       loading,
       providers,
@@ -613,7 +434,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       playlistItems,
     }),
     [
-      presence,
+      members,
       controllerRemote,
       loading,
       providers,
@@ -648,9 +469,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   return (
     <RoomNavigationContext.Provider value={roomNavigationValue}>
       <MachineRemoteContext.Provider value={machineRemoteValue}>
-        <ControllerSessionActionsContext.Provider
-          value={controllerActionsValue}
-        >
+        <ControllerSessionActionsContext.Provider value={controllerActions}>
           <RoomActionsContext.Provider value={roomActionsValue}>
             <PlaybackActionsContext.Provider value={playbackActionsValue}>
               <PlaybackSessionContext.Provider value={playbackSessionValue}>

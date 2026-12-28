@@ -23,12 +23,12 @@ export const prerender = {
 if (import.meta.main) {
   const build: {
     clientAssetBase: string;
-    renderDesktopTray(): Promise<string>;
+    renderDesktopFragments(): Promise<Record<string, string>>;
     default(request: Request, entry: string): Promise<Response>;
   } = await import(new URL('server/index.js', output).href);
   await writeFile(
-    new URL('server/desktop-tray.html', output),
-    await build.renderDesktopTray(),
+    new URL('server/desktop.json', output),
+    JSON.stringify(await build.renderDesktopFragments()),
   );
   const manifest: Manifest = JSON.parse(
     await readFile(new URL('client/.vite/manifest.json', output), 'utf8'),

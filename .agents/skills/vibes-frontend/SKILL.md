@@ -24,7 +24,7 @@ Apply these repository-specific rules together with `AGENTS.md`.
 
 - `apps/platform`: primary Preact + Smolter SSR room application, including the paired controller at /remotes and iframe player at /embed.
 - `apps/admin`: Preact + Smolter SSR administration application.
-- `apps/cast`: Chromecast receiver.
+- `apps/cast`: Preact + Smolter Chromecast receiver using client loaders/actions.
 - `apps/desktop`: Tauri 2 desktop shell for Windows, macOS and Linux embedding `apps/platform`'s client build and serving it client-rendered from an in-process Rust loopback server (`http://localhost:3018`, no Node), native menus, floating player window, and a typed webview bridge.
 - `apps/mobile`: native-only Expo Router app for iOS and Android phones/tablets.
 - `apps/tv`: one TV product with a shared session layer, delivered through an Expo Android TV renderer and a Samsung TV DOM renderer.
@@ -45,10 +45,17 @@ Apply these repository-specific rules together with `AGENTS.md`.
 - Move a control into `@vibes/ui/native` only when mobile and Android TV genuinely share its behavior and presentation contract. Keep phone sheets, system tabs, TV focus layouts, and other platform-specific composition inside their apps.
 - Use official provider players and SDKs. Never extract media streams to bypass platform limits.
 
+## Native app exceptions
+
+- Mobile, TV (both Android TV and packaged Samsung Tizen) and Desktop are exempt from the web routing and data conventions. Never introduce Smolter, a loader/action layer, route fetchers or a second navigation registry in these apps. A WebView or DOM renderer does not change this rule.
+- Prefer the platform’s stock controls, navigation, lifecycle, storage, networking adapters and media APIs. Use the least additional code needed to preserve accessibility, playback and remote controls. Keep all backend requests and SSE on the typed `@vibes/api` boundary.
+- Optimize for fast cold start, low CPU and memory use. Render from local state first, defer work for inactive screens, avoid duplicate polling and subscriptions, and release timers, requests and listeners when no longer needed. Preserve intentional background playback. Check the affected release build and measure startup, CPU and memory on the target when making performance claims.
+- Use Expo Router on Mobile, a single shared TV session with renderer-specific entrypoints, and Rust/Tauri commands and OS facilities in Desktop. The shared Platform pages that Desktop embeds remain Platform web code and follow Platform’s Smolter rules. Keep that router out of the native shell.
+
 ## Mobile
 
 - Treat `apps/mobile` as Android/iOS only. Do not add Expo web config, `react-dom`, `react-native-web`, a web script, or favicon assets.
-- Expo Router is the only navigation router in mobile. Do not add a custom native router, a route registry, or a Smolter data-router layer. Keep API orchestration in app hooks and typed request handlers; shared request helpers may manage abort/pending state but must not implement routing.
+- Expo Router is the only navigation router in mobile. Do not add a custom native router, a route registry, or a Smolter data-router layer. Keep API orchestration in app hooks and typed request handlers. Shared request helpers handle cancellation. Track pending state only where a control or screen uses it.
 - Keep Expo Router files under `apps/mobile/src/app` as the only native route tree. They compose screens directly, not adapters to a second `src/routes` tree. Default exports are allowed where Expo Router requires them. Native requests use descriptive functions in `src/requests`, not route-shaped loader/action modules.
 - Put screen fragments in `src/components`, stateful workflows in `src/hooks`, API construction in `src/lib`, and room-wide state in providers.
 - Split independent workflows out of `AppProvider`; do not turn the provider into a collection of unrelated API state machines.
@@ -60,9 +67,9 @@ Apply these repository-specific rules together with `AGENTS.md`.
 ## TV
 
 - Android TV retains Expo’s registered root component and its single-screen room flow; do not add a custom router or route registry.
-- Android TV has no native `src/routes` tree. Typed request functions live in `src/requests`; native screen composition stays in `src/screens`.
+- Both TV targets use typed functions in `src/requests` directly. Neither has a route tree. Android TV screens live in `src/screens`.
 - Android TV uses Expo, `react-native-tvos`, NativeWind, directional focus, and `@vibes/ui/native`.
-- Samsung TVs require a DOM runtime with its own Smolter data route, entrypoint, CSS, spatial navigation, `config.xml`, and store packaging under `apps/tv`; this is a delivery boundary within the same TV app, not a separate product.
+- Samsung TVs use the packaged SDK’s DOM runtime. Mount the renderer directly from `src/tizen/main.tsx`. Keep CSS, remote focus, hardware Back, `config.xml`, and store packaging under `apps/tv`.
 - Share app-owned domain hooks between the TV renderers, not UI trees. Keep REST capabilities in `@vibes/api` React-free; reusable SSE lifecycle hooks may also live there.
 - Keep the cross-renderer room lifecycle in `useTvSession` with an exported `TvSession` contract. Keep provider surfaces, queue measurement, and focus/navigation in renderer-specific components.
 - Design TV screens for ten-foot viewing: large type, strong focus feedback, bounded queues, and no touch-only interaction.
@@ -70,7 +77,7 @@ Apply these repository-specific rules together with `AGENTS.md`.
 
 ## Web and SSR
 
-- Use Smolter data APIs in every DOM app, including the Cast receiver and Samsung Tizen. REST reads belong in `loader` or `clientLoader` modules and mutations belong in `action` or `clientAction` modules.
+- Platform, Cast, and Admin are web-first. Smolter is required in all three, including the client-only Cast receiver. Put REST reads in `loader` or `clientLoader`, and writes in `action` or `clientAction`.
 - Components may trigger route data APIs through fetchers and may subscribe to SSE through `@vibes/api`; they must not execute REST calls inline.
 - Keep flat routes in `src/routes`. Put each loader, client loader, action, client action, boundary and revalidation hook in its own file; re-export it from `route.tsx`. Route-local helpers go in `utils`; cross-route helpers go outside routes.
 - Use `getServerApi()` in server loaders/actions and `useFetcher` or `fetcher.Form` for route mutations.
@@ -80,7 +87,7 @@ Apply these repository-specific rules together with `AGENTS.md`.
 ## Desktop (Tauri)
 
 - `apps/desktop` (`@vibes/desktop`) uses Tauri 2 on Windows, macOS and Linux. Prefer Rust for desktop behavior and standalone controls that preserve the shared layout, animations, keyboard interaction and accessibility. Derive native colors from the shared theme at build time. Reuse Platform markup and styles for embedded controls such as the tray player. Keep shared DOM routes, components, stores and API/SSE integration in `apps/platform` and shared packages. Do not create a second `src/routes` tree.
-- Keep native Rust commands (`src-tauri/src/`), dynamic native menus, `NSSharingServicePicker`, login items, media-key shortcuts, window bounds, the loopback-only Rust asset/API server (`src-tauri/src/server.rs`), and the desktop shell document (`src/shell.ts`) inside `apps/desktop`. Render the main window's chrome from local data immediately and give network-backed routes a `HydrateFallback` skeleton. Never reintroduce a Node runtime. Grant capabilities per command, never `core:default`.
+- Keep native Rust commands (`src-tauri/src/`), dynamic native menus, `NSSharingServicePicker`, login items, media-key shortcuts, window bounds, the loopback-only Rust asset/API server (`src-tauri/src/server.rs`), and the desktop shell document (`src/shell.ts`) inside `apps/desktop`. Render the main window's chrome from local data immediately and keep `HydrateFallback` skeletons in the embedded Platform routes. Never reintroduce a Node runtime. Grant capabilities per command, never `core:default`.
 - Restrict the typed bridge (`window.zoffDesktop`, built from `src/bridge.ts`) to the app's exact loopback origin (`http://localhost:3018`) and top-level app windows; never expose it to provider iframes.
 - Keep desktop modals (such as Settings and Add Song / Add Video) floating over the live workspace so opening them never shifts the layout or shrinks the active player to PiP.
 - In Add Song / Add Video, search one active source at a time (YouTube or SoundCloud); never fire both providers simultaneously. Show SoundCloud only in Music rooms (with an `Off` badge + link to Room Settings when disabled for that room) and never in Watch rooms.
@@ -89,13 +96,13 @@ Apply these repository-specific rules together with `AGENTS.md`.
 
 ## API and Errors
 
-### DOM resource routes
+### Web resource routes
 
 - Shared application-level loaders/actions serving multiple routes or global UI, without a navigable page, belong in `resources.<name>` file routes. The name is one plural word without hyphens: `resources.profiles`, `resources.remotes`, `resources.recents` resolve to `/resources/profiles`, `/resources/remotes`, `/resources/recents`.
 - Page-specific data handlers remain alongside their owning page. A global dialog or provider does not justify a standalone page-shaped action URL. Actual navigable pages are not resource routes.
 - Keep separate `loader.ts`, `clientLoader.ts`, `action.ts`, and `clientAction.ts` files as applicable, with thin route exports. Discovery infers paths and IDs; do not add manual overrides or empty UI components for resource modules.
 - Route-local helpers belong under the route's `utils`; cross-route helpers remain outside `routes`.
-- This convention applies only to Smolter DOM applications, not Expo native navigation or backend endpoint naming. Resources still use `@vibes/api`; do not add a router or transport implementation.
+- These route conventions apply only to Platform, Cast, and Admin. Resources use `@vibes/api`. Do not add a router or transport implementation.
 
 ### Transport boundaries
 

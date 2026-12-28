@@ -16,7 +16,7 @@ import {
 } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import { useCallback, useEffect, useRef, useState } from 'preact/compat';
-import type { RoomActionData } from '../../routes/$id.$/utils/actions/clientAction';
+import type { RoomActionData } from '../../routes/$id.$/clientAction';
 
 export interface ProviderItem {
   id: string;

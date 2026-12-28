@@ -1,27 +1,7 @@
+import type { PlausibleEventBody, PlausiblePageview } from '@vibes/models';
 import { safeWrap, safeWrapAsync } from '@vibes/shared/wrap';
 
 import type { ApiFetch } from './fetchProvider';
-
-export type PlausibleSurface =
-  'admin' | 'cast' | 'desktop' | 'embed' | 'mobile' | 'remote' | 'tv' | 'web';
-
-interface PageviewProperties {
-  surface: PlausibleSurface;
-  app_platform:
-    | 'browser'
-    | 'ios'
-    | 'android'
-    | 'android-tv'
-    | 'tizen'
-    | 'google-cast';
-  app_version?: string;
-  device_class?: 'phone' | 'tablet' | 'tv' | 'other';
-  embed_context?: 'iframe' | 'standalone';
-}
-
-export interface PlausiblePageview extends PageviewProperties {
-  path: string;
-}
 
 export interface PlausibleClient {
   trackPageview: (pageview: PlausiblePageview) => Promise<void>;
@@ -32,15 +12,6 @@ interface PlausibleClientOptions {
   apiOrigin?: string;
   fetcher?: ApiFetch;
   userAgent?: string;
-}
-
-interface PlausibleEventBody {
-  d: string;
-  n: 'pageview' | 'Playback';
-  i?: false;
-  interactive?: false;
-  p: PageviewProperties;
-  u: string;
 }
 
 export function createPlausibleClient(

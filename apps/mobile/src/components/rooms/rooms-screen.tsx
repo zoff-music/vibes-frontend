@@ -100,7 +100,7 @@ export function RoomsScreen() {
   const { setError, setRoomId, startGeneratedRoom } = useRoomActions();
   const [libraryRooms, { isFavourite, toggleFavourite }] = useRoomLibrary();
   const discovery = useInitialData().discovery;
-  const [, discoveryFetcherLoad] = useRequest(loadDiscovery);
+  const [, readDiscovery] = useRequest(loadDiscovery);
   const [, roomBrowserLoad] = useRequest(loadPublicRooms);
   const [, submitCreateRoom] = useMutation(updateRoomCreation);
 
@@ -167,7 +167,7 @@ export function RoomsScreen() {
     const requestId = ++browseRequest.current;
     setRefreshing(true);
     const [result] = await Promise.all([
-      discoveryFetcherLoad({
+      readDiscovery({
         params: {
           ...(roomTypeFilter !== 'ALL' && { roomType: roomTypeFilter }),
         },
@@ -185,7 +185,7 @@ export function RoomsScreen() {
     }
 
     setRefreshing(false);
-  }, [discoveryFetcherLoad, roomTypeFilter]);
+  }, [readDiscovery, roomTypeFilter]);
 
   const changeRoomTypeFilter = async (nextFilter: RoomTypeFilter) => {
     if (nextFilter === roomTypeFilter) return;
@@ -201,7 +201,7 @@ export function RoomsScreen() {
     if (activeTab !== 'discover') return;
 
     setBrowsing(true);
-    const result = await discoveryFetcherLoad({
+    const result = await readDiscovery({
       params: {
         ...(nextFilter !== 'ALL' && { roomType: nextFilter }),
       },
@@ -554,7 +554,7 @@ export function RoomsScreen() {
 
   return (
     <Screen>
-      <SafeAreaView edges={['top']} style={safeAreaStyle}>
+      <SafeAreaView edges={['top']} className="flex-1">
         <View
           className="pointer-events-none absolute right-0 left-0 z-40 items-center"
           style={{ top: insets.top + refreshLogoTopSpacing }}
@@ -1031,7 +1031,6 @@ const refreshLogoHiddenOffset = 56;
 const refreshPullDistance = 120;
 const refreshPullRotation = 360;
 const minimumRefreshSpinMs = 500;
-const safeAreaStyle = { flex: 1 };
 
 function waitForMinimumRefreshSpin() {
   return new Promise((resolve) => setTimeout(resolve, minimumRefreshSpinMs));

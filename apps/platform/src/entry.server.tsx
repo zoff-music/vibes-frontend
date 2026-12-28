@@ -7,7 +7,11 @@ import {
 } from '@kasperrt/smolter/preact/server';
 import { documentPreloads as createDocumentPreloads } from '@vibes/serve/assets';
 import { applicationEnvironment } from '@vibes/shared/navigation';
-import { fontPreloadUrls } from '@vibes/ui/web';
+import {
+  ArtworkRevealScript,
+  fontPreloadUrls,
+  ThemeScript,
+} from '@vibes/ui/web';
 import stylesUrl from './index.css?url';
 import * as root from './root';
 import { loader as compactLoader } from './root/compact/loader';
@@ -70,13 +74,18 @@ export function documentAssets(pathname: string) {
 
 export const routes = platformRoutes(fileRoutes);
 
-// The tray uses this markup and Platform's CSS, with no client application.
-export async function renderDesktopTray() {
+// The shell embeds the same pre-paint scripts as the SSR document. The tray
+// reuses Platform's static markup and CSS without loading the app.
+export async function renderDesktopFragments() {
   const [{ renderToString }, { TrayPlayer }] = await Promise.all([
     import('preact-render-to-string'),
     import('./components/desktop/TrayPlayer'),
   ]);
-  return renderToString(<TrayPlayer />);
+  return {
+    artwork: renderToString(<ArtworkRevealScript />),
+    theme: renderToString(<ThemeScript />),
+    tray: renderToString(<TrayPlayer />),
+  };
 }
 
 export const handleDataRequest = (request: Request) =>

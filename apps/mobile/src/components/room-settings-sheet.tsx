@@ -290,7 +290,7 @@ export function RoomSettingsSheet({
       onRequestClose={onClose}
     >
       <Screen>
-        <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
+        <SafeAreaView pageSheet edges={['top', 'bottom']} className="flex-1">
           <SheetHeader
             title="Room settings"
             closeLabel="Close room settings"
@@ -311,7 +311,5 @@ export function RoomSettingsSheet({
     </Modal>
   );
 }
-
-const safeAreaStyle = { flex: 1 };
 
 const sheetItems = ['room-settings'];

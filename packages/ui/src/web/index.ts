@@ -69,6 +69,7 @@ export * from './graphs/ListenerUsageChart';
 export { MessageUsageChart } from './graphs/MessageUsageChart';
 export * from './graphs/SearchUsageChart';
 export { useInitialControlPaint } from './hooks/useInitialControlPaint';
+export { usePageActivity } from './hooks/usePageActivity';
 export * from './hooks/useProgressiveList';
 export * from './icons';
 export * from './icons/LibraryIcon';

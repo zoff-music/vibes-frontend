@@ -17,7 +17,7 @@ import {
   playbackRestrictionMessages,
   providerNames,
 } from '../../../components/queue/useAddToQueue';
-import type { RoomActionData, RoomActionRequest } from './actions/clientAction';
+import type { RoomActionData, RoomActionRequest } from '../clientAction';
 import { desktopPlaylistItem } from './desktopAddSearch';
 
 type Submission = 'add' | 'search' | 'skip';

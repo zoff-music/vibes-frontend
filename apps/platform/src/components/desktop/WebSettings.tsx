@@ -53,7 +53,7 @@ export function WebSettings({
     : webSettingsSearchItems;
   return (
     <WebSettingsDialog
-      profilePath="/resources/profile"
+      profilePath="/resources/profiles"
       initialProfile={
         initialProfile === undefined
           ? (rootData?.sessionProfile ?? null)

@@ -4,7 +4,11 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { nativeConstants } from './nativeTheme.ts';
 import { desktopReleaseNotes } from './releaseNotes.ts';
-import { createShellDocument, readHeadTags } from './shell.ts';
+import {
+  createShellDocument,
+  type DesktopFragments,
+  readHeadTags,
+} from './shell.ts';
 
 interface ManifestEntry {
   file: string;
@@ -60,29 +64,34 @@ if (existsSync(path.join(client, '.vite/manifest.json'))) {
   if (!headTags.some((tag) => tag.startsWith('<script'))) {
     throw new Error('Platform client entry missing from index.html');
   }
+  const boot = await build({
+    entryPoints: ['src/boot.ts'],
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    minify: true,
+    write: false,
+  });
+  const fragments: DesktopFragments = JSON.parse(
+    await readFile(path.resolve(client, '../server/desktop.json'), 'utf8'),
+  );
+  if (!fragments.theme || !fragments.artwork || !fragments.tray) {
+    throw new Error('Platform desktop markup is incomplete');
+  }
   const assets = {
+    bootScript: boot.outputFiles[0].text,
+    fragments,
     headTags,
     stylesheet: `/${stylesheet}`,
     ...(font && { font: `/${font}` }),
-    themeScript: await readFile(
-      path.resolve(
-        import.meta.dirname,
-        '../../../packages/ui/src/web/theme-init.js',
-      ),
-      'utf8',
-    ),
   };
-  const tray = await readFile(
-    path.resolve(client, '../server/desktop-tray.html'),
-    'utf8',
-  );
   await writeFile(
     path.join(frontend, 'index.html'),
     createShellDocument(assets),
   );
   await writeFile(
     path.join(frontend, 'tray.html'),
-    createShellDocument({ ...assets, tray }),
+    createShellDocument({ ...assets, tray: true }),
   );
 } else if (process.env.CI) {
   throw new Error('Build Platform before packaging Desktop');

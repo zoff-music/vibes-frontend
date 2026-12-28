@@ -17,7 +17,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function Library({ compact }: { compact: boolean }) {
+interface LibraryProps {
+  compact: boolean;
+}
+
+function Library({ compact }: LibraryProps) {
   const [value, setValue] = useState('');
   return (
     <form

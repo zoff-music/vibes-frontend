@@ -5,7 +5,7 @@ import { updatePlayerPreference } from '@/requests/update-player-preference';
 
 export function usePlayerPreference() {
   const preference = useInitialData().player;
-  const [, preferenceFetcherSubmit] = useMutation(updatePlayerPreference);
+  const [, savePreference] = useMutation(updatePlayerPreference);
   const [enabled, setEnabledValue] = useState(true);
   const [warning, setWarning] = useState('');
 
@@ -15,14 +15,14 @@ export function usePlayerPreference() {
 
   const setEnabled = useCallback(
     async (nextEnabled: boolean) => {
-      const result = await preferenceFetcherSubmit({ enabled: nextEnabled });
+      const result = await savePreference({ enabled: nextEnabled });
 
       if (!result.data) return;
 
       setEnabledValue(result.data.enabled);
       setWarning(result.data.warning);
     },
-    [preferenceFetcherSubmit],
+    [savePreference],
   );
 
   return [

@@ -3,8 +3,8 @@ export interface RequestArgs {
   signal: AbortSignal;
 }
 
-export interface MutationArgs extends RequestArgs {
-  input: unknown;
+export interface MutationArgs<Input> extends RequestArgs {
+  input: Input;
 }
 
 export interface RequestResult<T> {

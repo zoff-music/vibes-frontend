@@ -63,7 +63,7 @@ import {
 } from '../../../components/queue/useAddToQueue';
 import { useDesktopUiStore } from '../../../stores/desktopUiStore';
 import { popupMenu, separator } from '../../../utils/desktopBridge';
-import type { RoomActionData } from '../utils/actions/clientAction';
+import type { RoomActionData } from '../clientAction';
 import {
   type AddModalTab,
   defaultAddTab,

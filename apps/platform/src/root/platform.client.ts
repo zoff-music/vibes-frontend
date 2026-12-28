@@ -1,7 +1,7 @@
 import { initializeBrowserAnalytics } from '@vibes/api/browserAnalytics';
 import { usePlaybackStore } from '@vibes/shared';
 import * as root from '../root';
-import { loadClientRootData } from '../routes/resources.root/clientLoader';
+import { loadClientRootData } from '../routes/resources.roots/clientLoader';
 import { desktopBridge } from '../utils/desktopBridge';
 import { startDesktopWindow } from '../utils/desktopStart';
 import {
@@ -46,6 +46,6 @@ export async function platformRoot() {
   return {
     ...root,
     ...(desktopShell && { default: DesktopDocument }),
-    loaderPath: '/resources/root',
+    loaderPath: '/resources/roots',
   };
 }

@@ -2,7 +2,7 @@ import { EmbedGuide } from '../../components/discovery/EmbedGuide';
 import { ProductPageContent } from '../../components/discovery/ProductPageContent';
 import { RoomModeGuide } from '../../components/discovery/RoomModeGuide';
 import { page } from '../../seo/pages/rooms';
-import { RoomControlPanel } from '../_index/components/RoomControlPanel';
+import { RoomControlPanel } from './components/RoomControlPanel';
 
 export { meta } from './meta';
 

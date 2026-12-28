@@ -1,4 +1,4 @@
-import { resolvePlaylistItemThumbnail } from '@vibes/shared';
+import { classNames, resolvePlaylistItemThumbnail } from '@vibes/shared';
 import { getRoomLabels } from '@vibes/ui/shared';
 import { ProviderAttributionMark } from '@vibes/ui/web';
 import React from 'preact/compat';
@@ -85,11 +85,12 @@ export const ActiveView: React.FC = () => {
               Up next · {upNext.length}
             </h2>
             <span
-              className={
+              className={classNames(
+                'text-sm 2xl:text-lg',
                 isWatch
-                  ? 'dark:text-secondary text-sm text-cyan-800 2xl:text-lg'
-                  : 'text-sm text-pink-800 2xl:text-lg dark:text-pink-300'
-              }
+                  ? 'dark:text-secondary text-cyan-800'
+                  : 'text-pink-800 dark:text-pink-300',
+              )}
             >
               {isWatch ? 'Watch' : 'Music'}
             </span>

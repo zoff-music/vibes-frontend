@@ -37,9 +37,9 @@ import { useCasting } from '../../../hooks/useCasting';
 import { usePersistentPlayerVolume } from '../../../hooks/usePersistentPlayerVolume';
 import { useCastStore } from '../../../stores/castStore';
 import { useRoomPreviewStore } from '../../../stores/roomPreviewStore';
+import type { RoomActionData } from '../clientAction';
 import { useDesktopPlaybackCommands } from '../hooks/useDesktopPlaybackCommands';
 import { useReleasePausedPlayer } from '../hooks/useReleasePausedPlayer';
-import type { RoomActionData } from '../utils/actions/clientAction';
 import {
   playerLayout,
   playerStageClass,
