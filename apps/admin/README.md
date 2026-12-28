@@ -18,6 +18,12 @@ keeps separate cached and uncached lines. Audience breakdowns remain sampled at
 the overall peak minute, rather than inventing independent per-type peaks.
 Deleted rooms and older responses with no room type remain unknown in All rooms.
 
+Under Users, Moderators manages admin accounts. The Users tab at
+`/admin/users/listeners` lists active connections by room in pages of 15.
+The backend infers client and device labels from stream requests. These
+estimates never determine permissions. Generic OkHttp connections have no
+reliable phone or TV distinction.
+
 ## Visual preview
 
 ![Zoff Admin sign-in screen](./docs/login.png)

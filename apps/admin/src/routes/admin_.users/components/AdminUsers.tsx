@@ -1,4 +1,5 @@
 import { Button, Input } from '@vibes/ui/web';
+import { UserTabs } from '../../../components/UserTabs';
 import { AdminUserCard } from '../components/AdminUserCard';
 import { useAdminUsers } from '../hooks/useAdminUsers';
 
@@ -23,16 +24,7 @@ export function AdminUsers() {
 
   return (
     <main className="space-y-6">
-      <header>
-        <h1 className="font-pixel text-3xl tracking-tight normal-case">
-          Admin users
-        </h1>
-        <p className="text-theme-muted mt-1 text-sm">
-          Create accounts, reset another admin&apos;s password, or revoke their
-          access.
-        </p>
-      </header>
-
+      <UserTabs />
       {fetcher.data?.error && !fetcher.data.rateLimitMessage && (
         <p
           aria-live="polite"
