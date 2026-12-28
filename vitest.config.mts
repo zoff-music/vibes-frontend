@@ -93,8 +93,10 @@ export default defineConfig({
           },
         },
       },
-      './apps/tv/vitest.config.mts',
-      './packages/ui/vitest.config.mts',
+      // Desktop CI only checks out its own app, Platform and the packages.
+      ...owners
+        .map((owner) => `./${owner}/vitest.config.mts`)
+        .filter((file) => existsSync(new URL(file, import.meta.url))),
     ],
   },
 });
