@@ -10,6 +10,7 @@ import {
   createRequestHandler,
   type ServerBuild,
 } from '@kasperrt/smolter/utils/http';
+import { getThemeFromCookies } from '@vibes/shared/theme-cookie';
 import { safeWrapAsync } from '@vibes/shared/wrap';
 import compression from 'compression';
 import express, { type Request, type Response } from 'express';
@@ -32,7 +33,6 @@ import {
   sendDocumentPreloads,
   staticDocumentPreloads,
 } from './preloads.ts';
-import { getThemeFromCookies } from './theme.ts';
 import { initTracing } from './tracing.ts';
 
 interface ApplicationBuild extends ServerBuild {

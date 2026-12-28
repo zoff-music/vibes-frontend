@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { readThemeCookie, themeCookieName } from '../themeCookie';
 import { browserDebugLog } from '../utils/debug';
 import { safeWrap } from '../wrap';
 
@@ -43,7 +44,6 @@ interface ThemeState {
 }
 
 // Cookie utilities
-const COOKIE_NAME = 'preferences';
 const STORAGE_NAME = 'preferences';
 const CURRENT_VERSION = 1;
 
@@ -65,7 +65,7 @@ function savePreferences(preferences: Preferences) {
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
-  setCookie(COOKIE_NAME, encoded);
+  setCookie(themeCookieName, encoded);
 
   if (typeof window === 'undefined') return;
 
@@ -85,21 +85,7 @@ function applyTheme(themeId: ThemeId) {
 function getCookieTheme(): ThemeId | null {
   if (typeof document === 'undefined') return null;
 
-  const encoded = document.cookie
-    .split(';')
-    .map((value) => value.trim())
-    .find((value) => value.startsWith(`${COOKIE_NAME}=`))
-    ?.slice(COOKIE_NAME.length + 1);
-
-  if (!encoded) return null;
-
-  const [error, preferences] = safeWrap(() =>
-    getStoredPreferences(
-      atob(decodeURIComponent(encoded).replace(/-/g, '+').replace(/_/g, '/')),
-    ),
-  );
-
-  return error ? null : (preferences?.theme ?? null);
+  return readThemeCookie(document.cookie, CURRENT_VERSION);
 }
 
 // Initialize theme by checking the initial data provided by SSR, then DOM state

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import { afterEach, test, vi } from 'vitest';
-import { getThemeClass, getThemeFromCookies } from './theme.ts';
+import {
+  getThemeClass,
+  getThemeFromCookies,
+  readThemeCookie,
+} from '@vibes/shared/theme-cookie';
+import { test } from 'vitest';
 
 function preferencesCookie(value: unknown): string {
   return `preferences=${Buffer.from(JSON.stringify(value)).toString('base64url')}`;
@@ -45,7 +49,20 @@ test('missing or malformed preferences fall back to automatic theme', () => {
   }
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
+test('the store can reject incompatible versions without forcing a theme', () => {
+  const legacy = preferencesCookie({ theme: 'light' });
+  assert.equal(getThemeFromCookies(legacy), 'light');
+  assert.equal(readThemeCookie(legacy, 1), null);
+  assert.equal(
+    readThemeCookie(preferencesCookie({ version: 2, theme: 'dark' }), 1),
+    null,
+  );
+  assert.equal(
+    readThemeCookie(preferencesCookie({ version: 1, theme: 'auto' }), 1),
+    'auto',
+  );
+  assert.equal(
+    readThemeCookie(preferencesCookie({ version: 1, theme: 'light' }), 1),
+    'light',
+  );
 });
