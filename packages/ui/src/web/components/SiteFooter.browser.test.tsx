@@ -12,7 +12,7 @@ afterEach(() => {
   root.remove();
 });
 
-it('opens the issue form without sharing the current room or leaving Zoff', async () => {
+it('opens issue and status links without sharing the current room or leaving Zoff', async () => {
   const footer = <SiteFooter />;
   root.innerHTML = renderToString(footer);
   document.body.append(root);
@@ -27,10 +27,18 @@ it('opens the issue form without sharing the current room or leaving Zoff', asyn
   expect(link.getAttribute('target')).toBe('_blank');
   expect(link.getAttribute('rel')).toContain('noreferrer');
 
+  const status = page.getByRole('link', { name: 'Status', exact: true });
+  const statusLink = status.element();
+  expect(statusLink.getAttribute('href')).toBe('https://status.zoff.me/');
+  expect(statusLink.getAttribute('target')).toBe('_blank');
+  expect(statusLink.getAttribute('rel')).toContain('noreferrer');
+
   hydrate(footer, root);
+  expect(status.element()).toBe(statusLink);
   expect(report.element()).toBe(link);
   for (const width of [320, 640, 1280]) {
     await page.viewport(width, 740);
+    await expect.element(status).toBeVisible();
     await expect.element(report).toBeVisible();
     expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
   }

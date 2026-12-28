@@ -58,6 +58,7 @@ export const siteFooterLinks: SiteFooterLink[] = [
   { ...issueReportLink, external: true },
   { href: 'https://x.com/zoffmusic', label: 'X', external: true },
   { href: '/api/swagger/index.html', label: 'API docs' },
+  { href: 'https://status.zoff.me/', label: 'Status', external: true },
   { href: '/security', label: 'Security' },
   { href: '/privacy-policy', label: 'Privacy' },
   { href: '/terms-of-service', label: 'Terms' },
