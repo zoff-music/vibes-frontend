@@ -18,16 +18,17 @@ import {
   remoteTokenStorageKey,
 } from '@/lib/storage-keys';
 
-type RoomSessionActionInput =
+type RoomSessionInput =
   | { intent: 'authenticate'; password: string }
   | { intent: 'logoutAdmin' }
   | { intent: 'open'; password?: string };
 
-export type RoomSessionActionData =
+export type RoomSessionResult =
   | { intent: 'joined'; snapshot: RoomSnapshot; warning: string }
   | { intent: 'roomUpdated'; room: RoomV2; warning: string }
   | { intent: 'success'; warning: string };
 
+const cancelled = { data: null, error: 'Room opening was cancelled.' };
 const lifecycleRequests = createRoomLifecycleRequests(mobileApi);
 const playbackRequests = createRoomPlaybackRequests(mobileApi);
 const readRequests = createRoomReadRequests(mobileApi);
@@ -37,14 +38,12 @@ export async function updateRoomSession({
   input,
   params,
   signal,
-}: MutationArgs<RoomSessionActionInput>): Promise<
-  RequestResult<RoomSessionActionData>
-> {
+}: MutationArgs<RoomSessionInput>): Promise<RequestResult<RoomSessionResult>> {
   const roomId = params.id;
 
   if (!roomId) return { data: null, error: 'A room is required.' };
 
-  if (!isRoomSessionActionInput(input)) {
+  if (!isRoomSessionInput(input)) {
     return { data: null, error: 'The room session request was invalid.' };
   }
 
@@ -82,7 +81,7 @@ export async function updateRoomSession({
 async function logOut(
   roomId: string,
   signal: AbortSignal,
-): Promise<RequestResult<RoomSessionActionData>> {
+): Promise<RequestResult<RoomSessionResult>> {
   const [error] = await lifecycleRequests.logOutRoomAdmin(roomId, { signal });
   const status = error ? getHttpError(error)?.response.status : null;
 
@@ -109,7 +108,7 @@ async function openRoom(
   roomId: string,
   signal: AbortSignal,
   password = '',
-): Promise<RequestResult<RoomSessionActionData>> {
+): Promise<RequestResult<RoomSessionResult>> {
   const [roomError, existingRoom] = await readRequests.resolveRoom(roomId, {
     signal,
   });
@@ -125,11 +124,13 @@ async function openRoom(
     return requestFailure(roomError, 'Could not open that room.');
   }
 
+  if (signal.aborted) return cancelled;
   roomId = existingRoom.id;
 
   const [, storedPassword] = await getSecureValue(
     getRoomAdminPasswordStorageKey(roomId),
   );
+  if (signal.aborted) return cancelled;
   const adminPassword = password || storedPassword || '';
   let warning = '';
   let authenticated = false;
@@ -150,6 +151,7 @@ async function openRoom(
       signal,
     });
 
+    if (signal.aborted) return cancelled;
     if (error && password) {
       return requestFailure(
         error,
@@ -161,9 +163,6 @@ async function openRoom(
     const rejected = status === 401 || status === 403;
 
     if (error && !rejected) {
-      if (signal.aborted)
-        return requestFailure(error, 'Room opening was cancelled.');
-
       warning =
         'Room opened, but admin access could not be restored. Try again in room settings.';
     } else if (error) {
@@ -203,19 +202,13 @@ async function openRoom(
     !playlistItemsResult[1] ||
     !playbackResult[1]
   ) {
-    const status = error ? getHttpError(error)?.response.status : null;
-
-    return {
-      data: null,
-      error:
-        status === notFoundStatus
-          ? 'ROOM_NOT_FOUND'
-          : await getRequestErrorMessage(
-              error,
-              'Could not open that room. Check the room name and try again.',
-            ),
-    };
+    return requestFailure(
+      error,
+      'Could not open that room. Check the room name and try again.',
+    );
   }
+
+  if (signal.aborted) return cancelled;
 
   const snapshot: RoomSnapshot = {
     playback: playbackResult[1],
@@ -250,13 +243,11 @@ async function openRoom(
 async function requestFailure(
   error: Error | null,
   fallback: string,
-): Promise<RequestResult<RoomSessionActionData>> {
+): Promise<RequestResult<RoomSessionResult>> {
   return { data: null, error: await getRequestErrorMessage(error, fallback) };
 }
 
-function isRoomSessionActionInput(
-  input: unknown,
-): input is RoomSessionActionInput {
+function isRoomSessionInput(input: unknown): input is RoomSessionInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return ['authenticate', 'logoutAdmin', 'open'].includes(String(input.intent));

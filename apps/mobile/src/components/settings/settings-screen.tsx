@@ -311,6 +311,7 @@ export function SettingsScreen() {
 
                   {room && (
                     <RoomSettingsSheet
+                      key={room.id}
                       providers={providers}
                       room={room}
                       visible={roomSettingsVisible}

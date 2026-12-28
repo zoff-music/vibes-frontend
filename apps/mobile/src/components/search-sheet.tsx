@@ -24,6 +24,7 @@ interface SearchRemoteCredentials {
 
 interface SearchSheetProps {
   roomType: RoomType;
+  roomDetailsMessage?: string;
   canGenerate: boolean;
   generationUnavailableReason: string;
   onAdded?: () => Promise<void>;
@@ -37,6 +38,7 @@ interface SearchSheetProps {
 
 export function SearchSheet({
   roomType,
+  roomDetailsMessage,
   canGenerate,
   generationUnavailableReason,
   onAdded,
@@ -136,7 +138,9 @@ export function SearchSheet({
           </View>
           {!isAIMode && enabledProviders.length === 0 && (
             <View className="mb-4">
-              <Copy muted>This room has no enabled providers.</Copy>
+              <Copy muted>
+                {roomDetailsMessage || 'This room has no enabled providers.'}
+              </Copy>
             </View>
           )}
           {!isAIMode && enabledProviders.length > 0 && (

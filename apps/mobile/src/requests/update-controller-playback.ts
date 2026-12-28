@@ -3,7 +3,7 @@ import type { PlaybackStateV2 } from '@vibes/models';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { createRemoteApi, getRemoteRequestErrorMessage } from '@/lib/api';
 
-type ControllerPlaybackActionInput =
+type ControllerPlaybackInput =
   | {
       action: 'pause' | 'play' | 'seek';
       intent: 'update';
@@ -12,24 +12,20 @@ type ControllerPlaybackActionInput =
     }
   | { intent: 'skip'; roomId: string };
 
-export type ControllerPlaybackActionData =
+export type ControllerPlaybackResult =
   { intent: 'success' } | { intent: 'updated'; playback: PlaybackStateV2 };
 
 export async function updateControllerPlayback({
   input,
   params,
   signal,
-}: MutationArgs<ControllerPlaybackActionInput>): Promise<
-  RequestResult<ControllerPlaybackActionData>
+}: MutationArgs<ControllerPlaybackInput>): Promise<
+  RequestResult<ControllerPlaybackResult>
 > {
   const remoteId = params.id;
   const controllerToken = params.controllerToken;
 
-  if (
-    !remoteId ||
-    !controllerToken ||
-    !isControllerPlaybackActionInput(input)
-  ) {
+  if (!remoteId || !controllerToken || !isControllerPlaybackInput(input)) {
     return { data: null, error: 'The remote playback request was invalid.' };
   }
 
@@ -60,16 +56,16 @@ export async function updateControllerPlayback({
 async function failure(
   error: Error | null,
   fallback: string,
-): Promise<RequestResult<ControllerPlaybackActionData>> {
+): Promise<RequestResult<ControllerPlaybackResult>> {
   return {
     data: null,
     error: await getRemoteRequestErrorMessage(error, fallback),
   };
 }
 
-function isControllerPlaybackActionInput(
+function isControllerPlaybackInput(
   input: unknown,
-): input is ControllerPlaybackActionInput {
+): input is ControllerPlaybackInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return input.intent === 'skip' || input.intent === 'update';

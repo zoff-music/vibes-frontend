@@ -16,7 +16,7 @@ export async function updateProfile({
 }: MutationArgs<UpdateSessionProfileRequest>): Promise<
   RequestResult<SessionProfile>
 > {
-  if (!isSessionProfileActionInput(input) || !input.name.trim()) {
+  if (!isSessionProfileInput(input) || !input.name.trim()) {
     return { data: null, error: 'Enter a name.' };
   }
 
@@ -43,7 +43,7 @@ export async function updateProfile({
   return { data: profile, error: '' };
 }
 
-function isSessionProfileActionInput(
+function isSessionProfileInput(
   input: unknown,
 ): input is UpdateSessionProfileRequest {
   return Boolean(

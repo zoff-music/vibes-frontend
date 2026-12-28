@@ -44,8 +44,8 @@ export function useMachineRemote({
   MachineRemoteState,
   MachineRemoteActions,
 ] {
-  const [, remoteLoaderLoad] = useRequest(loadMachine);
-  const [, remoteActionSubmit] = useMutation(updateMachine);
+  const [, readMachine] = useRequest(loadMachine);
+  const [, sendRemoteCommand] = useMutation(updateMachine);
   const [machinePairing, setMachinePairing] = useState<RemotePairingV2 | null>(
     null,
   );
@@ -73,7 +73,7 @@ export function useMachineRemote({
   }, []);
 
   const refreshMachineRemote = useCallback(async () => {
-    const result = await remoteLoaderLoad();
+    const result = await readMachine();
 
     if (!result.data) {
       setError(result.error || 'Could not load remote control status.');
@@ -85,11 +85,11 @@ export function useMachineRemote({
     setMachineRemote(nextRemote);
 
     if (nextRemote.paired) setMachinePairing(null);
-  }, [remoteLoaderLoad, setError]);
+  }, [readMachine, setError]);
 
   const enableMachineRemote = useCallback(async () => {
     const playback = playbackRef.current;
-    const result = await remoteActionSubmit({
+    const result = await sendRemoteCommand({
       intent: 'enable',
       request: {
         currentPlaylistItemId: playback?.currentPlaylistItem?.id ?? '',
@@ -120,12 +120,12 @@ export function useMachineRemote({
       playbackPositionMs: pairing.playbackPositionMs,
     });
     setError('');
-  }, [playbackRef, remoteActionSubmit, roomId, setError]);
+  }, [playbackRef, sendRemoteCommand, roomId, setError]);
 
   const disableMachineRemote = useCallback(async () => {
     if (!machineRemote?.id) return;
 
-    const result = await remoteActionSubmit({
+    const result = await sendRemoteCommand({
       intent: 'disable',
       remoteId: machineRemote.id,
     });
@@ -139,7 +139,7 @@ export function useMachineRemote({
     setMachinePairing(null);
     setMachineRemote(null);
     setError('');
-  }, [machineRemote?.id, remoteActionSubmit, setError]);
+  }, [machineRemote?.id, sendRemoteCommand, setError]);
 
   useEffect(() => {
     void refreshMachineRemote();

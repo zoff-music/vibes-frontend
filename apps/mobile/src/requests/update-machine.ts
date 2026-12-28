@@ -3,11 +3,11 @@ import type { RemotePairingV2, RemoteUpdateRequestV2 } from '@vibes/models';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
-type MachineRemoteActionInput =
+type MachineRemoteInput =
   | { intent: 'disable'; remoteId: string }
   | { intent: 'enable'; request: RemoteUpdateRequestV2 };
 
-export type MachineRemoteActionData =
+export type MachineRemoteResult =
   { intent: 'disabled' } | { intent: 'enabled'; pairing: RemotePairingV2 };
 
 const requests = createRemoteRequests(mobileApi);
@@ -15,10 +15,10 @@ const requests = createRemoteRequests(mobileApi);
 export async function updateMachine({
   input,
   signal,
-}: MutationArgs<MachineRemoteActionInput>): Promise<
-  RequestResult<MachineRemoteActionData>
+}: MutationArgs<MachineRemoteInput>): Promise<
+  RequestResult<MachineRemoteResult>
 > {
-  if (!isMachineRemoteActionInput(input)) {
+  if (!isMachineRemoteInput(input)) {
     return { data: null, error: 'The remote request was invalid.' };
   }
 
@@ -46,13 +46,11 @@ export async function updateMachine({
 async function failure(
   error: Error | null,
   fallback: string,
-): Promise<RequestResult<MachineRemoteActionData>> {
+): Promise<RequestResult<MachineRemoteResult>> {
   return { data: null, error: await getRequestErrorMessage(error, fallback) };
 }
 
-function isMachineRemoteActionInput(
-  input: unknown,
-): input is MachineRemoteActionInput {
+function isMachineRemoteInput(input: unknown): input is MachineRemoteInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return input.intent === 'disable' || input.intent === 'enable';

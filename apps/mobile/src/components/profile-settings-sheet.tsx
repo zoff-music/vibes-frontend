@@ -29,8 +29,8 @@ export function ProfileSettingsSheet({
   visible,
 }: ProfileSettingsSheetProps) {
   const theme = useAppTheme();
-  const [, profileFetcherLoad] = useRequest(loadProfile);
-  const [, profileFetcherSubmit] = useMutation(updateProfile);
+  const [, readProfile] = useRequest(loadProfile);
+  const [, saveProfile] = useMutation(updateProfile);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -52,7 +52,7 @@ export function ProfileSettingsSheet({
     const loadProfile = async () => {
       setLoading(true);
       setError('');
-      const result = await profileFetcherLoad();
+      const result = await readProfile();
       setLoading(false);
 
       if (!result.data) {
@@ -64,7 +64,7 @@ export function ProfileSettingsSheet({
       setName(result.data.name);
     };
     void loadProfile();
-  }, [initialProfile, profileFetcherLoad, visible]);
+  }, [initialProfile, readProfile, visible]);
 
   const save = async () => {
     if (loading) return;
@@ -78,7 +78,7 @@ export function ProfileSettingsSheet({
 
     setLoading(true);
     setError('');
-    const result = await profileFetcherSubmit({ name: trimmedName });
+    const result = await saveProfile({ name: trimmedName });
     setLoading(false);
 
     if (!result.data) {

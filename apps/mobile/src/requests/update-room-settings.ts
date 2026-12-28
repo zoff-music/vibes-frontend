@@ -3,11 +3,11 @@ import type { RoomUpdateV2, RoomV2 } from '@vibes/models';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
-interface RoomSettingsActionInput {
+interface RoomSettingsInput {
   update: RoomUpdateV2;
 }
 
-export interface RoomSettingsActionData {
+export interface RoomSettingsResult {
   room: RoomV2;
 }
 
@@ -17,12 +17,12 @@ export async function updateRoomSettings({
   input,
   params,
   signal,
-}: MutationArgs<RoomSettingsActionInput>): Promise<
-  RequestResult<RoomSettingsActionData>
+}: MutationArgs<RoomSettingsInput>): Promise<
+  RequestResult<RoomSettingsResult>
 > {
   const roomId = params.id;
 
-  if (!roomId || !isRoomSettingsActionInput(input)) {
+  if (!roomId || !isRoomSettingsInput(input)) {
     return { data: null, error: 'The room settings request was invalid.' };
   }
 
@@ -43,8 +43,6 @@ export async function updateRoomSettings({
   return { data: { room }, error: '' };
 }
 
-function isRoomSettingsActionInput(
-  input: unknown,
-): input is RoomSettingsActionInput {
+function isRoomSettingsInput(input: unknown): input is RoomSettingsInput {
   return Boolean(input && typeof input === 'object' && 'update' in input);
 }

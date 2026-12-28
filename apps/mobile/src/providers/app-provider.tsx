@@ -8,7 +8,6 @@ import type {
   RoomV2,
 } from '@vibes/models';
 import { synchronizeServerClock } from '@vibes/shared';
-import { useMutation, useRequest } from '@vibes/shared/use-request';
 import {
   createContext,
   type PropsWithChildren,
@@ -103,8 +102,9 @@ const RoomNavigationContext = createContext<RoomNavigationState | null>(null);
 const MachineRemoteContext = createContext<MachineRemoteState | null>(null);
 
 export function AppProvider({ children }: PropsWithChildren) {
-  const [, roomLoaderLoad] = useRequest(loadRoom);
-  const [, roomSessionActionSubmit] = useMutation(updateRoomSession);
+  const opening = useRef<AbortController | null>(null);
+  const refreshing = useRef<AbortController | null>(null);
+  const activeRoomId = useRef('');
   const { showToast } = useToast();
   const [roomId, setRoomIdValue] = useState('');
   const [room, setRoom] = useState<RoomV2 | null>(null);
@@ -177,7 +177,19 @@ export function AppProvider({ children }: PropsWithChildren) {
     });
   }, []);
 
+  const cancelRoomRequests = useCallback(() => {
+    opening.current?.abort();
+    refreshing.current?.abort();
+    opening.current = null;
+    refreshing.current = null;
+  }, []);
+
+  useEffect(() => cancelRoomRequests, [cancelRoomRequests]);
+
   const leaveRoom = useCallback(() => {
+    cancelRoomRequests();
+    activeRoomId.current = '';
+    setLoading(false);
     pendingGeneratedRoomRef.current = '';
     setRoomIdValue('');
     setRoom(null);
@@ -185,7 +197,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     roomModeRef.current = null;
     clearPlayback();
     setError('');
-  }, [clearPlayback]);
+  }, [cancelRoomRequests, clearPlayback]);
 
   const { controllerRemote, controllerActions, resetController } =
     useControllerSession({ leaveRoom, setError });
@@ -205,11 +217,17 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!roomId) {
-      return;
-    }
+    if (!roomId || roomId !== activeRoomId.current || opening.current) return;
 
-    const result = await roomLoaderLoad({ params: { id: roomId } });
+    refreshing.current?.abort();
+    const request = new AbortController();
+    refreshing.current = request;
+    const result = await loadRoom({
+      params: { id: roomId },
+      signal: request.signal,
+    });
+    if (request.signal.aborted) return;
+    refreshing.current = null;
 
     if (!result.data) {
       setError(result.error || 'Could not refresh room.');
@@ -235,7 +253,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     synchronizeServerClock(snapshot.playback.serverTimeMs);
     applyPlaybackUpdate(snapshot.playback);
     setError('');
-  }, [applyPlaybackUpdate, applyRoomUpdate, roomId, roomLoaderLoad]);
+  }, [applyPlaybackUpdate, applyRoomUpdate, roomId]);
 
   useAppResume(refresh);
 
@@ -256,11 +274,17 @@ export function AppProvider({ children }: PropsWithChildren) {
         pendingGeneratedRoomRef.current = '';
       }
 
+      cancelRoomRequests();
+      const request = new AbortController();
+      opening.current = request;
       setLoading(true);
-      const result = await roomSessionActionSubmit(
-        { intent: 'open', ...(password ? { password } : {}) },
-        { params: { id: normalized } },
-      );
+      const result = await updateRoomSession({
+        input: { intent: 'open', ...(password ? { password } : {}) },
+        params: { id: normalized },
+        signal: request.signal,
+      });
+      if (request.signal.aborted) return 'error';
+      opening.current = null;
       setLoading(false);
 
       if (result.data?.intent !== 'joined') {
@@ -271,6 +295,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       }
 
       const { snapshot, warning } = result.data;
+      activeRoomId.current = snapshot.room.id;
       setRoomIdValue(snapshot.room.id);
 
       if (snapshot.room.isAdmin) {
@@ -294,7 +319,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       applyRoomUpdate,
       clearLocalOverrides,
       resetController,
-      roomSessionActionSubmit,
+      cancelRoomRequests,
     ],
   );
 
@@ -307,7 +332,10 @@ export function AppProvider({ children }: PropsWithChildren) {
       pendingGeneratedRoomRef.current = normalized;
       const result = await setRoomId(normalized);
 
-      if (result !== 'joined') {
+      if (
+        result !== 'joined' &&
+        pendingGeneratedRoomRef.current === normalized
+      ) {
         pendingGeneratedRoomRef.current = '';
       }
 

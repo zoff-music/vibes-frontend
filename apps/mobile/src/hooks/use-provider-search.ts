@@ -106,12 +106,12 @@ export function useProviderSearch({
   const [error, setError] = useState('');
   const [isAIMode, setIsAIMode] = useState(false);
   const targetRoomId = roomIdOverride ?? roomId;
-  const [, searchLoaderLoad] = useRequest(loadSearch, {
+  const [, readSearch] = useRequest(loadSearch, {
     controllerToken: remoteCredentials?.controllerToken ?? '',
     remoteId: remoteCredentials?.remoteId ?? '',
     roomId: targetRoomId,
   });
-  const [, searchActionSubmit] = useMutation(updateSearch, {
+  const [, submitSearch] = useMutation(updateSearch, {
     controllerToken: remoteCredentials?.controllerToken ?? '',
     remoteId: remoteCredentials?.remoteId ?? '',
     roomId: targetRoomId,
@@ -178,7 +178,7 @@ export function useProviderSearch({
     }
 
     setLoading(true);
-    const result = await searchActionSubmit(
+    const result = await submitSearch(
       {
         intent: 'generate',
         prompt,
@@ -250,7 +250,7 @@ export function useProviderSearch({
       return;
     }
 
-    const result = await searchLoaderLoad({
+    const result = await readSearch({
       params: {
         id: targetRoomId,
         provider,
@@ -323,7 +323,7 @@ export function useProviderSearch({
       return;
     }
 
-    const actionResult = await searchActionSubmit(
+    const actionResult = await submitSearch(
       {
         intent: 'addPlaylistItem',
         request: {
@@ -369,7 +369,7 @@ export function useProviderSearch({
     if (!playlist || playlist.items.length === 0) return;
 
     setLoading(true);
-    const result = await searchActionSubmit(
+    const result = await submitSearch(
       {
         intent: 'addPlaylist',
         request: {

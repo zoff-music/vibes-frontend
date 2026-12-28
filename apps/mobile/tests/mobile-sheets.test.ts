@@ -42,13 +42,12 @@ test('native sheet dismissal keeps content and the theme backdrop until native d
       react:
         'export const useEffect = () => {}; export const useState = value => [value, () => {}];',
       'react-native': 'export const Modal = "Modal";',
-      '@vibes/shared/use-request':
-        'export const useRequest = () => [null, () => {}];',
       '@/components/search-sheet': 'export const SearchSheet = "SearchSheet";',
       '@/hooks/use-app-theme': `export const useAppTheme = () => ({ background: '${background}' });`,
       '@/providers/app-provider':
         'export const useRoomSession = () => ({ room: { id: "fixture", settings: {} }, playlistItems: [] }); export const useRoomActions = () => ({ refresh: async () => {} });',
-      '@/requests/load-controller': 'export const loadController = () => {};',
+      '@/requests/load-controller-target':
+        'export const loadControllerTarget = () => {};',
     });
     const onClose = () => {};
 

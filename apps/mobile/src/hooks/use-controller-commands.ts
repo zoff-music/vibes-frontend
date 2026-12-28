@@ -43,15 +43,15 @@ export function useControllerCommands({
   setRemote,
 }: ControllerCommandsOptions): readonly [string, ControllerCommandActions] {
   const [nextRoomId, setNextRoomId] = useState('');
-  const [, remoteActionSubmit] = useMutation(updateController, {
+  const [, sendRemoteCommand] = useMutation(updateController, {
     controllerToken,
     id: remoteId,
   });
-  const [, playbackActionSubmit] = useMutation(updateControllerPlayback, {
+  const [, sendPlaybackCommand] = useMutation(updateControllerPlayback, {
     controllerToken,
     id: remoteId,
   });
-  const [, queueActionSubmit] = useMutation(updateControllerQueue, {
+  const [, sendQueueCommand] = useMutation(updateControllerQueue, {
     controllerToken,
     id: remoteId,
   });
@@ -60,7 +60,7 @@ export function useControllerCommands({
     if (!remote?.currentRoomId) return;
 
     if (kind === 'skip') {
-      const result = await playbackActionSubmit({
+      const result = await sendPlaybackCommand({
         intent: 'skip',
         roomId: remote.currentRoomId,
       });
@@ -76,7 +76,7 @@ export function useControllerCommands({
       room.hostId === room.userId;
 
     if (hasHostAuthority) {
-      const result = await playbackActionSubmit({
+      const result = await sendPlaybackCommand({
         action: kind,
         intent: 'update',
         roomId: remote.currentRoomId,
@@ -88,7 +88,7 @@ export function useControllerCommands({
     }
 
     const isPlaying = kind === 'play';
-    const result = await remoteActionSubmit({
+    const result = await sendRemoteCommand({
       intent: 'remoteState',
       request: {
         currentPlaylistItemId: playback?.currentPlaylistItem?.id ?? '',
@@ -119,7 +119,7 @@ export function useControllerCommands({
   const vote = async (playlistItem: PlaylistItem) => {
     if (!remote?.currentRoomId) return;
 
-    const result = await queueActionSubmit({
+    const result = await sendQueueCommand({
       intent: 'vote',
       roomId: remote.currentRoomId,
       playlistItemId: playlistItem.id,
@@ -131,7 +131,7 @@ export function useControllerCommands({
   const remove = async (playlistItem: PlaylistItem) => {
     if (!remote?.currentRoomId) return;
 
-    const result = await queueActionSubmit({
+    const result = await sendQueueCommand({
       intent: 'remove',
       roomId: remote.currentRoomId,
       playlistItemId: playlistItem.id,
@@ -145,7 +145,7 @@ export function useControllerCommands({
     if (room?.mode === 'host' && (!room.userId || room.hostId !== room.userId))
       return;
 
-    const result = await playbackActionSubmit({
+    const result = await sendPlaybackCommand({
       action: 'seek',
       intent: 'update',
       positionMs,
@@ -160,7 +160,7 @@ export function useControllerCommands({
 
     if (room?.mode === 'host' && room.hostId === room.userId) return;
 
-    const result = await remoteActionSubmit({
+    const result = await sendRemoteCommand({
       intent: 'resetPosition',
       roomId: remote.currentRoomId,
     });
@@ -183,7 +183,7 @@ export function useControllerCommands({
       return;
     }
 
-    const result = await remoteActionSubmit({
+    const result = await sendRemoteCommand({
       intent: 'changeRoom',
       roomId: normalizedRoomId,
     });
@@ -200,7 +200,7 @@ export function useControllerCommands({
   const setPartyMode = async (enabled: boolean) => {
     if (!room || remote?.currentRoomId !== room.id) return;
 
-    const result = await remoteActionSubmit({
+    const result = await sendRemoteCommand({
       intent: 'partyMode',
       roomId: room.id,
       enabled,

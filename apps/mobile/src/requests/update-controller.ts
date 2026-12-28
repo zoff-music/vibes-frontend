@@ -8,7 +8,7 @@ import {
   mobileApi,
 } from '@/lib/api';
 
-type ControllerRemoteActionInput =
+type ControllerRemoteInput =
   | { intent: 'partyMode'; roomId: string; enabled: boolean }
   | { intent: 'changeRoom'; roomId: string }
   | { intent: 'resetPosition'; roomId: string }
@@ -19,19 +19,19 @@ type ControllerRemoteActionInput =
     }
   | { intent: 'remoteState'; request: RemoteUpdateRequestV2 };
 
-export type ControllerRemoteActionData =
+export type ControllerRemoteResult =
   { intent: 'paired'; session: RemoteSessionV2 } | { intent: 'success' };
 
 export async function updateController({
   input,
   params,
   signal,
-}: MutationArgs<ControllerRemoteActionInput>): Promise<
-  RequestResult<ControllerRemoteActionData>
+}: MutationArgs<ControllerRemoteInput>): Promise<
+  RequestResult<ControllerRemoteResult>
 > {
   const remoteId = params.id;
 
-  if (!remoteId || !isControllerRemoteActionInput(input)) {
+  if (!remoteId || !isControllerRemoteInput(input)) {
     return { data: null, error: 'The remote request was invalid.' };
   }
 
@@ -155,16 +155,16 @@ export async function updateController({
 async function failure(
   error: Error | null,
   fallback: string,
-): Promise<RequestResult<ControllerRemoteActionData>> {
+): Promise<RequestResult<ControllerRemoteResult>> {
   return {
     data: null,
     error: await getRemoteRequestErrorMessage(error, fallback),
   };
 }
 
-function isControllerRemoteActionInput(
+function isControllerRemoteInput(
   input: unknown,
-): input is ControllerRemoteActionInput {
+): input is ControllerRemoteInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return [

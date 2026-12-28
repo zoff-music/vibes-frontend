@@ -228,6 +228,7 @@ export function RemoteControl({
               }
             />
             <RoomSettingsSheet
+              key={`${controller.remoteId}:${room.id}`}
               controllerToken={controller.controllerToken}
               providers={providers}
               remoteId={controller.remoteId}

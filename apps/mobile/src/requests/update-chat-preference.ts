@@ -2,7 +2,7 @@ import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { setSecureValue } from '@/lib/secure-storage';
 import { chatPreferenceStorageKey } from '@/lib/storage-keys';
 
-export interface ChatPreferenceActionData {
+export interface ChatPreferenceResult {
   enabled: boolean;
   warning: string;
 }
@@ -10,7 +10,7 @@ export interface ChatPreferenceActionData {
 export async function updateChatPreference({
   input,
 }: MutationArgs<{ enabled: boolean }>): Promise<
-  RequestResult<ChatPreferenceActionData>
+  RequestResult<ChatPreferenceResult>
 > {
   if (
     !input ||

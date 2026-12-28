@@ -2,7 +2,7 @@ import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { setSecureValue } from '@/lib/secure-storage';
 import { playerPreferenceStorageKey } from '@/lib/storage-keys';
 
-export interface PlayerPreferenceActionData {
+export interface PlayerPreferenceResult {
   enabled: boolean;
   warning: string;
 }
@@ -10,7 +10,7 @@ export interface PlayerPreferenceActionData {
 export async function updatePlayerPreference({
   input,
 }: MutationArgs<{ enabled: boolean }>): Promise<
-  RequestResult<PlayerPreferenceActionData>
+  RequestResult<PlayerPreferenceResult>
 > {
   if (
     !input ||

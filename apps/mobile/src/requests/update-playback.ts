@@ -3,7 +3,7 @@ import type { PlaybackStateV2, SkipPlaylistItemResponse } from '@vibes/models';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
-type RoomPlaybackActionInput =
+type RoomPlaybackInput =
   | {
       action: 'pause' | 'play' | 'seek';
       intent: 'update';
@@ -11,7 +11,7 @@ type RoomPlaybackActionInput =
     }
   | { intent: 'skip' };
 
-export type RoomPlaybackActionData =
+export type RoomPlaybackResult =
   | { intent: 'skip'; response: SkipPlaylistItemResponse }
   | { intent: 'updated'; playback: PlaybackStateV2 };
 
@@ -21,12 +21,12 @@ export async function updatePlayback({
   input,
   params,
   signal,
-}: MutationArgs<RoomPlaybackActionInput>): Promise<
-  RequestResult<RoomPlaybackActionData>
+}: MutationArgs<RoomPlaybackInput>): Promise<
+  RequestResult<RoomPlaybackResult>
 > {
   const roomId = params.id;
 
-  if (!roomId || !isRoomPlaybackActionInput(input)) {
+  if (!roomId || !isRoomPlaybackInput(input)) {
     return { data: null, error: 'The playback request was invalid.' };
   }
 
@@ -54,13 +54,11 @@ export async function updatePlayback({
 async function failure(
   error: Error | null,
   fallback: string,
-): Promise<RequestResult<RoomPlaybackActionData>> {
+): Promise<RequestResult<RoomPlaybackResult>> {
   return { data: null, error: await getRequestErrorMessage(error, fallback) };
 }
 
-function isRoomPlaybackActionInput(
-  input: unknown,
-): input is RoomPlaybackActionInput {
+function isRoomPlaybackInput(input: unknown): input is RoomPlaybackInput {
   if (!input || typeof input !== 'object' || !('intent' in input)) return false;
 
   return input.intent === 'skip' || input.intent === 'update';

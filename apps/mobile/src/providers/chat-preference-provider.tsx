@@ -19,7 +19,7 @@ const Context = createContext<ChatPreference | null>(null);
 
 export function ChatPreferenceProvider({ children }: PropsWithChildren) {
   const data = useInitialData().chat;
-  const [, fetcherSubmit] = useMutation(updateChatPreference);
+  const [, saveChatPreference] = useMutation(updateChatPreference);
   const [enabled, setValue] = useState(false);
   const [warning, setWarning] = useState('');
   useEffect(() => {
@@ -27,7 +27,7 @@ export function ChatPreferenceProvider({ children }: PropsWithChildren) {
   }, [data]);
   const setEnabled = async (next: boolean) => {
     setValue(next);
-    const result = await fetcherSubmit({ enabled: next });
+    const result = await saveChatPreference({ enabled: next });
     setWarning(result.error || result.data?.warning || '');
   };
 
