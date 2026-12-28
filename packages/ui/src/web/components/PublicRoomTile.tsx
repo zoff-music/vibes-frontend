@@ -4,6 +4,7 @@ import { classNames } from '@vibes/shared';
 import type { MouseEvent, ReactNode } from 'preact/compat';
 import { formatRoomQueueCount, getRoomLabels } from '../../shared/room';
 import { ChevronRightIcon, PlayIcon } from '../icons';
+import { roomToneText } from '../roomTone';
 import { PlaylistItemArtwork } from './PlaylistItemArtwork';
 
 const heartOutlinePath =
@@ -188,13 +189,7 @@ export function PublicRoomTile({
                     </>
                   )}
                   {(featured || !isLive) && (
-                    <span
-                      className={
-                        isWatch
-                          ? 'dark:text-secondary text-cyan-800'
-                          : 'dark:text-primary-light text-pink-700'
-                      }
-                    >
+                    <span className={roomToneText(room.roomType)}>
                       {typeLabel}
                     </span>
                   )}

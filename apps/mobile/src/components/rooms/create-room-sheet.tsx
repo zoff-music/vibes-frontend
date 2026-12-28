@@ -255,7 +255,7 @@ export function CreateRoomSheet({
       onRequestClose={onClose}
     >
       <Screen>
-        <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
+        <SafeAreaView pageSheet edges={['top', 'bottom']} className="flex-1">
           <SheetHeader
             title={
               roomType === 'WATCH'
@@ -280,7 +280,5 @@ export function CreateRoomSheet({
     </Modal>
   );
 }
-
-const safeAreaStyle = { flex: 1 };
 
 const sheetItems = ['create-room'];

@@ -84,7 +84,7 @@ export function RemoteScanner({
       onRequestClose={close}
     >
       <GestureHandlerRootView className="bg-mobile-background dark:bg-mobile-dark-background flex-1">
-        <SafeAreaView style={safeAreaStyle}>
+        <SafeAreaView className="flex-1">
           <ScrollView
             contentInsetAdjustmentBehavior="never"
             contentContainerClassName="flex-grow justify-center p-6"
@@ -178,5 +178,3 @@ export function RemoteScanner({
     </Modal>
   );
 }
-
-const safeAreaStyle = { flex: 1 };

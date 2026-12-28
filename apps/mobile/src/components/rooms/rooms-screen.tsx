@@ -554,7 +554,7 @@ export function RoomsScreen() {
 
   return (
     <Screen>
-      <SafeAreaView edges={['top']} style={safeAreaStyle}>
+      <SafeAreaView edges={['top']} className="flex-1">
         <View
           className="pointer-events-none absolute right-0 left-0 z-40 items-center"
           style={{ top: insets.top + refreshLogoTopSpacing }}
@@ -1031,7 +1031,6 @@ const refreshLogoHiddenOffset = 56;
 const refreshPullDistance = 120;
 const refreshPullRotation = 360;
 const minimumRefreshSpinMs = 500;
-const safeAreaStyle = { flex: 1 };
 
 function waitForMinimumRefreshSpin() {
   return new Promise((resolve) => setTimeout(resolve, minimumRefreshSpinMs));

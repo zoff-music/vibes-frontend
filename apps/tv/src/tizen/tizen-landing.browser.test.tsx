@@ -24,7 +24,11 @@ vi.mock('@kasperrt/smolter/preact', () => ({
 const root = document.createElement('div');
 const join = vi.fn();
 
-function Landing({ roomType }: { roomType: TvRoomTypeFilter }) {
+interface LandingProps {
+  roomType: TvRoomTypeFilter;
+}
+
+function Landing({ roomType }: LandingProps) {
   useSpatialNavigation();
   return (
     <TizenLanding

@@ -46,11 +46,13 @@ export function dominantArtworkHue(pixels: Uint8ClampedArray): number | null {
   return hue;
 }
 
-function hslToRgb(
-  hue: number,
-  saturation: number,
-  lightness: number,
-): readonly [number, number, number] {
+interface Rgb {
+  red: number;
+  green: number;
+  blue: number;
+}
+
+function hslToRgb(hue: number, saturation: number, lightness: number): Rgb {
   const h = ((hue % 360) + 360) % 360;
   const s = Math.max(0, Math.min(100, saturation)) / 100;
   const l = Math.max(0, Math.min(100, lightness)) / 100;
@@ -81,11 +83,11 @@ function hslToRgb(
     b = x;
   }
 
-  return [
-    Math.round((r + m) * 255),
-    Math.round((g + m) * 255),
-    Math.round((b + m) * 255),
-  ] as const;
+  return {
+    red: Math.round((r + m) * 255),
+    green: Math.round((g + m) * 255),
+    blue: Math.round((b + m) * 255),
+  };
 }
 
 function toHexChannel(value: number): string {
@@ -97,8 +99,8 @@ export function hslToHex(
   saturation: number,
   lightness: number,
 ): string {
-  const [r, g, b] = hslToRgb(hue, saturation, lightness);
-  return `#${toHexChannel(r)}${toHexChannel(g)}${toHexChannel(b)}`;
+  const { red, green, blue } = hslToRgb(hue, saturation, lightness);
+  return `#${toHexChannel(red)}${toHexChannel(green)}${toHexChannel(blue)}`;
 }
 
 export function hslToRgba(
@@ -107,8 +109,8 @@ export function hslToRgba(
   lightness: number,
   alpha: number,
 ): string {
-  const [r, g, b] = hslToRgb(hue, saturation, lightness);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  const { red, green, blue } = hslToRgb(hue, saturation, lightness);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
 /**

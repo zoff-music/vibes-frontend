@@ -149,11 +149,11 @@ export function RoomLibraryItem({
               {!card && live && activity}
               {(card || !live) && (
                 <Text
-                  className={
+                  className={classNames(
                     watch
                       ? 'dark:text-accent text-cyan-800'
-                      : 'text-pink-800 dark:text-pink-300'
-                  }
+                      : 'text-pink-800 dark:text-pink-300',
+                  )}
                 >
                   {type}
                 </Text>

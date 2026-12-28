@@ -105,7 +105,7 @@ export function SettingsScreen() {
 
   return (
     <Screen>
-      <SafeAreaView edges={['top']} style={safeAreaStyle}>
+      <SafeAreaView edges={['top']} className="flex-1">
         <View className="flex-1">
           <ScrollView
             automaticallyAdjustKeyboardInsets
@@ -531,6 +531,3 @@ function SettingsRow({
     </Pressable>
   );
 }
-const safeAreaStyle = {
-  flex: 1,
-};

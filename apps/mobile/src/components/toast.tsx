@@ -74,33 +74,35 @@ export function ToastViewport() {
   if (!activeToast) return null;
 
   return (
-    <SafeAreaView
-      className="items-center px-5 pt-3"
-      edges={['top']}
+    <View
+      className="elevation-toast absolute inset-x-0 top-0 z-50"
       pointerEvents="none"
-      style={toastViewportStyle}
     >
-      <Animated.View
-        entering={FadeInDown.duration(180)}
-        exiting={FadeOutUp.duration(180)}
-        className={classNames(
-          'max-w-80 self-center rounded-3xl border-2 px-4 py-3 shadow-black/30 shadow-lg',
-          activeToast.tone === 'error' && 'border-error bg-error',
-          activeToast.tone === 'info' && 'border-accent bg-accent',
-          activeToast.tone === 'success' && 'border-success bg-success',
-        )}
-      >
-        <Text
-          className={classNames(
-            'font-heading text-sm leading-5',
-            activeToast.tone === 'info' && 'text-mobile-dark-background',
-            activeToast.tone !== 'info' && 'text-white',
-          )}
-        >
-          {activeToast.message}
-        </Text>
-      </Animated.View>
-    </SafeAreaView>
+      <SafeAreaView edges={['top']}>
+        <View className="items-center px-5 pt-3">
+          <Animated.View
+            entering={FadeInDown.duration(180)}
+            exiting={FadeOutUp.duration(180)}
+            className={classNames(
+              'max-w-80 self-center rounded-3xl border-2 px-4 py-3 shadow-black/30 shadow-lg',
+              activeToast.tone === 'error' && 'border-error bg-error',
+              activeToast.tone === 'info' && 'border-accent bg-accent',
+              activeToast.tone === 'success' && 'border-success bg-success',
+            )}
+          >
+            <Text
+              className={classNames(
+                'font-heading text-sm leading-5',
+                activeToast.tone === 'info' && 'text-mobile-dark-background',
+                activeToast.tone !== 'info' && 'text-white',
+              )}
+            >
+              {activeToast.message}
+            </Text>
+          </Animated.View>
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -126,11 +128,3 @@ export function useToast() {
 }
 
 const toastDurationMs = 3_500;
-const toastViewportStyle = {
-  elevation: 50,
-  left: 0,
-  position: 'absolute' as const,
-  right: 0,
-  top: 0,
-  zIndex: 50,
-};

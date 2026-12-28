@@ -25,7 +25,11 @@ const paths = [
   'M8 4h12v14h-2v2h-4v-2h-2v-4h2v-2h2V8h-4v12h-2v2H6v-2H4v-4h2v-2h2z',
 ];
 
-function FloatingParticle({ particle }: { particle: Particle }) {
+interface FloatingParticleProps {
+  particle: Particle;
+}
+
+function FloatingParticle({ particle }: FloatingParticleProps) {
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.value = withTiming(1, {
@@ -57,7 +61,13 @@ function FloatingParticle({ particle }: { particle: Particle }) {
   );
 }
 
-export function NativeGenerativeParticles({ enabled }: { enabled: boolean }) {
+interface NativeGenerativeParticlesProps {
+  enabled: boolean;
+}
+
+export function NativeGenerativeParticles({
+  enabled,
+}: NativeGenerativeParticlesProps) {
   const [particles, setParticles] = useState<Particle[]>([]);
   const sequence = useRef(0);
   useEffect(() => {

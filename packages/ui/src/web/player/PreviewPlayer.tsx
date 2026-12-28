@@ -56,7 +56,7 @@ function YouTubePreview({
   playlistItem,
   startMs,
   volume,
-  className,
+  className = 'size-full',
   onEnded,
   onError,
 }: PreviewPlayerProps) {
@@ -95,7 +95,7 @@ function YouTubePreview({
     <YouTubeFrame
       videoId={playlistItem.sourceId}
       opts={opts}
-      className={className ?? 'size-full'}
+      className={className}
       onReady={onReady}
       onStateChange={() => {}}
       onEnd={onEnded}
@@ -130,7 +130,7 @@ function SoundCloudPreview({
   playlistItem,
   startMs,
   volume,
-  className,
+  className = 'size-full',
   onEnded,
   onError,
 }: PreviewPlayerProps) {
@@ -192,7 +192,7 @@ function SoundCloudPreview({
       src={src}
       title="SoundCloud player"
       allow="autoplay"
-      className={className ?? 'size-full'}
+      className={className}
     />
   );
 }

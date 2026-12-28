@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { describe, test } from 'vitest';
 
-type Rgb = [number, number, number];
+interface Rgb {
+  red: number;
+  green: number;
+  blue: number;
+}
 type Palette = Record<string, Rgb>;
 
 type Pair = {
@@ -14,7 +18,7 @@ type Pair = {
 
 const AA = 4.5;
 // Tailwind's pink-500, which the artwork palette leaves untinted.
-const PINK_500: Rgb = [246 / 255, 51 / 255, 154 / 255];
+const PINK_500: Rgb = { red: 246 / 255, green: 51 / 255, blue: 154 / 255 };
 
 const LIGHT_PAIRS: Pair[] = [
   { text: '--color-on-primary', background: '--theme-primary' },
@@ -77,26 +81,25 @@ const hslToRgb = (hue: number, saturation: number, lightness: number): Rgb => {
     const k = (n + hue / 30) % 12;
     return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
   };
-  return [channel(0), channel(8), channel(4)];
+  return { red: channel(0), green: channel(8), blue: channel(4) };
 };
 
-const luminance = (color: Rgb): number => {
-  const [r, g, b] = color.map((value) =>
-    value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
+const linear = (value: number) =>
+  value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+
+const luminance = ({ red, green, blue }: Rgb): number =>
+  0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
 
 const contrast = (a: Rgb, b: Rgb): number => {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 };
 
-const blend = (top: Rgb, alpha: number, under: Rgb): Rgb => [
-  top[0] * alpha + under[0] * (1 - alpha),
-  top[1] * alpha + under[1] * (1 - alpha),
-  top[2] * alpha + under[2] * (1 - alpha),
-];
+const blend = (top: Rgb, alpha: number, under: Rgb): Rgb => ({
+  red: top.red * alpha + under.red * (1 - alpha),
+  green: top.green * alpha + under.green * (1 - alpha),
+  blue: top.blue * alpha + under.blue * (1 - alpha),
+});
 
 const readBlock = (css: string, selector: string): string => {
   const start = css.indexOf(`${selector} {`);

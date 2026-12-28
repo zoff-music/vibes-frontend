@@ -6,7 +6,11 @@ import { useReleasePausedPlayer } from './useReleasePausedPlayer';
 const root = document.createElement('div');
 let hidden = false;
 
-function Room({ paused }: { paused: boolean }) {
+interface RoomProps {
+  paused: boolean;
+}
+
+function Room({ paused }: RoomProps) {
   const released = useReleasePausedPlayer(paused);
   return (
     <div>

@@ -1,4 +1,8 @@
-import { formatDuration, resolvePlaylistItemThumbnail } from '@vibes/shared';
+import {
+  classNames,
+  formatDuration,
+  resolvePlaylistItemThumbnail,
+} from '@vibes/shared';
 import type { ReactNode } from 'preact/compat';
 import { Button } from '../Button';
 
@@ -39,11 +43,10 @@ export function PlaylistItemSearchResult({
           {...(!actionLabel && {
             'aria-label': `Add ${title} by ${publisher}`,
           })}
-          className={
-            attribution
-              ? 'hover:bg-theme min-w-0 flex-1 justify-start gap-3 py-2.5 pr-2 pl-3 text-left @sm:gap-3.5 @sm:py-3 @sm:pr-2 @sm:pl-4'
-              : 'hover:bg-theme min-w-0 flex-1 justify-start gap-3 px-3 py-2.5 text-left @sm:gap-3.5 @sm:px-4 @sm:py-3'
-          }
+          className={classNames(
+            'hover:bg-theme min-w-0 flex-1 justify-start gap-3 py-2.5 text-left @sm:gap-3.5 @sm:py-3',
+            attribution ? 'pr-2 pl-3 @sm:pr-2 @sm:pl-4' : 'px-3 @sm:px-4',
+          )}
         >
           <div className="relative shrink-0">
             <img

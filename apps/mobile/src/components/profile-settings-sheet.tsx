@@ -101,7 +101,7 @@ export function ProfileSettingsSheet({
       onRequestClose={onClose}
     >
       <Screen>
-        <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
+        <SafeAreaView pageSheet edges={['top', 'bottom']} className="flex-1">
           <SheetHeader
             title="Profile"
             closeLabel="Close profile settings"
@@ -147,5 +147,3 @@ export function ProfileSettingsSheet({
     </Modal>
   );
 }
-
-const safeAreaStyle = { flex: 1 };

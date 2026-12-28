@@ -111,7 +111,7 @@ export function SearchSheet({
 
   return (
     <Screen>
-      <SafeAreaView pageSheet edges={['top', 'bottom']} style={safeAreaStyle}>
+      <SafeAreaView pageSheet edges={['top', 'bottom']} className="flex-1">
         <SheetHeader
           title={title}
           closeLabel={
@@ -287,6 +287,3 @@ export function SearchSheet({
     </Screen>
   );
 }
-const safeAreaStyle = {
-  flex: 1,
-};

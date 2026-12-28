@@ -46,7 +46,7 @@ export function RemotePairingV2({
         behavior="padding"
         enabled={Platform.OS === 'ios'}
       >
-        <SafeAreaView edges={['top']} style={safeAreaStyle}>
+        <SafeAreaView edges={['top']} className="flex-1">
           <ScrollView
             automaticallyAdjustContentInsets={false}
             automaticallyAdjustsScrollIndicatorInsets={false}
@@ -147,6 +147,3 @@ export function RemotePairingV2({
     </Screen>
   );
 }
-const safeAreaStyle = {
-  flex: 1,
-};

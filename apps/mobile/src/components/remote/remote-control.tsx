@@ -77,7 +77,7 @@ export function RemoteControl({
 
   return (
     <Screen>
-      <SafeAreaView edges={['top']} style={safeAreaStyle}>
+      <SafeAreaView edges={['top']} className="flex-1">
         <View className="gap-3 p-4">
           <Card>
             <View className="flex-row items-center justify-between gap-3">
@@ -248,7 +248,6 @@ export function RemoteControl({
   );
 }
 
-const safeAreaStyle = { flex: 1 };
 const thumbnailImageStyle = {
   height: '100%' as const,
   width: '100%' as const,

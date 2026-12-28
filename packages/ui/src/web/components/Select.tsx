@@ -5,6 +5,13 @@ type SelectProps<T> = T extends unknown
   ? Omit<T, 'style' | 'className'>
   : never;
 
-export function Select(props: SelectProps<ComponentProps<'select'>>) {
-  return <select className={fieldControlClassName()} {...props} />;
+export function Select({
+  children,
+  ...props
+}: SelectProps<ComponentProps<'select'>>) {
+  return (
+    <select className={fieldControlClassName()} {...props}>
+      {children}
+    </select>
+  );
 }

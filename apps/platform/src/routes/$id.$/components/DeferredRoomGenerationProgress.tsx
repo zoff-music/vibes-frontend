@@ -11,9 +11,10 @@ const LazyRoomGenerationProgress = lazy(async () => {
   };
 });
 
-export function DeferredRoomGenerationProgress(
-  props: RoomGenerationProgressProps,
-) {
+export function DeferredRoomGenerationProgress({
+  isFailed,
+  ...props
+}: RoomGenerationProgressProps) {
   return (
     <Suspense
       fallback={
@@ -21,13 +22,13 @@ export function DeferredRoomGenerationProgress(
           className="text-theme-muted mx-auto flex h-full min-h-64 items-center justify-center p-8"
           role="status"
         >
-          {props.isFailed
+          {isFailed
             ? 'Playlist generation stopped'
             : 'Preparing your playlist…'}
         </div>
       }
     >
-      <LazyRoomGenerationProgress {...props} />
+      <LazyRoomGenerationProgress isFailed={isFailed} {...props} />
     </Suspense>
   );
 }

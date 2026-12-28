@@ -162,9 +162,13 @@ export function ChatConversation({
           disabled={Boolean(restriction) || sending || !draft.trim()}
           size="icon"
           aria-label="Send message"
-          className={compact ? 'size-8! rounded-md!' : 'h-12! w-12!'}
+          className={classNames(
+            compact ? 'size-8! rounded-md!' : 'h-12! w-12!',
+          )}
         >
-          <ArrowRightIcon className={compact ? 'size-4' : 'h-5 w-5'} />
+          <ArrowRightIcon
+            className={classNames(compact ? 'size-4' : 'h-5 w-5')}
+          />
         </Button>
       </form>
     </div>
