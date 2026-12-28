@@ -19,7 +19,9 @@ export async function updateControllerPlayback({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<ControllerPlaybackActionData>> {
+}: MutationArgs<ControllerPlaybackActionInput>): Promise<
+  RequestResult<ControllerPlaybackActionData>
+> {
   const remoteId = params.id;
   const controllerToken = params.controllerToken;
 

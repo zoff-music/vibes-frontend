@@ -15,7 +15,9 @@ const requests = createRemoteRequests(mobileApi);
 export async function updateMachine({
   input,
   signal,
-}: MutationArgs): Promise<RequestResult<MachineRemoteActionData>> {
+}: MutationArgs<MachineRemoteActionInput>): Promise<
+  RequestResult<MachineRemoteActionData>
+> {
   if (!isMachineRemoteActionInput(input)) {
     return { data: null, error: 'The remote request was invalid.' };
   }

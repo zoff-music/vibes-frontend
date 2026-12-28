@@ -37,7 +37,9 @@ export async function updateRoomSession({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<RoomSessionActionData>> {
+}: MutationArgs<RoomSessionActionInput>): Promise<
+  RequestResult<RoomSessionActionData>
+> {
   const roomId = params.id;
 
   if (!roomId) return { data: null, error: 'A room is required.' };

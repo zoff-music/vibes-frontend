@@ -2,14 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutationArgs, RequestArgs, RequestResult } from '../requests';
 import { safeWrapAsync } from '../wrap';
 
-type Handler<T> = (args: MutationArgs) => Promise<RequestResult<T>>;
+type ReadHandler<T> = (args: RequestArgs) => Promise<RequestResult<T>>;
+type MutationHandler<Input, T> = (
+  args: MutationArgs<Input>,
+) => Promise<RequestResult<T>>;
 type Params = RequestArgs['params'];
+
 interface Options {
   params?: Params;
-  input?: unknown;
 }
 
-export function useRequest<T>(handler: Handler<T>, params: Params = {}) {
+export function useRequest<T>(handler: ReadHandler<T>, params?: Params) {
+  const [pending, run] = useMutation<undefined, T>(handler, params);
+  const load = useCallback(
+    (options?: Options) => run(undefined, options),
+    [run],
+  );
+
+  return [pending, load] as const;
+}
+
+export function useMutation<Input, T>(
+  handler: MutationHandler<Input, T>,
+  params: Params = {},
+) {
   const current = useRef({ handler, params });
   const controller = useRef<AbortController | null>(null);
   const [pending, setPending] = useState(false);
@@ -18,7 +34,7 @@ export function useRequest<T>(handler: Handler<T>, params: Params = {}) {
 
   useEffect(() => () => controller.current?.abort(), []);
 
-  const execute = useCallback(async (options: Options = {}) => {
+  const execute = useCallback(async (input: Input, options: Options = {}) => {
     controller.current?.abort();
 
     const request = new AbortController();
@@ -28,7 +44,7 @@ export function useRequest<T>(handler: Handler<T>, params: Params = {}) {
     const [error, result] = await safeWrapAsync(
       current.current.handler({
         params: { ...current.current.params, ...options.params },
-        input: options.input,
+        input,
         signal: request.signal,
       }),
     );
@@ -41,15 +57,4 @@ export function useRequest<T>(handler: Handler<T>, params: Params = {}) {
   }, []);
 
   return [pending, execute] as const;
-}
-
-export function useMutation<T>(handler: Handler<T>, params?: Params) {
-  const [pending, execute] = useRequest(handler, params);
-  const mutate = useCallback(
-    (input: unknown, options: Omit<Options, 'input'> = {}) =>
-      execute({ ...options, input }),
-    [execute],
-  );
-
-  return [pending, mutate] as const;
 }

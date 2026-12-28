@@ -26,7 +26,9 @@ export async function updateController({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<ControllerRemoteActionData>> {
+}: MutationArgs<ControllerRemoteActionInput>): Promise<
+  RequestResult<ControllerRemoteActionData>
+> {
   const remoteId = params.id;
 
   if (!remoteId || !isControllerRemoteActionInput(input)) {

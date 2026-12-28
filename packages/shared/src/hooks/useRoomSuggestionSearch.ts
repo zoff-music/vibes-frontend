@@ -1,6 +1,6 @@
 import type { PublicRoomV3 } from '@vibes/models';
 import { useEffect, useState } from 'react';
-import type { MutationArgs, RequestResult } from '../requests';
+import type { RequestArgs, RequestResult } from '../requests';
 import {
   ROOM_SUGGESTION_DELAY_MS,
   rankRoomSuggestions,
@@ -9,7 +9,7 @@ import {
 import { useRequest } from './use-request';
 
 type SuggestionRequest = (
-  args: MutationArgs,
+  args: RequestArgs,
 ) => Promise<RequestResult<PublicRoomV3[]>>;
 
 interface SuggestionResult {

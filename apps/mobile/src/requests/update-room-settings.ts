@@ -17,7 +17,9 @@ export async function updateRoomSettings({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<RoomSettingsActionData>> {
+}: MutationArgs<RoomSettingsActionInput>): Promise<
+  RequestResult<RoomSettingsActionData>
+> {
   const roomId = params.id;
 
   if (!roomId || !isRoomSettingsActionInput(input)) {

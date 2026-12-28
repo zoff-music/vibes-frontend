@@ -25,7 +25,7 @@ const requests = createRoomLifecycleRequests(tvApi);
 export async function updateRoomCreation({
   input,
   signal,
-}: MutationArgs): Promise<RequestResult<CreateRoomData>> {
+}: MutationArgs<CreateRoomInput>): Promise<RequestResult<CreateRoomData>> {
   if (!isCreateRoomInput(input)) {
     return { data: null, error: 'That TV action is not supported.' };
   }

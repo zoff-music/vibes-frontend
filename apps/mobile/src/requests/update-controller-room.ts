@@ -15,7 +15,9 @@ export async function updateControllerRoom({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<ControllerRoomActionData>> {
+}: MutationArgs<ControllerRoomActionInput>): Promise<
+  RequestResult<ControllerRoomActionData>
+> {
   const remoteId = params.id;
   const controllerToken = params.controllerToken;
 

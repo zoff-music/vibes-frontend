@@ -10,7 +10,7 @@ export interface ThemeActionData {
 
 export async function updateThemePreference({
   input,
-}: MutationArgs): Promise<RequestResult<ThemeActionData>> {
+}: MutationArgs<ThemePreference>): Promise<RequestResult<ThemeActionData>> {
   if (!isThemePreference(input)) {
     return { data: null, error: 'The theme preference was invalid.' };
   }

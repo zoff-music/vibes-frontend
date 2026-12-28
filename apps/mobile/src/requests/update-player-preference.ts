@@ -9,12 +9,18 @@ export interface PlayerPreferenceActionData {
 
 export async function updatePlayerPreference({
   input,
-}: MutationArgs): Promise<RequestResult<PlayerPreferenceActionData>> {
-  if (!input || typeof input !== 'object' || !('enabled' in input)) {
+}: MutationArgs<{ enabled: boolean }>): Promise<
+  RequestResult<PlayerPreferenceActionData>
+> {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    typeof input.enabled !== 'boolean'
+  ) {
     return { data: null, error: 'The player preference was invalid.' };
   }
 
-  const enabled = input.enabled === true;
+  const { enabled } = input;
   const [error] = await setSecureValue(
     playerPreferenceStorageKey,
     enabled ? 'true' : 'false',

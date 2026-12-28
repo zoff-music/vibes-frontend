@@ -14,7 +14,9 @@ export async function updateControllerQueue({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<ControllerQueueActionData>> {
+}: MutationArgs<ControllerQueueActionInput>): Promise<
+  RequestResult<ControllerQueueActionData>
+> {
   const remoteId = params.id;
   const controllerToken = params.controllerToken;
 

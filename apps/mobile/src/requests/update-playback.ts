@@ -21,7 +21,9 @@ export async function updatePlayback({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<RoomPlaybackActionData>> {
+}: MutationArgs<RoomPlaybackActionInput>): Promise<
+  RequestResult<RoomPlaybackActionData>
+> {
   const roomId = params.id;
 
   if (!roomId || !isRoomPlaybackActionInput(input)) {

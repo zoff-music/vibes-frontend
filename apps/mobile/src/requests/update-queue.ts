@@ -16,7 +16,9 @@ export async function updateQueue({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<RoomQueueActionData>> {
+}: MutationArgs<RoomQueueActionInput>): Promise<
+  RequestResult<RoomQueueActionData>
+> {
   const roomId = params.id;
 
   if (!roomId || !isRoomQueueActionInput(input)) {

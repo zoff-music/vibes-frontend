@@ -8,7 +8,7 @@ type RemoteSessionActionInput =
 
 export async function updateRemoteSession({
   input,
-}: MutationArgs): Promise<RequestResult<boolean>> {
+}: MutationArgs<RemoteSessionActionInput>): Promise<RequestResult<boolean>> {
   if (!isRemoteSessionActionInput(input)) {
     return { data: null, error: 'The remote session was invalid.' };
   }

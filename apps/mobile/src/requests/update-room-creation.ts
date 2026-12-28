@@ -25,7 +25,9 @@ const requests = createRoomLifecycleRequests(mobileApi);
 export async function updateRoomCreation({
   input,
   signal,
-}: MutationArgs): Promise<RequestResult<CreateRoomActionData>> {
+}: MutationArgs<CreateRoomActionInput>): Promise<
+  RequestResult<CreateRoomActionData>
+> {
   if (!isCreateRoomActionInput(input)) {
     return { data: null, error: 'The room request was invalid.' };
   }

@@ -37,7 +37,7 @@ export async function updateSearch({
   input,
   params,
   signal,
-}: MutationArgs): Promise<RequestResult<SearchActionData>> {
+}: MutationArgs<SearchActionInput>): Promise<RequestResult<SearchActionData>> {
   const roomId = params.id;
 
   if (!roomId) return { data: null, error: 'A room is required.' };
