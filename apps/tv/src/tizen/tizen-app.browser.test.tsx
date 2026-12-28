@@ -261,3 +261,28 @@ it('generates a Watch room without a name reservation or provider lookup', async
   expect(transport.reserve).not.toHaveBeenCalled();
   expect(transport.providers).not.toHaveBeenCalled();
 });
+
+it('focuses the first available room on launch and uses its inline playback', async () => {
+  transport.rooms.mockResolvedValue([
+    null,
+    {
+      rooms: [
+        {
+          id: room.id,
+          name: room.name,
+          roomType: room.roomType,
+          listenerCount: 1,
+          playlistItemCount: 0,
+          currentPlaylistItem: null,
+        },
+      ],
+      total: 1,
+    },
+  ]);
+  await start('#/');
+  await expect
+    .element(page.getByRole('button', { name: 'Join Café & Jazz' }))
+    .toHaveFocus();
+  expect(transport.read).not.toHaveBeenCalled();
+  expect(transport.providers).not.toHaveBeenCalled();
+});

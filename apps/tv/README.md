@@ -147,16 +147,17 @@ The package requires Tizen 6.0 or newer. The build targets Chrome 76 and emits c
 TV's packaged-file loader supplies no JavaScript MIME type for module scripts.
 It also converts newer CSS features, including cascade layers. The build uses
 `core-js-compat` to include stable polyfills needed by that browser target.
-Keep `core-js` and `core-js-compat` at the same version. Assets retain content hashes. Signing certificates
-remain external; the build does not create or publish a signed widget.
+Keep `core-js` and `core-js-compat` at the same version. Assets retain content
+hashes. Signing certificates remain external. The build produces an unsigned
+package for Tizen Studio.
 
 The Samsung renderer uses padding gutters and physical sibling margins instead
 of CSS `gap`. Plain `:focus` borders and inset shadows show remote focus in yellow;
 selected room types and toggles retain cyan borders. These rules do not depend
-on flex gap, `:focus-visible`, or modern color functions. Music/Watch links are
+on flex gap, `:focus-visible`, or modern color functions. Music/Watch filters are
 included in directional navigation. Skip follows the room's host/admin and skip
 settings, displays vote progress when needed, and updates playback through SSE.
-The landing screen initially focuses its first room, or Live rooms when empty,
+The landing screen initially focuses its first room, or Discover when empty,
 without opening the input keyboard. The smaller white-on-black QR sits in the
 bottom-right corner; its logo uses flex centering instead of CSS transforms.
 

@@ -48,6 +48,7 @@ export function TizenLanding({
   const [value, setValue] = useState('');
   const cardGridRef = useRef<HTMLDivElement>(null);
   const discoverRef = useRef<HTMLButtonElement>(null);
+  const initialFocus = useRef(true);
   const suggestions = useRoomSuggestionSearch(
     value,
     composerOpen && !isAIMode,
@@ -67,10 +68,20 @@ export function TizenLanding({
     { selectTab, search, setQuery, goToPage },
   ] = useTvLibrary(roomType, recentRooms);
   useEffect(() => {
-    const firstCard =
-      cardGridRef.current?.querySelector<HTMLButtonElement>('button');
-    (firstCard ?? discoverRef.current)?.focus();
+    discoverRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (!initialFocus.current || browseLoading) return;
+    initialFocus.current = false;
+    // Don't steal focus if the viewer already started using the remote.
+    if (
+      activeTab !== 'discover' ||
+      document.activeElement !== discoverRef.current
+    )
+      return;
+    cardGridRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  }, [activeTab, browseLoading]);
 
   const roomRows = chunkItems(cards, gridColumns);
   const generationMessage = useGenerationMessage(isAIMode && loading);
