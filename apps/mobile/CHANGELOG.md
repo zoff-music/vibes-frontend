@@ -5,6 +5,15 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.6 - 2026-12-28
+
+### Fixes
+
+- Switching rooms or leaving while a room is loading no longer brings the previous room back.
+- The remote shows the current room and queue count without downloading the whole queue.
+- Closing the Add panel stops its background lookups. Cover colors now follow the current track when you switch songs quickly.
+- A playlist or playback error no longer prompts you to create a room that already exists.
+
 ## 0.11.5 - 2026-12-23
 
 ### Fixes

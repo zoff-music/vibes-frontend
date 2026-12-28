@@ -4,6 +4,14 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.30 - 2026-12-28
+
+### Fixes
+
+- Room settings follow the room playing in the background. If the connection drops, you can retry without leaving the page.
+- The main window and tray player use your saved theme as soon as they open.
+- Queue rows stay aligned as you scroll through long playlists.
+
 ## 0.1.29 - 2026-12-23
 
 ### Fixes
