@@ -48,11 +48,7 @@ export function EmbedRoomView({ loaderData }: Props) {
     visible || localPlayback.started ? roomId : undefined,
     roomState.sseCallbacks,
     embedApi.v3,
-    {
-      client: 'embed',
-      playlist: options.playlist ? 'changes' : 'none',
-      members: false,
-    },
+    { playlist: options.playlist ? 'changes' : 'none', members: false },
   );
   const durationMs = (currentPlaylistItem?.duration ?? 0) * 1000;
   const queuedPlaylistItems = playlistItems.filter(

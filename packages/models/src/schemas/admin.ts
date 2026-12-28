@@ -16,6 +16,20 @@ export const adminListenerPageSchema = /* @__PURE__ */ v.object({
       name: v.string(),
       roomName: v.string(),
       roomId: v.string(),
+      device: v.optional(
+        v.picklist([
+          'ios',
+          'android',
+          'android-tv',
+          'tizen',
+          'macos',
+          'windows',
+          'linux',
+          'chromeos',
+          'unknown',
+        ]),
+        'unknown',
+      ),
       client: v.picklist([
         'web',
         'mobile',
@@ -23,6 +37,7 @@ export const adminListenerPageSchema = /* @__PURE__ */ v.object({
         'tv',
         'embed',
         'mcp',
+        'okhttp',
         'cast',
         'unknown',
       ]),

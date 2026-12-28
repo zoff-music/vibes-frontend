@@ -15,8 +15,24 @@ const clientLabels: Record<
   tv: 'TV',
   embed: 'Embed',
   mcp: 'MCP',
+  okhttp: 'OkHttp',
   cast: 'Cast',
   unknown: 'Unknown',
+};
+
+const deviceLabels: Record<
+  AdminListenerPage['entries'][number]['device'],
+  string
+> = {
+  ios: 'iOS',
+  android: 'Android',
+  'android-tv': 'Android TV',
+  tizen: 'Tizen',
+  macos: 'macOS',
+  windows: 'Windows',
+  linux: 'Linux',
+  chromeos: 'ChromeOS',
+  unknown: '',
 };
 
 export function AdminListeners() {
@@ -25,9 +41,15 @@ export function AdminListeners() {
   return (
     <main className="space-y-6">
       <UserTabs />
-      <h2 className="text-theme font-sans text-base font-semibold normal-case">
-        Active listeners ({listeners.total})
-      </h2>
+      <section className="space-y-1">
+        <h2 className="text-theme font-sans text-base font-semibold normal-case">
+          Active listeners ({listeners.total})
+        </h2>
+        <p className="text-theme-muted text-sm">
+          Device labels are estimates. OkHttp alone can’t distinguish a phone
+          from a TV.
+        </p>
+      </section>
       {listeners.count === 0 && (
         <div className="border-theme bg-theme-surface rounded-2xl border p-6 text-sm">
           <p className="text-theme-muted">No active listeners.</p>
@@ -72,6 +94,11 @@ export function AdminListeners() {
                   </td>
                   <td className="px-2 py-3 sm:px-4">
                     {clientLabels[entry.client]}
+                    {entry.device !== 'unknown' && (
+                      <span className="text-theme-muted block text-xs">
+                        {deviceLabels[entry.device]}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

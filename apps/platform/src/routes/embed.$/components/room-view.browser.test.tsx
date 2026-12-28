@@ -188,7 +188,6 @@ it('loads an explicit autoplay player without subscribing to the hidden queue', 
   await expect.element(page.getByTitle('Video')).toBeVisible();
   expect(vi.mocked(useRoomEventsV3).mock.lastCall?.[3]).toEqual({
     playlist: 'none',
-    client: 'embed',
     members: false,
   });
   expect(load).not.toHaveBeenCalled();
@@ -198,11 +197,7 @@ it('refreshes only the visible queue page once for a burst of events', async () 
   showRoom({ player: false });
   await expect.element(page.getByText('Next video')).toBeVisible();
   const call = vi.mocked(useRoomEventsV3).mock.lastCall;
-  expect(call?.[3]).toEqual({
-    playlist: 'changes',
-    client: 'embed',
-    members: false,
-  });
+  expect(call?.[3]).toEqual({ playlist: 'changes', members: false });
   for (let event = 0; event < 10; event++) call?.[1].onPlaylistChanged?.();
   await expect
     .poll(() => load.mock.calls)

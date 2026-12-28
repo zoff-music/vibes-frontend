@@ -20,7 +20,9 @@ Deleted rooms and older responses with no room type remain unknown in All rooms.
 
 Under Users, Moderators manages admin accounts. The Users tab at
 `/admin/users/listeners` lists active connections by room in pages of 15.
-Client labels are informational and may be unknown on older clients.
+The backend infers client and device labels from stream requests. These
+estimates never determine permissions. Generic OkHttp connections have no
+reliable phone or TV distinction.
 
 ## Visual preview
 
