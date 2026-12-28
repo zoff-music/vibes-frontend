@@ -58,6 +58,7 @@ jobs:
         run: |
           version=$(node -p "require('playwright/package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageVersion:?}" >> "$GITHUB_OUTPUT"
       - name: Cache Chromium headless shell and WebKit
         uses: actions/cache@v5
         env:
@@ -65,11 +66,40 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-ubuntu-24.04-${{ runner.arch }}-shell-webkit-${{ steps.playwright.outputs.version }}
-      # Even on a cache hit, the fresh runner needs system libraries. Playwright
-      # reuses installed binaries and downloads only missing browser revisions.
+      # Playwright's browser cache doesn't include the Ubuntu libraries. Only
+      # reuse packages resolved against the exact same hosted runner image.
+      - name: Cache Playwright system packages
+        uses: actions/cache@v5
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+        with:
+          path: ${{ runner.temp }}/playwright-debs/*.deb
+          key: playwright-debs-ubuntu-24.04-${{ runner.arch }}-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}
+      - name: Install browser libraries
+        timeout-minutes: 3
+        run: |
+          packages="$RUNNER_TEMP/playwright-debs"
+          if ! compgen -G "$packages/*.deb" >/dev/null; then
+            mkdir -p "$packages/partial"
+            # Bound only downloads. Never interrupt dpkg to retry a slow mirror.
+            config=/etc/apt/apt.conf.d/99-vibes-playwright
+            trap 'sudo rm -f "$config"' EXIT
+            sudo tee "$config" >/dev/null <<EOF
+          Dir::Cache::archives "$packages";
+          APT::Get::Download-Only "true";
+          Acquire::Retries "1";
+          Acquire::http::Timeout "10";
+          Acquire::https::Timeout "10";
+          EOF
+            timeout 60s pnpm exec playwright install-deps chromium webkit ||
+              timeout 60s pnpm exec playwright install-deps chromium webkit
+            sudo rm -f "$config"
+          fi
+          sudo DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Cache::archives="$packages" \
+            install -y --no-install-recommends "$packages"/*.deb
       - name: Install Chromium headless shell and WebKit
-        timeout-minutes: 10
-        run: pnpm exec playwright install --with-deps --only-shell chromium webkit
+        timeout-minutes: 2
+        run: pnpm exec playwright install --only-shell chromium webkit
       - name: Test
         env:
           PLAYER_TRACKS: ${{ inputs.tracks || '' }}

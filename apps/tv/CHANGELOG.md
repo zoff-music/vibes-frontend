@@ -13,6 +13,7 @@ for people using the app.
 - Opening a room no longer offers to create it again if its playlist fails to load.
 - Browsing keeps your place as rooms load. Clearing a search or leaving a room stops pending requests.
 - Android TV now follows the app’s dark appearance from launch.
+- Zoff Admin now shows Android TV listeners separately from phones and tablets.
 
 ## 0.8.3 - 2026-12-23
 

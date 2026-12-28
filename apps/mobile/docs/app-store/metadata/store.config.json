@@ -22,7 +22,7 @@
           "cast",
           "rooms"
         ],
-        "releaseNotes": "Fixes\n• Switching rooms or leaving while a room is loading no longer brings the previous room back.\n• The remote shows the current room and queue count without downloading the whole queue.\n• Closing the Add panel stops its background lookups. Cover colors now follow the current track when you switch songs quickly.\n• A playlist or playback error no longer prompts you to create a room that already exists.",
+        "releaseNotes": "Fixes\n• Switching rooms or leaving while a room is loading no longer brings the previous room back.\n• The remote shows the current room and queue count without downloading the whole queue.\n• Closing the Add panel stops its background lookups. Cover colors now follow the current track when you switch songs quickly.\n• A playlist or playback error no longer prompts you to create a room that already exists.\n• Zoff Admin now shows Android phones and tablets as mobile listeners.",
         "promoText": "Create a shared room, shape the queue together, cast to a bigger screen, or use your phone as a remote.",
         "marketingUrl": "https://zoff.me",
         "supportUrl": "https://github.com/zoff-music/vibes-frontend/issues",

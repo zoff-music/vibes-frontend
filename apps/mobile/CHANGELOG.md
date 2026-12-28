@@ -13,6 +13,7 @@ for people using the app.
 - The remote shows the current room and queue count without downloading the whole queue.
 - Closing the Add panel stops its background lookups. Cover colors now follow the current track when you switch songs quickly.
 - A playlist or playback error no longer prompts you to create a room that already exists.
+- Zoff Admin now shows Android phones and tablets as mobile listeners.
 
 ## 0.11.5 - 2026-12-23
 
