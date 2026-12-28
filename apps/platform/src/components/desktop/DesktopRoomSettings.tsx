@@ -15,8 +15,8 @@ import {
   textField,
 } from '@vibes/ui/web';
 import { useCallback, useEffect } from 'preact/compat';
-import { useAdminLoginFocus } from '../../../hooks/useAdminLoginFocus';
-import type { RoomActionData } from '../clientAction';
+import { useAdminLoginFocus } from '../../hooks/useAdminLoginFocus';
+import type { RoomActionData } from '../../routes/$id.$/clientAction';
 
 interface DesktopRoomSettingsProps {
   room: RoomV2;

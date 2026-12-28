@@ -1,5 +1,5 @@
-import type { RoomSetupId, RoomSetupSettings } from '../hooks/roomSetups';
 import { useRoomSetupScene } from '../hooks/useRoomSetupScene';
+import type { RoomSetupId, RoomSetupSettings } from '../utils/roomSetups';
 import { AddPlaylistItemSetupScene } from './AddScene';
 import { RepeatPlaylistItemSetupScene } from './RepeatScene';
 import { SkipPlaylistItemSetupScene } from './SkipScene';

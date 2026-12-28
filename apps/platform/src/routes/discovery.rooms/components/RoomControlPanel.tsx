@@ -2,8 +2,8 @@ import { classNames } from '@vibes/shared';
 import { ContentTransition, SegmentedToggle } from '@vibes/ui/web';
 import { MotionConfig } from 'framer-motion';
 import { MusicDemo } from '../../../components/seo/MusicDemo';
-import type { RoomSetupId, RoomSetupSettings } from '../hooks/roomSetups';
 import { useRoomSetup } from '../hooks/useRoomSetup';
+import type { RoomSetupId, RoomSetupSettings } from '../utils/roomSetups';
 import { RoomSetupScene } from './RoomSetupScene';
 
 interface RuleRow {

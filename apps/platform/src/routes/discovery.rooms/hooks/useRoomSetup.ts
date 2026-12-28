@@ -5,7 +5,7 @@ import {
   type RoomSetupId,
   type RoomSetupSettings,
   roomSetups,
-} from './roomSetups';
+} from '../utils/roomSetups';
 
 export function useRoomSetup() {
   const ref = useRef<HTMLElement>(null);

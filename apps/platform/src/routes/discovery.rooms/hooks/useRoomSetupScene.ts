@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/compat';
 import { queueDemoPlaylistItems } from '../../../components/seo/preview';
-import type { RoomSetupId, RoomSetupSettings } from './roomSetups';
+import type { RoomSetupId, RoomSetupSettings } from '../utils/roomSetups';
 
 interface RoomSetupSceneOptions {
   setupId: RoomSetupId;
