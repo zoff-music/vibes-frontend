@@ -14,7 +14,7 @@
     "tizen:dev": "vite --config vite.tizen.config.mts",
     "tizen:build": "vite build --config vite.tizen.config.mts && node scripts/finalize-tizen.mjs",
     "build": "pnpm tizen:build",
-    "lint": "biome check --error-on-warnings src tests scripts app.json metro.config.js tizen-aliases.mts vite.tizen.config.mts",
+    "lint": "biome check --error-on-warnings src tests scripts app.json metro.config.js vite.tizen.config.mts vitest.config.mts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
     "validate": "EXPO_TV=1 expo config --type public && pnpm typecheck && pnpm tizen:build && pnpm test",
     "test": "pnpm --workspace-root exec vitest run --project tv --project tv-browser",
@@ -70,10 +70,12 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.3.3",
     "@vibes/tailwind": "workspace:*",
+    "@vitest/browser-playwright": "5.1.2",
     "core-js-compat": "3.51.0",
     "esbuild": "0.28.2",
     "postcss": "8.5.35",
     "postcss-preset-env": "11.6.3",
-    "typescript": "~7.0.2"
+    "typescript": "~7.0.2",
+    "vitest": "5.1.2"
   }
 }

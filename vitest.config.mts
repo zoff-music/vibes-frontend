@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
-import { tizenAliases } from './apps/tv/tizen-aliases.mts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const aliases = [
@@ -64,41 +63,37 @@ export default defineConfig({
           maxConcurrency: 4,
         },
       })),
-      ...['platform', 'tv'].map((app) => ({
+      {
         root,
         plugins: [tailwindcss()],
         optimizeDeps: {
-          ...(app === 'tv' && {
-            entries: ['apps/tv/src/tizen/*.browser.test.tsx'],
-          }),
           include: [
             'preact/test-utils',
             'preact/compat',
-            ...(app === 'platform' ? ['@kasperrt/smolter/utils'] : []),
+            '@kasperrt/smolter/utils',
           ],
           exclude: ['zustand/middleware'],
         },
         resolve: {
           alias: [
             ...aliases,
-            ...(app === 'tv'
-              ? tizenAliases
-              : [{ find: /^@\//, replacement: `${root}apps/${app}/src/` }]),
+            { find: /^@\//, replacement: `${root}apps/platform/src/` },
           ],
         },
-        oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
+        oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
         test: {
-          name: `${app}-browser`,
-          include: [`apps/${app}/src/**/*.browser.test.tsx`],
+          name: 'platform-browser',
+          include: ['apps/platform/src/**/*.browser.test.tsx'],
           setupFiles: ['./packages/shared/tests/setup.browser.ts'],
           browser: {
             enabled: true,
             headless: true,
             provider: playwright(),
-            instances: [{ browser: 'chromium' as const }],
+            instances: [{ browser: 'chromium' }],
           },
         },
-      })),
+      },
+      './apps/tv/vitest.config.mts',
       './packages/ui/vitest.config.mts',
     ],
   },

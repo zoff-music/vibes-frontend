@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { extname, join, relative } from 'node:path';
+import { join, relative } from 'node:path/posix';
 
 const webApps = ['admin', 'cast', 'platform'];
 const nativeApps = ['desktop', 'mobile', 'tv'];
@@ -15,7 +15,7 @@ const requestCapabilityPattern =
 const requestFactoryPattern =
   /\bcreate[A-Z][A-Za-z0-9]*(?:Request|Requests)\s*\(/;
 const routeDataModulePattern =
-  /\/(?:action|clientAction|clientLoader|loader)\.(?:ts|tsx)$/;
+  /\/(?:action|clientAction|clientLoader|loader)\.[cm]?[jt]sx?$/;
 
 function listSourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -23,14 +23,22 @@ function listSourceFiles(directory) {
     if (['node_modules', 'dist', 'build', '.expo'].includes(entry.name))
       return [];
     if (entry.isDirectory()) return listSourceFiles(path);
-    return ['.ts', '.tsx'].includes(extname(entry.name)) ? [path] : [];
+    return /\.[cm]?[jt]sx?$/.test(entry.name) ? [path] : [];
   });
 }
 
 function hasClientRequestCall(source) {
   if (literalRequestCallPattern.test(source)) return true;
 
-  const clientNames = new Set(['api', 'serverApi']);
+  if (
+    /\b(?:getDesktopRelease|getProviders|searchProvider)\s*\(/.test(source) ||
+    /\bplausibleClient(?:\.(?:trackPlayback|trackPageview)|\[[^\]]+\])\s*\(/.test(
+      source,
+    )
+  )
+    return true;
+
+  const clientNames = new Set(['api', 'adminApi', 'serverApi']);
   const clientDeclarationPattern =
     /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:createApiClient|getServerApi)\s*\(/g;
   for (const match of source.matchAll(clientDeclarationPattern)) {
@@ -57,7 +65,7 @@ function hasClientRequestCall(source) {
 
   return [
     ...source.matchAll(
-      /\b([A-Za-z_$][\w$]*)\.(?:delete|get|patch|post|put|roomExists)\s*\(/g,
+      /\b([A-Za-z_$][\w$]*)(?:\.v\d+)?\.(?:delete|get|patch|post|put|roomExists)\s*\(/g,
     ),
   ].some((match) => clientNames.has(match[1]));
 }
@@ -176,7 +184,7 @@ for (const sourceDirectory of webRouteSourceDirectories) {
     const source = readFileSync(file, 'utf8');
     checkTransport(repositoryPath, source);
     if (
-      /\/(?:route|root)\.tsx?$/.test(repositoryPath) &&
+      /\/(?:route|root)\.[cm]?[jt]sx?$/.test(repositoryPath) &&
       /export\s+(?:async\s+)?(?:function|const|let)\s+(?:ErrorBoundary|HydrateFallback|shouldRevalidate|meta|links|loader|clientLoader|action|clientAction)\b/.test(
         source,
       )
@@ -207,9 +215,13 @@ for (const sourceDirectory of nativeSourceDirectories) {
     const repositoryPath = relative('.', file);
     const source = readFileSync(file, 'utf8');
     checkTransport(repositoryPath, source);
-    const isRequestModule = repositoryPath.includes('/src/requests/');
+    const isRequestModule = /^apps\/(mobile|tv)\/src\/requests\//.test(
+      repositoryPath,
+    );
     const isApiConstructionModule =
-      /^apps\/(mobile|tv)\/src\/(lib|tizen)\/api\.ts$/.test(repositoryPath);
+      /^apps\/(?:(?:mobile|tv)\/src\/lib|tv\/src\/tizen)\/api\.ts$/.test(
+        repositoryPath,
+      );
     if (
       repositoryPath.includes('/routes/') ||
       source.includes(smolter) ||
