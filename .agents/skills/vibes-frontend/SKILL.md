@@ -55,7 +55,7 @@ Apply these repository-specific rules together with `AGENTS.md`.
 ## Mobile
 
 - Treat `apps/mobile` as Android/iOS only. Do not add Expo web config, `react-dom`, `react-native-web`, a web script, or favicon assets.
-- Expo Router is the only navigation router in mobile. Do not add a custom native router, a route registry, or a Smolter data-router layer. Keep API orchestration in app hooks and typed request handlers; shared request helpers may manage abort/pending state but must not implement routing.
+- Expo Router is the only navigation router in mobile. Do not add a custom native router, a route registry, or a Smolter data-router layer. Keep API orchestration in app hooks and typed request handlers. Shared request helpers handle cancellation. Track pending state only where a control or screen uses it.
 - Keep Expo Router files under `apps/mobile/src/app` as the only native route tree. They compose screens directly, not adapters to a second `src/routes` tree. Default exports are allowed where Expo Router requires them. Native requests use descriptive functions in `src/requests`, not route-shaped loader/action modules.
 - Put screen fragments in `src/components`, stateful workflows in `src/hooks`, API construction in `src/lib`, and room-wide state in providers.
 - Split independent workflows out of `AppProvider`; do not turn the provider into a collection of unrelated API state machines.

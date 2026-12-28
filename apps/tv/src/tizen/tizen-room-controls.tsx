@@ -16,7 +16,8 @@ export function TizenRoomControls({
   hasCurrentItem,
   onLeave,
 }: TizenRoomControlsProps) {
-  const [pending, skip] = useMutation(skipRoomItem);
+  const [, skip] = useMutation(skipRoomItem);
+  const [pending, setPending] = useState(false);
   const [result, setResult] = useState<SkipPlaylistItemResponse | null>(null);
   const [error, setError] = useState('');
   const isAdmin = Boolean(room.isAdmin);
@@ -40,7 +41,9 @@ export function TizenRoomControls({
   const onSkip = async () => {
     if (disabled) return;
     setError('');
+    setPending(true);
     const response = await skip(roomId);
+    setPending(false);
     setResult(response.data);
     setError(response.error);
   };

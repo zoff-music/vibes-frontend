@@ -31,7 +31,7 @@ export function useRoomSuggestionSearch(
     query: '',
     rooms: [],
   });
-  const [, load] = useRequest(request);
+  const [cancel, load] = useRequest(request);
 
   useEffect(() => {
     if (!enabled || !query) return;
@@ -45,8 +45,9 @@ export function useRoomSuggestionSearch(
     return () => {
       current = false;
       clearTimeout(timer);
+      cancel();
     };
-  }, [enabled, query, load]);
+  }, [enabled, query, load, cancel]);
 
   // Until the new search answers, narrow the previous results instead of flashing.
   const known =

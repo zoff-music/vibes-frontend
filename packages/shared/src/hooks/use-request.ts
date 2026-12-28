@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { MutationArgs, RequestArgs, RequestResult } from '../requests';
 import { safeWrapAsync } from '../wrap';
 
@@ -13,33 +13,38 @@ interface Options {
 }
 
 export function useRequest<T>(handler: ReadHandler<T>, params?: Params) {
-  const [pending, run] = useMutation<undefined, T>(handler, params);
+  const [cancel, run] = useMutation<undefined, T>(handler, params);
   const load = useCallback(
     (options?: Options) => run(undefined, options),
     [run],
   );
 
-  return [pending, load] as const;
+  return [cancel, load] as const;
 }
 
+// Callers own any visible loading state. Background requests such as playback
+// sync should never cause a render just because the network is busy.
 export function useMutation<Input, T>(
   handler: MutationHandler<Input, T>,
   params: Params = {},
 ) {
   const current = useRef({ handler, params });
   const controller = useRef<AbortController | null>(null);
-  const [pending, setPending] = useState(false);
 
   current.current = { handler, params };
 
-  useEffect(() => () => controller.current?.abort(), []);
+  const cancel = useCallback(() => {
+    controller.current?.abort();
+    controller.current = null;
+  }, []);
+
+  useEffect(() => cancel, [cancel]);
 
   const execute = useCallback(async (input: Input, options: Options = {}) => {
     controller.current?.abort();
 
     const request = new AbortController();
     controller.current = request;
-    setPending(true);
 
     const [error, result] = await safeWrapAsync(
       current.current.handler({
@@ -51,10 +56,10 @@ export function useMutation<Input, T>(
 
     if (request.signal.aborted) return { data: null, error: '' };
 
-    setPending(false);
+    controller.current = null;
 
     return result ?? { data: null, error: error?.message ?? 'Request failed.' };
   }, []);
 
-  return [pending, execute] as const;
+  return [cancel, execute] as const;
 }

@@ -8,7 +8,7 @@ import { DEFAULT_ROOM_SETTINGS } from '@vibes/shared';
 import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
 import { tvApi } from '@/lib/api';
 
-type CreateRoomInput =
+export type CreateRoomInput =
   | {
       intent: 'create';
       name: string;
@@ -76,6 +76,7 @@ async function createRoom(
   const displayName = name.trim();
   if (!displayName) return { data: null, error: 'Enter a room name.' };
   const [providerError, providers] = await discovery.fetchProviders({ signal });
+  if (signal.aborted) return { data: null, error: '' };
   if (providerError || !providers?.length) {
     return {
       data: null,
@@ -98,6 +99,7 @@ async function createRoom(
     { signal },
   );
 
+  if (signal.aborted) return { data: null, error: '' };
   if (reservationError || !reservation) {
     return {
       data: null,

@@ -161,6 +161,57 @@ it('opens a launch link without discovery and handles updates, reconnect and rem
   expect(useRoomStore.getState().usersCount).toBe(0);
 });
 
+it('coalesces resume with reconnect and cancels the refresh on leave', async () => {
+  await start('#/?room=jazz');
+  const leave = page.getByRole('button', { name: 'Leave' });
+  await expect.element(leave).toBeVisible();
+  await expect.poll(() => transport.subscribe.mock.calls.length).toBe(1);
+  const connected = () =>
+    receive([null, { type: 'connected', data: { time: Date.now() } }]);
+  await act(connected);
+  let finishRefresh = () => {};
+  transport.read.mockClear().mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishRefresh = () => resolve([null, room]);
+    }),
+  );
+
+  await act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    connected();
+  });
+  expect(transport.read).toHaveBeenCalledTimes(1);
+  const options: { signal: AbortSignal } = transport.read.mock.calls[0][2];
+  expect(options.signal.aborted).toBe(false);
+  await leave.click();
+  expect(options.signal.aborted).toBe(true);
+  await act(finishRefresh);
+  expect(transport.playlist).toHaveBeenCalledTimes(1);
+  expect(useRoomStore.getState().room).toBeNull();
+  await expect.poll(() => transport.stop.mock.calls.length).toBe(1);
+});
+
+it('cancels in-flight suggestions when the room field is cleared', async () => {
+  await start('#/');
+  await expect.poll(() => transport.rooms.mock.calls.length).toBe(1);
+  await page.getByRole('button', { name: /Join or create/ }).click();
+  const field = page.getByRole('textbox', { name: 'Room name' });
+  let finishSearch = () => {};
+  transport.rooms.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishSearch = () => resolve([null, { rooms: [], total: 0 }]);
+    }),
+  );
+  await field.fill('jazz');
+  await expect.poll(() => transport.rooms.mock.calls.length).toBe(2);
+  const options: { signal: AbortSignal } = transport.rooms.mock.calls[1][2];
+  expect(options.signal.aborted).toBe(false);
+  await field.fill('');
+  await expect.poll(() => options.signal.aborted).toBe(true);
+  await act(finishSearch);
+  expect(transport.rooms).toHaveBeenCalledTimes(2);
+});
+
 it('creates only after a missing name and applies the selected TV room type', async () => {
   transport.read.mockResolvedValueOnce([notFound(), null]);
   await start('#/?type=watch');

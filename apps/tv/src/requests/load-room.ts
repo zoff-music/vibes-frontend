@@ -23,6 +23,7 @@ export async function loadRoom({
   const [roomError, room] = await readRequests.resolveRoom(roomName, {
     signal,
   });
+  if (signal.aborted) return { data: null, error: '' };
   if (roomError || !room) {
     if (getHttpError(roomError)?.response.status === notFoundStatus)
       return { data: null, error: roomNotFoundError };
