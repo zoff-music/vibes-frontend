@@ -15,8 +15,8 @@ overrides:
   '@react-native-tvos/virtualized-lists@0.88.1-0>react-native:peer': 0.88.1 || 0.88.1-0
   # config-tv still requests glob 11; cancellation is fixed in 14.0.2+.
   'glob@>=9.0.0 <=14.0.1': 14.0.6
-  # Expo fingerprint still requests minimatch 10. Use the release that fixes CVE-2026-141514.
-  'minimatch@>=7.0.0 <11.0.10': 11.0.10
+  # Expo fingerprint still requests minimatch 10. Use the release that fixes CVE-2026-141514 and GHSA-p9q2-3w37-w9wr.
+  'minimatch@>=7.0.0 <11.0.25': 11.0.25
   # React Native's debugger shell and Expo spawn-async still request cross-spawn
   # 7.0; Windows batch-file command injection is fixed in 7.1.0+.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
