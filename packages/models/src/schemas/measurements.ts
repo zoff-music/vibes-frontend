@@ -46,11 +46,22 @@ export const visitSchema = /* @__PURE__ */ v.object({
   expires: v.number(),
 });
 
+export const firstSetupVariants = {
+  control: 'start-v1-control',
+  shortcut: 'start-v1-shortcut',
+} as const;
+
 export const measurementSchema = /* @__PURE__ */ v.strictObject({
   ...v.omit(visitSchema, ['expires']).entries,
   page: v.picklist(measuredPages),
   viewId: v.pipe(v.string(), v.uuid()),
-  variant: v.picklist(['', 'control', 'shortcut']),
+  variant: v.picklist([
+    '',
+    'control',
+    'shortcut',
+    firstSetupVariants.control,
+    firstSetupVariants.shortcut,
+  ]),
   activeMs: v.number(),
   depth: v.number(),
   present: v.number(),

@@ -40,13 +40,15 @@ Band widths show the share of all visits at each step. Drop-off uses the
 preceding step as its denominator. The largest drop is ranked by visit count.
 
 The first test compares placing Start room after settings (A) with placing it
-below the name (B). The primary measure is successful creations per assigned
-setup visit. Use reach and clicks to interpret it. Check assignment balance,
-submission failures and narrow screens before considering rollout. The displayed
-Wilson intervals describe each observed rate. The B minus A plot uses a
-Newcombe interval for the difference in percentage points. These ranges
-assume independent observations. Repeat visits and daily checks make them
-unsuitable for automatically declaring a winner.
+below the name (B). The default audience shows successful creations per
+first measured setup visit in each browser since enrollment began. All setup
+visits includes those first visits, repeat visits and the earlier pilot data.
+Never sum these overlapping audiences. Browsers with unavailable storage or
+locking only appear in the all-visits measurement. Device changes and storage
+resets can count a person again. Check assignment balance, submission failures
+and narrow screens. The Wilson ranges describe each rate. B minus A uses a
+Newcombe interval in percentage points assuming independent observations.
+Treat this pilot as exploratory. Use it to size a separately planned test.
 
 Choose a visit metric to compare the daily bars with entry pages, traffic
 sources or screen widths. Select a day for its visit counts. Dots indicate

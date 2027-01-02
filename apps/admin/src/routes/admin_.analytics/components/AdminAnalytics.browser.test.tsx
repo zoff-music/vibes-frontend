@@ -33,7 +33,7 @@ const groups: MeasurementGroup[] = [
   {
     ...total,
     kind: 'variant',
-    label: 'shortcut',
+    label: 'start-v1-shortcut',
     visits: 350,
     views: 400,
     setup: 350,
@@ -43,7 +43,7 @@ const groups: MeasurementGroup[] = [
   {
     ...total,
     kind: 'variant',
-    label: 'control',
+    label: 'start-v1-control',
     visits: 300,
     views: 365,
     setup: 300,
@@ -153,7 +153,13 @@ it('shows a missing assignment separately from zero conversions', async () => {
   await page.viewport(366, 1250);
   await mount([
     { ...total, visits: 2, setup: 1, submitted: 0, created: 0 },
-    { ...total, kind: 'variant', label: 'control', visits: 1, created: 0 },
+    {
+      ...total,
+      kind: 'variant',
+      label: 'start-v1-control',
+      visits: 1,
+      created: 0,
+    },
   ]);
   expect(root.textContent).toContain('0 of 1 setup visit');
   expect(root.textContent).toContain('Tied largest drop');
@@ -166,4 +172,28 @@ it('keeps an empty result distinct from a zero conversion rate', async () => {
   await mount([]);
   expect(root.textContent).toContain('No measured visits for these filters.');
   expect(root.querySelector('section')).toBeNull();
+});
+
+it('never fills a missing first exposure with a return visit or combines the cohorts', async () => {
+  await mount([
+    total,
+    { ...total, kind: 'variant', label: 'control', visits: 12, created: 4 },
+    { ...total, kind: 'variant', label: 'shortcut', visits: 20, created: 3 },
+    {
+      ...total,
+      kind: 'variant',
+      label: 'start-v1-control',
+      visits: 2,
+      created: 1,
+    },
+  ]);
+  expect(root.textContent).toContain('1 of 2 setup visits');
+  expect(root.textContent).not.toContain('B minus A');
+  await page.getByLabelText('Test audience').selectOptions('all');
+  expect(root.textContent).toContain('4 of 12 setup visits');
+  expect(root.textContent).toContain('3 of 20 setup visits');
+  expect(root.textContent).toContain('B minus A');
+  expect(root.textContent).toContain('Includes repeat visits');
+  await page.getByLabelText('Test audience').selectOptions('first');
+  expect(root.textContent).not.toContain('4 of 12 setup visits');
 });

@@ -1,12 +1,13 @@
 {
   "name": "@vibes/tracker",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./room": "./src/room.ts",
+    "./server": "./src/server.ts",
     "./submit": "./src/submit.ts"
   },
   "scripts": {
