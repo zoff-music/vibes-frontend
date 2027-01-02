@@ -19,7 +19,7 @@ export async function loader({
   request,
 }: LoaderFunctionArgs): Promise<AnalyticsData | Response> {
   const params = new URL(request.url).searchParams;
-  const period = params.get('period') ?? '7-1';
+  const period = params.get('period') ?? '7-0';
   const range = periods.find(
     (item) => `${item.days}-${item.offset}` === period,
   );

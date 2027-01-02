@@ -5,7 +5,7 @@ import {
   trafficSources,
   viewportGroups,
 } from '@vibes/models';
-import { Button, Select } from '@vibes/ui/web';
+import { Button, ProgressBar, Select } from '@vibes/ui/web';
 import type { AnalyticsData } from '../loader';
 import {
   conversionInterval,
@@ -97,12 +97,7 @@ function Funnel({ total }: FunnelProps) {
                   <strong>{count}</strong> · {rate(count, total.visits)}
                 </span>
               </div>
-              <progress
-                className="accent-primary block h-2.5 w-full"
-                aria-label={name}
-                max={total.visits}
-                value={count}
-              />
+              <ProgressBar label={name} max={total.visits} value={count} />
               {previous > 0 && (
                 <p className="text-theme-muted text-xs">
                   {previous - count} lost since the previous step (
@@ -217,8 +212,8 @@ export function AdminAnalytics() {
       </Form>
       {!total?.visits && (
         <p className="border-theme bg-theme-surface text-theme-muted rounded-2xl border p-6">
-          No measured visits for these filters. Select today to check new
-          traffic.
+          No measured visits for these filters.
+          {filters.offset > 0 && ' Select Today so far to check new traffic.'}
         </p>
       )}
       {total && total.visits > 0 && (

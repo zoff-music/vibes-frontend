@@ -30,6 +30,7 @@ export {
   ArtworkRevealScript,
   PlaylistItemArtwork,
 } from './components/PlaylistItemArtwork';
+export { ProgressBar } from './components/ProgressBar';
 export * from './components/ProviderAttributionMark';
 export * from './components/ProviderIcon';
 export * from './components/ProviderMark';

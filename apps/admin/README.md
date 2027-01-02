@@ -27,8 +27,8 @@ reliable phone or TV distinction.
 ## Analytics
 
 `/admin/analytics` uses the same verified administrator session as other
-reports. It opens on seven complete Oslo days. Select Today to check collection
-after a release or use the previous seven or 28 days for comparison. Filter by
+reports. It opens on the last seven Oslo calendar days including today. Select
+Today so far to check a release or compare complete 7- or 28-day periods. Filter by
 entry page, referral category and viewport group. Each visit lasts at most
 30 minutes in a tab. A visitor may have several visits.
 
