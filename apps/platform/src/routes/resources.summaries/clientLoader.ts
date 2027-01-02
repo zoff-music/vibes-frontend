@@ -1,8 +1,11 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import { apiV3, getRoomSummaries } from '@vibes/api';
-import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
-import { roomPageOffset } from '../../utils/roomDiscovery';
-import { roomLibraryPage, savedRooms } from '../../utils/roomLibrary';
+import {
+  roomLibraryPage,
+  roomPageOffset,
+  savedRooms,
+  useRoomLibraryStore,
+} from '@vibes/shared/room-library';
 
 export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
   const search = new URL(request.url).searchParams;
@@ -27,6 +30,7 @@ export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
       tab,
       roomType,
       from: roomPageOffset(search.get('from')),
+      preview: search.get('preview') === '1',
       query,
     },
   );

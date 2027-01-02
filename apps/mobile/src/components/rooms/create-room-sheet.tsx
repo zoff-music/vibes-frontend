@@ -6,8 +6,8 @@ import {
   roomNameMaxLength,
 } from '@vibes/models';
 import { DEFAULT_ROOM_SETTINGS } from '@vibes/shared';
-import { useMutation } from '@vibes/shared/use-request';
-import { useEffect, useRef, useState } from 'react';
+import { useRequestSignal } from '@vibes/shared/use-request';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Modal, type TextInput, View } from 'react-native';
 import {
   Button,
@@ -21,7 +21,7 @@ import { RoomConfiguration } from '@/components/room-configuration';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import { Toast, ToastViewport } from '@/components/toast';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { updateRoomCreation } from '@/requests/update-room-creation';
+import { createRoom, reserveRoomName } from '@/requests/room-creation';
 
 interface CreateRoomSheetProps {
   initialName: string;
@@ -41,7 +41,7 @@ export function CreateRoomSheet({
   roomType = 'MUSIC',
 }: CreateRoomSheetProps) {
   const theme = useAppTheme();
-  const [, submit] = useMutation(updateRoomCreation);
+  const [cancel, start] = useRequestSignal();
   const [name, setName] = useState(initialName);
   const passwordField = useRef<TextInput>(null);
   const [password, setPassword] = useState('');
@@ -56,51 +56,43 @@ export function CreateRoomSheet({
     null,
   );
 
-  useEffect(() => {
-    if (!visible) return;
+  const generateName = useCallback(async () => {
+    const signal = start();
+    const result = await reserveRoomName(undefined, signal);
+    if (signal.aborted) return;
 
-    setName(initialName);
-    setPassword('');
-    setMode('server');
-    setSettings({
-      ...DEFAULT_ROOM_SETTINGS,
-      enabledSources: providers,
-    });
-    setError('');
-    setReservation(null);
-
-    if (initialName.trim()) return;
-
-    const generateName = async () => {
-      const result = await submit({ intent: 'reserve' });
-
-      if (result.data?.intent !== 'reserved') {
-        setError(result.error || 'Could not generate a room name.');
-
-        return;
-      }
-
-      setName(result.data.reservation.name);
-      setReservation(result.data.reservation);
-    };
-    void generateName();
-  }, [initialName, providers, submit, visible]);
-
-  const generateName = async () => {
-    const result = await submit({ intent: 'reserve' });
-
-    if (result.data?.intent !== 'reserved') {
+    if (!result.data) {
       setError(result.error || 'Could not generate a room name.');
 
       return;
     }
 
-    setName(result.data.reservation.name);
-    setReservation(result.data.reservation);
+    setName(result.data.name);
+    setReservation(result.data);
     setError('');
-  };
+  }, [start]);
 
-  const createRoom = async () => {
+  useEffect(() => {
+    if (!visible) return;
+    setName(initialName);
+    setPassword('');
+    setMode('server');
+    setSettings(DEFAULT_ROOM_SETTINGS);
+    setError('');
+    setLoading(false);
+    setReservation(null);
+    if (!initialName.trim()) void generateName();
+    return cancel;
+  }, [initialName, generateName, cancel, visible]);
+
+  // A late provider response must not reset a name or password already typed.
+  useEffect(() => {
+    if (visible)
+      setSettings((previous) => ({ ...previous, enabledSources: providers }));
+  }, [visible, providers]);
+
+  const handleCreateRoom = async () => {
+    if (loading) return;
     const displayName = name.trim();
 
     if (!displayName) {
@@ -128,34 +120,29 @@ export function CreateRoomSheet({
     }
 
     setLoading(true);
+    const signal = start();
     let roomReservation = reservation;
 
-    if (!roomReservation || roomReservation.name !== displayName) {
-      const result = await submit({
-        intent: 'reserve',
-        name: displayName,
-      });
+    if (
+      !roomReservation ||
+      roomReservation.name !== displayName ||
+      Date.parse(roomReservation.expiresAt) <= Date.now()
+    ) {
+      const result = await reserveRoomName(displayName, signal);
+      if (signal.aborted) return;
 
-      if (result.data?.intent !== 'reserved') {
+      if (!result.data) {
         setLoading(false);
         setError(result.error || 'Could not reserve this room name.');
 
         return;
       }
 
-      roomReservation = result.data.reservation;
+      roomReservation = result.data;
     }
 
-    if (!roomReservation) {
-      setLoading(false);
-      setError('Could not reserve this room name.');
-
-      return;
-    }
-
-    const result = await submit({
-      intent: 'create',
-      request: {
+    const result = await createRoom(
+      {
         name: displayName,
         mode,
         roomType,
@@ -163,17 +150,19 @@ export function CreateRoomSheet({
         settings,
         ...(password ? { password } : {}),
       },
-    });
-    setLoading(false);
-
-    if (result.data?.intent !== 'created') {
+      signal,
+    );
+    if (signal.aborted) return;
+    if (!result.data) {
+      setLoading(false);
       setError(result.error || 'Could not create this room.');
 
       return;
     }
 
-    const joined = await onCreated(result.data.roomId, password);
-
+    const joined = await onCreated(result.data, password);
+    if (signal.aborted) return;
+    setLoading(false);
     if (joined) onClose();
   };
 
@@ -184,7 +173,9 @@ export function CreateRoomSheet({
         <Field
           autoCapitalize="none"
           value={name}
+          editable={!loading}
           onChangeText={(value) => {
+            cancel();
             setName(value);
             setReservation(null);
           }}
@@ -196,6 +187,7 @@ export function CreateRoomSheet({
         />
         <Button
           icon="reset"
+          disabled={loading}
           label="Generate another name"
           tone="secondary"
           onPress={() => void generateName()}
@@ -241,7 +233,7 @@ export function CreateRoomSheet({
           settings.enabledSources.length === 0
         }
         label={loading ? 'Creating…' : 'Create room'}
-        onPress={() => void createRoom()}
+        onPress={() => void handleCreateRoom()}
       />
     </View>
   );

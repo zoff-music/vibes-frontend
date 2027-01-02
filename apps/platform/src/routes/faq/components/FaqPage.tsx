@@ -1,10 +1,6 @@
 import { useURLLocation } from '@kasperrt/smolter/preact';
-import {
-  ArrowRightIcon,
-  LinkButton,
-  SearchField,
-  TableOfContents,
-} from '@vibes/ui/web';
+import { ArrowRightIcon, LinkButton, SearchField } from '@vibes/ui/web';
+import { TableOfContents } from '@vibes/ui/web/smolter';
 import { useEffect, useMemo, useState } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { faqTopics } from '../../../seo/pages/faq';

@@ -7,7 +7,7 @@ import {
   useChatTimeline,
   useRestrictionClock,
 } from '@vibes/shared';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import {
   NativeChatConversation,
   NativePressable as Pressable,
@@ -59,7 +59,7 @@ export function RoomChatPanel({
   const { clearance } = usePhoneNavigationGeometry();
   const { isTablet, isTabletLandscape } = useTabletLandscapeLayout();
   const preference = useChatPreference();
-  const enabled = preference.loaded && preference.enabled;
+  const enabled = preference.enabled;
   const { room, members } = useRoomSession();
   const restrictions = members?.restrictions;
   const now = useRestrictionClock(restrictions);
@@ -82,7 +82,7 @@ export function RoomChatPanel({
   const [people, setPeople] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [queueFilter, setQueueFilter] = useState('');
-  const [, submitModeration] = useMutation(moderateListener, { id: roomId });
+  const [, submitModeration] = useRequest(moderateListener, roomId);
 
   useEffect(() => {
     if (peopleTrigger > 0) setPeople(true);
@@ -101,7 +101,8 @@ export function RoomChatPanel({
       return;
     }
     const apply = async (action: ModerationRequest['action']) => {
-      const result = await submitModeration({ userId, action });
+      const result = await submitModeration(roomId, { userId, action });
+      if (!result) return;
       if (result.error) Alert.alert('Moderation unavailable', result.error);
     };
     const choices =
@@ -129,9 +130,7 @@ export function RoomChatPanel({
 
   const chat = useChatTimeline(roomId, enabled, restrictions);
   const [error, setError] = useState('');
-  const [, sendChatMessage] = useMutation(updateMessages, {
-    id: roomId,
-  });
+  const [, sendChatMessage] = useRequest(updateMessages, roomId);
   useRoomMessages(
     enabled ? roomId : undefined,
     {
@@ -141,9 +140,10 @@ export function RoomChatPanel({
     mobileApi,
   );
   const send = async (text: string) => {
-    const result = await sendChatMessage({
+    const result = await sendChatMessage(roomId, {
       text,
     });
+    if (!result) return false;
     setError(result.error);
 
     return Boolean(result.data);

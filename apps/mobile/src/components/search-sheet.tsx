@@ -1,8 +1,6 @@
 import {
   generatedPlaylistPromptMaxLength,
-  type Providers,
   providerSearchMinLength,
-  type RoomType,
 } from '@vibes/models';
 import {
   getProviderDisplayName,
@@ -15,40 +13,23 @@ import { Button, Copy, Field, Screen, SheetHeader } from '@/components/native';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import { SearchResults } from '@/components/search-results';
 import { TabButton } from '@/components/tab-button';
-import { useProviderSearch } from '@/hooks/use-provider-search';
+import {
+  type ProviderSearchOptions,
+  useProviderSearch,
+} from '@/hooks/use-provider-search';
 
-interface SearchRemoteCredentials {
-  controllerToken: string;
-  remoteId: string;
-}
-
-interface SearchSheetProps {
-  roomType: RoomType;
-  roomDetailsMessage?: string;
-  canGenerate: boolean;
-  generationUnavailableReason: string;
-  onAdded?: () => Promise<void>;
-  onClose: () => void;
-  onGenerated: () => Promise<void>;
-  playlistImportAllowed: boolean;
-  providersOverride?: Providers;
-  remoteCredentials?: SearchRemoteCredentials;
-  roomIdOverride?: string;
-}
+type SearchSheetProps = ProviderSearchOptions;
 
 export function SearchSheet({
-  roomType,
-  roomDetailsMessage,
-  canGenerate,
+  room,
   generationUnavailableReason,
-  onAdded,
   onClose,
-  onGenerated,
-  playlistImportAllowed,
-  providersOverride,
-  remoteCredentials,
-  roomIdOverride,
+  onUpdated,
+  controller,
 }: SearchSheetProps) {
+  const roomType = room?.roomType ?? 'MUSIC';
+  const playlistImportAllowed = room?.settings.playlistImport;
+  const canGenerate = !generationUnavailableReason;
   const labels = getRoomLabels(roomType);
   const [
     {
@@ -57,6 +38,7 @@ export function SearchSheet({
       error,
       isAIMode,
       loading,
+      writing,
       playlist,
       provider,
       query,
@@ -72,32 +54,11 @@ export function SearchSheet({
       updateQuery,
     },
   ] = useProviderSearch({
-    roomType,
-    canGenerate,
+    room,
     generationUnavailableReason,
     onClose,
-    onGenerated,
-    playlistImportAllowed,
-    ...(onAdded
-      ? {
-          onAdded,
-        }
-      : {}),
-    ...(providersOverride
-      ? {
-          providersOverride,
-        }
-      : {}),
-    ...(remoteCredentials
-      ? {
-          remoteCredentials,
-        }
-      : {}),
-    ...(roomIdOverride
-      ? {
-          roomIdOverride,
-        }
-      : {}),
+    onUpdated,
+    controller,
   });
 
   const title = isAIMode ? 'Fill playlist' : labels.add;
@@ -139,7 +100,9 @@ export function SearchSheet({
           {!isAIMode && enabledProviders.length === 0 && (
             <View className="mb-4">
               <Copy muted>
-                {roomDetailsMessage || 'This room has no enabled providers.'}
+                {room
+                  ? 'This room has no enabled providers.'
+                  : generationUnavailableReason}
               </Copy>
             </View>
           )}
@@ -170,7 +133,7 @@ export function SearchSheet({
           <View className="mb-4 flex-row items-center gap-3">
             <View className="min-w-0 flex-1">
               <Field
-                editable={isAIMode || enabledProviders.length > 0}
+                editable={!writing && (isAIMode || enabledProviders.length > 0)}
                 autoCapitalize={isAIMode ? 'sentences' : 'none'}
                 accessibilityLabel={
                   isAIMode
@@ -205,7 +168,7 @@ export function SearchSheet({
               </Copy>
             </View>
           )}
-          {!canGenerate && (
+          {room && !canGenerate && (
             <View className="mb-4">
               <Copy muted>{generationUnavailableReason}</Copy>
             </View>

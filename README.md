@@ -17,12 +17,16 @@ route modules under each app's `src/routes`. Smolter owns route matching,
 data requests, revalidation, and hydration. `@vibes/serve` supplies
 Express hosting, metrics, and Vite integration.
 
-Mobile uses Expo Router for native tabs, sheets, deep links, and screen navigation.
-Android TV uses Expo's root component and its existing single-screen room flow.
-Samsung Tizen mounts the TV renderer directly. Mobile and both TV renderers use
-typed request functions from app hooks. Desktop uses native Rust/Tauri commands
-and embeds the existing Platform pages. None of these native targets adds a
-Smolter router or a loader/action layer.
+Every app under `apps/` owns its source, tests, entrypoints and build output.
+Use declared exports from `packages/` for shared functionality. `pnpm check:workspace`
+checks these boundaries as part of lint. Only workspace tooling coordinates
+multiple applications.
+
+Mobile uses Expo Router for native tabs, sheets and deep links. Android TV
+uses Expo's registered root and Samsung Tizen mounts its packaged renderer
+directly. Desktop owns its Tauri windows, Rust commands and Preact client.
+These native apps use app-owned hooks and typed request functions without
+Smolter, fetchers or route data modules.
 
 | App | Command | Local URL |
 | --- | --- | --- |
@@ -43,7 +47,7 @@ their existing backend configuration. Cast receiver sessions and native playback
 require their respective devices or development clients.
 
 Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, and
-`pnpm --filter @vibes/shared test:navigation` to check the workspace.
+`pnpm test` to check the workspace.
 
 On pushes to `main` in `zoff-music/vibes-frontend`, `release.yaml` detects
 which apps changed. Web, native source and desktop releases share the same
@@ -68,7 +72,7 @@ shows how the clients connect to the Go API, providers and storage.
 | [Platform](apps/platform/README.md) | Preact and Smolter SSR for rooms, discovery, queues, chat, party view, [Embed](apps/platform/docs/embed.md) and [Remote](apps/platform/docs/remote.md) |
 | [Admin](apps/admin/README.md) | Separate Preact + Smolter SSR app for protected global administration and usage views |
 | [Cast](apps/cast/README.md) | Preact receiver using Smolter client loaders and actions in the Google Cast runtime |
-| [Desktop](apps/desktop/README.md) | Tauri 2 shell with embedded Platform, native menus, a floating player, launcher commands and signed updates for macOS, Windows and Linux |
+| [Desktop](apps/desktop/README.md) | Tauri 2 app with its own client, native menus, a floating player, launcher commands and signed updates for macOS, Windows and Linux |
 | [Raycast](apps/raycast/README.md) | macOS extension for searching, adding and skipping through the active Desktop player’s local socket |
 | [Mobile](apps/mobile/README.md) | Native-only Expo Router app for iOS and Android phones and tablets |
 | [TV](apps/tv/README.md) | One TV product with an Expo Android TV renderer and a DOM-based Samsung Tizen renderer |
@@ -104,9 +108,9 @@ subject to browser, device, and provider restrictions.
 | `@vibes/ui/native` | Shared React Native controls and provider-player wrappers |
 | `@vibes/ui/shared` | Renderer-neutral presentation, icons, and formatting |
 | `@vibes/serve` | Node/Express serving, compression, metrics, and tracing |
-| `@vibes/tailwind` | Shared Tailwind configuration, theme tokens, and fonts |
+| `@vibes/tailwind` | Shared Tailwind configuration, theme tokens, and utilities |
 
-Apps do not import one another's UI. Platform, Cast, and Admin put REST
+Platform, Cast, and Admin put REST
 reads and mutations in Smolter loaders/client loaders and actions/client actions.
 Native workflows compose the shared API from app-owned hooks.
 Components can trigger fetchers and subscribe to SSE without owning raw HTTP calls.
@@ -121,7 +125,7 @@ follow this README.
 pnpm install --frozen-lockfile
 pnpm dev                                  # Platform including Embed and Remote, port 3001
 pnpm --filter @vibes/cast dev               # Cast, port 3003
-pnpm --filter @vibes/desktop start          # Tauri desktop app (requires Platform build)
+pnpm --filter @vibes/desktop start          # Tauri desktop app
 pnpm --filter @vibes/mobile start          # Native mobile Metro server
 pnpm --filter @vibes/tv start              # Native Android TV Metro server
 pnpm --filter @vibes/tv tizen:dev           # Samsung TV browser preview
@@ -256,7 +260,7 @@ Packaged Tizen and native apps do not use this web deployment mechanism.
 
 ## Tests
 
-Run `pnpm test` from the workspace root. It builds the Platform and Tizen
+Run `pnpm test` from the workspace root. It builds the Platform, Tizen and Desktop
 artifacts needed by integration tests, then runs every app/package Vitest
 suite, including the UI browser tests and Chromium/WebKit player integration.
 Install the test browsers locally with `pnpm exec playwright install chromium webkit`.
@@ -264,11 +268,10 @@ Use `pnpm --filter @vibes/ui test` (or another package) for focused runs after
 the required build artifacts exist. `pnpm test:watch` starts Vitest watch mode.
 
 The PR workflow has one **Test** step running lint, typechecking and `pnpm test`
-concurrently, waiting for all three and failing if any fails. Workspace lint and
-typechecks also run in parallel without dependency-order barriers; typechecking
-includes the migrated test sources. Tests are TypeScript files
-owned by their apps/packages; standalone `.mjs` tests and Node test-runner
-imports are rejected by a convention regression test. The external-provider
+concurrently, waiting for all three and failing if any fails. Root lint runs
+Biome over the workspace and checks app isolation, imports, tests and API
+boundaries. Typechecking includes test sources. Tests belong with their
+app or package and use TypeScript and Vitest. The external-provider
 soak cases are discovered but skip unless four explicit `PLAYER_TRACKS` are
 supplied; deterministic provider playback coverage always runs in both engines.
 

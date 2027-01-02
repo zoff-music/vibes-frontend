@@ -119,7 +119,7 @@ jobs:
           exit "$validation_status"
       - name: Stage the tested desktop shell and release sources
         if: inputs.desktop
-        run: python3 apps/desktop/release/prepare-image.py payload "$RUNNER_TEMP/desktop"
+        run: bash scripts/stage-desktop-release.sh "$RUNNER_TEMP/desktop"
       - uses: actions/upload-artifact@v4
         if: inputs.desktop
         with:

@@ -14,10 +14,7 @@ interface RoomTypeLinksProps {
   onIntent?: (roomType: RoomType | undefined) => void;
 }
 
-/**
- * The desktop toolbar's room type filter: crawlable links rather than a
- * dropdown, so every choice is one tap and visible at once.
- */
+/** Keep every filter visible and linkable. */
 export function RoomTypeLinks({
   selected,
   href,

@@ -5,6 +5,15 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.8 - 2027-01-02
+
+### Fixes
+
+- Zoff loads your saved preferences and fonts together at startup.
+- A temporary connection problem when joining a room no longer clears your saved password.
+- Changing a room’s settings through the remote keeps your phone’s own sign-in separate.
+- When you paste a link to add a track, Zoff checks whether the room supports that source before searching.
+
 ## 0.11.7 - 2027-01-02
 
 ### Fixes

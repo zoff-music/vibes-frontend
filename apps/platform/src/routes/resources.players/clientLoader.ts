@@ -1,17 +1,17 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { clientLoader as loadRoom } from '../$id.$/clientLoader';
+import { api, readRoomSession } from '@vibes/api';
+import { createRoomPageUrl } from '@vibes/ui/shared';
 
-// A minimized session must refresh its own room, never the current page.
-export async function clientLoader(args: ClientLoaderFunctionArgs) {
-  const roomId = new URL(args.request.url).searchParams.get('room');
+// A minimized player refreshes only its own session.
+export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
+  const roomId = new URL(request.url).searchParams.get('room');
   if (!roomId) throw new Response('Room required', { status: 400 });
-  const data = await loadRoom({
-    ...args,
-    params: { id: roomId },
-    reason: 'revalidation',
+  const result = await readRoomSession(api, roomId, {
+    signal: request.signal,
+    fullQueue: true,
   });
-  if (data instanceof Response) {
+  if (result.status === 'failed') throw result.response;
+  if (result.status !== 'ready')
     throw new Response('Room no longer available', { status: 404 });
-  }
-  return data;
+  return { ...result.session, pageUrl: createRoomPageUrl(request.url, roomId) };
 }

@@ -1,29 +1,25 @@
-import { createRoomReadRequests } from '@vibes/api';
+import { type ApiClient, createRoomReadRequests } from '@vibes/api';
 import type { RoomV2 } from '@vibes/models';
-import { createRemoteApi } from '@/lib/api';
 import { normalizeMobileRoom } from '@/lib/mobile-content';
 
 interface ControllerTargetRequest {
-  controllerToken: string;
-  remoteId: string;
+  client: ApiClient;
   roomId: string;
   signal: AbortSignal;
 }
 
 export interface ControllerTarget {
-  remoteId: string;
+  client: ApiClient;
   room: RoomV2;
   playlistItemCount: number;
 }
 
 export async function loadControllerTarget({
-  controllerToken,
-  remoteId,
+  client,
   roomId,
   signal,
 }: ControllerTargetRequest): Promise<ControllerTarget | null> {
-  if (signal.aborted || !roomId || !remoteId || !controllerToken) return null;
-  const client = createRemoteApi(remoteId, controllerToken);
+  if (signal.aborted || !roomId) return null;
   // A single item is enough to obtain the full queue total for the generation limit.
   const [roomResult, itemsResult] = await Promise.all([
     createRoomReadRequests(client).fetchRoom(roomId, { signal }),
@@ -44,7 +40,7 @@ export async function loadControllerTarget({
   )
     return null;
   return {
-    remoteId,
+    client,
     room: normalizeMobileRoom(room),
     playlistItemCount: items.total,
   };

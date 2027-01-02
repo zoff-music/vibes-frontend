@@ -1,9 +1,9 @@
 //! Loopback HTTP server for the desktop app.
 //!
-//! The UI is Platform's client build, embedded in the binary by Tauri and
+//! Tauri embeds the desktop client in the binary. Its assets are
 //! served at `http://localhost:3018`. A stable HTTP origin keeps web storage
 //! across restarts and gives provider embeds the referrer they require.
-//! `/api` and Smolter data requests stream to Zoff's API (including SSE) with
+//! `/api` requests stream to Zoff's API (including SSE) with
 //! the cookies the webview sends. No other runtime runs beside the app.
 
 use bytes::Bytes;
@@ -28,7 +28,6 @@ use tauri::{utils::assets::AssetKey, Assets, Context, Runtime, Wry};
 
 pub const PORT: u16 = 3018;
 const API_ORIGIN: &str = "https://zoff.me";
-const DATA_ENDPOINT: &str = "/_vibes";
 
 type Body = BoxBody<Bytes, io::Error>;
 
@@ -118,7 +117,7 @@ async fn handle<R: Runtime>(
     req: Request<Incoming>,
 ) -> Result<Response<Body>, Infallible> {
     let path = req.uri().path();
-    if path == "/api" || path.starts_with("/api/") || is_data_request(path) {
+    if path == "/api" || path.starts_with("/api/") {
         return Ok(proxy(&state, req).await);
     }
     if req.method() != Method::GET && req.method() != Method::HEAD {
@@ -128,14 +127,7 @@ async fn handle<R: Runtime>(
     Ok(serve_asset(state.ui, path, head))
 }
 
-/// Routes without a client loader (legal pages) load through the server
-/// transport, which zoff.me answers for the same Platform build.
-fn is_data_request(path: &str) -> bool {
-    path == DATA_ENDPOINT
-}
-
-/// Files have an extension; every other path is a client route rendered by
-/// the shell document.
+/// The shell opens extensionless deep links. Assets use hashed filenames.
 fn is_file_path(path: &str) -> bool {
     path.rsplit('/')
         .next()
@@ -389,12 +381,9 @@ mod tests {
     }
 
     #[test]
-    fn routes_data_requests_and_files() {
-        assert!(is_data_request("/_vibes"));
-        assert!(!is_data_request("/_vibes-manifest.json"));
-        assert!(!is_data_request("/library"));
+    fn serves_assets_and_desktop_deep_links() {
+        assert!(!is_file_path("/library"));
         assert!(is_file_path("/assets/app-123.js"));
-        assert!(is_file_path("/_vibes-manifest.json"));
         assert!(!is_file_path("/electro"));
         assert!(!is_file_path("/rooms/create"));
     }

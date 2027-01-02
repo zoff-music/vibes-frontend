@@ -1,5 +1,6 @@
 import { useURLLocation as useLocation } from '@kasperrt/smolter/preact';
 import { watchNavigation } from '../seo/productNavigation';
+import { discoveryRoomType } from '../utils/roomDiscovery';
 
 export function useExperience() {
   const { pathname, search } = useLocation();
@@ -7,9 +8,7 @@ export function useExperience() {
     pathname.replace(/\/settings\/device\/?$/, '').replace(/\/+$/, '') || '/';
 
   // Home covers both; `?type=watch` only preselects watch for new rooms.
-  const watch =
-    watchNavigation.some((page) => path === `/discovery/${page.slug}`) ||
-    new URLSearchParams(search).get('type') === 'watch';
-
-  return watch ? 'WATCH' : 'MUSIC';
+  if (watchNavigation.some((page) => path === `/discovery/${page.slug}`))
+    return 'WATCH';
+  return discoveryRoomType(new URLSearchParams(search));
 }

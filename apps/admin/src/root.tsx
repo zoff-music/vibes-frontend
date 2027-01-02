@@ -1,4 +1,4 @@
-import { useRootData } from '@kasperrt/smolter/preact';
+import { Link, useRootData } from '@kasperrt/smolter/preact';
 import {
   Document,
   Links,
@@ -11,6 +11,7 @@ import {
   FontPreloads,
   InitialThemeData,
   MotionProvider,
+  NavigationLinkContext,
   publicAssetUrl,
   ThemeScript,
 } from '@vibes/ui/web';
@@ -82,7 +83,11 @@ export function Layout({ children }: LayoutProps) {
 }
 
 export default function Root() {
-  return <App />;
+  return (
+    <NavigationLinkContext.Provider value={Link}>
+      <App />
+    </NavigationLinkContext.Provider>
+  );
 }
 
 export { ErrorBoundary } from './root/ErrorBoundary';

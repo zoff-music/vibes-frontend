@@ -1,4 +1,4 @@
-import '@vibes/tailwind/styles.css';
+import '../../styles.css';
 import type { RoomV2 } from '@vibes/models';
 import { render } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

@@ -1,27 +1,12 @@
-import '@vibes/tailwind/styles.css';
+import '../styles.css';
 import { usePlaybackStore } from '@vibes/shared';
 import { domMax, LazyMotion } from 'framer-motion';
-import { type ComponentChildren, render } from 'preact';
+import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { PlayerControls } from './PlayerControls';
 import { VideoPlayer } from './VideoPlayer';
-
-vi.mock('@kasperrt/smolter/preact', () => ({
-  Link: ({
-    children,
-    to,
-    ...props
-  }: {
-    children: ComponentChildren;
-    to: string;
-  }) => (
-    <a {...props} href={to}>
-      {children}
-    </a>
-  ),
-}));
 
 const provider = vi.hoisted(() => ({ fail: (_event: unknown) => {} }));
 vi.mock('./YouTubeFrame', () => ({

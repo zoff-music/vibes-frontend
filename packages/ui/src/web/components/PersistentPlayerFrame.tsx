@@ -1,8 +1,8 @@
-import { Link } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
 import { Component, createRef, type ReactNode } from 'react';
 import { CloseIcon } from '../icons';
 import { IconButton } from './IconButton';
+import { NavigationLink as Link } from './NavigationLink';
 
 interface PersistentPlayerFrameProps {
   children: ReactNode;

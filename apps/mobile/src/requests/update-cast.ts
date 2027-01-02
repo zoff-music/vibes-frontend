@@ -1,16 +1,14 @@
 import { createCastingRequests } from '@vibes/api';
 import type { CastingTokenResponse } from '@vibes/models';
-import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
+import type { RequestResult } from '@vibes/shared/requests';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
 const requests = createCastingRequests(mobileApi);
 
-export async function updateCast({
-  params,
-  signal,
-}: MutationArgs<void>): Promise<RequestResult<CastingTokenResponse>> {
-  const roomId = params.roomId;
-
+export async function updateCast(
+  roomId: string,
+  signal: AbortSignal,
+): Promise<RequestResult<CastingTokenResponse>> {
   if (!roomId) return { data: null, error: 'A room is required.' };
 
   const [error, token] = await requests.createCastingToken(roomId, { signal });

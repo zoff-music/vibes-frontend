@@ -1,5 +1,6 @@
 import { useRootData } from '@kasperrt/smolter/preact';
-import { useDeviceDefaultsRestore, WebSettingsDialog } from '@vibes/ui/web';
+import { useDeviceDefaultsRestore } from '@vibes/ui/web';
+import { WebSettingsDialog } from '@vibes/ui/web/smolter';
 import type { RootLoaderData } from '../root/loader';
 
 interface DeviceSettingsProps {

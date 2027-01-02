@@ -1,0 +1,14 @@
+import deployment from 'virtual:smolter/deployment';
+import routes from 'virtual:smolter/routes';
+import {
+  configureApplication,
+  mountApplication,
+} from '@kasperrt/smolter/preact/client';
+import { applicationEnvironment } from '@vibes/shared/navigation';
+import './styles/index.css';
+
+configureApplication(applicationEnvironment);
+
+const loading = document.getElementById('static-loading');
+loading?.classList.add('hidden');
+mountApplication(routes, undefined, { deployment, hydrate: false });

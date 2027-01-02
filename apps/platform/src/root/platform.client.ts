@@ -1,51 +1,18 @@
 import { initializeBrowserAnalytics } from '@vibes/api/browserAnalytics';
-import { usePlaybackStore } from '@vibes/shared';
+import { configureCast } from '@vibes/shared/cast';
+import { syncRoomLibraryCookie } from '@vibes/shared/room-library';
 import * as root from '../root';
-import { loadClientRootData } from '../routes/resources.roots/clientLoader';
-import { desktopBridge } from '../utils/desktopBridge';
-import { startDesktopWindow } from '../utils/desktopStart';
-import {
-  isDesktopShell,
-  provisionalClientRootData,
-  setClientRootData,
-} from './clientRootData';
+import { isGoogleCastSupportedBrowser } from '../services/cast/constants';
 import { waitForCriticalStylesheet } from './criticalStylesheet';
-import { DesktopDocument } from './DesktopDocument';
-
-function startDesktop() {
-  // Desktop transport and tray extrapolate from the playback anchor.
-  // Keep the shared 1 Hz ticker only for host-mode queue advancement.
-  usePlaybackStore.setState({ positionUpdates: 'host-only' });
-  startDesktopWindow();
-  // No server renderer runs in the desktop app. Its chrome renders at once
-  // from what is known locally; the session and remote status follow.
-  const rootData = provisionalClientRootData();
-  const bridge = desktopBridge();
-  if (bridge) {
-    initializeBrowserAnalytics({
-      desktop: {
-        platform: bridge.platform,
-        version: bridge.version,
-        windowKind: rootData.floating ? 'floating' : 'main',
-      },
-    });
-  }
-  setClientRootData(rootData);
-  void loadClientRootData().then(setClientRootData);
-}
 
 export async function platformRoot() {
-  const desktopShell = isDesktopShell();
-  if (desktopShell) {
-    startDesktop();
-  } else {
-    initializeBrowserAnalytics();
-    await waitForCriticalStylesheet();
-  }
-
-  return {
-    ...root,
-    ...(desktopShell && { default: DesktopDocument }),
-    loaderPath: '/resources/roots',
-  };
+  initializeBrowserAnalytics();
+  configureCast(
+    isGoogleCastSupportedBrowser(),
+    async () => (await import('../services/cast')).castManager,
+  );
+  const unsubscribe = syncRoomLibraryCookie();
+  if (import.meta.hot) import.meta.hot.dispose(unsubscribe);
+  await waitForCriticalStylesheet();
+  return { ...root, loaderPath: '/resources/roots' };
 }

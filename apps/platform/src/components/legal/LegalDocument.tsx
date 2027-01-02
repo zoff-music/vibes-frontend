@@ -1,6 +1,6 @@
 import { NavLink } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
-import { TableOfContents } from '@vibes/ui/web';
+import { TableOfContents } from '@vibes/ui/web/smolter';
 import {
   Children,
   cloneElement,

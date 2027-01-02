@@ -1,13 +1,13 @@
+import type { RoomPageEntry } from '@vibes/shared/requests';
+import { useRoomLibraryStore } from '@vibes/shared/room-library';
 import { splitRoomSections } from '@vibes/ui/shared';
 import { PublicRoomTile } from '@vibes/ui/web';
 import { memo } from 'preact/compat';
-import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
-import type { RoomListEntry } from '../../../utils/roomDiscovery';
 import { routePrefetch } from '../../../utils/routePrefetch';
 import { warmRoomView } from '../../../utils/warmRoomEntry';
 
 interface RoomBrowserResultsProps {
-  rooms: RoomListEntry[];
+  rooms: RoomPageEntry[];
   favouriteIds: ReadonlySet<string>;
   adminIds: ReadonlySet<string>;
   featureLive?: boolean;

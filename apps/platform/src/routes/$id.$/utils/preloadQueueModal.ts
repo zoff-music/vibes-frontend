@@ -1,7 +1,8 @@
+import { preloadPlaylistCommands } from '@vibes/api';
 export async function loadAddToQueueModal() {
   const [module] = await Promise.all([
     import('../../../components/queue/AddToQueueModal'),
-    import('./actions/playlist/clientAction'),
+    preloadPlaylistCommands(),
   ]);
 
   return {

@@ -13,18 +13,14 @@ import { TabletTopNavigation } from './tablet-top-navigation';
 
 export function RoomRuntime() {
   const { controllerRemote, room } = useRoomSession();
-  const { playerEnabled, playerPreferenceLoaded } = usePlaybackSession();
+  const { playerEnabled } = usePlaybackSession();
   const hasActiveSession = Boolean(room || controllerRemote?.roomId);
 
   return (
     <PhoneNavigationProvider>
-      {hasActiveSession && playerPreferenceLoaded && playerEnabled && (
-        <ActiveRoomKeepAwake />
-      )}
+      {hasActiveSession && playerEnabled && <ActiveRoomKeepAwake />}
       <MobileAnalytics>
-        {room && playerPreferenceLoaded && playerEnabled && (
-          <PersistentRoomPlayer />
-        )}
+        {room && playerEnabled && <PersistentRoomPlayer />}
       </MobileAnalytics>
       <DeviceOrientationLock />
       <AppTabs />

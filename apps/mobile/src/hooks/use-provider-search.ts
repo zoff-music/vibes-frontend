@@ -1,20 +1,18 @@
-import { playlistAuthorizationUrl } from '@vibes/api';
+import { type ApiClient, playlistAuthorizationUrl } from '@vibes/api';
 import {
   limitGeneratedPlaylistPrompt,
   type ProviderItem,
   type ProviderPlaylist,
-  type Providers,
-  providerSearchMinLength,
-  type RoomType,
+  type RoomV2,
   type SourceType,
 } from '@vibes/models';
 import {
   parseISODuration,
-  parseProviderItemLink,
   parseProviderPlaylistLink,
   safeWrapAsync,
 } from '@vibes/shared';
-import { useMutation, useRequest } from '@vibes/shared/use-request';
+import type { RequestResult } from '@vibes/shared/requests';
+import { useRequest, useRequestSignal } from '@vibes/shared/use-request';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
   CryptoDigestAlgorithm,
@@ -22,31 +20,25 @@ import {
   randomUUID,
 } from 'expo-crypto';
 import { openAuthSessionAsync } from 'expo-web-browser';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { useToast } from '@/components/toast';
 import { apiUrl } from '@/lib/api';
 import { mobileProviders } from '@/lib/mobile-content';
-import { useRoomActions, useRoomSession } from '@/providers/app-provider';
+import { useRoomSession } from '@/providers/app-provider';
 import { loadSearch } from '@/requests/load-search';
-import { updateSearch } from '@/requests/update-search';
+import {
+  addPlaylistItem,
+  generatePlaylist,
+  queuePlaylist,
+} from '@/requests/playlist';
 
-interface SearchRemoteCredentials {
-  controllerToken: string;
-  remoteId: string;
-}
-
-interface UseProviderSearchOptions {
-  roomType: RoomType;
-  canGenerate: boolean;
+export interface ProviderSearchOptions {
+  room: RoomV2 | null;
   generationUnavailableReason: string;
-  onAdded?: () => Promise<void>;
   onClose: () => void;
-  onGenerated: () => Promise<void>;
-  playlistImportAllowed: boolean;
-  providersOverride?: Providers;
-  remoteCredentials?: SearchRemoteCredentials;
-  roomIdOverride?: string;
+  onUpdated: () => Promise<void>;
+  controller?: ApiClient;
 }
 
 interface ProviderSearchActions {
@@ -65,79 +57,125 @@ interface ProviderSearchState {
   error: string;
   isAIMode: boolean;
   loading: boolean;
+  writing: boolean;
   playlist: ProviderPlaylist | null;
   provider: SourceType;
   query: string;
   results: ProviderItem[];
 }
 
+function queueItem(item: ProviderItem) {
+  return {
+    sourceType: item.source,
+    sourceId: item.id,
+    providerUrl: item.providerUrl,
+    title: item.title,
+    publisher: item.publisher,
+    thumbnailUrl: item.thumbnailUrl,
+    duration: item.durationSeconds ?? parseISODuration(item.duration),
+  };
+}
+
 export function useProviderSearch({
-  roomType,
-  canGenerate,
+  room,
   generationUnavailableReason,
-  onAdded,
   onClose,
-  onGenerated,
-  playlistImportAllowed,
-  providersOverride,
-  remoteCredentials,
-  roomIdOverride,
-}: UseProviderSearchOptions): readonly [
+  onUpdated,
+  controller,
+}: ProviderSearchOptions): readonly [
   ProviderSearchState,
   ProviderSearchActions,
 ] {
   const { showToast } = useToast();
+  const roomType = room?.roomType ?? 'MUSIC';
+  const playlistImportAllowed = room?.settings.playlistImport;
+  const canGenerate = !generationUnavailableReason;
   const labels = getRoomLabels(roomType);
-  const { providers, roomId } = useRoomSession();
-  const { refresh } = useRoomActions();
-  const [provider, setProvider] = useState<SourceType>('youtube');
+  const { providers } = useRoomSession();
+  const [preferredProvider, setProvider] = useState<SourceType>('youtube');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ProviderItem[]>([]);
   const [playlist, setPlaylist] = useState<ProviderPlaylist | null>(null);
   const [authenticationRequired, setAuthenticationRequired] = useState(false);
   const authAttempt = useRef('');
-  useEffect(
-    () => () => {
-      authAttempt.current = '';
-    },
-    [],
-  );
-  const [loading, setLoading] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const loading = reading || writing;
   const [error, setError] = useState('');
   const [isAIMode, setIsAIMode] = useState(false);
-  const targetRoomId = roomIdOverride ?? roomId;
-  const [, readSearch] = useRequest(loadSearch, {
-    controllerToken: remoteCredentials?.controllerToken ?? '',
-    remoteId: remoteCredentials?.remoteId ?? '',
-    roomId: targetRoomId,
-  });
-  const [, submitSearch] = useMutation(updateSearch, {
-    controllerToken: remoteCredentials?.controllerToken ?? '',
-    remoteId: remoteCredentials?.remoteId ?? '',
-    roomId: targetRoomId,
-  });
-  const roomProviders = providersOverride ?? providers;
+  const targetRoomId = room?.id ?? '';
+  const target = useMemo(
+    () => ({ id: targetRoomId, controller }),
+    [targetRoomId, controller],
+  );
+  const [cancelRead, readSearch] = useRequest(loadSearch, target);
+  const [, startWrite] = useRequestSignal(target);
+  const pendingWrite = useRef(false);
+  const previous = useRef(target);
+  useEffect(() => {
+    if (previous.current !== target) {
+      previous.current = target;
+      pendingWrite.current = false;
+      setWriting(false);
+      setReading(false);
+      setAuthenticationRequired(false);
+      setPlaylist(null);
+      setResults([]);
+      setError('');
+    }
+    return () => {
+      authAttempt.current = '';
+    };
+  }, [target]);
   const enabledProviders = mobileProviders.filter(
     (source) =>
       providers.includes(source) &&
-      roomProviders.includes(source) &&
+      room?.settings.enabledSources.includes(source) &&
       (roomType !== 'WATCH' || source === 'youtube'),
   );
 
-  useEffect(() => {
-    if (enabledProviders.length === 0 || enabledProviders.includes(provider)) {
-      return;
+  const provider = enabledProviders.includes(preferredProvider)
+    ? preferredProvider
+    : (enabledProviders[0] ?? 'youtube');
+
+  async function write(
+    send: (signal: AbortSignal) => Promise<RequestResult<number | boolean>>,
+  ) {
+    if (reading || pendingWrite.current) return;
+    pendingWrite.current = true;
+    setWriting(true);
+    const signal = startWrite();
+    const result = await send(signal);
+    if (signal.aborted) return;
+    if (result.error) {
+      setError(result.error);
+    } else {
+      if (typeof result.data === 'number') {
+        showToast(
+          `Queued ${result.data} ${labels.items}. They will appear as the playlist is imported.`,
+        );
+      } else await onUpdated();
+      if (signal.aborted) return;
+      setQuery('');
+      setError('');
+      onClose();
     }
+    pendingWrite.current = false;
+    setWriting(false);
+  }
 
-    setProvider(enabledProviders[0]);
-  }, [enabledProviders, provider]);
-
-  const updateQuery = (nextQuery: string) => {
-    setAuthenticationRequired(false);
+  function clearSearch() {
+    cancelRead();
+    setReading(false);
     authAttempt.current = '';
-    setQuery(isAIMode ? limitGeneratedPlaylistPrompt(nextQuery) : nextQuery);
-    setError('');
+    setAuthenticationRequired(false);
     setPlaylist(null);
+    setResults([]);
+    setError('');
+  }
+  const updateQuery = (nextQuery: string) => {
+    clearSearch();
+    setQuery(isAIMode ? limitGeneratedPlaylistPrompt(nextQuery) : nextQuery);
   };
 
   const toggleAIMode = () => {
@@ -147,13 +185,9 @@ export function useProviderSearch({
       return;
     }
 
-    setAuthenticationRequired(false);
-    authAttempt.current = '';
+    clearSearch();
     if (!isAIMode) setQuery(limitGeneratedPlaylistPrompt);
     setIsAIMode(!isAIMode);
-    setResults([]);
-    setPlaylist(null);
-    setError('');
   };
 
   const generate = async () => {
@@ -177,30 +211,11 @@ export function useProviderSearch({
       return;
     }
 
-    setLoading(true);
-    const result = await submitSearch(
-      {
-        intent: 'generate',
-        prompt,
-        ...(remoteCredentials ? { credentials: remoteCredentials } : {}),
-      },
-      { params: { id: targetRoomId } },
-    );
-    setLoading(false);
-
-    if (!result.data) {
-      setError(result.error || 'Could not start playlist generation.');
-
-      return;
-    }
-
-    await onGenerated();
-    setQuery('');
-    setError('');
-    onClose();
+    await write((signal) => generatePlaylist(target, prompt, signal));
   };
 
   const search = async (playlistAuthorization = '') => {
+    if (pendingWrite.current) return;
     if (isAIMode) {
       await generate();
 
@@ -209,57 +224,27 @@ export function useProviderSearch({
 
     const trimmedQuery = query.trim();
 
-    if (enabledProviders.length === 0) {
+    if (!room || enabledProviders.length === 0) {
       setError('This room has no enabled providers.');
-
-      return;
-    }
-
-    const playlistLink = parseProviderPlaylistLink(trimmedQuery);
-    const itemLink = parseProviderItemLink(trimmedQuery);
-
-    if (playlistLink && !playlistImportAllowed) {
-      setError('Playlist importing is disabled in this room.');
-
-      return;
-    }
-
-    if (
-      !playlistLink &&
-      !itemLink &&
-      trimmedQuery.length < providerSearchMinLength
-    ) {
-      setError(
-        `Enter at least ${providerSearchMinLength} characters to search.`,
-      );
 
       return;
     }
 
     setError('');
     setPlaylist(null);
-    setLoading(true);
+    setReading(true);
     Keyboard.dismiss();
 
-    const linkedProvider = playlistLink?.provider ?? itemLink?.provider;
-
-    if (linkedProvider && !enabledProviders.includes(linkedProvider)) {
-      setLoading(false);
-      setError(`${linkedProvider} is not enabled in this room.`);
-
-      return;
-    }
-
     const result = await readSearch({
-      params: {
-        id: targetRoomId,
-        provider,
-        query: trimmedQuery,
-        playlistAuthorization,
-        ...(remoteCredentials ?? {}),
-      },
+      room,
+      provider,
+      query: trimmedQuery,
+      playlistAuthorization,
+      controller,
+      providers,
     });
-    setLoading(false);
+    if (!result) return;
+    setReading(false);
 
     if (!result.data) {
       setError(result.error || `Could not search for ${labels.items}.`);
@@ -280,7 +265,7 @@ export function useProviderSearch({
     if (!link || !source || loading) return;
     const verifier = randomUUID();
     authAttempt.current = verifier;
-    setLoading(true);
+    setReading(true);
     const [authError, result] = await safeWrapAsync(
       (async () => {
         const challenge = await digestStringAsync(
@@ -298,8 +283,8 @@ export function useProviderSearch({
         );
       })(),
     );
-    setLoading(false);
     if (authAttempt.current !== verifier) return;
+    setReading(false);
     authAttempt.current = '';
     if (authError) {
       setError('Could not open the provider sign-in page.');
@@ -323,34 +308,7 @@ export function useProviderSearch({
       return;
     }
 
-    const actionResult = await submitSearch(
-      {
-        intent: 'addPlaylistItem',
-        request: {
-          sourceType: result.source,
-          sourceId: result.id,
-          providerUrl: result.providerUrl,
-          title: result.title,
-          publisher: result.publisher,
-          thumbnailUrl: result.thumbnailUrl ?? '',
-          duration: parseISODuration(result.duration),
-        },
-        ...(remoteCredentials ? { credentials: remoteCredentials } : {}),
-      },
-      { params: { id: targetRoomId } },
-    );
-
-    if (actionResult.error) {
-      setError(actionResult.error);
-
-      return;
-    }
-
-    if (onAdded) await onAdded();
-
-    if (!onAdded) await refresh();
-
-    onClose();
+    await write((signal) => addPlaylistItem(target, queueItem(result), signal));
   };
 
   const addPlaylist = async () => {
@@ -366,48 +324,20 @@ export function useProviderSearch({
       return;
     }
 
-    if (!playlist || playlist.items.length === 0) return;
-
-    setLoading(true);
-    const result = await submitSearch(
-      {
-        intent: 'addPlaylist',
-        request: {
-          playlistItems: playlist.items.map((item) => ({
-            publisher: item.publisher,
-            duration: parseISODuration(item.duration),
-            providerUrl: item.providerUrl,
-            sourceId: item.id,
-            sourceType: item.source,
-            thumbnailUrl: item.thumbnailUrl ?? '',
-            title: item.title,
-          })),
-        },
-        ...(remoteCredentials ? { credentials: remoteCredentials } : {}),
-      },
-      { params: { id: targetRoomId } },
+    if (!playlist?.items.length) return;
+    await write((signal) =>
+      queuePlaylist(
+        target,
+        { playlistItems: playlist.items.map(queueItem) },
+        signal,
+      ),
     );
-    setLoading(false);
-
-    if (result.error) {
-      setError(result.error);
-
-      return;
-    }
-
-    showToast(
-      `Queued ${result.data?.queuedCount ?? playlist.items.length} ${labels.items}. They will appear as the playlist is imported.`,
-    );
-    onClose();
   };
 
   const selectProvider = (nextProvider: SourceType) => {
-    if (nextProvider === provider) return;
+    if (writing || nextProvider === provider) return;
+    clearSearch();
     setProvider(nextProvider);
-    setResults([]);
-    setPlaylist(null);
-    setError('');
-    setAuthenticationRequired(false);
   };
 
   return [
@@ -417,6 +347,7 @@ export function useProviderSearch({
       error,
       isAIMode,
       loading,
+      writing,
       playlist,
       provider,
       query,

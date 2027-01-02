@@ -17,6 +17,7 @@ import {
   SegmentedToggle,
   SettingsIcon,
   ShareIcon,
+  useAdminLoginFocus,
 } from '@vibes/ui/web';
 import { m as motion } from 'framer-motion';
 import {
@@ -27,7 +28,6 @@ import {
   useRef,
   useState,
 } from 'preact/compat';
-import { useAdminLoginFocus } from '../../../hooks/useAdminLoginFocus';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 
 interface RoomSettingsMenuProps {

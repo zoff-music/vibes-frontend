@@ -1,7 +1,7 @@
 /* iOS zooms small fields on focus. Apply the same type before focus, even
    on landscape phones, without restricting pinch zoom or resizing labels. */
 @media (width < 48rem), (pointer: coarse) {
-  :root:not([data-shell="desktop"]) {
+  :root {
     --touch-size: max(44px, 2.75rem);
 
     .web-settings {

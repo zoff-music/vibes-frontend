@@ -1,9 +1,9 @@
 import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import type { RemoteStatusV2, SessionProfile } from '@vibes/models';
 import { getThemeFromCookies } from '@vibes/shared/theme-cookie';
+import { createEmptyRemoteStatus } from '@vibes/ui/web';
 import { getServerApi } from '../http.server';
 import { embedBasePath } from '../utils/platformPaths';
-import { createEmptyRemoteStatus } from '../utils/remoteStatus';
 
 interface RootContext {
   cspNonce?: string;
@@ -45,11 +45,6 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
 
   return {
     // Matches startServer: production SSR inlines critical CSS unless CRITICAL_CSS=false.
-    desktop:
-      process.env.ZOFF_DESKTOP === 'true' ||
-      /ZoffDesktop/.test(request.headers.get('user-agent') ?? ''),
-    // The desktop app's floating picture-in-picture player window.
-    floating: /ZoffFloating/.test(request.headers.get('user-agent') ?? ''),
     criticalCss:
       process.env.NODE_ENV === 'production' &&
       process.env.CRITICAL_CSS !== 'false',

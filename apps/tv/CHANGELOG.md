@@ -5,6 +5,14 @@ The newest entry becomes the Google Play and Samsung Seller Office “What’s
 New” text (`pnpm --filter @vibes/tv release-notes`), so bullets are written
 for people using the app.
 
+## 0.8.6 - 2027-01-02
+
+### Fixes
+
+- Creating another room reuses the list of available music and video services for up to five minutes.
+- On Samsung TVs, the join code updates directly on screen when you change rooms.
+- Leaving a room on Samsung TV cancels any pending skip request so its result stays out of the next room.
+
 ## 0.8.5 - 2027-01-02
 
 ### Fixes

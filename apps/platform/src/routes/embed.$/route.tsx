@@ -1,6 +1,6 @@
 import { useLoaderData } from '@kasperrt/smolter/preact';
 import { PlaybackActivityProvider } from '@vibes/shared';
-import { usePageActivity } from '@vibes/ui/web';
+import { usePageActivity } from '@vibes/ui/web/smolter';
 import { activityAction } from '../../constants/activities';
 import { EmbedRoomView } from './components/room-view';
 import type { loader } from './loader';

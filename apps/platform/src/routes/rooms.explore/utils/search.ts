@@ -1,13 +1,11 @@
 import type { PublicRoomResultV3, RoomType } from '@vibes/models';
-import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
 import {
   type RoomDiscoveryTab,
+  type RoomLibrarySnapshot,
   roomPageOffset,
-  roomTabPreference,
-} from '../../../utils/roomDiscovery';
-import type { RoomLibrarySnapshot } from '../../../utils/roomLibrary';
-
-export const publicRoomPageSize = PUBLIC_ROOM_PAGE_SIZE;
+} from '@vibes/shared/room-library';
+import { roomTabPreference } from '../../../utils/roomDiscovery';
 
 export interface RoomBrowserSearch {
   roomType: RoomType | undefined;
@@ -53,6 +51,15 @@ export function readRoomBrowserSearch(request: Request): RoomBrowserSearch {
   };
 }
 
+export function publicRoomSearch({
+  q,
+  roomType,
+  live,
+  from,
+}: RoomBrowserSearch) {
+  return { q, roomType, live, from, to: from + PUBLIC_ROOM_PAGE_SIZE - 1 };
+}
+
 export function roomBrowserRedirect(
   result: PublicRoomResultV3,
   search: RoomBrowserSearch,
@@ -61,10 +68,10 @@ export function roomBrowserRedirect(
 
   const lastPage = Math.max(
     0,
-    Math.ceil(result.total / publicRoomPageSize) - 1,
+    Math.ceil(result.total / PUBLIC_ROOM_PAGE_SIZE) - 1,
   );
 
-  return roomBrowserUrl({ ...search, from: lastPage * publicRoomPageSize });
+  return roomBrowserUrl({ ...search, from: lastPage * PUBLIC_ROOM_PAGE_SIZE });
 }
 
 export function roomBrowserUrl({ q, live, from, roomType }: RoomBrowserSearch) {

@@ -7,7 +7,6 @@ test('a saved persistent player participates in the first transition after room 
   const mocks: Record<string, string> = {
     '@vibes/shared':
       'export const classNames = (...values) => values.filter(Boolean).join(" ");',
-    '@kasperrt/smolter/preact': 'export const Link = "a";',
     '../icons': 'export const CloseIcon = "span";',
     './IconButton': 'export const IconButton = "button";',
   };

@@ -7,7 +7,7 @@ import {
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import {
   NativeGenerativeFrame,
   NativeGenerativeInvitation,
@@ -55,7 +55,7 @@ import { useTabletLandscapeLayout } from '@/hooks/use-tablet-landscape-layout';
 import { useRoomActions, useRoomSession } from '@/providers/app-provider';
 import { usePhoneNavigationGeometry } from '@/providers/phone-navigation-provider';
 import { useRoomLibrary } from '@/providers/room-library-provider';
-import { updateRoomCreation } from '@/requests/update-room-creation';
+import { generateRoom } from '@/requests/room-creation';
 import {
   formatRelativeVisit,
   type LibraryTab,
@@ -93,9 +93,9 @@ export function RoomsScreen() {
   const insets = useSafeAreaInsets();
   const { controllerRemote, loading, providers, room, roomId } =
     useRoomSession();
-  const { setError, setRoomId, startGeneratedRoom } = useRoomActions();
+  const { setError, joinRoom, startGeneratedRoom } = useRoomActions();
   const [libraryRooms, { isFavourite, toggleFavourite }] = useRoomLibrary();
-  const [, submitCreateRoom] = useMutation(updateRoomCreation);
+  const [, startGeneration] = useRequest(generateRoom);
   const { visible, generativeMotion } = useGenerativeMotion();
   const [
     {
@@ -232,7 +232,7 @@ export function RoomsScreen() {
   };
   const scrollEdgeFades = useScrollEdgeFades({ onScroll: handleScroll });
 
-  const joinRoom = useCallback(
+  const handleJoinRoom = useCallback(
     async (roomName: string) => {
       if (!roomName.trim()) {
         setError('Enter a room name.');
@@ -246,7 +246,7 @@ export function RoomsScreen() {
         return;
       }
 
-      const result = await setRoomId(roomName);
+      const result = await joinRoom(roomName);
       if (result === 'joined') {
         Keyboard.dismiss();
         return;
@@ -257,7 +257,7 @@ export function RoomsScreen() {
         setCreateVisible(true);
       }
     },
-    [controllerRemote, setError, setRoomId],
+    [controllerRemote, setError, joinRoom],
   );
 
   useEffect(() => {
@@ -269,10 +269,10 @@ export function RoomsScreen() {
 
     consumedRoomLinkRef.current = linkedRoomId;
     setValue(linkedRoomId);
-    void joinRoom(linkedRoomId).finally(() => router.replace('/'));
-  }, [joinRoom, router, searchParams.roomId]);
+    void handleJoinRoom(linkedRoomId).finally(() => router.replace('/'));
+  }, [handleJoinRoom, router, searchParams.roomId]);
 
-  const generateRoom = async () => {
+  const handleGenerateRoom = async () => {
     if (controllerRemote) {
       setError(
         'Disconnect the active remote before generating a room on this device.',
@@ -287,25 +287,22 @@ export function RoomsScreen() {
     }
 
     setGenerationLoading(true);
-    const result = await submitCreateRoom({
-      intent: 'generate',
-      prompt,
-      roomType: createRoomType,
-    });
+    const result = await startGeneration(prompt, createRoomType);
+    if (!result) return;
     setGenerationLoading(false);
 
-    if (result.data?.intent !== 'generated') {
+    if (!result.data) {
       setError(result.error || 'Could not start playlist generation.');
       return;
     }
 
     Keyboard.dismiss();
-    await startGeneratedRoom(result.data.roomId);
+    await startGeneratedRoom(result.data);
   };
 
   const selectSuggestion = (suggestion: PublicRoomV3) => {
     setValue(suggestion.id);
-    void joinRoom(suggestion.id);
+    void handleJoinRoom(suggestion.id);
   };
 
   const submitRoom = () => {
@@ -318,7 +315,7 @@ export function RoomsScreen() {
     }
 
     if (isAIMode) {
-      void generateRoom();
+      void handleGenerateRoom();
       return;
     }
 
@@ -327,7 +324,7 @@ export function RoomsScreen() {
       return;
     }
 
-    void joinRoom(value);
+    void handleJoinRoom(value);
   };
 
   const toggleAIMode = () => {
@@ -337,7 +334,7 @@ export function RoomsScreen() {
   };
 
   const handleCreated = async (roomName: string, roomPassword: string) => {
-    const result = await setRoomId(roomName, roomPassword);
+    const result = await joinRoom(roomName, roomPassword);
     if (result !== 'joined') return false;
     Keyboard.dismiss();
     return true;
@@ -406,7 +403,7 @@ export function RoomsScreen() {
       }
       onJoin={() => {
         setValue(row.id);
-        void joinRoom(row.id);
+        void handleJoinRoom(row.id);
       }}
       onToggleFavourite={() =>
         toggleFavourite({ id: row.id, name: row.name, roomType: row.roomType })

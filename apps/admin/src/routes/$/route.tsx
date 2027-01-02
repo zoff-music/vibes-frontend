@@ -6,5 +6,5 @@ export default function NotFound() {
   return <NotFoundView />;
 }
 
-export { pageViewTransition as viewTransition } from '@vibes/ui/web';
+export { pageViewTransition as viewTransition } from '@vibes/ui/web/smolter';
 export { loader } from './loader';

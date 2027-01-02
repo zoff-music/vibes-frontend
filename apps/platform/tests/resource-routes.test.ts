@@ -96,18 +96,22 @@ test('file routes need no explicit IDs and retain room patterns', () => {
   assert.ok(routes.every((route) => route.id === undefined));
   assert.ok(routes.some((route) => route.path === '/:id/*'));
   assert.ok(routes.some((route) => route.path === '/rooms/:id'));
-  assert.ok(routes.some((route) => route.path === '/features/:experience'));
+});
+
+test('a room deep link redirects to its room without losing the query', async () => {
+  const response = await handle(
+    new Request(`${origin}/rooms/electro?type=watch`),
+  );
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), '/electro?type=watch');
 });
 
 test('shared resources are inferred without UI or aliases', () => {
   for (const [path, handler] of [
     ['/resources/profiles', 'clientLoader'],
     ['/resources/profiles', 'clientAction'],
-    ['/resources/roots', 'clientLoader'],
     ['/resources/roots', 'loader'],
     ['/resources/recents', 'clientLoader'],
-    ['/resources/reactions', 'clientLoader'],
-    ['/resources/reactions', 'clientAction'],
     ['/resources/remotes', 'clientAction'],
   ] as const) {
     const matches = routes.filter((route) => route.path === path);

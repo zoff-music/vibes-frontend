@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
-// Run with an externally installed Playwright; it is not a product dependency.
 import { chromium } from 'playwright';
 import { afterEach, test, vi } from 'vitest';
 
 test('queue exits move surviving rows once, including rapid updates and reduced motion', async (context) => {
-  const root = process.cwd();
+  const root = resolve(import.meta.dirname, '..');
   const result = await build({
     absWorkingDir: root,
     stdin: {
@@ -15,7 +14,7 @@ test('queue exits move surviving rows once, including rapid updates and reduced 
         import { render } from 'preact';
         import { useState } from 'preact/hooks';
         import { LazyMotion, domMax, m } from 'framer-motion';
-        import { QueueList } from './packages/ui/src/web/components/queue/QueueList';
+        import { QueueList } from './src/web/components/queue/QueueList';
 
         function App() {
           const [items, setItems] = useState(Array.from({ length: 10 }, (_, index) => ({ id: String(index) })));
@@ -43,7 +42,6 @@ test('queue exits move surviving rows once, including rapid updates and reduced 
     alias: {
       react: 'preact/compat',
       'react-dom': 'preact/compat',
-      'framer-motion': resolve('apps/platform/node_modules/framer-motion'),
     },
     plugins: [
       {

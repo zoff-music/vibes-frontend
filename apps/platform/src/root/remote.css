@@ -1,12 +1,11 @@
-@import "@vibes/tailwind/styles.css";
+@import "@vibes/ui/web/styles.css";
 @import "./mobile-fields.css";
 @source "./CompactLayout.tsx";
 @source "./RemoteRoot.tsx";
 @source "../components/errors/StartupError.tsx";
 @source "../components/seo/SiteHeader.tsx";
 @source "../components/profile/ProfileSettingsModal.tsx";
-@source "../components/desktop/WebSettings.tsx";
-@source "../components/desktop/DesktopPreferences.tsx";
-@source "../components/desktop/AgentSettings.tsx";
+@source "../components/settings/WebSettings.tsx";
+@source "../components/settings/AgentSettings.tsx";
 @source "../components/remote/RemoteErrorView.tsx";
 @source "../routes/remotes*/**/*.{ts,tsx}";

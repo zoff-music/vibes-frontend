@@ -1,0 +1,134 @@
+/* Keep accents as runtime tokens for the artwork theme. */
+@theme {
+  --color-primary: #ff2e97;
+  --color-primary-muted: #ff1493;
+  --color-primary-light: #ffb3e6;
+  --color-secondary: #00d9ff;
+}
+
+@keyframes dice-roll {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  25% {
+    transform: rotate(95deg) scale(0.85);
+  }
+
+  50% {
+    transform: rotate(185deg) scale(1.1);
+  }
+
+  75% {
+    transform: rotate(275deg) scale(0.85);
+  }
+
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.animate-dice-roll {
+  animation: dice-roll 600ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes ai-button-shimmer {
+  from {
+    transform: translateX(-250%);
+  }
+
+  to {
+    transform: translateX(450%);
+  }
+}
+
+@keyframes ai-button-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgb(0 217 255 / 30%);
+  }
+
+  50% {
+    box-shadow: 0 0 38px rgb(0 217 255 / 65%);
+  }
+}
+
+.animate-ai-button-shimmer {
+  animation: ai-button-shimmer 1.6s ease-in-out infinite;
+}
+
+.animate-ai-button-glow {
+  animation: ai-button-glow 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dice-roll,
+  .animate-ai-button-shimmer,
+  .animate-ai-button-glow {
+    animation: none;
+  }
+}
+
+@utility bg-theme-hover {
+  background-color: var(--theme-bg-hover);
+}
+@utility divide-theme {
+  & > :not(:last-child) {
+    border-color: var(--theme-border);
+  }
+}
+
+@utility bg-theme-border {
+  background-color: var(--theme-border);
+}
+
+/* The player samples the playing cover once per image. Light and dark
+   tones keep text readable independently of the brightness of the photograph. */
+:root[data-artwork-palette] {
+  color-scheme: light dark;
+  --theme-bg: hsl(var(--cover-hue) 38% 95%);
+  --theme-bg-paper: hsl(var(--cover-hue) 35% 98%);
+  --theme-bg-surface: hsl(var(--cover-hue) 38% 90%);
+  --theme-bg-elevated: hsl(var(--cover-hue) 42% 98%);
+  --theme-bg-hover: hsl(var(--cover-hue) 42% 85%);
+  --theme-text: hsl(var(--cover-hue) 28% 12%);
+  --theme-text-muted: hsl(var(--cover-hue) 18% 28%);
+  --theme-text-subtle: hsl(var(--cover-hue) 13% 34%);
+  --theme-border: hsl(var(--cover-hue) 18% 50% / 0.3);
+  --theme-border-strong: hsl(var(--cover-hue) 18% 50% / 0.55);
+  --theme-primary: hsl(var(--cover-hue) 75% 70%);
+  --theme-primary-muted: hsl(var(--cover-hue) 75% 78%);
+  --theme-primary-light: hsl(var(--cover-hue) 75% 82%);
+  --color-primary: var(--theme-primary);
+  --color-primary-muted: var(--theme-primary-muted);
+  --color-pink-700: hsl(var(--cover-hue) 60% 24%);
+  --color-pink-800: var(--color-pink-700);
+  --color-cyan-800: hsl(var(--cover-hue) 55% 25%);
+  --color-primary-light: var(--theme-primary-light);
+  --color-secondary: var(--theme-primary-light);
+  /* The tinted primary is always light, so text on it is always dark. */
+  --color-on-primary: hsl(var(--cover-hue) 45% 12%);
+  --color-on-secondary: hsl(var(--cover-hue) 45% 12%);
+  --shadow-primary-soft: 0 0 20px hsl(var(--cover-hue) 75% 60% / 0.2);
+  --shadow-primary-panel: 0 0 28px hsl(var(--cover-hue) 75% 60% / 0.25);
+  --shadow-primary-popover: 0 0 24px hsl(var(--cover-hue) 75% 60% / 0.25);
+  --shadow-primary-button: 0 0 24px hsl(var(--cover-hue) 75% 60% / 0.45);
+  --theme-panel-bg: var(--theme-bg-surface);
+  --theme-panel-strong-bg: var(--theme-bg-elevated);
+}
+:root[data-artwork-palette].theme-light {
+  color-scheme: light;
+}
+:root[data-artwork-palette].dark {
+  color-scheme: dark;
+  --theme-bg: hsl(var(--cover-hue) 22% 9%);
+  --theme-bg-paper: hsl(var(--cover-hue) 22% 11%);
+  --theme-bg-surface: hsl(var(--cover-hue) 27% 14%);
+  --theme-bg-elevated: hsl(var(--cover-hue) 25% 18%);
+  --theme-bg-hover: hsl(var(--cover-hue) 23% 23%);
+  --theme-text: hsl(var(--cover-hue) 25% 94%);
+  --theme-text-muted: hsl(var(--cover-hue) 20% 80%);
+  --theme-text-subtle: hsl(var(--cover-hue) 15% 72%);
+  /* Slightly lighter so primary text stays readable on elevated cards. */
+  --theme-primary: hsl(var(--cover-hue) 75% 74%);
+}

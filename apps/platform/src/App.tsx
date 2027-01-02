@@ -1,6 +1,5 @@
 import {
   Outlet,
-  Routes,
   useURLLocation as useLocation,
 } from '@kasperrt/smolter/preact';
 import { isBrowserDebugEnabled, safeWrapAsync } from '@vibes/shared';
@@ -9,14 +8,11 @@ import { ToastViewport } from '@vibes/ui/web';
 import { MotionConfig } from 'framer-motion';
 import {
   type ComponentType,
-  lazy,
   memo,
-  Suspense,
   useEffect,
   useLayoutEffect,
   useState,
 } from 'preact/compat';
-import { DesktopLoading } from './components/desktop/DesktopLoading';
 import { Background } from './components/layout/Background';
 import { PageMeasurements } from './components/layout/PageMeasurements';
 import { SiteLayout } from './components/layout/SiteLayout';
@@ -25,11 +21,6 @@ import { RemoteControlProvider } from './components/remote/RemoteControlProvider
 import { useAppRootData } from './root/clientRootData';
 import type { RootLoaderData } from './root/loader';
 import { updateNavigationHistory } from './utils/navigationHistory';
-
-const DesktopShell = lazy(async () => {
-  const module = await import('./components/desktop/DesktopShell');
-  return { default: module.DesktopShell };
-});
 
 type DebugConsoleComponent = ComponentType;
 
@@ -97,37 +88,15 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
   return (
     <MotionConfig reducedMotion="user">
       <DebugConsoleLoader />
-      <ToastViewport compact={Boolean(rootData?.desktop)} />
-      {!rootData?.desktop && <Background />}
+      <ToastViewport />
+      <Background />
 
       <RemoteControlProvider initialRemote={rootData?.remoteStatus}>
-        {rootData?.floating && (
-          <>
-            <RoomSession />
-            <Outlet>
-              <Routes fallback={<DesktopLoading />} />
-            </Outlet>
-          </>
-        )}
-        {rootData?.desktop && !rootData.floating && (
-          <Suspense fallback={<DesktopLoading />}>
-            <DesktopShell>
-              <RoomSession />
-              <Outlet>
-                <Routes fallback={<DesktopLoading />} />
-              </Outlet>
-            </DesktopShell>
-          </Suspense>
-        )}
-        {!rootData?.desktop && !rootData?.floating && (
-          <>
-            <RoomSession />
-            <PageMeasurements pathname={location.pathname} />
-            <SiteLayout>
-              <Outlet />
-            </SiteLayout>
-          </>
-        )}
+        <RoomSession />
+        <PageMeasurements pathname={location.pathname} />
+        <SiteLayout>
+          <Outlet />
+        </SiteLayout>
       </RemoteControlProvider>
     </MotionConfig>
   );

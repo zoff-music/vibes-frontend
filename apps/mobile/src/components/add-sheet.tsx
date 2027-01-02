@@ -1,3 +1,4 @@
+import type { RoomV2 } from '@vibes/models';
 import { useEffect, useState } from 'react';
 import { Modal } from 'react-native';
 import { SearchSheet } from '@/components/search-sheet';
@@ -22,18 +23,17 @@ export function AddPlaylistItemSheet({
   const { refresh } = useRoomActions();
   const roomId = controllerRemote?.roomId ?? room?.id ?? '';
   const remoteId = controllerRemote?.id;
-  const controllerToken = controllerRemote?.controllerToken;
+  const client = controllerRemote?.client;
   const [target, setTarget] = useState<ControllerTarget | null>(null);
   const [targetError, setTargetError] = useState('');
 
   useEffect(() => {
-    if (!visible || !controllerToken || !remoteId || !roomId) return;
+    if (!visible || !client || !roomId) return;
     const request = new AbortController();
     setTarget(null);
     setTargetError('');
     void loadControllerTarget({
-      controllerToken,
-      remoteId,
+      client,
       roomId,
       signal: request.signal,
     }).then((next) => {
@@ -45,10 +45,10 @@ export function AddPlaylistItemSheet({
       setTarget(next);
     });
     return () => request.abort();
-  }, [controllerToken, remoteId, roomId, visible]);
+  }, [client, roomId, visible]);
 
   const currentTarget =
-    target && target.room.id === roomId && target.remoteId === remoteId
+    target && target.room.id === roomId && target.client === client
       ? target
       : null;
   const targetRoom = controllerRemote ? currentTarget?.room : room;
@@ -58,50 +58,11 @@ export function AddPlaylistItemSheet({
 
   if (!roomId) return null;
 
-  const hasGenerationPermission =
-    Boolean(targetRoom) &&
-    (!targetRoom?.hasPassword || Boolean(targetRoom.isAdmin));
-  const playlistItemCountCutoff =
-    (targetRoom?.roomGenerationMaxExistingPlaylistItems ?? 0) + 1;
-  const isAbovePlaylistItemLimit =
-    targetPlaylistItemCount >= playlistItemCountCutoff;
-  const isAboveDailyLimit =
-    (targetRoom?.generationCount ?? 0) >=
-    (targetRoom?.roomGenerationMaxDailyCount ?? 0);
-  let generationUnavailableReason = '';
-
-  if (!targetRoom) {
-    generationUnavailableReason = targetError || 'Loading room details…';
-  }
-
-  if (targetRoom && !hasGenerationPermission) {
-    generationUnavailableReason = 'Log in as room admin to fill this playlist.';
-  }
-
-  if (targetRoom && hasGenerationPermission && isAbovePlaylistItemLimit) {
-    generationUnavailableReason = `AI fill is unavailable when the room has ${playlistItemCountCutoff} items or more.`;
-  }
-
-  if (
-    targetRoom &&
-    hasGenerationPermission &&
-    !isAbovePlaylistItemLimit &&
-    targetRoom.isGenerating
-  ) {
-    generationUnavailableReason = 'A playlist is already being generated.';
-  }
-
-  if (
-    targetRoom &&
-    hasGenerationPermission &&
-    !isAbovePlaylistItemLimit &&
-    !targetRoom.isGenerating &&
-    isAboveDailyLimit
-  ) {
-    generationUnavailableReason = `This room has used its ${targetRoom.roomGenerationMaxDailyCount} playlist generations for the day.`;
-  }
-
-  const canGenerate = Boolean(targetRoom) && !generationUnavailableReason;
+  const generationUnavailableReason = generationLimit(
+    targetRoom ?? null,
+    targetPlaylistItemCount,
+    targetError,
+  );
   const refreshSession = async () => {
     if (!controllerRemote) await refresh();
   };
@@ -123,27 +84,29 @@ export function AddPlaylistItemSheet({
     >
       <SearchSheet
         key={`${remoteId ?? ''}:${roomId}`}
-        {...(!targetRoom && {
-          roomDetailsMessage: generationUnavailableReason,
-        })}
-        roomType={targetRoom?.roomType ?? 'MUSIC'}
-        canGenerate={canGenerate}
+        room={targetRoom ?? null}
         generationUnavailableReason={generationUnavailableReason}
-        playlistImportAllowed={targetRoom?.settings.playlistImport ?? false}
-        providersOverride={targetRoom?.settings.enabledSources ?? []}
-        roomIdOverride={roomId}
-        {...(controllerRemote
-          ? {
-              remoteCredentials: {
-                controllerToken: controllerRemote.controllerToken,
-                remoteId: controllerRemote.id,
-              },
-            }
-          : {})}
-        onAdded={refreshSession}
+        {...(client && { controller: client })}
         onClose={onClose}
-        onGenerated={refreshSession}
+        onUpdated={refreshSession}
       />
     </Modal>
   );
+}
+
+function generationLimit(
+  room: RoomV2 | null,
+  count: number,
+  loadError: string,
+) {
+  if (!room) return loadError || 'Loading room details…';
+  if (room.hasPassword && !room.isAdmin)
+    return 'Log in as room admin to fill this playlist.';
+  const cutoff = room.roomGenerationMaxExistingPlaylistItems + 1;
+  if (count >= cutoff)
+    return `AI fill is unavailable when the room has ${cutoff} items or more.`;
+  if (room.isGenerating) return 'A playlist is already being generated.';
+  if (room.generationCount >= room.roomGenerationMaxDailyCount)
+    return `This room has used its ${room.roomGenerationMaxDailyCount} playlist generations for the day.`;
+  return '';
 }

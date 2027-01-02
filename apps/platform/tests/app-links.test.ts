@@ -52,7 +52,7 @@ test('every web page is excluded from native room links', () => {
     assert.equal(
       roomIdFromWebPath(sample),
       '',
-      `${path} would open as a room in the native apps. Add its first segment to webOnlyPathSegments in packages/shared/src/webPaths.ts.`,
+      `${path} would open as a room in the native apps. Add its first segment to webOnlyPathSegments in @vibes/shared/web-paths.`,
     );
   }
 });

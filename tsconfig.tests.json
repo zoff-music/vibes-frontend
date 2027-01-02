@@ -8,11 +8,7 @@
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
-    "types": [
-      "node",
-      "vite/client",
-      "./apps/platform/node_modules/@types/chromecast-caf-sender"
-    ],
+    "types": ["node", "vite/client"],
     "paths": {
       "react": ["./node_modules/preact/compat"],
       "react-dom": ["./node_modules/preact/compat"]
@@ -20,6 +16,8 @@
   },
   "include": [
     "vitest.config.mts",
+    "vitest.setup*.ts",
+    "scripts/**/*.mts",
     "apps/tv/vitest.config.mts",
     "apps/*/tests/**/*.ts",
     "packages/*/tests/**/*.ts",

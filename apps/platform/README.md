@@ -42,7 +42,7 @@ a service worker just to enable installation.
 Smolter routes, data endpoint, deployment manifest and hashed assets. The server
 selects a root, stylesheet and module preloads by path. The client selects the
 same root before importing any listening features. Keep the persistent player,
-floating controls, remembered-room startup and desktop bridge in the main root.
+floating controls and remembered-room startup in the main root.
 The site and Remote share the header, footer and settings dialog. Use Smolter
 `Link` or `NavLink` with `followSiteLink` for navigation between them. This
 warms the destination route on intent and loads its document on click. Keep
@@ -175,9 +175,11 @@ playback or credentials. Its 3,000-byte budget prioritises the first 12 rooms
 in each list and retains tab totals when the library exceeds that budget.
 Older browsers migrate their history cookies and local library on first use.
 
-The server renders only the selected page. Discover reads up to 12 public
-rooms. Recent, Favourites and My Rooms select up to 12 saved IDs before
-calling `GET /api/v3/rooms?from=0&to=...&ids=...`. Long encoded IDs can
+Home shows up to six rooms in the selected tab, in public ranking or saved
+library order. **See all** opens the selected tab on the Rooms page. Only
+the Rooms page has pagination, with 12 rooms per page. The server and browser
+request only the visible range. Recent, Favourites and My Rooms select the
+corresponding saved IDs before calling `GET /api/v3/rooms?from=0&to=...&ids=...`. Long encoded IDs can
 require splitting a page across requests. The response can omit unavailable
 rooms, so summaries are matched by ID. An idle room with a null item and a
 zero count is complete. Only public Home results use the shared server cache.
@@ -273,7 +275,8 @@ pnpm test
 
 Platform renders Preact in `src/entry.server.tsx` with data from the matched
 Smolter loaders. The client entry in `src/entry.client.tsx` hydrates the
-same document. Components use fetchers for mutations and `@vibes/api` hooks
+same document. The active room stays mounted while its panels change.
+Components use fetchers for mutations and `@vibes/api` hooks
 for live updates.
 
 ### Data Flow
@@ -460,7 +463,7 @@ Real filter changes and explicit refreshes still revalidate. Policy pages also
 skip action-driven and query-only revalidation while keeping explicit refresh.
 
 Discover uses `/api/v3/rooms/public`, ordered by listeners, playlist items and ID,
-all descending. The homepage requests up to twelve public rooms, including
+all descending. The homepage requests up to six public rooms, including
 rooms with a queue and no listeners. The homepage and browser share
 `PublicRoomTile` from `@vibes/ui/web`. The Public setting lists a room in
 Browse even without active listeners. The unfiltered browser has a stable sitemap and canonical URL;
@@ -653,13 +656,13 @@ provider mounted when changing views. Header measurement belongs to the header's
 own lifecycle and is used only to position mobile share/settings panels; clear
 it when the header unmounts and measure again when it returns.
 
-- **Framework**: React 19 + TypeScript with SSR streaming
+- **Framework**: Preact + Smolter with TypeScript and SSR
 - **Runtime**: Node.js for production serving
 - **State Management**: Zustand for high-performance, selective store subscriptions (playback, UI, auth)
 - **Styling**: Tailwind CSS v4 with custom "retro-futuristic" design system and enhanced dark mode
 - **API Engine**: `@vibes/api` for type-safe, validated request/response handling
 - **Real-time**: Typed SSE subscriptions through `@vibes/api`
-- **Build Tool**: Vite with React 19 optimizations and SSR support
+- **Build Tool**: Vite client and server builds
 
 ## 📁 Source Structure
 
@@ -794,7 +797,6 @@ marker, report labels and plan. Keep placement bits in `@vibes/models` stable.
 
 ### Cross-platform analytics
 
-
 The official Plausible npm tracker is bundled into the client build and starts
 after load and a paint opportunity, avoiding layout reads during initial rendering.
 Platform and Admin send events to `/api/v1/activities`; the backend forwards
@@ -819,14 +821,14 @@ In the Plausible settings for `zoff.me`, add the custom properties below under
 **Filter → Property** to narrow it further. For example, select `surface=tv`
 and compare `app_platform=android-tv` with `tizen` across the same room pages.
 
-| Property | Breakdown |
-| --- | --- |
-| `surface` | Web, mobile, TV, Cast, embed, desktop, remote or admin |
-| `app_platform` | `browser`, `ios`, `android`, `android-tv`, `tizen`, `google-cast` or `tauri` |
-| `app_version` | Mobile, TV and desktop release |
-| `device_class` | Mobile phone, tablet or other, TV/Cast receiver, or desktop. For browsers, use Plausible’s built-in Devices report. |
-| `desktop_window` | Main or floating player. Tray opens are excluded. |
-| `embed_context` | Embed rendered in an iframe or opened standalone |
+| Property         | Breakdown                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `surface`        | Web, mobile, TV, Cast, embed, desktop, remote or admin                                                              |
+| `app_platform`   | `browser`, `ios`, `android`, `android-tv`, `tizen`, `google-cast` or `tauri`                                        |
+| `app_version`    | Mobile, TV and desktop release                                                                                      |
+| `device_class`   | Mobile phone, tablet or other, TV/Cast receiver, or desktop. For browsers, use Plausible’s built-in Devices report. |
+| `desktop_window` | Main or floating player. Tray opens are excluded.                                                                   |
+| `embed_context`  | Embed rendered in an iframe or opened standalone                                                                    |
 
 Existing desktop properties `desktop_os` and `desktop_version` are also sent.
 New dimensions populate as updated clients send traffic.
@@ -842,7 +844,7 @@ subsets after updating the source WOFF2 fonts:
 python3 -m venv /tmp/zoff-font-tools
 /tmp/zoff-font-tools/bin/pip install 'fonttools[woff]'
 /tmp/zoff-font-tools/bin/python scripts/subset-web-fonts.py
-pnpm exec biome format --write packages/tailwind/fonts.css
+pnpm exec biome format --write packages/ui/src/shared/assets/fonts/fonts.css
 ```
 
 Provider marks are external, content-hashed assets rather than repeated data
@@ -850,7 +852,7 @@ URLs in SSR HTML. The header uses a 256px WebP derived from `public/logo.png`;
 the original remains available for larger uses. Regenerate it with:
 
 ```sh
-cwebp -q 85 -resize 256 256 apps/platform/public/logo.png -o apps/platform/src/assets/logo-header.webp
+cwebp -q 85 -resize 256 256 apps/platform/public/logo.png -o packages/ui/src/web/assets/logo-header.webp
 ```
 
 The shared background renders its full static appearance in SSR. Decorative
@@ -887,13 +889,8 @@ exits. Returning to the tab shows the current queue immediately.
 `packages/ui/tests/queue-animation.integration.test.ts` exercises rapid
 removals, voting reorders, tab visibility and reduced motion in a production build.
 
-Platform client builds separate the React runtime, DOM renderer and Router's
-core/React modules from the hydration entry. Chunk boundaries follow framework
-modules and their dependencies, with entry-aware Router chunks so deferred
-routes do not pull extra code into the initial page. This improves independent
-caching, not the intrinsic size of React's renderer. Keep server chunking and
-legacy player targets unchanged, and compare total transfer size as well as
-individual chunks when adjusting these groups.
+Vite splits the Smolter runtime into a separate client chunk. Compare both
+total transfer size and individual chunks when changing the split.
 The remote pairing dialog and QR renderer load on
 demand, with intent preloading on pointer entry or keyboard focus. Remote event
 subscriptions and playback controls remain active outside the deferred dialog.
@@ -917,11 +914,7 @@ static placeholders.
 Stale route-data and manifest-version errors show an explicit latest-version
 recovery action instead of the generic failure message. Other errors can retry
 the route loaders without reloading the document. Do not add background update
-polling or automatic reload loops that interrupt playback or editing. React
-Router retains its own missing-module and manifest-mismatch recovery behavior.
-Keep eager discovery on footer policy links: removing it saved only about 180
-Brotli bytes in the measured discovery response and introduced a click-time
-manifest dependency. Apps, FAQ, visible guides, See all and the first room
+polling or automatic reload loops that interrupt playback or editing. Apps, FAQ, visible guides, See all and the first room
 tile warm route code when visible. This does not request room data or the
 desktop release feed. On Data Saver or 2G connections these links wait for
 interaction. Other links keep intent prefetching.
@@ -946,13 +939,13 @@ without sidecars retain the normal static-server path. Docker copies the full
 build output, including sidecars; no extra runtime compression tool is needed.
 
 Platform, Cast, and Admin use Preact with Smolter, flat route modules, and
-loaders and actions for REST. Platform keeps these rules when embedded in the
-Tauri shell. Mobile, TV, and Desktop use their own platform entrypoints.
+loaders and actions for REST. Mobile, TV and Desktop have independent
+entrypoints and share capabilities through packages.
 React Compiler is disabled for the web builds. Compatibility imports resolve
 to Preact in web bundles. Measure
 both transfer size and interaction performance when changing memoization.
 
-### Route transitions (Smolter 0.5.6)
+### Route transitions
 
 Page modules export the shared `viewTransition` callback. Ordinary navigation
 commits as soon as the destination is ready. The new main or room content
@@ -978,10 +971,8 @@ tabs, reduced motion and cross-origin departures commit immediately. The initial
 hydration commit does not start a transition, so it cannot cancel the incoming
 browser snapshot. Local development port handoffs retain their entry fallback.
 
-Smolter 0.5.6 nested routing is client-only. Its integrated SSR mount
-still uses flat routes. Trailing underscores in standalone route folder names
-prevent automatic parent inference without changing public URLs. Do not add
-nested layout routes until the integrated SSR/hydration path supports them.
+Keep the route tree flat. Trailing underscores in standalone route folder
+names prevent automatic parent inference without changing public URLs.
 
 Run `pnpm --filter @vibes/platform test` for the
 navigation policy regression cases. Run

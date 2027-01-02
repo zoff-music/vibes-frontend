@@ -3,7 +3,7 @@
 @import "tailwindcss/utilities.css";
 @import "nativewind/theme";
 @import "@vibes/tailwind/theme.css";
-@source "../../../packages/ui/src/native";
+@import "@vibes/ui/native/sources.css";
 
 @theme {
   --spacing-touch: 44px;

@@ -229,10 +229,10 @@ it('keeps the listening shell and its preloads out of both compact documents', a
     expect(loaded).toContain(embed ? '/routes/embed.$/' : '/routes/remotes_');
     expect(loaded).not.toContain(embed ? '/RemoteRoot.tsx' : '/EmbedRoot.tsx');
     expect(loaded).not.toMatch(
-      /\/(App|root|DesktopDocument|FloatingPlayer|PersistentPlayerFrame|RemoteControlProvider)\.tsx\b/,
+      /\/(App|root|FloatingPlayer|PersistentPlayerFrame|RemoteControlProvider)\.tsx\b/,
     );
     expect(loaded).not.toMatch(
-      /\/(persistentPlayerStore|autoRejoinStore|roomReminder|desktopStart|browserAnalytics|platform\.client)\.ts\b/,
+      /\/(persistentPlayerStore|autoRejoinStore|roomReminder|browserAnalytics|platform\.client)\.ts\b/,
     );
     expect(loaded).not.toContain('/jsqr/');
     if (embed) {
@@ -245,7 +245,7 @@ it('keeps the listening shell and its preloads out of both compact documents', a
     if (!embed) {
       expect(loaded).toContain('/components/seo/SiteHeader.tsx');
       expect(loaded).not.toMatch(
-        /\/(ProfileSettingsModal|WebSettings|DesktopPreferences)\.tsx\b/,
+        /\/(ProfileSettingsModal|WebSettings|AgentSettings)\.tsx\b/,
       );
     }
     if (path === '/remotes/join')

@@ -8,9 +8,9 @@
     "./plugin": "./vibes-plugin.mjs",
     "./styles.css": "./styles.css",
     "./base.css": "./base.css",
+    "./player.css": "./player.css",
     "./navigation.css": "./navigation.css",
-    "./theme.css": "./theme.css",
-    "./fonts.css": "./fonts.css"
+    "./theme.css": "./theme.css"
   },
   "scripts": {
     "lint": "biome check --error-on-warnings ."

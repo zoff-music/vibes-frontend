@@ -1,4 +1,9 @@
-import { createDataRouter, RouterProvider } from '@kasperrt/smolter/preact';
+import {
+  createDataRouter,
+  Link,
+  RouterProvider,
+} from '@kasperrt/smolter/preact';
+import { NavigationLinkContext } from '@vibes/ui/web';
 import { render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -39,7 +44,9 @@ function showHeader(pathname: string) {
   document.body.append(root);
   render(
     <RouterProvider router={router}>
-      <SiteHeader />
+      <NavigationLinkContext.Provider value={Link}>
+        <SiteHeader />
+      </NavigationLinkContext.Provider>
     </RouterProvider>,
     root,
   );
@@ -81,7 +88,9 @@ it.each(['/remotes/join', '/remotes/screen'])(
       ).toBeTruthy();
     }
     await expect
-      .element(dialog.getByRole('switch', { name: 'Floating player' }))
+      .element(
+        dialog.getByRole('switch', { name: 'Keep playing while browsing' }),
+      )
       .toBeInTheDocument();
     await expect
       .element(

@@ -1,18 +1,15 @@
-import { useMutation } from '@vibes/shared/use-request';
 import {
   createContext,
   type PropsWithChildren,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
-  useState,
 } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
-import { useInitialData } from '@/providers/initial-data-provider';
-import { updateThemePreference } from '@/requests/update-theme-preference';
-
-export type ThemePreference = 'auto' | 'dark' | 'light';
+import { useStoredPreference } from '@/hooks/use-stored-preference';
+import type { ThemePreference } from '@/lib/startup-preferences';
+import { themePreferenceStorageKey } from '@/lib/storage-keys';
+import { useStartupPreferences } from '@/providers/startup-preferences';
 
 interface ThemeState {
   preference: ThemePreference;
@@ -28,37 +25,18 @@ type ThemeContextValue = readonly [
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function AppThemeProvider({ children }: PropsWithChildren) {
-  const [, savePreference] = useMutation(updateThemePreference);
   const systemScheme = useColorScheme();
-  const loadedPreference = useInitialData().theme;
-  const [preference, setPreferenceValue] = useState<ThemePreference>('auto');
-  const [warning, setWarning] = useState('');
-
-  useEffect(() => {
-    if (!loadedPreference) return;
-
-    Appearance.setColorScheme(
-      loadedPreference === 'auto' ? 'unspecified' : loadedPreference,
-    );
-    setPreferenceValue(loadedPreference);
-  }, [loadedPreference]);
-
-  const setPreference = useCallback(
-    async (nextPreference: ThemePreference) => {
-      const result = await savePreference(nextPreference);
-
-      if (!result.data) return;
-
-      Appearance.setColorScheme(
-        result.data.preference === 'auto'
-          ? 'unspecified'
-          : result.data.preference,
-      );
-      setPreferenceValue(result.data.preference);
-      setWarning(result.data.warning);
-    },
-    [savePreference],
+  const { theme } = useStartupPreferences();
+  const [{ value: preference, warning }, setPreference] = useStoredPreference(
+    themePreferenceStorageKey,
+    theme,
+    'Theme changed for this session, but could not be saved.',
   );
+  useEffect(() => {
+    Appearance.setColorScheme(
+      preference === 'auto' ? 'unspecified' : preference,
+    );
+  }, [preference]);
 
   const resolvedScheme =
     preference === 'auto'

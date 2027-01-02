@@ -10,6 +10,7 @@ Non-negotiable conventions. Follow strictly.
 
 ## Critical Rules
 
+- **App isolation** - Each directory under `apps/` owns an independent app. Never import, re-export, read, copy or build another app's code, types, assets, manifests, tests or output, including through aliases, scripts or dynamic imports. Apps can use the declared exports of applicable `packages/`. Move genuinely shared code there. Packages must never depend on apps. Workspace tooling may coordinate independent builds and releases. Run `pnpm check:workspace` to check these boundaries. It also runs as part of `pnpm lint`.
 - **No `any` type** - use explicit types, compose when needed
 - **Limit Return Values** - NEVER return more than 2 values. 3 or more is strictly illegal.
 - **No `@ts-ignore` or `@ts-nocheck`** - fix the type
@@ -23,8 +24,8 @@ Non-negotiable conventions. Follow strictly.
 - **NEVER use `fetch()` or `new EventSource()`** in app code. Only `@vibes/api` clients; native API construction may inject `expo/fetch`.
 - **Web routing and data** - Platform, Cast, and Admin are web-first apps. All three must use Preact and Smolter. Reads belong in `loader` or `clientLoader`, writes in `action` or `clientAction`. Components use route data and fetchers, and may subscribe to SSE through `@vibes/api`. Keep REST calls out of components.
 - **Native exceptions** - Mobile, TV (Android TV and packaged Samsung Tizen), and Desktop are native app targets. Never impose Smolter, route loaders/actions, fetchers or a parallel route registry on these apps, even when the platform uses a DOM renderer. Prefer stock OS and SDK facilities and the smallest necessary platform code. Optimize cold start, CPU, memory and idle work. Reuse existing state, cancel stale requests, and release subscriptions and timers when their owner goes away.
-- **Desktop shell boundary** - `apps/desktop` is a Tauri 2 shell for Windows, macOS and Linux. Prefer Rust for native behavior and standalone controls when they preserve the shared appearance, interactions, accessibility and animations. Derive native colors from the shared theme at build time. Keep shared DOM components, routes, stores and API/SSE calls in `apps/platform` and shared packages. Use the Rust loopback server (`http://localhost:3018`, no Node) and a small typed bridge (`window.zoffDesktop`) for the embedded Platform client. Do not create a second route tree or make inline REST calls in `apps/desktop`.
-- **Native navigation** - Keep Expo Router on Mobile, the registered Expo root on Android TV, Samsung's packaged entrypoint and remote controls on Tizen, and native Tauri/Rust commands on Desktop. Mobile and TV hooks call typed `@vibes/api` request functions directly. Platform pages embedded in Desktop keep Platform’s web rules. Do not duplicate that router in the shell.
+- **Desktop** - `apps/desktop` is an independent Tauri 2 app for Windows, macOS and Linux. It builds its own UI. Prefer Rust for native behavior and controls, preserving appearance, interaction, accessibility and animations. Derive native colors from the shared theme at build time. Use the Rust loopback server (`http://localhost:3018`, no Node) and a small typed bridge (`window.zoffDesktop`). Keep the web app in `apps/platform`.
+- **Native navigation** - Keep Expo Router on Mobile, the registered Expo root on Android TV, Samsung's packaged entrypoint and remote controls on Tizen, and native Tauri/Rust commands on Desktop. Native hooks call typed request functions in `src/requests` backed by `@vibes/api`.
 - **Unified Build System** - Apps build through the pnpm workspace
 - **Content Hashing** - All assets use content-based hashing for cache busting
 
@@ -36,8 +37,8 @@ Non-negotiable conventions. Follow strictly.
 - Root modules live in `src/root`. Client hydration and server rendering use `entry.client.tsx` and `entry.server.tsx`.
 - Mobile's only route tree is Expo Router's `src/app`; screens/components, hooks and typed request functions live outside it. Do not retain a parallel `src/routes` tree or native loader/action modules.
 - Both TV renderers use `useTvSession` and typed requests in `src/requests`. Keep Android TV screens in `src/screens` and Samsung's entrypoint and renderer in `src/tizen`. Neither has a route tree.
-- Desktop (`apps/desktop`) keeps its Tauri Rust shell in `src-tauri/` (including the loopback server in `src-tauri/src/server.rs`) and its build script, shell document, and typed webview bridge in `src/`; desktop-specific DOM components and routes live inside `apps/platform` (`src/components/desktop`, `src/routes/library`, `src/routes/preferences`, and desktop views under `src/routes/$id.$`).
-- Shared packages are `api`, `models`, `shared`, `ui`, `serve` and `tailwind`. Import other packages through their declared exports, never relative source paths.
+- Desktop keeps Rust in `src-tauri/` and owns its entrypoint, views, components, hooks, requests, tray document and typed webview bridge under `src/`, with the Vite document at `index.html`. Keep the main window and tray independent of the Platform build.
+- Shared packages are `api`, `models`, `shared`, `ui`, `serve`, `tracker` and `tailwind`. Import other packages through their declared exports, never relative source paths.
 - Do not add forwarding packages or aliases that duplicate existing exports. Keep framework-required entrypoints.
 
 ## Packages
@@ -46,6 +47,7 @@ Non-negotiable conventions. Follow strictly.
 - `@vibes/models`: Shared types and schemas (`import { RoomV2, PlaylistItem, PlaybackStateV2 } from '@vibes/models'`)
 - `@vibes/shared`: Shared utilities (`import { safeWrap, usePlaybackStore, SourceType } from '@vibes/shared'`)
 - `@vibes/ui/web`: DOM UI and player components (`import { VideoPlayer, Toast } from '@vibes/ui/web'`)
+- `@vibes/ui/web/smolter`: Router integrations for Platform, Admin and Cast only. Keep Desktop and shared DOM controls independent of this entrypoint.
 - `@vibes/ui/native`: React Native controls and official native provider-player wrappers
 - `@vibes/ui/shared`: Platform-neutral icons, formatting, playback calculations, and presentation helpers
 

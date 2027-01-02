@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { afterEach, test, vi } from 'vitest';
-import { selectRoomDiscoveryTab } from './roomDiscovery.ts';
+import { test } from 'vitest';
+import { selectRoomDiscoveryTab } from './roomDiscovery';
 
 test('defaults to public when rooms exist, otherwise recent when history exists', () => {
   assert.equal(selectRoomDiscoveryTab('', true, true, 'MUSIC'), 'public');
@@ -40,9 +40,4 @@ test('Music and Watch read only their own saved selection', () => {
     selectRoomDiscoveryTab('zoff-room-tab-music=recent', true, true, 'WATCH'),
     'public',
   );
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
 });

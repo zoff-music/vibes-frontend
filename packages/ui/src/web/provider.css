@@ -1,0 +1,8 @@
+/* Provider controls and marks shared by packaged media players. */
+@source "./icons";
+@source "./components/ExplicitBadge.tsx";
+@source "./components/ProviderAttributionMark.tsx";
+@source "./components/ProviderIcon.tsx";
+@source "./components/Tooltip.tsx";
+@source "./player/ClickToPlayOverlay.tsx";
+@source "./player/SoundCloudPlayer.tsx";

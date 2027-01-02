@@ -1,10 +1,10 @@
-import { Link } from '@kasperrt/smolter/preact';
 import type { PublicRoomV3 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import type { MouseEvent, ReactNode } from 'preact/compat';
 import { formatRoomQueueCount, getRoomLabels } from '../../shared/room';
 import { ChevronRightIcon, PlayIcon } from '../icons';
 import { roomToneText } from '../roomTone';
+import { NavigationLink as Link } from './NavigationLink';
 import { PlaylistItemArtwork } from './PlaylistItemArtwork';
 
 const heartOutlinePath =

@@ -15,10 +15,7 @@ export interface ShellAssets {
   tray?: boolean;
 }
 
-/**
- * The desktop app's document: Platform's client entry without server
- * rendering. `data-shell="desktop"` makes the client boot without hydration.
- */
+/** Build the app and tray documents with the same pre-paint theme. */
 export function createShellDocument(assets: ShellAssets): string {
   const { tray, fragments } = assets;
   return [

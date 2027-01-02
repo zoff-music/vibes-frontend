@@ -78,5 +78,6 @@ it.each([
     '/rooms/{id}/skips',
     { id: 'room' },
     expected,
+    { signal: request.signal },
   );
 });

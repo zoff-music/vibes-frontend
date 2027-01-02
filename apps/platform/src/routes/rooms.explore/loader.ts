@@ -4,10 +4,10 @@ import {
   redirect,
 } from '@kasperrt/smolter/preact';
 import { getRateLimitResponse, getRoomSummaries } from '@vibes/api';
+import { readRoomLibrary, roomLibraryPage } from '@vibes/shared/room-library';
 import { getServerApiV3 } from '../../http.server';
-import { readRoomLibrary, roomLibraryPage } from '../../utils/roomLibrary';
 import {
-  publicRoomPageSize,
+  publicRoomSearch,
   type RoomBrowserLoaderData,
   readRoomBrowserSearch,
   roomBrowserRedirect,
@@ -39,13 +39,7 @@ export async function loader(args: LoaderFunctionArgs) {
   const [error, result] = await serverApi.get(
     '/rooms/public',
     {
-      $search: {
-        q: search.q,
-        roomType: search.roomType,
-        live: search.live,
-        from: search.from,
-        to: search.from + publicRoomPageSize - 1,
-      },
+      $search: publicRoomSearch(search),
     },
     { retry: 0, signal: request.signal },
   );

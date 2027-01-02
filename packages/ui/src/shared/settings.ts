@@ -161,3 +161,22 @@ export function searchSettings(
   scored.sort((a, b) => b.score - a.score);
   return scored.map((entry) => entry.item);
 }
+
+export const playerSettingsSearchItems: readonly SettingsSearchItem[] = [
+  ...deviceSettingsSearchItems,
+  ...roomSettingsSearchItems,
+  {
+    id: 'setting-artwork',
+    tab: 'appearance',
+    title: 'Match cover tint color',
+    description: 'Tint the app using the current track’s artwork',
+    keywords: ['palette', 'artwork', 'hue', 'colour'],
+  },
+  {
+    id: 'setting-auto-rejoin',
+    tab: 'playback',
+    title: 'Rejoin when you come back',
+    description: 'Drop straight back into a room you just left',
+    keywords: ['reconnect', 'auto join', 'return'],
+  },
+];

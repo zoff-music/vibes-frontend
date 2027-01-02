@@ -14,10 +14,6 @@ interface LibraryTabsProps<T extends string> {
   onIntent?: (id: T) => void;
 }
 
-/**
- * The desktop app's library sections (Discover, Recent, Favourites, My Rooms)
- * in its segmented control, since web has no sidebar to hold them.
- */
 export function LibraryTabs<T extends string>({
   label,
   tabs,

@@ -26,4 +26,9 @@ export type {
   PlausibleSurface,
 } from './types/activities';
 export * from './types/casting';
-export type { RoomSnapshot } from './types/room-snapshot';
+export type {
+  RoomCommandInput,
+  RoomCommandIntent,
+  RoomCommandResult,
+} from './types/room-command';
+export type { RoomSessionData, RoomSnapshot } from './types/room-snapshot';

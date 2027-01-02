@@ -10,9 +10,12 @@ of truth.
 - `config.js` contains the shared Platform and Admin theme.
 - `cast.config.js` contains the receiver-specific theme in the same package.
 - `vibes-plugin.mjs` contains the shared custom utilities.
-- `styles.css` includes web fonts, settings styles and shared controls for
-  Platform, Remote and Admin.
-- The Embed document imports `base.css` and scans only the controls it uses.
-  Keep web fonts and full-site component sources out of this entrypoint.
-- The receiver imports the shared theme and fonts from its Tailwind entrypoint.
-  Its components use Tailwind utilities, including responsive variants; there is no separate component stylesheet.
+- `styles.css` provides base, navigation and settings styles. Platform, Remote,
+  Desktop and Admin use `@vibes/ui/web/styles.css` to combine them with web
+  fonts and the shared DOM component sources.
+- The Embed document uses `base.css` and `@vibes/ui/web/embed.css` to scan only
+  the controls it renders. Keep web fonts and full-site sources out of Embed.
+- Cast includes the shared theme and `@vibes/ui/shared/fonts.css`. Cast scans
+  its controls through `@vibes/ui/web/receiver.css`. Tizen only needs
+  `@vibes/ui/web/provider.css`. Mobile and Android TV use
+  `@vibes/ui/native/sources.css` with NativeWind.

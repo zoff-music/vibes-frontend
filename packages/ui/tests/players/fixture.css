@@ -1,2 +1,2 @@
-@import "@vibes/tailwind/styles.css";
+@import "../../src/web/styles.css";
 @source "./fixture.tsx";

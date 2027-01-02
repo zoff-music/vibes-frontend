@@ -7,3 +7,12 @@ export interface RoomSnapshot {
   room: RoomV2;
   playlistItems: PlaylistItem[];
 }
+
+import type { Providers } from '../schemas/config';
+
+export interface RoomSessionData extends Omit<RoomSnapshot, 'playback'> {
+  queuedPlaylistItemCount?: number;
+  playback?: PlaybackStateV2;
+  providers: Providers;
+  pageUrl: string;
+}

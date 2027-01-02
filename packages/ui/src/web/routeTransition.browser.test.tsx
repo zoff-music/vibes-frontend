@@ -1,4 +1,4 @@
-import '@vibes/tailwind/styles.css';
+import './styles.css';
 import { expect, it, vi } from 'vitest';
 import { playerViewTransition } from './routeTransition';
 

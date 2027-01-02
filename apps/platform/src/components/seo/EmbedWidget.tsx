@@ -9,8 +9,8 @@ import {
   SegmentedToggle,
   SkipIcon,
 } from '@vibes/ui/web';
+import logo from '@vibes/ui/web/assets/logo-header.webp?url';
 import { domMax, LazyMotion, MotionConfig, m as motion } from 'framer-motion';
-import logo from '../../assets/logo-header.webp?url';
 import { useEmbedPreview } from './hooks/useEmbedPreview';
 
 export function EmbedWidget() {

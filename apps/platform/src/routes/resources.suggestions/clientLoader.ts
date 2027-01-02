@@ -1,10 +1,12 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { api } from '@vibes/api';
+import { api, createRoomSuggestionsRequest } from '@vibes/api';
 import {
   rankRoomSuggestions,
   roomSuggestionQuery,
 } from '@vibes/shared/room-suggestions';
 import type { RoomSuggestionsData } from '../../utils/roomSuggestions';
+
+const suggestRooms = createRoomSuggestionsRequest(api.v3);
 
 export async function clientLoader({
   request,
@@ -13,13 +15,9 @@ export async function clientLoader({
     new URL(request.url).searchParams.get('q') ?? '',
   );
   if (!query) return { query, rooms: [] };
-  const [error, result] = await api.v3.get(
-    '/rooms/public',
-    { $search: { q: query, live: false, from: 0, to: 9 } },
-    { retry: 0, signal: request.signal },
-  );
+  const [, rooms] = await suggestRooms(query, request.signal);
   return {
     query,
-    rooms: error ? [] : rankRoomSuggestions(result.rooms, query),
+    rooms: rooms ? rankRoomSuggestions(rooms, query) : [],
   };
 }

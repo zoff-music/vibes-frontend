@@ -10,7 +10,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
 CARGO = "apps/desktop/src-tauri"
-PACKAGES = ("apps/desktop", "apps/raycast", "packages/models", "packages/shared", "packages/tailwind")
+PACKAGES = ("apps/desktop", "packages/api", "packages/models", "packages/shared", "packages/tailwind", "packages/ui")
 
 
 def copy(name, destination):
@@ -52,8 +52,7 @@ def payload(destination):
     # include a local target/, node_modules, developer settings or signing files.
     paths = [
         CARGO, "apps/desktop/CHANGELOG.md", "apps/desktop/macos", "apps/desktop/release",
-        "apps/desktop/package.json", "apps/desktop/src/releaseNotes.ts", "apps/raycast/package.json",
-        "apps/raycast/src", "apps/raycast/assets", "apps/raycast/tsconfig.json",
+        "apps/desktop/package.json", "apps/desktop/src/releaseNotes.ts",
         "packages/models/src", "packages/shared/src", "tsconfig.json",
     ]
     names = subprocess.check_output(["git", "ls-files", "-z", "--", *paths], cwd=ROOT)

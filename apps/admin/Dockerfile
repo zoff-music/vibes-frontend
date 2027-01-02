@@ -17,8 +17,6 @@ RUN apt-get update \
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml biome.json tsconfig.json ./
 COPY patches ./patches
 COPY apps/admin/package.json apps/admin/package.json
-COPY apps/platform/package.json apps/platform/package.json
-COPY apps/cast/package.json apps/cast/package.json
 COPY packages/api/package.json packages/api/package.json
 COPY packages/models/package.json packages/models/package.json
 COPY packages/serve/package.json packages/serve/package.json

@@ -1,4 +1,4 @@
-import { useRemoteEvents, useRoomEventsV3 } from '@vibes/api';
+import { type ApiClient, useRemoteEvents, useRoomEventsV3 } from '@vibes/api';
 import {
   type PlaybackStateV2,
   type PlaylistItem,
@@ -10,13 +10,12 @@ import {
   type RoomV2,
 } from '@vibes/models';
 import { synchronizeServerClock, usePlaybackDrift } from '@vibes/shared';
-import { useRequest } from '@vibes/shared/use-request';
+import { useRequestSignal } from '@vibes/shared/use-request';
 import type { BarcodeScanningResult } from 'expo-camera';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useControllerCommands } from '@/hooks/use-controller-commands';
 import { useControllerPairing } from '@/hooks/use-controller-pairing';
 import { useLivePosition } from '@/hooks/use-live-position';
-import { createRemoteApi, createRemoteApiV3 } from '@/lib/api';
 import {
   filterMobilePlaylistItems,
   isMobileProvider,
@@ -53,7 +52,7 @@ export interface ControllerRemoteActions {
 }
 
 export interface ControllerRemoteState {
-  controllerToken: string;
+  client: ApiClient | null;
   error: string;
   livePosition: number;
   canResetPosition: boolean;
@@ -75,7 +74,7 @@ export function useControllerRemote(): readonly [
   ControllerRemoteActions,
 ] {
   const { controllerRemote } = useRoomSession();
-  const { activateControllerRemote, clearControllerRemote } =
+  const { activateControllerRemote, clearControllerRemote, setControllerRoom } =
     useControllerSessionActions();
   const [remote, setRemote] = useState<RemoteStatusV2 | null>(null);
   const [room, setRoom] = useState<RoomV2 | null>(null);
@@ -84,25 +83,21 @@ export function useControllerRemote(): readonly [
   const [error, setError] = useState('');
   const [settingsVisible, setSettingsVisible] = useState(false);
   const handlePaired = useCallback(
-    async (remoteId: string, session: RemoteSessionV2) => {
-      setRemote(session);
+    async (
+      remoteId: string,
+      { controllerToken, ...status }: RemoteSessionV2,
+    ) => {
+      setRemote(status);
       await activateControllerRemote(
         remoteId,
-        session.controllerToken,
-        session.currentRoomId,
+        controllerToken,
+        status.currentRoomId,
       );
     },
     [activateControllerRemote],
   );
   const [
-    {
-      controllerToken,
-      pairingCode,
-      pairing,
-      scanDetected,
-      remoteId,
-      scannerVisible,
-    },
+    { pairingCode, pairing, scanDetected, remoteId, scannerVisible },
     {
       clearCredentials,
       handleScan,
@@ -119,18 +114,11 @@ export function useControllerRemote(): readonly [
     session: controllerRemote,
     setError,
   });
-  const [, readController] = useRequest(loadController, {
-    controllerToken,
-    id: remoteId,
-  });
-  const client = useMemo(
-    () => createRemoteApi(remoteId, controllerToken),
-    [controllerToken, remoteId],
-  );
-  const roomEventsClient = useMemo(
-    () => createRemoteApiV3(remoteId, controllerToken),
-    [controllerToken, remoteId],
-  );
+  const client =
+    !pairing && controllerRemote?.id === remoteId
+      ? controllerRemote.client
+      : null;
+  const [cancelRefresh, startRefresh] = useRequestSignal(client);
   const livePosition = useLivePosition(
     remote?.playbackPositionMs ?? 0,
     remote?.playbackIsPlaying ?? false,
@@ -171,7 +159,7 @@ export function useControllerRemote(): readonly [
       vote,
     },
   ] = useControllerCommands({
-    controllerToken,
+    client,
     livePosition,
     playback,
     remote,
@@ -186,25 +174,12 @@ export function useControllerRemote(): readonly [
       )
     : playlistItems;
 
-  const credentialsKey = `${remoteId}:${controllerToken}:${pairing}`;
-  const credentialsRef = useRef(credentialsKey);
-  const refreshRequestRef = useRef(0);
-  credentialsRef.current = credentialsKey;
-
   const refresh = useCallback(async () => {
-    if (!remoteId || !controllerToken || pairing) return;
+    if (!client) return;
 
-    const requestId = ++refreshRequestRef.current;
-    const result = await readController();
-
-    if (
-      credentialsRef.current !== credentialsKey ||
-      refreshRequestRef.current !== requestId
-    )
-      return;
-
-    // A superseded request has no result to apply.
-    if (!result.data && !result.error) return;
+    const signal = startRefresh();
+    const result = await loadController(client, remoteId, signal);
+    if (signal.aborted) return;
 
     if (!result.data) {
       if (result.error === invalidRemoteError) {
@@ -228,19 +203,7 @@ export function useControllerRemote(): readonly [
     const { remote: nextRemote, snapshot } = result.data;
     setRemote(nextRemote);
 
-    if (controllerRemote?.roomId !== nextRemote.currentRoomId) {
-      await activateControllerRemote(
-        remoteId,
-        controllerToken,
-        nextRemote.currentRoomId,
-      );
-    }
-
-    if (
-      credentialsRef.current !== credentialsKey ||
-      refreshRequestRef.current !== requestId
-    )
-      return;
+    setControllerRoom(remoteId, nextRemote.currentRoomId);
 
     if (!nextRemote.currentRoomId) {
       setRoom(null);
@@ -253,26 +216,24 @@ export function useControllerRemote(): readonly [
 
     if (!snapshot) return;
 
-    setRoom(normalizeMobileRoom(snapshot.room));
-    setPlaylistItems(filterMobilePlaylistItems(snapshot.playlistItems));
+    setRoom(snapshot.room);
+    setPlaylistItems(snapshot.playlistItems);
     synchronizeServerClock(snapshot.playback.serverTimeMs);
-    setPlayback(normalizeMobilePlayback(snapshot.playback));
+    setPlayback(snapshot.playback);
     setError('');
   }, [
-    activateControllerRemote,
+    setControllerRoom,
     clearControllerRemote,
     clearCredentials,
-    controllerRemote?.roomId,
-    controllerToken,
-    credentialsKey,
-    pairing,
+    client,
     remoteId,
-    readController,
+    startRefresh,
   ]);
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    return cancelRefresh;
+  }, [refresh, cancelRefresh]);
 
   const handleRemoteRoomUpdate = useCallback(
     (event: RemoteEventV2) => {
@@ -287,7 +248,7 @@ export function useControllerRemote(): readonly [
     (event: RemoteEventV2) => {
       if (event.origin !== 'machine') return;
 
-      if (event.roomId !== room?.id) void refresh();
+      if (event.roomId !== (room?.id ?? '')) void refresh();
 
       setRemote((current) => {
         if (!current) return current;
@@ -309,11 +270,10 @@ export function useControllerRemote(): readonly [
   );
 
   useRemoteEvents({
-    client,
     controller: true,
     onRoomUpdate: handleRemoteRoomUpdate,
     onStateUpdate: handleRemoteStateUpdate,
-    ...(remoteId && controllerToken && !pairing ? { remoteId } : {}),
+    ...(client && { client, remoteId }),
   });
 
   const roomEventCallbacks = useMemo(
@@ -362,11 +322,9 @@ export function useControllerRemote(): readonly [
     [refresh],
   );
   useRoomEventsV3(
-    controllerToken && !pairing
-      ? remote?.currentRoomId || undefined
-      : undefined,
+    client ? remote?.currentRoomId || undefined : undefined,
     roomEventCallbacks,
-    roomEventsClient,
+    client?.v3,
   );
 
   const disconnect = async () => {
@@ -380,7 +338,7 @@ export function useControllerRemote(): readonly [
 
   return [
     {
-      controllerToken,
+      client,
       error,
       livePosition,
       canResetPosition,

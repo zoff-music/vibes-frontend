@@ -1,17 +1,21 @@
+import type { ApiClient } from '@vibes/api';
 import type {
   PlaybackStateV2,
   PlaylistItem,
   RemoteStatusV2,
   RoomV2,
 } from '@vibes/models';
-import { useMutation } from '@vibes/shared/use-request';
-import { type Dispatch, type SetStateAction, useState } from 'react';
-import { updateController } from '@/requests/update-controller';
-import { updateControllerPlayback } from '@/requests/update-controller-playback';
-import { updateControllerQueue } from '@/requests/update-controller-queue';
+import { useRequest, useRequestSignal } from '@vibes/shared/use-request';
+import { type Dispatch, type SetStateAction, useMemo, useState } from 'react';
+import {
+  changeControllerRoom,
+  resetControllerPosition,
+  updateController,
+} from '@/requests/controller';
+import { skipItem, updatePlayback, updateQueue } from '@/requests/playback';
 
 interface ControllerCommandsOptions {
-  controllerToken: string;
+  client: ApiClient | null;
   livePosition: number;
   playback: PlaybackStateV2 | null;
   remote: RemoteStatusV2 | null;
@@ -33,7 +37,7 @@ export interface ControllerCommandActions {
 }
 
 export function useControllerCommands({
-  controllerToken,
+  client,
   livePosition,
   playback,
   remote,
@@ -43,68 +47,48 @@ export function useControllerCommands({
   setRemote,
 }: ControllerCommandsOptions): readonly [string, ControllerCommandActions] {
   const [nextRoomId, setNextRoomId] = useState('');
-  const [, sendRemoteCommand] = useMutation(updateController, {
-    controllerToken,
-    id: remoteId,
-  });
-  const [, sendPlaybackCommand] = useMutation(updateControllerPlayback, {
-    controllerToken,
-    id: remoteId,
-  });
-  const [, sendQueueCommand] = useMutation(updateControllerQueue, {
-    controllerToken,
-    id: remoteId,
-  });
+  const controller = client ? { client, remoteId } : null;
+  const roomId = room?.id === remote?.currentRoomId ? room?.id : undefined;
+  const player = useMemo(
+    () => (client && roomId ? { id: roomId, controller: client } : null),
+    [client, roomId],
+  );
+  const owner = player ?? client;
+  const [, start] = useRequestSignal(owner);
+  const [, sendPlayback] = useRequest(updatePlayback, owner);
+  const [, sendSkip] = useRequest(skipItem, owner);
+  const [, sendQueue] = useRequest(updateQueue, owner);
 
+  const hasHostAuthority =
+    room?.mode === 'host' &&
+    Boolean(room.userId) &&
+    room.hostId === room.userId;
   const action = async (kind: 'play' | 'pause' | 'skip') => {
-    if (!remote?.currentRoomId) return;
-
-    if (kind === 'skip') {
-      const result = await sendPlaybackCommand({
-        intent: 'skip',
-        roomId: remote.currentRoomId,
-      });
-
-      if (result.error) setError(result.error);
-
+    if (!player || !controller) return;
+    if (kind === 'skip' || hasHostAuthority) {
+      const result =
+        kind === 'skip'
+          ? await sendSkip(player)
+          : await sendPlayback(player, kind, undefined);
+      if (result) setError(result.error);
       return;
     }
-
-    const hasHostAuthority =
-      room?.mode === 'host' &&
-      Boolean(room.userId) &&
-      room.hostId === room.userId;
-
-    if (hasHostAuthority) {
-      const result = await sendPlaybackCommand({
-        action: kind,
-        intent: 'update',
-        roomId: remote.currentRoomId,
-      });
-
-      if (result.error) setError(result.error);
-
-      return;
-    }
-
+    const signal = start();
     const isPlaying = kind === 'play';
-    const result = await sendRemoteCommand({
-      intent: 'remoteState',
-      request: {
+    const error = await updateController(
+      controller,
+      {
         currentPlaylistItemId: playback?.currentPlaylistItem?.id ?? '',
         playbackIsPlaying: isPlaying,
         playbackPositionMs: livePosition,
       },
-    });
-
-    if (result.error) {
-      setError(result.error);
-
-      return;
-    }
-
+      signal,
+    );
+    if (signal.aborted) return;
+    setError(error);
+    if (error) return;
     setRemote((current) =>
-      current
+      current?.id === remoteId && current.currentRoomId === player.id
         ? {
             ...current,
             playbackIsPlaying: isPlaying,
@@ -113,106 +97,56 @@ export function useControllerCommands({
           }
         : current,
     );
-    setError('');
   };
 
-  const vote = async (playlistItem: PlaylistItem) => {
-    if (!remote?.currentRoomId) return;
-
-    const result = await sendQueueCommand({
-      intent: 'vote',
-      roomId: remote.currentRoomId,
-      playlistItemId: playlistItem.id,
-    });
-
-    if (result.error) setError(result.error);
-  };
-
-  const remove = async (playlistItem: PlaylistItem) => {
-    if (!remote?.currentRoomId) return;
-
-    const result = await sendQueueCommand({
-      intent: 'remove',
-      roomId: remote.currentRoomId,
-      playlistItemId: playlistItem.id,
-    });
-
-    if (result.error) setError(result.error);
+  const queue = async (action: 'vote' | 'remove', item: PlaylistItem) => {
+    if (!player) return;
+    const result = await sendQueue(player, action, item.id);
+    if (result) setError(result.error);
   };
 
   const seek = async (positionMs: number) => {
-    if (!remote?.currentRoomId) return;
-    if (room?.mode === 'host' && (!room.userId || room.hostId !== room.userId))
-      return;
-
-    const result = await sendPlaybackCommand({
-      action: 'seek',
-      intent: 'update',
-      positionMs,
-      roomId: remote.currentRoomId,
-    });
-
-    if (result.error) setError(result.error);
+    if (!player || (room?.mode === 'host' && !hasHostAuthority)) return;
+    const result = await sendPlayback(player, 'seek', positionMs);
+    if (result) setError(result.error);
   };
 
   const resetPosition = async () => {
-    if (!remote?.currentRoomId || !playback?.currentPlaylistItem) return;
-
-    if (room?.mode === 'host' && room.hostId === room.userId) return;
-
-    const result = await sendRemoteCommand({
-      intent: 'resetPosition',
-      roomId: remote.currentRoomId,
-    });
-
-    if (result.error) {
-      setError(result.error);
-
+    if (
+      !player ||
+      !controller ||
+      !playback?.currentPlaylistItem ||
+      hasHostAuthority
+    )
       return;
-    }
-
-    setError('');
+    const signal = start();
+    const error = await resetControllerPosition(controller, player.id, signal);
+    if (!signal.aborted) setError(error);
   };
 
   const changeRoom = async () => {
-    const normalizedRoomId = nextRoomId.trim();
-
-    if (!normalizedRoomId) {
+    if (!controller) return;
+    const name = nextRoomId.trim();
+    if (!name) {
       setError('Enter the room name to control.');
-
       return;
     }
-
-    const result = await sendRemoteCommand({
-      intent: 'changeRoom',
-      roomId: normalizedRoomId,
-    });
-
-    if (result.error) {
-      setError(result.error);
-
-      return;
-    }
-
-    setNextRoomId('');
+    const signal = start();
+    const error = await changeControllerRoom(controller, name, signal);
+    if (signal.aborted) return;
+    setError(error);
+    if (!error) setNextRoomId('');
   };
 
   const setPartyMode = async (enabled: boolean) => {
-    if (!room || remote?.currentRoomId !== room.id) return;
-
-    const result = await sendRemoteCommand({
-      intent: 'partyMode',
-      roomId: room.id,
-      enabled,
-    });
-
-    if (result.error) {
-      setError(result.error);
-
-      return;
-    }
-
-    setError('');
+    if (!player || !controller) return;
+    const signal = start();
+    const error = await updateController(
+      controller,
+      { roomId: player.id, partyMode: enabled },
+      signal,
+    );
+    if (!signal.aborted) setError(error);
   };
 
   return [
@@ -220,12 +154,12 @@ export function useControllerCommands({
     {
       action,
       changeRoom,
-      remove,
+      remove: (item) => queue('remove', item),
       resetPosition,
       seek,
       setNextRoomId,
       setPartyMode,
-      vote,
+      vote: (item) => queue('vote', item),
     },
   ];
 }

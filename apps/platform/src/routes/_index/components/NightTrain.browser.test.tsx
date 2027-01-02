@@ -63,7 +63,7 @@ function mount(
         data={{
           roomDiscovery: {
             tab: 'public',
-            publicPage: { rooms: [], from: 0, to: 0, total: 0, count: 0 },
+            publicRooms: [],
             library: {
               from: 0,
               entries: [],
@@ -94,20 +94,6 @@ afterEach(() => {
   root.remove();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
-});
-
-it('keeps the web skyline out of the desktop shell without losing room entry', ({
-  onTestFinished,
-}) => {
-  document.documentElement.dataset.shell = 'desktop';
-  onTestFinished(() => {
-    delete document.documentElement.dataset.shell;
-  });
-  mount();
-  expect(root.querySelector('.night-city')).toBeNull();
-  expect(
-    page.getByRole('region', { name: 'Join a room' }).element(),
-  ).toBeTruthy();
 });
 
 it('aligns the headline and room entry with the room list at every screen size', async () => {

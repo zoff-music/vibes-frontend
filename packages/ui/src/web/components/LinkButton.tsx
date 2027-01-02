@@ -1,4 +1,3 @@
-import { Link, type LinkProps } from '@kasperrt/smolter/preact';
 import { forwardRef } from 'preact/compat';
 import type {
   ButtonContentAlignment,
@@ -7,10 +6,13 @@ import type {
   ButtonVariant,
 } from './Button';
 import { buttonClassName } from './buttonStyles';
+import {
+  NavigationLink as Link,
+  type NavigationLinkProps,
+} from './NavigationLink';
 
 export interface LinkButtonProps
-  extends Omit<LinkProps, 'className' | 'style'> {
-  to: NonNullable<LinkProps['to']>;
+  extends Omit<NavigationLinkProps, 'className' | 'style'> {
   className?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;

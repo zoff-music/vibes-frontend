@@ -4,9 +4,7 @@ import { join, relative } from 'node:path/posix';
 const webApps = ['admin', 'cast', 'platform'];
 const nativeApps = ['desktop', 'mobile', 'tv'];
 const smolter = '@kasperrt/smolter';
-const webRouteSourceDirectories = webApps.map((app) =>
-  app === 'cast' ? 'apps/cast' : `apps/${app}/src`,
-);
+const webRouteSourceDirectories = webApps.map((app) => `apps/${app}/src`);
 const nativeSourceDirectories = nativeApps.map((app) => `apps/${app}/src`);
 const literalRequestCallPattern =
   /\.[ \t]*(?:delete|get|patch|post|put|roomExists)[ \t]*\([ \t\r\n]*['"]\//;
@@ -31,7 +29,9 @@ function hasClientRequestCall(source) {
   if (literalRequestCallPattern.test(source)) return true;
 
   if (
-    /\b(?:getDesktopRelease|getProviders|searchProvider)\s*\(/.test(source) ||
+    /\b(?:getDesktopRelease|getProviders|searchProvider|readRoomSession|getRoomSummaries|executeRoomCommand|recordMeasurement)\s*\(/.test(
+      source,
+    ) ||
     /\bplausibleClient(?:\.(?:trackPlayback|trackPageview)|\[[^\]]+\])\s*\(/.test(
       source,
     )
@@ -178,8 +178,38 @@ for (const file of listSourceFiles('packages/api/src')) {
   }
 }
 
+function checkWebRoutes(directory, files) {
+  const entries = new Set();
+  for (const file of files) {
+    if (!file.startsWith(`${directory}/`)) continue;
+    const [name, ...parts] = relative(directory, file).split('/');
+    if (!parts.length) {
+      violations.push(`${file}: put each route in its own flat directory`);
+      continue;
+    }
+    const entry = join(directory, name, 'route.tsx');
+    entries.add(entry);
+    if (/\/route\.[cm]?[jt]sx?$/.test(file) && file !== entry)
+      violations.push(
+        `${file}: keep route.tsx directly under a flat route directory`,
+      );
+    if (
+      parts.length === 1 &&
+      routeDataModulePattern.test(file) &&
+      !file.endsWith('.ts')
+    )
+      violations.push(`${file}: keep route data modules in .ts files`);
+  }
+  for (const entry of entries) {
+    if (!files.has(entry))
+      violations.push(`${entry}: missing route entrypoint`);
+  }
+}
+
 for (const sourceDirectory of webRouteSourceDirectories) {
-  for (const file of listSourceFiles(sourceDirectory)) {
+  const files = new Set(listSourceFiles(sourceDirectory));
+  checkWebRoutes(join(sourceDirectory, 'routes'), files);
+  for (const file of files) {
     const repositoryPath = relative('.', file);
     const source = readFileSync(file, 'utf8');
     checkTransport(repositoryPath, source);
@@ -215,8 +245,8 @@ for (const sourceDirectory of nativeSourceDirectories) {
     const repositoryPath = relative('.', file);
     const source = readFileSync(file, 'utf8');
     checkTransport(repositoryPath, source);
-    const isRequestModule = /^apps\/(mobile|tv)\/src\/requests\//.test(
-      repositoryPath,
+    const isRequestModule = repositoryPath.startsWith(
+      `${sourceDirectory}/requests/`,
     );
     const isApiConstructionModule =
       /^apps\/(?:(?:mobile|tv)\/src\/lib|tv\/src\/tizen)\/api\.ts$/.test(
@@ -225,7 +255,10 @@ for (const sourceDirectory of nativeSourceDirectories) {
     if (
       repositoryPath.includes('/routes/') ||
       source.includes(smolter) ||
-      source.includes('virtual:smolter/')
+      source.includes('virtual:smolter/') ||
+      /\buse(?:Fetcher|LoaderData|ActionData|RouteLoaderData|Revalidator)\s*(?:<|\()/.test(
+        source,
+      )
     ) {
       violations.push(
         `${repositoryPath}: native apps use platform navigation without Smolter or a second route tree`,
@@ -261,6 +294,16 @@ for (const sourceDirectory of nativeSourceDirectories) {
         `${repositoryPath}: native API clients must be constructed in the app API module`,
       );
     }
+  }
+}
+
+for (const directory of ['packages/ui/src', 'packages/shared/src']) {
+  for (const file of listSourceFiles(directory)) {
+    if (file.includes('.test.')) continue;
+    const source = readFileSync(file, 'utf8');
+    checkTransport(file, source);
+    if (hasClientRequestCall(source) || requestFactoryPattern.test(source))
+      violations.push(`${file}: keep REST calls in app data modules`);
   }
 }
 

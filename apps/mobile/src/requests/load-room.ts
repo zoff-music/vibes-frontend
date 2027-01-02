@@ -1,22 +1,32 @@
 import { createRoomPlaybackRequests, createRoomReadRequests } from '@vibes/api';
-import type { RoomSnapshot } from '@vibes/models';
-import type { RequestArgs, RequestResult } from '@vibes/shared/requests';
-import { getRequestErrorMessage, mobileApi } from '@/lib/api';
+import type { RoomSnapshot, RoomV2 } from '@vibes/models';
+import type { RequestResult } from '@vibes/shared/requests';
+import {
+  getRemoteRequestErrorMessage,
+  getRequestErrorMessage,
+  mobileApi,
+} from '@/lib/api';
 import { normalizeMobileSnapshot } from '@/lib/mobile-content';
 
-const readRequests = createRoomReadRequests(mobileApi);
-const playbackRequests = createRoomPlaybackRequests(mobileApi);
+interface RoomOptions {
+  resolved?: RoomV2;
+  controller?: typeof mobileApi;
+}
 
-export async function loadRoom({
-  params,
-  signal,
-}: RequestArgs): Promise<RequestResult<RoomSnapshot>> {
-  const roomId = params.id;
-
-  if (!roomId) return { data: null, error: 'A room is required.' };
-
+// The resolver and successful sign-in already supply the room. Only a
+// refresh or a paired controller needs a separate read for the same data.
+export async function loadRoom(
+  roomId: string,
+  signal: AbortSignal,
+  { resolved, controller }: RoomOptions = {},
+): Promise<RequestResult<RoomSnapshot>> {
+  const client = controller ?? mobileApi;
+  const readRequests = createRoomReadRequests(client);
+  const playbackRequests = createRoomPlaybackRequests(client);
   const [roomResult, playlistItemsResult, playbackResult] = await Promise.all([
-    readRequests.fetchRoom(roomId, { signal }),
+    resolved
+      ? ([null, resolved] as const)
+      : readRequests.fetchRoom(roomId, { signal }),
     readRequests.fetchPlaylistItems(roomId, { signal }),
     playbackRequests.fetchPlayback(roomId, { signal }),
   ]);
@@ -30,7 +40,17 @@ export async function loadRoom({
   ) {
     return {
       data: null,
-      error: await getRequestErrorMessage(error, 'Could not refresh room.'),
+      error: controller
+        ? await getRemoteRequestErrorMessage(
+            error,
+            'Controlled room is unavailable.',
+          )
+        : await getRequestErrorMessage(
+            error,
+            resolved
+              ? 'Could not open that room. Check the room name and try again.'
+              : 'Could not refresh room.',
+          ),
     };
   }
 

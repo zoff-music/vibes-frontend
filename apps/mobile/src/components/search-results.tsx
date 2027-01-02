@@ -22,9 +22,8 @@ export function SearchResults({
   return (
     <View>
       {results.map((result, index) => {
-        const durationSeconds = result.duration
-          ? parseISODuration(result.duration)
-          : 0;
+        const durationSeconds =
+          result.durationSeconds ?? parseISODuration(result.duration);
 
         return (
           <View
@@ -37,6 +36,7 @@ export function SearchResults({
             <Pressable
               accessibilityLabel={`Add ${result.title}`}
               className="min-h-18 min-w-0 flex-1 flex-row items-center gap-3 rounded-3xl p-3 active:opacity-80"
+              disabled={loading}
               onPress={() => void onAdd(result)}
             >
               <View className="h-12 w-16 overflow-hidden rounded-lg bg-black">

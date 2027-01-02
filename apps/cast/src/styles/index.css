@@ -1,10 +1,10 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "@vibes/tailwind/theme.css";
-@import "@vibes/tailwind/fonts.css";
+@import "@vibes/ui/shared/fonts.css";
+@import "@vibes/ui/web/receiver.css";
+@source "../";
 
 @config "@vibes/tailwind/cast-config";
-@source "../../../../packages/ui/src/web";
-@source "../../../../packages/ui/src/shared";
 
 @layer base {
   :root,

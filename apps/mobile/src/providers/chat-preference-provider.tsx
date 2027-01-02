@@ -1,43 +1,32 @@
-import { useMutation } from '@vibes/shared/use-request';
 import {
   createContext,
   type PropsWithChildren,
   useContext,
-  useEffect,
-  useState,
+  useMemo,
 } from 'react';
-import { useInitialData } from '@/providers/initial-data-provider';
-import { updateChatPreference } from '@/requests/update-chat-preference';
+import { useStoredPreference } from '@/hooks/use-stored-preference';
+import { chatPreferenceStorageKey } from '@/lib/storage-keys';
+import { useStartupPreferences } from '@/providers/startup-preferences';
 
 interface ChatPreference {
   enabled: boolean;
-  loaded: boolean;
   warning: string;
   setEnabled: (enabled: boolean) => Promise<void>;
 }
 const Context = createContext<ChatPreference | null>(null);
 
 export function ChatPreferenceProvider({ children }: PropsWithChildren) {
-  const data = useInitialData().chat;
-  const [, saveChatPreference] = useMutation(updateChatPreference);
-  const [enabled, setValue] = useState(false);
-  const [warning, setWarning] = useState('');
-  useEffect(() => {
-    if (data) setValue(data.enabled);
-  }, [data]);
-  const setEnabled = async (next: boolean) => {
-    setValue(next);
-    const result = await saveChatPreference({ enabled: next });
-    setWarning(result.error || result.data?.warning || '');
-  };
-
-  return (
-    <Context.Provider
-      value={{ enabled, loaded: Boolean(data), warning, setEnabled }}
-    >
-      {children}
-    </Context.Provider>
+  const { chat } = useStartupPreferences();
+  const [{ value: enabled, warning }, setEnabled] = useStoredPreference(
+    chatPreferenceStorageKey,
+    chat,
+    'Chat preference changed for this session, but could not be saved.',
   );
+  const value = useMemo(
+    () => ({ enabled, warning, setEnabled }),
+    [enabled, warning, setEnabled],
+  );
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
 export function useChatPreference() {

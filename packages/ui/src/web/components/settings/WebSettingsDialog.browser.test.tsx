@@ -1,4 +1,4 @@
-import '@vibes/tailwind/styles.css';
+import '../../styles.css';
 import { useChatPreferenceStore } from '@vibes/shared/chatPreferenceStore';
 import { useThemeStore } from '@vibes/shared/themeStore';
 import { hydrate, render } from 'preact';

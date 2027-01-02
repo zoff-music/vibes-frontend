@@ -21,7 +21,7 @@ Open `http://localhost:3003/casting/receiver/` for local development.
 
 ### Build and data flow
 
-Vite bundles `client.tsx`. The receiver runs in the Cast runtime. The
+Vite bundles `src/entry.client.tsx`. The receiver runs in the Cast runtime. The
 production server in `server/index.ts` uses `@vibes/serve` to serve the
 static bundle and inject runtime configuration.
 

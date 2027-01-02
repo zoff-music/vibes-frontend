@@ -227,16 +227,17 @@ export function RemoteControl({
                 </View>
               }
             />
-            <RoomSettingsSheet
-              key={`${controller.remoteId}:${room.id}`}
-              controllerToken={controller.controllerToken}
-              providers={providers}
-              remoteId={controller.remoteId}
-              room={room}
-              visible={controller.settingsVisible}
-              onClose={() => controllerActions.setSettingsVisible(false)}
-              onUpdated={controllerActions.refresh}
-            />
+            {controller.client && (
+              <RoomSettingsSheet
+                key={`${controller.remoteId}:${room.id}`}
+                controller={controller.client}
+                providers={providers}
+                room={room}
+                visible={controller.settingsVisible}
+                onClose={() => controllerActions.setSettingsVisible(false)}
+                onUpdated={controllerActions.refresh}
+              />
+            )}
           </>
         )}
         {!room && <Empty>Choose a room for the controlled machine.</Empty>}

@@ -27,7 +27,12 @@ export default defineConfig({
     projects: [
       ...owners.map((owner) => ({
         root,
-        resolve: { alias: aliases },
+        resolve: {
+          alias: [
+            ...aliases,
+            { find: /^@\//, replacement: `${root}${owner}/src/` },
+          ],
+        },
         oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
         test: {
           name: owner.split('/')[1],
@@ -35,6 +40,7 @@ export default defineConfig({
           exclude: [
             '**/node_modules/**',
             'apps/admin/src/**/*.browser.test.tsx',
+            'apps/desktop/src/**/*.browser.test.tsx',
             'apps/platform/src/**/*.browser.test.tsx',
             'apps/tv/src/**/*.browser.test.tsx',
             'packages/tracker/src/**/*.browser.test.tsx',
@@ -46,7 +52,7 @@ export default defineConfig({
           testTimeout: 60_000,
           hookTimeout: 30_000,
           restoreMocks: true,
-          setupFiles: ['./packages/shared/tests/setup.ts'],
+          setupFiles: ['./vitest.setup.ts'],
         },
       })),
       ...(['chromium', 'webkit'] as const).map((browser) => ({
@@ -59,20 +65,27 @@ export default defineConfig({
             'packages/ui/tests/route-transition.integration.test.ts',
           ],
           env: { PLAYER_BROWSER: browser },
-          setupFiles: ['./packages/shared/tests/setup.ts'],
+          setupFiles: ['./vitest.setup.ts'],
           testTimeout: 240_000,
           hookTimeout: 30_000,
           maxConcurrency: 4,
         },
       })),
-      ...['apps/platform', 'apps/admin', 'packages/tracker'].map((owner) => ({
+      ...[
+        'apps/platform',
+        'apps/admin',
+        'apps/desktop',
+        'packages/tracker',
+      ].map((owner) => ({
         root,
         plugins: [tailwindcss()],
         optimizeDeps: {
           include: [
             'preact/test-utils',
             'preact/compat',
-            '@kasperrt/smolter/utils',
+            ...(owner === 'apps/platform' || owner === 'apps/admin'
+              ? ['@kasperrt/smolter/utils']
+              : []),
           ],
           exclude: ['zustand/middleware'],
         },
@@ -86,7 +99,7 @@ export default defineConfig({
         test: {
           name: `${owner.split('/')[1]}-browser`,
           include: [`${owner}/src/**/*.browser.test.tsx`],
-          setupFiles: ['./packages/shared/tests/setup.browser.ts'],
+          setupFiles: ['./vitest.setup.browser.ts'],
           browser: {
             enabled: true,
             headless: true,
@@ -95,7 +108,6 @@ export default defineConfig({
           },
         },
       })),
-      // Desktop CI only checks out its own app, Platform and the packages.
       ...owners
         .map((owner) => `./${owner}/vitest.config.mts`)
         .filter((file) => existsSync(new URL(file, import.meta.url))),

@@ -1,13 +1,13 @@
 import { useFetcher, useURLLocation } from '@kasperrt/smolter/preact';
-import { useEffect, useRef, useState } from 'preact/compat';
-import { useAutoRejoinStore } from '../../../stores/autoRejoinStore';
-import { usePersistentPlayerStore } from '../../../stores/persistentPlayerStore';
-import { homeSettingsTab } from '../../../utils/homePanel';
-import { getPreviousPath } from '../../../utils/navigationHistory';
 import {
   clearRoomReminder,
   readRoomReminder,
-} from '../../../utils/roomReminder';
+  useAutoRejoinStore,
+  usePersistentPlayerStore,
+} from '@vibes/shared/room-library';
+import { useEffect, useRef, useState } from 'preact/compat';
+import { homeSettingsTab } from '../../../utils/homePanel';
+import { getPreviousPath } from '../../../utils/navigationHistory';
 import type { clientLoader } from '../../resources.recents/clientLoader';
 import { ReturnToRoomCard } from './ReturnToRoomCard';
 

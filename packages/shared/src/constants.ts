@@ -16,6 +16,7 @@ export function resolvePlaylistItemThumbnail(
   );
 }
 
+export const ROOM_PREVIEW_LIMIT = 6;
 export const PUBLIC_ROOM_PAGE_SIZE = 12;
 
 export function resolvePlaylistItemArtwork(value?: string): string {

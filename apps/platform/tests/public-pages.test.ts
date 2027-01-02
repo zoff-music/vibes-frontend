@@ -349,7 +349,7 @@ it.each([
   expect(pageLinks(html, path)).toContain(new URL(target, origin).href);
 });
 
-it.each(['/library', '/callback', '/remotes/join'])(
+it.each(['/callback', '/remotes/join'])(
   'excludes the operational page %s from search',
   async (path) => {
     const response = await build.default(new Request(origin + path));
@@ -436,6 +436,107 @@ it('assigns at the server on the first request and skips the cookie for privacy 
   );
   expect(optedOut.headers.has('Set-Cookie')).toBe(false);
   expect(await optedOut.json()).toMatchObject({ startVariant: '' });
+});
+
+it('renders a ranked preview on Home and paginates only on the Rooms page', async () => {
+  const apiOrigin = 'https://preview-api.example.test';
+  vi.stubEnv('VITE_API_URL_INTERNAL', apiOrigin);
+  const rooms = Array.from(
+    { length: 27 },
+    (_, index): PublicRoomV3 => ({
+      id: `rank-${index}`,
+      name: `Rank ${index}`,
+      roomType: 'MUSIC',
+      listenerCount: 50 - index,
+      playlistItemCount: 5,
+    }),
+  );
+  const ranges: string[] = [];
+  const fallback = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    async (input: RequestInfo | URL, options?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (!url.pathname.endsWith('/rooms/public'))
+        return fallback(input, options);
+      const from = Number(url.searchParams.get('from'));
+      const to = Number(url.searchParams.get('to'));
+      ranges.push(`${from}-${to}`);
+      const visible = rooms.slice(from, to + 1);
+      return Response.json({
+        rooms: visible,
+        from,
+        to,
+        count: visible.length,
+        total: rooms.length,
+      });
+    },
+  );
+  const home = await (
+    await build.default(new Request(`${origin}/?from=12`))
+  ).text();
+  expect(ranges).toEqual(['0-5']);
+  expect(
+    pageLinks(home, '/').filter((link) => link.startsWith(`${origin}/rank-`)),
+  ).toEqual(rooms.slice(0, 6).map(({ id }) => `${origin}/${id}`));
+  expect(home).toContain('aria-label="See all rooms"');
+  expect(home).not.toContain('aria-label="Room pages"');
+  const path = '/rooms/explore?from=12';
+  const explore = await (
+    await build.default(new Request(origin + path))
+  ).text();
+  expect(ranges).toEqual(['0-5', '12-23']);
+  expect(explore).toContain('aria-label="Public room pages"');
+  expect(pageLinks(explore, path)).toContain(`${origin}/rooms/explore?from=24`);
+});
+
+it('requests six saved summaries on Home and a full first page on Rooms', async () => {
+  const ids = Array.from({ length: 25 }, (_, index) => `saved-${index}`);
+  const cookie = [
+    `zoff-room-library=${ids.map((id) => `rf:${id}`).join('|')}`,
+    'zoff-room-tab-music=favourites',
+    'zoff-room-tab-explore=favourites',
+  ].join('; ');
+  const requests: string[][] = [];
+  const fallback = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    async (input: RequestInfo | URL, options?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (!url.pathname.endsWith('/rooms')) return fallback(input, options);
+      const selected = url.searchParams.get('ids')?.split(',') ?? [];
+      requests.push(selected);
+      const rooms = selected.map(
+        (id): PublicRoomV3 => ({
+          id,
+          name: id,
+          roomType: 'MUSIC',
+          listenerCount: 3,
+          playlistItemCount: 4,
+        }),
+      );
+      return Response.json({
+        rooms,
+        from: 0,
+        to: rooms.length - 1,
+        total: rooms.length,
+        count: rooms.length,
+      });
+    },
+  );
+  const render = async (path: string) =>
+    (
+      await build.default(new Request(origin + path, { headers: { cookie } }))
+    ).text();
+  const home = await render('/');
+  expect(requests).toEqual([ids.slice(0, 6)]);
+  expect(pageLinks(home, '/')).toContain(`${origin}/saved-5`);
+  expect(pageLinks(home, '/')).not.toContain(`${origin}/saved-6`);
+  expect(home).not.toContain('aria-label="Room pages"');
+  const explore = await render('/rooms/explore');
+  expect(requests).toEqual([ids.slice(0, 6), ids.slice(0, 12)]);
+  expect(pageLinks(explore, '/rooms/explore')).toContain(`${origin}/saved-11`);
+  expect(explore).toContain('aria-label="Room pages"');
 });
 
 it('sets the group on first client navigation and reuses it for a full reload', async () => {

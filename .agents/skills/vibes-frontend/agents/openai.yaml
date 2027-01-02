@@ -1,4 +1,4 @@
 interface:
   display_name: "Vibes Frontend"
   short_description: "Build and review every Vibes frontend target"
-  default_prompt: "Use $vibes-frontend to implement or review this change with Smolter loaders/actions on Platform, Cast and Admin and stock native APIs on Mobile, TV and Desktop."
+  default_prompt: "Use $vibes-frontend to implement or review this change with independent apps sharing code only through packages, Smolter loaders/actions on Platform, Cast and Admin and stock native APIs on Mobile, TV and Desktop."

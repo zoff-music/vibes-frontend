@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-export function useAppResume(onResume: () => void) {
+export function useAppResume(onResume: (() => void) | null) {
   useEffect(() => {
+    if (!onResume) return;
     let previousState = AppState.currentState;
     const subscription = AppState.addEventListener('change', (nextState) => {
       const resumed =

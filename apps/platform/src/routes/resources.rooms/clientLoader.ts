@@ -4,59 +4,56 @@ import {
   createPublicRoomPageRequest,
   getRoomSummaries,
 } from '@vibes/api';
-import type { PublicRoomResultV3 } from '@vibes/models';
-import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
-import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
-import {
-  discoveryRoomType,
-  type RoomDiscoveryData,
-  roomPageOffset,
-  roomTabPreference,
-  selectRoomDiscoveryTab,
-} from '../../utils/roomDiscovery';
+import { ROOM_PREVIEW_LIMIT } from '@vibes/shared/constants';
 import {
   libraryCookie,
   roomLibraryPage,
   savedRooms,
-} from '../../utils/roomLibrary';
+  useRoomLibraryStore,
+} from '@vibes/shared/room-library';
+import { ROOM_PREVIEW_SEARCH } from '../../constants/roomDiscovery';
+import {
+  discoveryRoomType,
+  type RoomDiscoveryData,
+  roomTabPreference,
+  selectRoomDiscoveryTab,
+} from '../../utils/roomDiscovery';
 
 const getPublicRooms = createPublicRoomPageRequest(apiV3);
 
 export async function clientLoader({
   request,
-  params,
 }: ClientLoaderFunctionArgs): Promise<RoomDiscoveryData> {
   const url = new URL(request.url);
-  const paging = url.pathname === '/resources/rooms';
-  const from = paging ? roomPageOffset(url.searchParams.get('from')) : 0;
-  const roomType = discoveryRoomType(request, params.experience);
+  const discover = url.pathname === '/resources/rooms';
+  const roomType = discoveryRoomType(url.searchParams);
   const cookie = libraryCookie();
   const entries = savedRooms(useRoomLibraryStore.getState().rooms);
   const preference = roomTabPreference(cookie, roomType);
-  let publicPage: PublicRoomResultV3 | null = null;
-  if (paging || !preference || preference === 'public') {
+  let publicRooms: RoomDiscoveryData['publicRooms'] = null;
+  if (discover || !preference || preference === 'public') {
     const [error, result] = await getPublicRooms(
-      { live: false, from, to: from + PUBLIC_ROOM_PAGE_SIZE - 1 },
+      ROOM_PREVIEW_SEARCH,
       { signal: request.signal },
-      paging && url.searchParams.get('intent') === 'prefetch',
+      discover && url.searchParams.get('intent') === 'prefetch',
     );
-    if (!error) publicPage = result;
+    if (!error) publicRooms = result.rooms.slice(0, ROOM_PREVIEW_LIMIT);
   }
-  const tab = paging
+  const tab = discover
     ? 'public'
     : selectRoomDiscoveryTab(
         cookie,
         entries.some((room) => room.recent),
-        Boolean(publicPage?.count),
+        Boolean(publicRooms?.length),
         roomType,
       );
   const page = roomLibraryPage(
     { entries },
-    { tab, publicRooms: publicPage?.rooms },
+    { tab, publicRooms, preview: true },
   );
   const details =
     tab === 'public'
       ? { rooms: [], failed: false }
       : await getRoomSummaries(apiV3, page.entries, request.signal);
-  return { tab, publicPage, library: { ...page, ...details } };
+  return { tab, publicRooms, library: { ...page, ...details } };
 }

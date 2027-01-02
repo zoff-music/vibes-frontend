@@ -24,7 +24,7 @@ import {
   useQueueStore,
   useRoomStore,
 } from '@vibes/shared';
-import { usePageActivity } from '@vibes/ui/web';
+import { usePageActivity } from '@vibes/ui/web/smolter';
 import {
   type ChangeEvent,
   useCallback,

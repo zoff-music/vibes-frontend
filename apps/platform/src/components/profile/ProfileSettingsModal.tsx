@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'preact/compat';
 import type { loader as compactLoader } from '../../root/compact/loader';
 import { homeSettingsTab } from '../../utils/homePanel';
 import { isRemotePath } from '../../utils/platformPaths';
-import { WebSettings } from '../desktop/WebSettings';
+import { WebSettings } from '../settings/WebSettings';
 
 interface ProfileSettingsModalProps {
   isOpen: boolean;

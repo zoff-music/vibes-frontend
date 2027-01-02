@@ -1,4 +1,4 @@
-import '@vibes/tailwind/styles.css';
+import '../styles.css';
 import type { PlaybackStateV2 } from '@vibes/models';
 import { PlaybackActivityProvider, usePlaybackStore } from '@vibes/shared';
 import { hydrate, render } from 'preact';

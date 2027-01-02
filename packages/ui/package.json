@@ -5,6 +5,14 @@
   "types": "./src/web/index.ts",
   "exports": {
     "./web": "./src/web/index.ts",
+    "./web/styles.css": "./src/web/styles.css",
+    "./web/provider.css": "./src/web/provider.css",
+    "./web/receiver.css": "./src/web/receiver.css",
+    "./web/embed.css": "./src/web/embed.css",
+    "./web/smolter": "./src/web/smolter.ts",
+    "./web/assets/logo-header.webp": "./src/web/assets/logo-header.webp",
+    "./web/assets/logo-header-48.webp": "./src/web/assets/logo-header-48.webp",
+    "./web/assets/logo-header-128.webp": "./src/web/assets/logo-header-128.webp",
     "./web/icons": "./src/web/icons/index.tsx",
     "./web/components/ExplicitBadge": "./src/web/components/ExplicitBadge.tsx",
     "./web/components/ProviderAttributionMark": "./src/web/components/ProviderAttributionMark.tsx",
@@ -15,15 +23,22 @@
     "./web/player/SoundCloudPlayer": "./src/web/player/SoundCloudPlayer.tsx",
     "./web/player/VideoPlayer": "./src/web/player/VideoPlayer.tsx",
     "./web/player/youtube": "./src/web/player/youtube.ts",
+    "./native/sources.css": "./src/native/sources.css",
     "./native": "./src/native/index.ts",
+    "./scripts/emoji-catalogue": "./scripts/emoji-catalogue.mts",
     "./shared/emoji-picker": "./src/shared/emoji-picker.ts",
     "./shared": "./src/shared/index.ts",
+    "./shared/fonts.css": "./src/shared/assets/fonts/fonts.css",
     "./shared/fonts/MSW98UI-Regular.woff2": "./src/shared/assets/fonts/MSW98UI-Regular.woff2",
     "./shared/fonts/MSW98UI-Regular-latin.woff2": "./src/shared/assets/fonts/MSW98UI-Regular-latin.woff2",
     "./shared/fonts/MSW98UI-Bold-latin.woff2": "./src/shared/assets/fonts/MSW98UI-Bold-latin.woff2",
     "./shared/fonts/MSW98UI-Regular.ttf": "./src/shared/assets/fonts/MSW98UI-Regular.ttf",
     "./shared/fonts/MSW98UI-Bold.ttf": "./src/shared/assets/fonts/MSW98UI-Bold.ttf",
-    "./shared/fonts/MSW98UI-Bold.woff2": "./src/shared/assets/fonts/MSW98UI-Bold.woff2"
+    "./shared/fonts/MSW98UI-Bold.woff2": "./src/shared/assets/fonts/MSW98UI-Bold.woff2",
+    "./web/room": "./src/web/room/index.ts",
+    "./web/room/RoomSettings": "./src/web/room/components/RoomSettings.tsx",
+    "./web/components/PartyScreenJoinCard": "./src/web/components/PartyScreenJoinCard.tsx",
+    "./web/components/DeviceSelector": "./src/web/components/DeviceSelector.tsx"
   },
   "sideEffects": false,
   "license": "MIT",
@@ -34,6 +49,7 @@
     "test:watch": "pnpm --workspace-root exec vitest --project ui --project ui-browser --project ui-browser-touch"
   },
   "peerDependencies": {
+    "@kasperrt/smolter": "catalog:",
     "expo-image": "~58.0.19",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -45,29 +61,35 @@
     "react-native-youtube-iframe": "2.4.1"
   },
   "peerDependenciesMeta": {
+    "@kasperrt/smolter": {
+      "optional": true
+    },
     "react-dom": {
       "optional": true
     }
   },
   "dependencies": {
-    "@kasperrt/smolter": "catalog:",
+    "@vibes/api": "workspace:*",
     "@vibes/models": "workspace:*",
     "@vibes/shared": "workspace:*",
+    "@vibes/tailwind": "workspace:*",
     "d3": "^7.9.2",
     "emojibase-data": "18.0.0",
     "escape-html": "1.0.3",
     "framer-motion": "15.0.3",
-    "preact": "11.3.0"
+    "preact": "11.3.0",
+    "qrcode.react": "4.2.0",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@kasperrt/smolter": "catalog:",
     "@react-native/metro-config": "0.88.1",
     "@tailwindcss/vite": "catalog:",
     "@types/d3": "^7.4.3",
     "@types/escape-html": "^1.0.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vibes/tailwind": "workspace:*",
     "@vitest/browser-playwright": "5.1.2",
     "expo": "~58.1.3",
     "expo-image": "~58.0.19",

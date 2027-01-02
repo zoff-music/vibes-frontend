@@ -1,0 +1,4 @@
+@import "@vibes/tailwind/styles.css";
+@import "../shared/assets/fonts/fonts.css";
+@source "./";
+@source "../shared";

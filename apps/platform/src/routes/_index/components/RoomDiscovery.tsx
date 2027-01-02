@@ -1,16 +1,16 @@
 import { Link, useFetcher } from '@kasperrt/smolter/preact';
-import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
+import { ROOM_PREVIEW_LIMIT } from '@vibes/shared/constants';
+import {
+  type RoomDiscoveryTab,
+  useRoomLibraryStore,
+} from '@vibes/shared/room-library';
 import { ArrowRightIcon, LinkButton, PublicRoomTile } from '@vibes/ui/web';
-import { useEffect, useRef } from 'preact/compat';
 import { LibraryTabs } from '../../../components/rooms/LibraryTabs';
-import { RoomPagination } from '../../../components/rooms/RoomPagination';
 import { useRoomListRef } from '../../../components/rooms/useRoomListRef';
 import { useExperience } from '../../../hooks/useExperience';
 import { useRoomLibrary } from '../../../hooks/useRoomLibrary';
-import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
 import {
   type RoomDiscoveryData,
-  type RoomDiscoveryTab,
   saveRoomDiscoveryTab,
 } from '../../../utils/roomDiscovery';
 import { routePrefetch } from '../../../utils/routePrefetch';
@@ -22,7 +22,7 @@ interface RoomDiscoveryProps {
   onJoinRoom: (roomId: string) => void;
 }
 
-/** Reserve one page on a fresh visit and the previous list height on Back. */
+/** Reserve the preview height on a fresh visit and the previous list height on Back. */
 export function RoomDiscoverySkeleton() {
   const list = useRoomListRef('home', true);
   return (
@@ -35,7 +35,7 @@ export function RoomDiscoverySkeleton() {
     >
       <div className="bg-theme-surface mb-3 h-11 w-64 max-w-full rounded-xl" />
       <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: PUBLIC_ROOM_PAGE_SIZE }, (_, slot) => slot).map(
+        {Array.from({ length: ROOM_PREVIEW_LIMIT }, (_, slot) => slot).map(
           (slot) => (
             <div className="bg-theme-surface h-18.5 rounded-xl" key={slot} />
           ),
@@ -52,10 +52,11 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   const fetcher = useFetcher<typeof clientLoader>();
   const prefetcher = useFetcher<typeof clientLoader>();
   const toggleFavourite = useRoomLibraryStore((state) => state.toggleFavourite);
-  const publicPage = fetcher.data?.publicPage ?? initial.publicPage;
+  const publicRooms = fetcher.data?.publicRooms ?? initial.publicRooms;
   const library = useRoomLibrary({
     initial: initial.library,
-    publicRooms: publicPage?.rooms,
+    publicRooms,
+    preview: true,
     tab: initial.tab,
   });
   const {
@@ -67,29 +68,12 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   } = library;
   const discover = selected === 'public';
   const pending = discover ? fetcher.state !== 'idle' : library.pending;
-  const unavailable = discover && !publicPage && !pending;
-  const from = discover ? (publicPage?.from ?? 0) : library.from;
-  const total = discover ? (publicPage?.total ?? 0) : library.total;
-  const previous = useRef(from);
-  useEffect(() => {
-    if (previous.current === from) return;
-    previous.current = from;
-    const section = list.current;
-    if (section && section.getBoundingClientRect().top < 0) {
-      section.scrollIntoView({ block: 'start', behavior: 'instant' });
-    }
-  }, [list, from]);
-
-  const warmPage = (view: RoomDiscoveryTab, start: number) => {
-    if (view !== 'public') return library.prefetch(view, start, undefined);
+  const unavailable = discover && !publicRooms && !pending;
+  const warmTab = (view: RoomDiscoveryTab) => {
+    if (view !== 'public') return library.prefetch(view);
     if (prefetcher.state === 'idle') {
-      void prefetcher.load(`/resources/rooms?from=${start}&intent=prefetch`);
+      void prefetcher.load('/resources/rooms?intent=prefetch');
     }
-  };
-  const changePage = (start: number) => {
-    if (!discover) return library.setOffset(start);
-    library.select('public');
-    void fetcher.load(`/resources/rooms?from=${start}`);
   };
 
   const emptyMessage =
@@ -106,7 +90,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
     library.select(view);
     saveRoomDiscoveryTab(view, roomType);
     saveRoomDiscoveryTab(view, 'EXPLORE');
-    if (view === 'public') void fetcher.load('/resources/rooms?from=0');
+    if (view === 'public') void fetcher.load('/resources/rooms');
   };
 
   return (
@@ -120,7 +104,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
           tabs={tabs}
           selected={selected}
           onSelect={selectView}
-          onIntent={(view) => warmPage(view, 0)}
+          onIntent={warmTab}
         />
         <Link
           to="/rooms/explore"
@@ -196,17 +180,10 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
             </p>
           </div>
         )}
-        <RoomPagination
-          from={from}
-          total={total}
-          pending={pending}
-          onPage={changePage}
-          onIntent={(start) => warmPage(selected, start)}
-        />
         {(library.failed ||
           (discover &&
             (fetcher.error ||
-              (fetcher.data?.publicPage === null && publicPage)))) && (
+              (fetcher.data?.publicRooms === null && publicRooms)))) && (
           <p role="status" className="text-theme-muted mt-2 text-sm">
             Could not refresh rooms. Showing the last loaded details.
           </p>

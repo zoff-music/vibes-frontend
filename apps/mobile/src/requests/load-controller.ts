@@ -1,36 +1,25 @@
-import {
-  createRemoteRequests,
-  createRoomPlaybackRequests,
-  createRoomReadRequests,
-  getHttpError,
-} from '@vibes/api';
+import { type ApiClient, createRemoteRequests, getHttpError } from '@vibes/api';
 import type { RemoteStatusV2, RoomSnapshot } from '@vibes/models';
-import type { RequestArgs, RequestResult } from '@vibes/shared/requests';
-import { createRemoteApi, getRemoteRequestErrorMessage } from '@/lib/api';
-import { normalizeMobileSnapshot } from '@/lib/mobile-content';
+import type { RequestResult } from '@vibes/shared/requests';
+import { getRemoteRequestErrorMessage } from '@/lib/api';
+import { loadRoom } from './load-room';
 
 export interface ControllerRemoteData {
   remote: RemoteStatusV2;
   snapshot: RoomSnapshot | null;
 }
 
-export async function loadController({
-  params,
-  signal,
-}: RequestArgs): Promise<RequestResult<ControllerRemoteData>> {
-  const remoteId = params.id;
-  const controllerToken = params.controllerToken;
-
-  if (!remoteId || !controllerToken) {
-    return { data: null, error: 'Remote credentials are required.' };
-  }
-
-  const client = createRemoteApi(remoteId, controllerToken);
+export async function loadController(
+  client: ApiClient,
+  remoteId: string,
+  signal: AbortSignal,
+): Promise<RequestResult<ControllerRemoteData>> {
   const [remoteError, remote] = await createRemoteRequests(client).fetchRemote(
     remoteId,
     { signal },
   );
 
+  if (signal.aborted) return { data: null, error: '' };
   if (remoteError || !remote) {
     const status = remoteError
       ? getHttpError(remoteError)?.response.status
@@ -54,36 +43,12 @@ export async function loadController({
     };
   }
 
-  const readRequests = createRoomReadRequests(client);
-  const playbackRequests = createRoomPlaybackRequests(client);
-  const [roomResult, playlistItemsResult, playbackResult] = await Promise.all([
-    readRequests.fetchRoom(remote.currentRoomId, { signal }),
-    readRequests.fetchPlaylistItems(remote.currentRoomId, { signal }),
-    playbackRequests.fetchPlayback(remote.currentRoomId, { signal }),
-  ]);
-  const roomError =
-    roomResult[0] ?? playlistItemsResult[0] ?? playbackResult[0];
-
-  if (
-    roomError ||
-    !roomResult[1] ||
-    !playlistItemsResult[1] ||
-    !playbackResult[1]
-  ) {
-    return {
-      data: null,
-      error: await getRemoteRequestErrorMessage(
-        roomError,
-        'Controlled room is unavailable.',
-      ),
-    };
-  }
-
-  const snapshot: RoomSnapshot = normalizeMobileSnapshot({
-    playback: playbackResult[1],
-    room: roomResult[1],
-    playlistItems: playlistItemsResult[1],
-  });
+  const { data: snapshot, error } = await loadRoom(
+    remote.currentRoomId,
+    signal,
+    { controller: client },
+  );
+  if (!snapshot) return { data: null, error };
 
   return {
     data: { remote, snapshot },

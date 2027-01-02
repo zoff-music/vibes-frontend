@@ -1,12 +1,11 @@
 import type { RemoteSessionV2 } from '@vibes/models';
 import { safeWrap } from '@vibes/shared';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import { type BarcodeScanningResult, useCameraPermissions } from 'expo-camera';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ControllerRemoteSession } from '@/hooks/use-controller-session';
 import { triggerSelectionFeedback } from '@/lib/interaction-feedback';
-import type { ControllerRemoteResult } from '@/requests/update-controller';
-import { updateController } from '@/requests/update-controller';
+import { pairController } from '@/requests/pair-controller';
 
 interface ControllerPairingOptions {
   onPaired: (remoteId: string, session: RemoteSessionV2) => Promise<void>;
@@ -15,7 +14,6 @@ interface ControllerPairingOptions {
 }
 
 export interface ControllerPairingState {
-  controllerToken: string;
   pairingCode: string;
   pairing: boolean;
   scanDetected: boolean;
@@ -44,9 +42,6 @@ export function useControllerPairing({
   ControllerPairingActions,
 ] {
   const [remoteId, setRemoteId] = useState(session?.id ?? '');
-  const [controllerToken, setControllerToken] = useState(
-    session?.controllerToken ?? '',
-  );
   const [pairingCode, setPairingCode] = useState('');
   const [scannerVisible, setScannerVisible] = useState(false);
   const [pairing, setPairing] = useState(false);
@@ -54,24 +49,20 @@ export function useControllerPairing({
   const pairingRef = useRef(false);
   const scanConsumedRef = useRef(false);
   const [permission, requestPermission] = useCameraPermissions();
-  const [, pairController] = useMutation(updateController);
+  const [, requestPairing] = useRequest(pairController);
 
   useEffect(() => {
-    if (!session) return;
-
-    setRemoteId(session.id);
-    setControllerToken(session.controllerToken);
-  }, [session]);
+    setRemoteId(session?.id ?? '');
+  }, [session?.id]);
 
   const applyPairing = useCallback(
-    async (nextRemoteId: string, result: ControllerRemoteResult | null) => {
-      if (result?.intent !== 'paired') return false;
+    async (nextRemoteId: string, result: RemoteSessionV2 | null) => {
+      if (!result) return false;
 
       setScannerVisible(false);
       setError('');
       setRemoteId(nextRemoteId);
-      setControllerToken(result.session.controllerToken);
-      await onPaired(nextRemoteId, result.session);
+      await onPaired(nextRemoteId, result);
 
       return true;
     },
@@ -100,10 +91,10 @@ export function useControllerPairing({
     setPairing(true);
     setError('');
 
-    const result = await pairController(
-      { intent: 'pair', pairingCode: normalizedPairingCode },
-      { params: { id: normalizedRemoteId } },
-    );
+    const result = await requestPairing(normalizedRemoteId, {
+      pairingCode: normalizedPairingCode,
+    });
+    if (!result) return;
 
     if (!(await applyPairing(normalizedRemoteId, result.data))) {
       setError(result.error || 'Could not pair this remote.');
@@ -111,7 +102,7 @@ export function useControllerPairing({
 
     pairingRef.current = false;
     setPairing(false);
-  }, [applyPairing, pairingCode, pairController, remoteId, setError]);
+  }, [applyPairing, pairingCode, requestPairing, remoteId, setError]);
 
   const resetScan = useCallback(() => {
     if (pairingRef.current) return;
@@ -145,13 +136,10 @@ export function useControllerPairing({
       pairingRef.current = true;
       setPairing(true);
       setError('');
-      setControllerToken('');
       setRemoteId(nextRemoteId);
 
-      const result = await pairController(
-        { intent: 'pair', pairingToken },
-        { params: { id: nextRemoteId } },
-      );
+      const result = await requestPairing(nextRemoteId, { pairingToken });
+      if (!result) return;
 
       if (!(await applyPairing(nextRemoteId, result.data))) {
         setError(result.error || 'Could not pair this remote.');
@@ -160,7 +148,7 @@ export function useControllerPairing({
       pairingRef.current = false;
       setPairing(false);
     },
-    [applyPairing, pairController, setError],
+    [applyPairing, requestPairing, setError],
   );
 
   const handleScan = useCallback(
@@ -195,14 +183,12 @@ export function useControllerPairing({
 
   const clearCredentials = useCallback(() => {
     setRemoteId('');
-    setControllerToken('');
     setPairingCode('');
     setScannerVisible(false);
   }, []);
 
   return [
     {
-      controllerToken,
       pairingCode,
       pairing,
       scanDetected,

@@ -17,7 +17,7 @@ export default defineConfig({
     name: 'tv-browser',
     sequence: { groupOrder: 2 },
     include: ['src/tizen/**/*.browser.test.tsx'],
-    setupFiles: ['../../packages/shared/tests/setup.browser.ts'],
+    setupFiles: ['../../vitest.setup.browser.ts'],
     browser: {
       enabled: true,
       headless: true,

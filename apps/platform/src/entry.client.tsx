@@ -15,8 +15,8 @@ import {
   platformRoutes,
 } from './utils/platformPaths';
 
-// Choose the document before importing playback, remembered-room settings,
-// desktop support or automatic analytics. Pairing URLs must stay out of the tracker.
+// Choose the document before importing playback, remembered-room settings
+// or automatic analytics. Pairing URLs must stay out of the tracker.
 async function loadRoot(pathname: string) {
   if (isEmbedPath(pathname)) return import('./root/EmbedRoot');
   if (isRemotePath(pathname)) return import('./root/RemoteRoot');

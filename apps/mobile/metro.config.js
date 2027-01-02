@@ -1,10 +1,14 @@
+const { emojiCatalogue } = require('@vibes/ui/scripts/emoji-catalogue');
 const { getDefaultConfig } = require('expo/metro-config');
 const { withNativewind } = require('nativewind/metro');
 
 const config = getDefaultConfig(__dirname);
+const emoji = emojiCatalogue();
 
 // Shared UI and app components must use the same styling runtime.
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === emoji.source)
+    return { type: 'sourceFile', filePath: emoji.file };
   const isStylingRuntime =
     moduleName === 'react-native-css' ||
     moduleName.startsWith('react-native-css/');

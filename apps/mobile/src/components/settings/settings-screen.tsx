@@ -2,7 +2,8 @@ import type { SessionProfile } from '@vibes/models';
 import { classNames, safeWrapAsync } from '@vibes/shared';
 import { NativePressable as Pressable } from '@vibes/ui/native';
 import { getProviderDisplayName, issueReportLink } from '@vibes/ui/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 import {
   Card,
@@ -31,10 +32,10 @@ import {
 } from '@/providers/app-provider';
 import { useChatPreference } from '@/providers/chat-preference-provider';
 import { useCoverTint } from '@/providers/cover-tint-provider';
-import { useInitialData } from '@/providers/initial-data-provider';
 import { usePhoneNavigationGeometry } from '@/providers/phone-navigation-provider';
 import { useRoomLibrary } from '@/providers/room-library-provider';
 import { useThemePreference } from '@/providers/theme-provider';
+import { loadProfile } from '@/requests/profile';
 import { DeviceRemoteSettings } from './device-remote-settings';
 import { MobileReleaseNotes } from './mobile-release-notes';
 
@@ -54,16 +55,15 @@ const themeOptions: readonly {
 export function SettingsScreen() {
   const chat = useChatPreference();
   const [coverTint, setCoverTintEnabled] = useCoverTint();
-  const { playerEnabled, playerPreferenceLoaded } = usePlaybackSession();
+  const { playerEnabled } = usePlaybackSession();
   const { providers, room } = useRoomSession();
   const { setPlayerEnabled } = usePlaybackActions();
-  const { forgetRoomAdminPassword, refresh, rememberRoomAdminPassword } =
-    useRoomActions();
+  const { setRoomAdmin, refresh } = useRoomActions();
   const [libraryRooms] = useRoomLibrary();
   const [roomSettingsVisible, setRoomSettingsVisible] = useState(false);
   const [profileSettingsVisible, setProfileSettingsVisible] = useState(false);
-  const loadedProfile = useInitialData().profile;
-  const [profile, setProfile] = useState(loadedProfile);
+  const [profile, setProfile] = useState<SessionProfile | null>(null);
+  const [profileError, setProfileError] = useState('');
   const { showToast } = useToast();
 
   const reportIssue = async () => {
@@ -74,15 +74,25 @@ export function SettingsScreen() {
       );
   };
 
-  useEffect(() => {
-    if (!loadedProfile) return;
-
-    setProfile(loadedProfile);
-  }, [loadedProfile]);
+  // The account row and its sheet share one request, scoped to this tab.
+  useFocusEffect(
+    useCallback(() => {
+      if (profile) return;
+      const controller = new AbortController();
+      setProfileError('');
+      void loadProfile(controller.signal).then(({ data, error }) => {
+        if (controller.signal.aborted) return;
+        setProfile(data);
+        setProfileError(error);
+      });
+      return () => controller.abort();
+    }, [profile]),
+  );
 
   const handleProfileSaved = useCallback(
     (savedProfile: SessionProfile) => {
       setProfile(savedProfile);
+      setProfileError('');
       showToast('Display name saved.', 'success');
     },
     [showToast],
@@ -206,7 +216,6 @@ export function SettingsScreen() {
                           <SettingsSwitch
                             label="Match cover tint color"
                             description="Tint the app using the current track’s artwork."
-                            disabled={!coverTint.loaded}
                             value={coverTint.enabled}
                             onValueChange={(enabled) =>
                               void setCoverTintEnabled(enabled)
@@ -214,6 +223,7 @@ export function SettingsScreen() {
                           />
                         </Card>
                         <Toast message={themeWarning} />
+                        <Toast message={coverTint.warning} />
                       </View>
                     </View>
 
@@ -228,7 +238,6 @@ export function SettingsScreen() {
                           <SettingsSwitch
                             label="Player enabled"
                             description="Play audio and video on this device while in a room."
-                            disabled={!playerPreferenceLoaded}
                             value={playerEnabled}
                             onValueChange={(enabled) =>
                               void setPlayerEnabled(enabled)
@@ -238,7 +247,6 @@ export function SettingsScreen() {
                           <SettingsSwitch
                             label="Show chat"
                             description="Enable the Chat tab inside active rooms."
-                            disabled={!chat.loaded}
                             value={chat.enabled}
                             onValueChange={(enabled) =>
                               void chat.setEnabled(enabled)
@@ -315,14 +323,14 @@ export function SettingsScreen() {
                       providers={providers}
                       room={room}
                       visible={roomSettingsVisible}
-                      onAuthenticated={rememberRoomAdminPassword}
+                      onAdminChange={setRoomAdmin}
                       onClose={() => setRoomSettingsVisible(false)}
-                      onLoggedOut={forgetRoomAdminPassword}
                       onUpdated={refresh}
                     />
                   )}
                   <ProfileSettingsSheet
-                    initialProfile={profile}
+                    profile={profile}
+                    readError={profileError}
                     visible={profileSettingsVisible}
                     onClose={() => setProfileSettingsVisible(false)}
                     onSaved={handleProfileSaved}

@@ -1,0 +1,12 @@
+/* Include only the shared UI surfaces this iframe renders. */
+@source "./components/Button.tsx";
+@source "./components/buttonStyles.ts";
+@source "./components/ListenerCount.tsx";
+@source "./components/PlayerLoading.tsx";
+@source "./components/PlaylistItemArtwork.tsx";
+@source "./components/Toast.tsx";
+@source "./components/Tooltip.tsx";
+@source "./components/ToastViewport.tsx";
+@source "./components/queue/EmbedItem.tsx";
+@source "./icons";
+@source "./player";
