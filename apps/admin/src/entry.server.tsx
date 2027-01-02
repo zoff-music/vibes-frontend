@@ -5,6 +5,7 @@ import {
   dispatchRoute,
   renderApplication,
 } from '@kasperrt/smolter/preact/server';
+import { staticRoutes } from '@kasperrt/smolter/utils';
 import { documentPreloads as createDocumentPreloads } from '@vibes/serve/assets';
 import { applicationEnvironment } from '@vibes/shared/navigation';
 import { fontPreloadUrls } from '@vibes/ui/web';
@@ -22,9 +23,10 @@ export const documentPreloads = createDocumentPreloads(
 );
 
 export const routes = fileRoutes;
+const dataRoutes = staticRoutes(routes);
 
 export const handleDataRequest = (request: Request) =>
-  dispatchRoute(request, routes);
+  dispatchRoute(request, dataRoutes);
 
 export default function handleRequest(request: Request, entry: string) {
   return renderApplication(

@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@kasperrt/smolter':
-      specifier: 0.6.3
-      version: 0.6.3
+      specifier: 0.6.4
+      version: 0.6.4
     '@tailwindcss/vite':
       specifier: 4.3.5
       version: 4.3.5
@@ -215,7 +215,7 @@ importers:
     dependencies:
       '@kasperrt/smolter':
         specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
+        version: 0.6.4(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
       preact:
         specifier: 11.3.0
         version: 11.3.0(preact-render-to-string@6.8.4)
@@ -282,7 +282,7 @@ importers:
     dependencies:
       '@kasperrt/smolter':
         specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
+        version: 0.6.4(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
       '@vibes/api':
         specifier: workspace:*
         version: link:../../packages/api
@@ -340,7 +340,7 @@ importers:
     dependencies:
       '@kasperrt/smolter':
         specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
+        version: 0.6.4(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
       '@vibes/api':
         specifier: workspace:*
         version: link:../../packages/api
@@ -592,7 +592,7 @@ importers:
     dependencies:
       '@kasperrt/smolter':
         specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
+        version: 0.6.4(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
       '@vibes/api':
         specifier: workspace:*
         version: link:../../packages/api
@@ -858,7 +858,7 @@ importers:
     dependencies:
       '@kasperrt/smolter':
         specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
+        version: 0.6.4(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
@@ -943,7 +943,7 @@ importers:
     dependencies:
       '@kasperrt/smolter':
         specifier: 'catalog:'
-        version: 0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
+        version: 0.6.4(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
       '@vibes/models':
         specifier: workspace:*
         version: link:../models
@@ -2980,8 +2980,8 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@kasperrt/smolter@0.6.3':
-    resolution: {integrity: sha512-Tz9tgzSnDqXPjyOi+PKdgUcZihLICHSez7aI8hD5s+gUokUamcL5P99AsLZ7eam+Fbu/ZhmwRE3HTg0BY19SLQ==}
+  '@kasperrt/smolter@0.6.4':
+    resolution: {integrity: sha512-+aoorPkPpPvMHFQBQTNUwFs/KjmJ6apdjwIC9XdFCOdOAS5tPSG1gkohXAwNAqs1pyouyttKr1etLNmFxJ2Omg==}
     peerDependencies:
       preact: '>=11.0.1'
       preact-render-to-string: '>=6.8.1'
@@ -9787,7 +9787,7 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@kasperrt/smolter@0.6.3(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))':
+  '@kasperrt/smolter@0.6.4(preact-render-to-string@6.8.4)(preact@11.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))':
     dependencies:
       typescript: 7.0.2
     optionalDependencies:
