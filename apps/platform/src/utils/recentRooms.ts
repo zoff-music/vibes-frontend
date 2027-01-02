@@ -1,6 +1,9 @@
 import type { PublicRoomV3 } from '@vibes/models';
 import { safeWrap } from '@vibes/shared/wrap';
-import { ROOM_HISTORY_COOKIE } from '../constants/roomDiscovery.ts';
+import {
+  ROOM_HISTORY_COOKIE,
+  ROOM_LIBRARY_COOKIE,
+} from '../constants/roomDiscovery.ts';
 
 export interface RecentRoom {
   id: string;
@@ -56,9 +59,11 @@ export function rememberRecentRoom(
 
   const cookieName = `${ROOM_HISTORY_COOKIE}-${roomType.toLowerCase()}`;
   safeWrap(() => {
+    const cookie = document.cookie;
+    if (cookie.includes(`${ROOM_LIBRARY_COOKIE}=`)) return;
     const recent = [
       { id: room.id, name: room.name.slice(0, 100) },
-      ...readRecentRooms(document.cookie, roomType).filter(
+      ...readRecentRooms(cookie, roomType).filter(
         (item) => item.id !== room.id,
       ),
     ].slice(0, 3);

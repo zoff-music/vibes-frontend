@@ -11,13 +11,18 @@ const roomTypes: readonly [RoomType | undefined, string][] = [
 interface RoomTypeLinksProps {
   selected: RoomType | undefined;
   href: (roomType: RoomType | undefined) => string;
+  onIntent?: (roomType: RoomType | undefined) => void;
 }
 
 /**
  * The desktop toolbar's room type filter: crawlable links rather than a
  * dropdown, so every choice is one tap and visible at once.
  */
-export function RoomTypeLinks({ selected, href }: RoomTypeLinksProps) {
+export function RoomTypeLinks({
+  selected,
+  href,
+  onIntent,
+}: RoomTypeLinksProps) {
   return (
     <nav
       aria-label="Room type"
@@ -25,11 +30,17 @@ export function RoomTypeLinks({ selected, href }: RoomTypeLinksProps) {
     >
       {roomTypes.map(([roomType, label]) => {
         const active = roomType === selected;
+        const prefetch = () => {
+          if (!active) onIntent?.(roomType);
+        };
         return (
           <Link
             key={label}
             to={href(roomType)}
-            prefetchData={!active}
+            prefetchData={!active && !onIntent}
+            onPointerEnter={prefetch}
+            onFocus={prefetch}
+            onTouchStart={prefetch}
             replace
             preventScrollReset
             aria-current={active ? 'page' : false}

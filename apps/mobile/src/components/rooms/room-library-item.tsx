@@ -13,7 +13,6 @@ export interface LibraryRow {
   listenerCount?: number;
   playlistItemCount?: number;
   currentPlaylistItem?: PlaylistItem | null;
-  hasInlinePlayback?: boolean;
   visitedText?: string;
   admin: boolean;
 }

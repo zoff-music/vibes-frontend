@@ -8,6 +8,7 @@ interface RoomBrowserFiltersProps {
   query: string;
   /** Saved rooms live in this browser, so their search filters in place. */
   local: boolean;
+  onTypeIntent: (type: RoomBrowserSearch['roomType']) => void;
   onQueryChange: (query: string) => void;
 }
 
@@ -15,6 +16,7 @@ export function RoomBrowserFilters({
   search,
   query,
   local,
+  onTypeIntent,
   onQueryChange,
 }: RoomBrowserFiltersProps) {
   const navigate = useNavigate();
@@ -61,7 +63,15 @@ export function RoomBrowserFilters({
       </Form>
       <RoomTypeLinks
         selected={search.roomType}
-        href={(roomType) => roomBrowserUrl({ ...search, roomType, from: 0 })}
+        {...(local && { onIntent: onTypeIntent })}
+        href={(roomType) =>
+          roomBrowserUrl({
+            ...search,
+            ...(local && { q: '', live: false }),
+            roomType,
+            from: 0,
+          })
+        }
       />
     </div>
   );

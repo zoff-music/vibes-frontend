@@ -11,6 +11,7 @@ interface LibraryTabsProps<T extends string> {
   tabs: readonly LibraryTab<T>[];
   selected: T;
   onSelect: (id: T) => void;
+  onIntent?: (id: T) => void;
 }
 
 /**
@@ -22,6 +23,7 @@ export function LibraryTabs<T extends string>({
   tabs,
   selected,
   onSelect,
+  onIntent,
 }: LibraryTabsProps<T>) {
   return (
     <div
@@ -31,6 +33,9 @@ export function LibraryTabs<T extends string>({
     >
       {tabs.map((tab, index) => {
         const active = tab.id === selected;
+        const prefetch = () => {
+          if (!active) onIntent?.(tab.id);
+        };
         return (
           <button
             key={tab.id}
@@ -38,6 +43,9 @@ export function LibraryTabs<T extends string>({
             role="tab"
             aria-selected={active}
             tabIndex={active ? 0 : -1}
+            onPointerEnter={prefetch}
+            onFocus={prefetch}
+            onTouchStart={prefetch}
             onKeyDown={(event) => {
               const destinations: Record<string, number> = {
                 ArrowLeft: (index + tabs.length - 1) % tabs.length,

@@ -1,64 +1,68 @@
 import {
   Link,
+  useFetcher,
   useNavigate,
   useNavigation,
   useRevalidator,
 } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
 import { Button } from '@vibes/ui/web';
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { TextLink } from '../../../components/layout/TextLink';
-import {
-  type LibraryTab,
-  LibraryTabs,
-} from '../../../components/rooms/LibraryTabs';
+import { LibraryTabs } from '../../../components/rooms/LibraryTabs';
+import { RoomPagination } from '../../../components/rooms/RoomPagination';
 import { useRoomListRef } from '../../../components/rooms/useRoomListRef';
-import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
+import { useRoomLibrary } from '../../../hooks/useRoomLibrary';
+import {
+  type RoomDiscoveryTab,
+  saveRoomDiscoveryTab,
+} from '../../../utils/roomDiscovery';
 import { type RoomBrowserLoaderData, roomBrowserUrl } from '../utils/search';
 import { RoomBrowserFilters } from './RoomBrowserFilters';
 import { RoomBrowserPagination } from './RoomBrowserPagination';
 import { RoomBrowserResults } from './RoomBrowserResults';
 
-type ExploreTab = 'discover' | 'recent' | 'favourites' | 'mine';
-
 // The desktop library's sections, worded for a browser instead of a Mac.
-const emptyMessages: Record<Exclude<ExploreTab, 'discover'>, string> = {
+const emptyMessages: Record<Exclude<RoomDiscoveryTab, 'public'>, string> = {
   recent: 'Rooms you join will appear here.',
   favourites: 'Use the heart on any room to keep it here.',
   mine: 'Create a room, or sign in as admin from Room Settings.',
 };
 
-const pages: Record<ExploreTab, { title: string; description: string }> = {
-  discover: {
-    title: 'Explore public music and watch rooms',
-    description:
-      'Join a room to follow its playback and vote on what plays next.',
-  },
-  recent: {
-    title: 'Recent Rooms',
-    description: 'Rooms you have joined in this browser, newest first.',
-  },
-  favourites: {
-    title: 'Favourite Rooms',
-    description: 'Rooms you’ve saved with the heart.',
-  },
-  mine: {
-    title: 'My Rooms',
-    description: 'Rooms where you are signed in as an administrator.',
-  },
-};
+const pages: Record<RoomDiscoveryTab, { title: string; description: string }> =
+  {
+    public: {
+      title: 'Explore public music and watch rooms',
+      description:
+        'Join a room to follow its playback and vote on what plays next.',
+    },
+    recent: {
+      title: 'Recent Rooms',
+      description: 'Rooms you have joined in this browser, newest first.',
+    },
+    favourites: {
+      title: 'Favourite Rooms',
+      description: 'Rooms you’ve saved with the heart.',
+    },
+    mine: {
+      title: 'My Rooms',
+      description: 'Rooms where you are signed in as an administrator.',
+    },
+  };
 
 export function RoomBrowser({
   result: loaded,
   firstPage,
+  library: initial,
+  tab = 'public',
   search,
 }: RoomBrowserLoaderData) {
   // Resolve in the results area so a slow network never remounts the search
@@ -77,7 +81,7 @@ export function RoomBrowser({
       current = false;
     };
   }, [firstPage]);
-  const result = firstPage
+  const publicResult = firstPage
     ? settled?.request === firstPage
       ? settled.value
       : undefined
@@ -85,9 +89,36 @@ export function RoomBrowser({
   const navigate = useNavigate();
   const navigation = useNavigation();
   const revalidator = useRevalidator();
-  const previousPage = useRef(search.from);
-  const [exploreTab, setExploreTab] = useState<ExploreTab>('discover');
-  const isDiscover = exploreTab === 'discover';
+  const prefetcher = useFetcher();
+  const [query, setQuery] = useState(search.q);
+  const savedQuery = query.trim().toLowerCase();
+  const [opening] = useState({ initial, tab });
+  const library = useRoomLibrary({
+    initial: opening.initial,
+    publicRooms: publicResult?.rooms,
+    tab: opening.tab,
+    roomType: search.roomType,
+    query: savedQuery,
+  });
+  const { selected: exploreTab, tabs, favouriteIds, adminIds } = library;
+  const selectView = (view: RoomDiscoveryTab) => {
+    if (view === exploreTab) return;
+    library.select(view);
+    saveRoomDiscoveryTab(view, 'EXPLORE');
+    if (view === 'public' && tab !== 'public')
+      void revalidator({ route: '/rooms/explore' });
+  };
+  const warmTab = (view: RoomDiscoveryTab) => {
+    if (view !== 'public') return library.prefetch(view, 0, search.roomType);
+    if (tab === 'public' || prefetcher.state !== 'idle') return;
+    const url = new URL(roomBrowserUrl(search), window.location.origin);
+    url.searchParams.set('intent', 'prefetch');
+    void prefetcher.load(`${url.pathname}${url.search}`);
+  };
+  const isDiscover = exploreTab === 'public';
+  const result = tab === 'public' ? publicResult : undefined;
+  const from = isDiscover ? search.from : library.from;
+  const previousPage = useRef(from);
   const watch = search.roomType === 'WATCH';
   const heading =
     isDiscover && search.roomType
@@ -97,17 +128,9 @@ export function RoomBrowser({
       : pages[exploreTab].title;
   const resultsRef = useRoomListRef(
     'explore',
-    result === undefined,
-    isDiscover,
+    isDiscover ? result === undefined : library.pending,
   );
-  const [query, setQuery] = useState(search.q);
-  const [mounted, setMounted] = useState(false);
-  const libraryRooms = useRoomLibraryStore((state) => state.rooms);
   const pending = navigation.location?.pathname === '/rooms/explore';
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Synchronize URL changes before the first keystroke can reach the field.
   useLayoutEffect(() => {
@@ -122,7 +145,7 @@ export function RoomBrowser({
   );
 
   useEffect(() => {
-    if (previousPage.current !== search.from) {
+    if (previousPage.current !== from) {
       const results = resultsRef.current;
       results?.focus({ preventScroll: true });
 
@@ -131,82 +154,10 @@ export function RoomBrowser({
       }
     }
 
-    previousPage.current = search.from;
-  }, [resultsRef, search.from]);
+    previousPage.current = from;
+  }, [resultsRef, from]);
 
-  const publicRoomMap = useMemo(() => {
-    const map = new Map(
-      (result?.rooms ?? []).map((room) => [room.id, room] as const),
-    );
-    return map;
-  }, [result?.rooms]);
-
-  const scopedLibrary = useMemo(
-    () =>
-      mounted
-        ? libraryRooms.filter(
-            (entry) => !search.roomType || entry.roomType === search.roomType,
-          )
-        : [],
-    [libraryRooms, mounted, search.roomType],
-  );
-
-  const favouriteRooms = useMemo(
-    () =>
-      scopedLibrary
-        .filter((entry) => entry.favourite)
-        .map((entry) => publicRoomMap.get(entry.id) ?? entry),
-    [publicRoomMap, scopedLibrary],
-  );
-
-  const recentRooms = useMemo(
-    () =>
-      scopedLibrary
-        .filter((entry) => entry.visitedAt > 0)
-        .sort((a, b) => b.visitedAt - a.visitedAt)
-        .map((entry) => publicRoomMap.get(entry.id) ?? entry),
-    [publicRoomMap, scopedLibrary],
-  );
-
-  const myRooms = useMemo(
-    () =>
-      scopedLibrary
-        .filter((entry) => entry.admin)
-        .map((entry) => publicRoomMap.get(entry.id) ?? entry),
-    [publicRoomMap, scopedLibrary],
-  );
-
-  const tabs: LibraryTab<ExploreTab>[] = [
-    { id: 'discover', label: 'Discover' },
-    {
-      id: 'recent',
-      label: 'Recent',
-      ...(mounted && recentRooms.length > 0 && { count: recentRooms.length }),
-    },
-    {
-      id: 'favourites',
-      label: 'Favourites',
-      ...(mounted &&
-        favouriteRooms.length > 0 && {
-          count: favouriteRooms.length,
-        }),
-    },
-    {
-      id: 'mine',
-      label: 'My Rooms',
-      ...(mounted && myRooms.length > 0 && { count: myRooms.length }),
-    },
-  ];
-
-  const savedQuery = query.trim().toLowerCase();
-  const savedRooms = {
-    recent: recentRooms,
-    favourites: favouriteRooms,
-    mine: myRooms,
-  };
-  const savedList = (
-    exploreTab === 'discover' ? [] : savedRooms[exploreTab]
-  ).filter((room) => room.name.toLowerCase().includes(savedQuery));
+  const savedList = library.rooms;
 
   let summary = '';
 
@@ -218,8 +169,11 @@ export function RoomBrowser({
     }
   }
 
-  if (!isDiscover && savedList.length > 0) {
-    summary = `${savedList.length} ${savedList.length === 1 ? 'room' : 'rooms'} · Saved in this browser`;
+  if (!isDiscover && library.total > 0) {
+    summary = `${library.total} ${library.total === 1 ? 'room' : 'rooms'} · Saved in this browser`;
+    if (library.total > PUBLIC_ROOM_PAGE_SIZE) {
+      summary = `${from + 1}–${Math.min(from + PUBLIC_ROOM_PAGE_SIZE, library.total)} of ${summary}`;
+    }
   }
 
   return (
@@ -262,12 +216,14 @@ export function RoomBrowser({
             label="Room library section"
             tabs={tabs}
             selected={exploreTab}
-            onSelect={setExploreTab}
+            onSelect={selectView}
+            onIntent={warmTab}
           />
           <RoomBrowserFilters
             search={search}
             query={query}
             local={!isDiscover}
+            onTypeIntent={(type) => library.prefetch(exploreTab, 0, type)}
             onQueryChange={setQuery}
           />
         </div>
@@ -290,7 +246,10 @@ export function RoomBrowser({
                 className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
               >
                 <span className="sr-only">Loading public rooms…</span>
-                {[1, 2, 3, 4, 5, 6].map((row) => (
+                {Array.from(
+                  { length: PUBLIC_ROOM_PAGE_SIZE },
+                  (_, row) => row,
+                ).map((row) => (
                   <div
                     key={row}
                     aria-hidden="true"
@@ -301,6 +260,8 @@ export function RoomBrowser({
             )}
             {result && result.count > 0 && (
               <RoomBrowserResults
+                favouriteIds={favouriteIds}
+                adminIds={adminIds}
                 rooms={result.rooms}
                 onJoin={joinRoom}
                 featureLive={search.from === 0 && !search.q}
@@ -346,7 +307,7 @@ export function RoomBrowser({
                   We couldn’t load the rooms. Give it another try.
                 </p>
                 <Button
-                  onClick={() => revalidator()}
+                  onClick={() => revalidator({ route: '/rooms/explore' })}
                   disabled={pending}
                   variant="tertiary"
                   className="mt-4"
@@ -367,11 +328,41 @@ export function RoomBrowser({
         )}
 
         {!isDiscover && (
-          <section aria-label={pages[exploreTab].title} className="pt-3">
+          <section
+            ref={resultsRef}
+            tabIndex={-1}
+            aria-label={pages[exploreTab].title}
+            aria-busy={library.pending}
+            className="pt-3"
+          >
             {savedList.length > 0 && (
-              <RoomBrowserResults rooms={savedList} onJoin={joinRoom} />
+              <RoomBrowserResults
+                favouriteIds={favouriteIds}
+                adminIds={adminIds}
+                rooms={savedList}
+                onJoin={joinRoom}
+              />
             )}
-            {savedList.length === 0 && (
+            {library.pending && !savedList.length && (
+              <p role="status" className="text-theme-muted py-5 text-sm">
+                Loading rooms…
+              </p>
+            )}
+            <RoomPagination
+              from={library.from}
+              total={library.total}
+              pending={library.pending}
+              onPage={library.setOffset}
+              onIntent={(start) =>
+                library.prefetch(exploreTab, start, search.roomType)
+              }
+            />
+            {library.failed && (
+              <p role="status" className="text-theme-muted mt-2 text-sm">
+                Could not refresh rooms. Showing the last loaded details.
+              </p>
+            )}
+            {savedList.length === 0 && !library.pending && (
               <div className="px-5 py-14 text-center sm:py-20">
                 <h2 className="font-pixel text-theme text-sm normal-case">
                   {savedQuery || search.roomType
@@ -385,7 +376,7 @@ export function RoomBrowser({
                 </p>
                 <button
                   type="button"
-                  onClick={() => setExploreTab('discover')}
+                  onClick={() => selectView('public')}
                   className="font-pixel focus-visible:ring-secondary dark:text-secondary mt-4 inline-flex cursor-pointer items-center gap-1 rounded text-xs text-cyan-800 focus-visible:ring-2 focus-visible:outline-none"
                 >
                   Discover rooms <span aria-hidden="true">→</span>

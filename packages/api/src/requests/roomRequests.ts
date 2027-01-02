@@ -18,6 +18,12 @@ import type {
   SessionResponseV2,
   SkipPlaylistItemResponse,
 } from '@vibes/models';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
+import type {
+  RoomPageEntry,
+  RoomPageRequest,
+  RoomPageResult,
+} from '@vibes/shared/requests';
 import type {
   ApiClient,
   ApiRequestOptions,
@@ -25,6 +31,117 @@ import type {
   ApiV3Client,
 } from '../client';
 import { createPublicRequestCache } from './cache';
+
+const roomSummaryQueryLength = 7000;
+
+/** Only split a single visible page if its encoded slugs exceed the URL budget. */
+function roomSummaryBatches(entries: readonly Pick<PublicRoomV3, 'id'>[]) {
+  const batches: string[][] = [];
+  let batch: string[] = [];
+  let length = 0;
+  for (const { id } of entries.slice(0, PUBLIC_ROOM_PAGE_SIZE)) {
+    if (
+      !id ||
+      id.length > 799 ||
+      id.trim() !== id ||
+      id.includes(',') ||
+      /[\uD800-\uDFFF]/u.test(id)
+    )
+      continue;
+    const size = encodeURIComponent(id).length + 4;
+    if (batch.length && length + size > roomSummaryQueryLength) {
+      batches.push(batch);
+      batch = [];
+      length = 0;
+    }
+    batch.push(id);
+    length += size;
+  }
+  if (batch.length) batches.push(batch);
+  return batches;
+}
+
+export async function getRoomSummaries(
+  client: ApiV3Client,
+  entries: readonly Pick<PublicRoomV3, 'id'>[],
+  signal: AbortSignal,
+) {
+  const results = await Promise.all(
+    roomSummaryBatches(entries).map((ids) =>
+      client.get(
+        '/rooms',
+        { $search: { ids: ids.join(','), from: 0, to: ids.length - 1 } },
+        { retry: 0, signal },
+      ),
+    ),
+  );
+  return {
+    rooms: results.flatMap(([error, result]) => (error ? [] : result.rooms)),
+    failed: results.some(([error]) => Boolean(error)),
+  };
+}
+
+export function createRoomPageRequest(
+  client: ApiV3Client,
+  api: ApiClient,
+  errorMessage: (error: Error, fallback: string) => Promise<string>,
+) {
+  return async function loadRoomPage(
+    { from, roomType, query, saved }: RoomPageRequest,
+    signal: AbortSignal,
+  ): Promise<RoomPageResult> {
+    if (saved) {
+      // A legacy saved name containing a comma cannot be represented in the
+      // summary endpoint's ID list. Keep it intact for the original state read.
+      const legacy = saved
+        .slice(0, PUBLIC_ROOM_PAGE_SIZE)
+        .filter((room) => room.id.includes(','));
+      const [result, previews] = await Promise.all([
+        getRoomSummaries(client, saved, signal),
+        Promise.all(
+          legacy.map(async (room): Promise<RoomPageEntry> => {
+            const [error, playback] = await api.v2.get(
+              '/rooms/{id}/states',
+              { id: room.id },
+              { retry: 0, signal },
+            );
+            if (error) return room;
+            return {
+              ...room,
+              currentPlaylistItem: playback.currentPlaylistItem,
+              isPlaying: playback.isPlaying,
+            };
+          }),
+        ),
+      ]);
+      return {
+        rooms: [...result.rooms, ...previews],
+        total: saved.length,
+        error: result.failed ? 'Could not load room activity. Try again.' : '',
+      };
+    }
+
+    const [error, result] = await client.get(
+      '/rooms/public',
+      {
+        $search: {
+          ...(roomType !== 'ALL' && { roomType }),
+          ...(query !== undefined && { live: false, q: query.slice(0, 100) }),
+          from,
+          to: from + PUBLIC_ROOM_PAGE_SIZE - 1,
+        },
+      },
+      { signal, retry: 0 },
+    );
+    return {
+      rooms: result?.rooms.slice(0, PUBLIC_ROOM_PAGE_SIZE) ?? [],
+      total: result?.total ?? 0,
+      error: error
+        ? await errorMessage(error, 'Could not load rooms. Try again.')
+        : '',
+    };
+  };
+}
 
 export function createPublicRoomPageRequest(client: ApiV3Client) {
   const read = createPublicRequestCache<PublicRoomResultV3>(5_000);
@@ -98,7 +215,14 @@ export function createRoomDiscoveryRequests(
     ) => {
       const [error, result] = await client.v3.get(
         '/rooms/public',
-        { $search: { live: true, from: 0, to: 5, roomType } },
+        {
+          $search: {
+            live: true,
+            from: 0,
+            to: PUBLIC_ROOM_PAGE_SIZE - 1,
+            roomType,
+          },
+        },
         options,
       );
 

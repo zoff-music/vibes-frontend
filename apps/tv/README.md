@@ -38,8 +38,9 @@ media streams is not a supported or policy-compliant replacement.
   prompts. Watch supports YouTube videos; Music retains its music providers.
 - Join or create a room by name.
 - Generate a new room and playlist from the AI prompt toggle.
-- Browse up to six currently active public rooms.
-- Search all public rooms and browse twelve results per page.
+- Discover public rooms, browse search results and revisit recent rooms in pages of 12.
+- Keep the last 24 visits on this TV. Remote focus can prefetch a tab, filter
+  or page. Recent room activity refreshes once a minute while visible.
 - Live room, listener, playback, generation, and queue updates over SSE.
 - Official YouTube and SoundCloud provider surfaces.
 - Cast-style current track, five-song queue, listener count, votes, and a QR

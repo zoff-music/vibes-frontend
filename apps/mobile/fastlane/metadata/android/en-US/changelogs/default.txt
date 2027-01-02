@@ -1,6 +1,3 @@
 Fixes
-• Switching rooms or leaving while a room is loading no longer brings the previous room back.
-• The remote shows the current room and queue count without downloading the whole queue.
-• Closing the Add panel stops its background lookups. Cover colors now follow the current track when you switch songs quickly.
-• A playlist or playback error no longer prompts you to create a room that already exists.
-• Zoff Admin now shows Android phones and tablets as mobile listeners.
+• See what’s playing and how many tracks or videos are queued in your saved rooms, even when they’re outside Discover.
+• Browse 12 rooms at a time. Only the list you’re viewing refreshes while you browse.

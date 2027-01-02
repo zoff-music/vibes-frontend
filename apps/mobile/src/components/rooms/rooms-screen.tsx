@@ -1,13 +1,13 @@
 import {
   generatedPlaylistPromptMaxLength,
   limitRoomEntry,
-  type PublicRoomResultV3,
   type PublicRoomV3,
   type RoomType,
   roomNameMaxLength,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
-import { useMutation, useRequest } from '@vibes/shared/use-request';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
+import { useMutation } from '@vibes/shared/use-request';
 import {
   NativeGenerativeFrame,
   NativeGenerativeInvitation,
@@ -46,19 +46,15 @@ import {
   useScrollEdgeFades,
 } from '@/components/scroll-edge-fades';
 import { ZoffIcon } from '@/components/zoff-icon';
-import { mobileRoomPageSize } from '@/constants/public-rooms';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useGenerativeMotion } from '@/hooks/use-generative-motion';
 import { useLandingPlaceholder } from '@/hooks/use-landing-placeholder';
+import { useRoomLibraryPage } from '@/hooks/use-room-library-page';
 import { useRoomNameSuggestions } from '@/hooks/use-room-name-suggestions';
-import { useRoomPlaybacks } from '@/hooks/use-room-playbacks';
 import { useTabletLandscapeLayout } from '@/hooks/use-tablet-landscape-layout';
 import { useRoomActions, useRoomSession } from '@/providers/app-provider';
-import { useInitialData } from '@/providers/initial-data-provider';
 import { usePhoneNavigationGeometry } from '@/providers/phone-navigation-provider';
 import { useRoomLibrary } from '@/providers/room-library-provider';
-import { loadDiscovery } from '@/requests/load-discovery';
-import { loadPublicRooms } from '@/requests/load-public-rooms';
 import { updateRoomCreation } from '@/requests/update-room-creation';
 import {
   formatRelativeVisit,
@@ -99,13 +95,33 @@ export function RoomsScreen() {
     useRoomSession();
   const { setError, setRoomId, startGeneratedRoom } = useRoomActions();
   const [libraryRooms, { isFavourite, toggleFavourite }] = useRoomLibrary();
-  const discovery = useInitialData().discovery;
-  const [, readDiscovery] = useRequest(loadDiscovery);
-  const [, roomBrowserLoad] = useRequest(loadPublicRooms);
   const [, submitCreateRoom] = useMutation(updateRoomCreation);
-
-  const [activeTab, setActiveTab] = useState<LibraryTab>('discover');
-  const [roomTypeFilter, setRoomTypeFilter] = useState<RoomTypeFilter>('ALL');
+  const { visible, generativeMotion } = useGenerativeMotion();
+  const [
+    {
+      activeTab,
+      roomType: roomTypeFilter,
+      query: appliedSearchQuery,
+      rooms,
+      from,
+      total,
+      error: browseError,
+      loading: browsing,
+    },
+    {
+      refresh,
+      search,
+      selectTab: selectLibraryTab,
+      selectType,
+      goToPage,
+      prefetchTab,
+      prefetchType,
+      prefetchPage,
+    },
+  ] = useRoomLibraryPage(
+    libraryRooms,
+    visible && !searchParams.roomId && !(room && roomId),
+  );
   const createRoomType: RoomType =
     roomTypeFilter === 'WATCH' ? 'WATCH' : 'MUSIC';
   const watch = createRoomType === 'WATCH';
@@ -115,18 +131,12 @@ export function RoomsScreen() {
   );
 
   const [value, setValue] = useState(roomId);
-  const [discoveryData, setDiscoveryData] = useState(discovery);
-  const [searchResult, setSearchResult] = useState<PublicRoomResultV3 | null>(
-    null,
-  );
   const [searchQuery, setSearchQuery] = useState('');
-  const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [browseError, setBrowseError] = useState('');
-  const [browsing, setBrowsing] = useState(false);
-  const browseRequest = useRef(0);
   const landingScroll = useAnimatedRef<ScrollView>();
   const landingOffset = useScrollOffset(landingScroll);
+  const libraryTop = useRef(0);
+  const previousPage = useRef(from);
   const landingPosition = useAnimatedStyle(() => ({
     transform: [{ translateY: Math.min(landingOffset.value, 0) }],
   }));
@@ -134,7 +144,6 @@ export function RoomsScreen() {
   const [createVisible, setCreateVisible] = useState(false);
   const [isAIMode, setIsAIMode] = useState(false);
   const [generationDiscovered, setGenerationDiscovered] = useState(false);
-  const generativeMotion = useGenerativeMotion();
   const [inputFocused, setInputFocused] = useState(false);
   const suggestions = useRoomNameSuggestions(
     value,
@@ -153,104 +162,28 @@ export function RoomsScreen() {
   const [generationLoading, setGenerationLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const consumedRoomLinkRef = useRef('');
-  const hadRoomRef = useRef(Boolean(room && roomId));
   const refreshLogoOpacity = useSharedValue(0);
   const refreshLogoRotation = useSharedValue(0);
   const refreshLogoTranslateY = useSharedValue(-56);
 
   useEffect(() => setValue(roomId), [roomId]);
-  useEffect(() => {
-    if (roomTypeFilter === 'ALL') setDiscoveryData(discovery);
-  }, [discovery, roomTypeFilter]);
 
-  const refreshDiscovery = useCallback(async () => {
-    const requestId = ++browseRequest.current;
+  useEffect(() => {
+    if (browsing || previousPage.current === from) return;
+    previousPage.current = from;
+    if (landingOffset.value > libraryTop.current) {
+      landingScroll.current?.scrollTo({
+        y: libraryTop.current,
+        animated: false,
+      });
+    }
+  }, [browsing, from, landingOffset, landingScroll]);
+
+  const refreshDiscovery = async () => {
     setRefreshing(true);
-    const [result] = await Promise.all([
-      readDiscovery({
-        params: {
-          ...(roomTypeFilter !== 'ALL' && { roomType: roomTypeFilter }),
-        },
-      }),
-      waitForMinimumRefreshSpin(),
-    ]);
-
-    if (requestId !== browseRequest.current) return;
-
-    if (result.data) {
-      setDiscoveryData(result.data);
-      setSearchResult(null);
-      setAppliedSearchQuery('');
-      setBrowseError('');
-    }
-
+    await Promise.all([refresh(), waitForMinimumRefreshSpin()]);
     setRefreshing(false);
-  }, [readDiscovery, roomTypeFilter]);
-
-  const changeRoomTypeFilter = async (nextFilter: RoomTypeFilter) => {
-    if (nextFilter === roomTypeFilter) return;
-
-    const requestId = ++browseRequest.current;
-    setRefreshing(false);
-    setRoomTypeFilter(nextFilter);
-    setError('');
-    setSearchResult(null);
-    setAppliedSearchQuery('');
-    setBrowseError('');
-
-    if (activeTab !== 'discover') return;
-
-    setBrowsing(true);
-    const result = await readDiscovery({
-      params: {
-        ...(nextFilter !== 'ALL' && { roomType: nextFilter }),
-      },
-    });
-
-    if (requestId !== browseRequest.current) return;
-
-    if (result.data) setDiscoveryData(result.data);
-    setBrowseError(result.error);
-    setBrowsing(false);
   };
-
-  const runPublicSearch = async (from = 0, nextQuery = searchQuery) => {
-    Keyboard.dismiss();
-    const trimmed = nextQuery.trim();
-    const requestId = ++browseRequest.current;
-    setAppliedSearchQuery(trimmed);
-
-    if (!trimmed && from === 0) {
-      setSearchResult(null);
-      setBrowseError('');
-      setBrowsing(false);
-      return;
-    }
-
-    setBrowsing(true);
-    const result = await roomBrowserLoad({
-      params: {
-        live: 'false',
-        from: String(from),
-        q: trimmed,
-        ...(roomTypeFilter !== 'ALL' && { roomType: roomTypeFilter }),
-      },
-    });
-
-    if (requestId !== browseRequest.current) return;
-
-    setSearchResult(result.data);
-    setBrowseError(result.error);
-    setBrowsing(false);
-  };
-
-  useEffect(() => {
-    const hasRoom = Boolean(room && roomId);
-    const leftRoom = hadRoomRef.current && !hasRoom;
-    hadRoomRef.current = hasRoom;
-
-    if (leftRoom) void refreshDiscovery();
-  }, [refreshDiscovery, room, roomId]);
 
   useEffect(() => {
     if (refreshing) {
@@ -424,84 +357,25 @@ export function RoomsScreen() {
     [libraryRooms],
   );
 
-  const rawDiscoverRooms: PublicRoomV3[] = useMemo(() => {
-    const source = searchResult
-      ? searchResult.rooms
-      : (discoveryData?.publicRooms ?? []);
-    if (roomTypeFilter === 'ALL') return source;
-    return source.filter((item) => item.roomType === roomTypeFilter);
-  }, [discoveryData?.publicRooms, roomTypeFilter, searchResult]);
+  const rows: LibraryRow[] = rooms.map((entry) => {
+    const local = libraryMap.get(entry.id);
+    return {
+      ...entry,
+      admin: Boolean(local?.admin),
+      ...(activeTab !== 'discover' &&
+        local && { visitedText: formatRelativeVisit(local.visitedAt) }),
+    };
+  });
 
-  const rows: LibraryRow[] = useMemo(() => {
-    if (activeTab === 'discover') {
-      return rawDiscoverRooms.map((entry) => ({
-        id: entry.id,
-        name: entry.name,
-        roomType: entry.roomType,
-        listenerCount: entry.listenerCount,
-        playlistItemCount: entry.playlistItemCount,
-        ...(entry.currentPlaylistItem !== undefined && {
-          currentPlaylistItem: entry.currentPlaylistItem,
-          hasInlinePlayback: true,
-        }),
-        admin: Boolean(libraryMap.get(entry.id)?.admin),
-      }));
-    }
-
-    const filterQuery = appliedSearchQuery.toLowerCase();
-    return libraryRooms
-      .filter((entry) => {
-        if (activeTab === 'recent') return entry.visitedAt > 0;
-        if (activeTab === 'favourites') return entry.favourite;
-        return entry.admin;
-      })
-      .filter(
-        (entry) =>
-          (roomTypeFilter === 'ALL' || entry.roomType === roomTypeFilter) &&
-          (!filterQuery || entry.name.toLowerCase().includes(filterQuery)),
-      )
-      .sort((a, b) => (activeTab === 'recent' ? b.visitedAt - a.visitedAt : 0))
-      .map((entry) => ({
-        id: entry.id,
-        name: entry.name,
-        roomType: entry.roomType,
-        visitedText: formatRelativeVisit(entry.visitedAt),
-        admin: entry.admin,
-      }));
-  }, [
-    activeTab,
-    appliedSearchQuery,
-    libraryMap,
-    libraryRooms,
-    rawDiscoverRooms,
-    roomTypeFilter,
-  ]);
-
-  const playbackIds = useMemo(
-    () =>
-      rows
-        .slice(0, 18)
-        .filter((row) => !row.hasInlinePlayback)
-        .map((row) => row.id),
-    [rows],
-  );
-  const playbacks = useRoomPlaybacks(playbackIds);
-  const getRowPlaybackItem = (row: LibraryRow) =>
-    row.hasInlinePlayback
-      ? (row.currentPlaylistItem ?? null)
-      : (playbacks[row.id]?.playback.currentPlaylistItem ?? null);
-
-  const { featured: featuredLive, remaining: listRows } = useMemo(
-    () =>
-      splitRoomSections(rows, activeTab === 'discover' && !appliedSearchQuery),
-    [activeTab, appliedSearchQuery, rows],
+  const { featured: featuredLive, remaining: listRows } = splitRoomSections(
+    rows,
+    activeTab === 'discover' && !appliedSearchQuery && from === 0,
   );
 
   if (room && roomId) {
     return <RoomScreen />;
   }
 
-  const publicTotal = searchResult?.total ?? discoveryData?.publicTotal ?? 0;
   let submitLabel = value.trim() ? 'Join' : 'Create';
   if (isAIMode) {
     submitLabel = generationLoading ? 'Generating…' : 'Generate';
@@ -511,27 +385,15 @@ export function RoomsScreen() {
   }
 
   const submitSearch = () => {
-    if (activeTab === 'discover') {
-      void runPublicSearch();
-      return;
-    }
     Keyboard.dismiss();
-    setAppliedSearchQuery(searchQuery.trim());
-  };
-
-  const selectLibraryTab = (tab: LibraryTab) => {
-    if (tab === activeTab) return;
-    setActiveTab(tab);
-    if (tab === 'discover' && appliedSearchQuery) {
-      void runPublicSearch(0, appliedSearchQuery);
-    }
+    search(searchQuery);
   };
 
   const renderLibraryRow = (row: LibraryRow, featured: boolean) => (
     <RoomLibraryItem
       key={row.id}
       room={row}
-      item={getRowPlaybackItem(row)}
+      item={row.currentPlaylistItem ?? null}
       favourite={isFavourite(row.id)}
       featured={featured}
       wide={isWideGrid}
@@ -630,7 +492,7 @@ export function RoomsScreen() {
                           setInputFocused(false);
                           if (searchOpen) {
                             setSearchQuery('');
-                            if (appliedSearchQuery) void runPublicSearch(0, '');
+                            if (appliedSearchQuery) search('');
                           }
                           setSearchOpen(!searchOpen);
                         }}
@@ -666,9 +528,12 @@ export function RoomsScreen() {
                               accessibilityRole="tab"
                               accessibilityState={{ selected }}
                               disabled={generationLoading}
-                              onPress={() =>
-                                void changeRoomTypeFilter(filter.id)
-                              }
+                              onPressIn={() => prefetchType(filter.id)}
+                              onFocus={() => prefetchType(filter.id)}
+                              onPress={() => {
+                                setError('');
+                                selectType(filter.id);
+                              }}
                               className="min-h-touch min-w-touch relative items-center justify-center px-3 py-[15px] active:opacity-70"
                             >
                               {selected && (
@@ -799,7 +664,12 @@ export function RoomsScreen() {
                     )}
                   </View>
 
-                  <View className="border-mobile-border bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-surface flex-row items-stretch rounded-3xl border p-1">
+                  <View
+                    onLayout={(event) => {
+                      libraryTop.current = event.nativeEvent.layout.y;
+                    }}
+                    className="border-mobile-border bg-mobile-surface dark:border-mobile-dark-border dark:bg-mobile-dark-surface flex-row items-stretch rounded-3xl border p-1"
+                  >
                     {libraryTabs.map((tab) => {
                       const selected = activeTab === tab.id;
                       const count =
@@ -812,6 +682,8 @@ export function RoomsScreen() {
                             count ? `${tab.label}, ${count}` : tab.label
                           }
                           accessibilityState={{ selected }}
+                          onPressIn={() => prefetchTab(tab.id)}
+                          onFocus={() => prefetchTab(tab.id)}
                           onPress={() => selectLibraryTab(tab.id)}
                           className={classNames(
                             'min-h-touch min-w-0 grow shrink items-center justify-center rounded-full px-1 active:opacity-75',
@@ -884,21 +756,23 @@ export function RoomsScreen() {
                                 ? 'Favourite Rooms'
                                 : 'My Rooms'}
                         </Text>
-                        {activeTab === 'discover' &&
-                          (browsing || publicTotal > 0) && (
-                            <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                              {browsing
-                                ? 'Loading rooms…'
-                                : rows.length < publicTotal
-                                  ? `${rows.length} of ${publicTotal} public`
-                                  : `${publicTotal} in total`}
-                            </Text>
-                          )}
-                        {activeTab !== 'discover' && rows.length > 0 && (
+                        {(browsing ||
+                          (activeTab === 'discover' && total > 0)) && (
                           <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
-                            {rows.length} saved
+                            {browsing
+                              ? 'Loading rooms…'
+                              : rows.length < total
+                                ? `${rows.length} of ${total} public`
+                                : `${total} in total`}
                           </Text>
                         )}
+                        {!browsing &&
+                          activeTab !== 'discover' &&
+                          rows.length > 0 && (
+                            <Text className="font-heading text-mobile-muted dark:text-mobile-dark-muted text-xs">
+                              {total} saved
+                            </Text>
+                          )}
                       </View>
                     )}
 
@@ -955,45 +829,34 @@ export function RoomsScreen() {
                       </View>
                     )}
 
-                    {activeTab === 'discover' &&
-                      searchResult &&
-                      searchResult.total > mobileRoomPageSize && (
-                        <View className="flex-row items-center justify-between gap-2 pt-1">
-                          <Button
-                            label="Previous"
-                            tone="secondary"
-                            disabled={browsing || searchResult.from === 0}
-                            onPress={() =>
-                              void runPublicSearch(
-                                Math.max(
-                                  0,
-                                  searchResult.from - mobileRoomPageSize,
-                                ),
-                              )
-                            }
-                          />
-                          <Copy muted>
-                            {Math.floor(
-                              searchResult.from / mobileRoomPageSize,
-                            ) + 1}{' '}
-                            /{' '}
-                            {Math.ceil(searchResult.total / mobileRoomPageSize)}
-                          </Copy>
-                          <Button
-                            label="Next"
-                            tone="secondary"
-                            disabled={
-                              browsing ||
-                              searchResult.to + 1 >= searchResult.total
-                            }
-                            onPress={() =>
-                              void runPublicSearch(
-                                searchResult.from + mobileRoomPageSize,
-                              )
-                            }
-                          />
-                        </View>
-                      )}
+                    {total > PUBLIC_ROOM_PAGE_SIZE && (
+                      <View className="flex-row items-center justify-between gap-2 pt-1">
+                        <Button
+                          label="Previous"
+                          tone="secondary"
+                          disabled={browsing || from === 0}
+                          onIntent={() =>
+                            prefetchPage(from - PUBLIC_ROOM_PAGE_SIZE)
+                          }
+                          onPress={() => goToPage(from - PUBLIC_ROOM_PAGE_SIZE)}
+                        />
+                        <Copy muted>
+                          {Math.floor(from / PUBLIC_ROOM_PAGE_SIZE) + 1} /{' '}
+                          {Math.ceil(total / PUBLIC_ROOM_PAGE_SIZE)}
+                        </Copy>
+                        <Button
+                          label="Next"
+                          tone="secondary"
+                          disabled={
+                            browsing || from + PUBLIC_ROOM_PAGE_SIZE >= total
+                          }
+                          onIntent={() =>
+                            prefetchPage(from + PUBLIC_ROOM_PAGE_SIZE)
+                          }
+                          onPress={() => goToPage(from + PUBLIC_ROOM_PAGE_SIZE)}
+                        />
+                      </View>
+                    )}
                   </View>
                   {!searchOpen && suggestions.anchor && (
                     <RoomSuggestions

@@ -5,6 +5,13 @@ The newest entry becomes the Google Play and Samsung Seller Office “What’s
 New” text (`pnpm --filter @vibes/tv release-notes`), so bullets are written
 for people using the app.
 
+## 0.8.5 - 2027-01-02
+
+### Fixes
+
+- See what’s playing in your saved rooms, even when they’re outside Discover.
+- Use your remote to browse 12 rooms at a time. Recent now keeps up to 24 rooms.
+
 ## 0.8.4 - 2026-12-28
 
 ### Fixes

@@ -1,6 +1,13 @@
-import { Link, useURLLocation } from '@kasperrt/smolter/preact';
+import {
+  Link,
+  type Router,
+  useNavigation,
+  useRevalidator,
+  useRouter,
+  useURLLocation,
+} from '@kasperrt/smolter/preact';
 import type { PlaylistItem, PublicRoomV3 } from '@vibes/models';
-import { classNames, useRoomStore } from '@vibes/shared';
+import { classNames, usePageVisibility, useRoomStore } from '@vibes/shared';
 import {
   formatRoomQueueCount,
   getRoomLabels,
@@ -22,7 +29,6 @@ import React, {
   useRef,
   useState,
 } from 'preact/compat';
-import { useRoomPlaybacks } from '../../hooks/useRoomPlaybacks';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import {
@@ -34,7 +40,10 @@ import {
   type LibraryTab,
   libraryUrl,
   readLibrarySearch,
+  savedLibraryPage,
 } from '../../utils/librarySearch';
+import { savedRooms } from '../../utils/roomLibrary';
+import { RoomPagination } from '../rooms/RoomPagination';
 import {
   focusRing,
   menuItem,
@@ -47,6 +56,7 @@ import { useDismiss } from './useDismiss';
 import { libraryRowRem, useLibraryWindow } from './useLibraryWindow';
 
 interface RoomLibraryProps {
+  saved: ReturnType<typeof savedLibraryPage> | null;
   rooms: PublicRoomV3[];
   publicTotal: number | null;
   totalRooms: number | null;
@@ -143,13 +153,17 @@ type Row = Pick<LibraryRoom, 'id' | 'name' | 'roomType'> & {
 };
 
 export function RoomLibrary({
+  saved,
   rooms,
   publicTotal,
   totalRooms,
   error,
 }: RoomLibraryProps) {
   const location = useURLLocation();
-  const search = readLibrarySearch(location.href);
+  const search = useMemo(
+    () => readLibrarySearch(location.href),
+    [location.href],
+  );
   const stored = useRoomLibraryStore((state) => state.rooms);
   const [hydrated, setHydrated] = useState(false);
 
@@ -163,37 +177,52 @@ export function RoomLibrary({
   }, [library]);
 
   const page = pages[search.tab];
-  const query = search.q.toLowerCase();
   const isDiscover = search.tab === 'discover';
+  const visible = usePageVisibility();
+  const navigation = useNavigation();
+  const router = useRouter<Router>();
+  const revalidate = useRevalidator();
+  const pending = navigation.location?.pathname === '/library';
+  const local = useMemo(() => {
+    if (isDiscover || !hydrated) return saved;
+    return savedLibraryPage(search, savedRooms(library));
+  }, [isDiscover, hydrated, library, search, saved]);
+  const from = local?.from ?? search.from;
+  const total = local?.total ?? publicTotal ?? 0;
+  const ids = local?.entries.map((room) => room.id).join(',');
+  const loadedIds = saved?.entries.map((room) => room.id).join(',');
 
-  // Keep the original room objects. Only mounted rows need display strings,
-  // and starring a room should leave every other Discover card untouched.
+  // A favourite can be removed while this page is open. Refill just this
+  // page, and only refresh its activity while the library is visible.
+  useEffect(() => {
+    if (!visible || pending || !ids) return;
+    if (ids !== loadedIds) {
+      void revalidate({ route: '/library' });
+      return;
+    }
+    const timer = window.setInterval(
+      () => void revalidate({ route: '/library' }),
+      60_000,
+    );
+    return () => window.clearInterval(timer);
+  }, [ids, loadedIds, visible, pending, revalidate]);
+
   const rows: Row[] = useMemo(() => {
-    if (isDiscover) return rooms;
-    const saved = library.filter((room) => {
-      const included =
-        search.tab === 'recent'
-          ? room.visitedAt > 0
-          : search.tab === 'favourites'
-            ? room.favourite
-            : room.admin;
-      return (
-        included &&
-        (!search.roomType || room.roomType === search.roomType) &&
-        (!query || room.name.toLowerCase().includes(query))
-      );
-    });
-    if (search.tab === 'recent')
-      saved.sort((a, b) => b.visitedAt - a.visitedAt);
-    return saved;
-  }, [isDiscover, library, query, rooms, search.roomType, search.tab]);
+    if (!local) return rooms;
+    const details = new Map(rooms.map((room) => [room.id, room]));
+    return local.entries.map((room) => ({
+      ...room,
+      ...details.get(room.id),
+      visitedAt: libraryMap.get(room.id)?.visitedAt ?? 0,
+    }));
+  }, [local, rooms, libraryMap]);
 
   const { featured: liveFeatured, remaining: listRows } = useMemo(
     () =>
-      isDiscover && !search.q
+      isDiscover && from === 0 && !search.q
         ? splitRoomSections(rows, true)
         : { featured: [], remaining: rows },
-    [isDiscover, rows, search.q],
+    [isDiscover, rows, search.q, from],
   );
 
   const { list, range } = useLibraryWindow(listRows.length);
@@ -214,19 +243,6 @@ export function RoomLibrary({
     }
     return visible;
   }, [listRows, range, focusedId]);
-  const ids = useMemo(() => {
-    const pending = new Set<string>();
-    for (const row of liveFeatured)
-      if (row.currentPlaylistItem === undefined) pending.add(row.id);
-    for (const { row } of visibleRows)
-      if (row.currentPlaylistItem === undefined) pending.add(row.id);
-    return [...pending];
-  }, [visibleRows, liveFeatured]);
-  const playbacks = useRoomPlaybacks(ids);
-  const nowPlaying = (row: Row) =>
-    row.currentPlaylistItem !== undefined
-      ? row.currentPlaylistItem
-      : (playbacks.get(row.id)?.playback.currentPlaylistItem ?? null);
   const playing = useSomethingPlaying();
 
   return (
@@ -249,19 +265,19 @@ export function RoomLibrary({
                   totalRooms,
                   Boolean(search.q),
                 )
-              : `${rows.length} ${rows.length === 1 ? 'room' : 'rooms'} · Saved on this device`}
+              : `${total} ${total === 1 ? 'room' : 'rooms'} · Saved on this device`}
           </span>
         )}
       </div>
 
-      {isDiscover && error && (
+      {error && (
         <p
           role="alert"
           className="border-theme bg-theme-surface mb-5 flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
         >
           {error}
           <Link
-            to={libraryUrl(search)}
+            to={libraryUrl(search, from)}
             reloadDocument
             className={classNames(
               'font-pixel rounded text-xs text-cyan-800 dark:text-secondary',
@@ -284,7 +300,7 @@ export function RoomLibrary({
                 key={row.id}
                 playing={playing}
                 row={row}
-                item={nowPlaying(row)}
+                item={row.currentPlaylistItem ?? null}
                 admin={Boolean(libraryMap.get(row.id)?.admin)}
                 favourite={Boolean(libraryMap.get(row.id)?.favourite)}
               />
@@ -341,7 +357,7 @@ export function RoomLibrary({
                 total={listRows.length}
                 playing={playing}
                 row={row}
-                item={nowPlaying(row)}
+                item={row.currentPlaylistItem ?? null}
                 isDiscover={isDiscover}
                 admin={Boolean(libraryMap.get(row.id)?.admin)}
                 favourite={Boolean(libraryMap.get(row.id)?.favourite)}
@@ -351,6 +367,14 @@ export function RoomLibrary({
         </section>
       )}
 
+      <RoomPagination
+        from={from}
+        total={total}
+        pending={pending}
+        resetScroll
+        onIntent={(target) => void router.prefetch(libraryUrl(search, target))}
+        href={(target) => libraryUrl(search, target)}
+      />
       {!rows.length && !error && (
         <div className="flex flex-col items-center px-8 py-20 text-center">
           <span
@@ -527,6 +551,12 @@ const LibraryRow = React.memo(function LibraryRow({
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menuRef, menu, closeMenu);
   const isLive = (row.listenerCount ?? 0) > 0;
+  const idleLabel =
+    !isDiscover && row.playlistItemCount !== undefined
+      ? formatRoomQueueCount(row.roomType, row.playlistItemCount)
+      : row.roomType === 'WATCH'
+        ? 'Watch room'
+        : 'Music room';
   const listenerLabel =
     isDiscover &&
     `${row.listenerCount} ${getRoomLabels(row.roomType).activity}`;
@@ -606,9 +636,7 @@ const LibraryRow = React.memo(function LibraryRow({
           </>
         )}
         {!item && (
-          <span className="text-theme-subtle text-xs">
-            {row.roomType === 'WATCH' ? 'Watch room' : 'Music room'}
-          </span>
+          <span className="text-theme-subtle text-xs">{idleLabel}</span>
         )}
       </span>
 

@@ -11,7 +11,7 @@ export interface RecentTvRoom {
   visitedAt: number;
 }
 
-const maxRecentRooms = 12;
+const maxRecentRooms = 24;
 
 function isRoomType(value: unknown): value is RoomType {
   return value === 'MUSIC' || value === 'WATCH';

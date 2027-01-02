@@ -110,6 +110,7 @@ interface ButtonProps {
   feedback?: boolean;
   icon?: ZoffIconName;
   label: string;
+  onIntent?: () => void;
   onPress: () => void;
   tone?: 'primary' | 'secondary' | 'danger';
 }
@@ -157,6 +158,7 @@ export function Button({
   feedback = true,
   icon,
   label,
+  onIntent,
   onPress,
   tone = 'primary',
 }: ButtonProps) {
@@ -182,6 +184,7 @@ export function Button({
         icon={icon}
         iconColor={iconColor}
         label={label}
+        {...(onIntent && { onIntent })}
         onPress={onPress}
         pressFeedback={feedback && !glass}
         tone={tone}

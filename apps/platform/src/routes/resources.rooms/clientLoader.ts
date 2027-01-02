@@ -1,75 +1,62 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
-import { api } from '@vibes/api';
-import { readRecentRooms } from '../../utils/recentRooms';
 import {
+  apiV3,
+  createPublicRoomPageRequest,
+  getRoomSummaries,
+} from '@vibes/api';
+import type { PublicRoomResultV3 } from '@vibes/models';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
+import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
+import {
+  discoveryRoomType,
   type RoomDiscoveryData,
+  roomPageOffset,
+  roomTabPreference,
   selectRoomDiscoveryTab,
 } from '../../utils/roomDiscovery';
+import {
+  libraryCookie,
+  roomLibraryPage,
+  savedRooms,
+} from '../../utils/roomLibrary';
+
+const getPublicRooms = createPublicRoomPageRequest(apiV3);
 
 export async function clientLoader({
   request,
   params,
 }: ClientLoaderFunctionArgs): Promise<RoomDiscoveryData> {
-  const search = new URL(request.url).searchParams;
-  const selected = search.get('tab');
-  const roomType =
-    params.experience === 'watch' || search.get('type') === 'WATCH'
-      ? 'WATCH'
-      : 'MUSIC';
-  const cookie = document.cookie;
-  const history = [
-    ...readRecentRooms(cookie, 'MUSIC').map((room) => ({
-      ...room,
-      roomType: 'MUSIC' as const,
-    })),
-    ...readRecentRooms(cookie, 'WATCH').map((room) => ({
-      ...room,
-      roomType: 'WATCH' as const,
-    })),
-  ];
-  const options = { retry: 0, signal: request.signal };
-  const publicRequest =
-    selected !== 'recent'
-      ? api.v3
-          .get(
-            '/rooms/public',
-            { $search: { live: false, from: 0, to: 5 } },
-            options,
-          )
-          .then(([error, result]) =>
-            error
-              ? null
-              : result.rooms.filter((room) => room.playlistItemCount > 0),
-          )
-      : Promise.resolve(null);
-  const recentRequest =
-    selected !== 'public' && history.length
-      ? api.v3
-          .get(
-            '/rooms',
-            {
-              $search: {
-                ids: history.map((room) => room.id).join(','),
-                from: 0,
-                to: 5,
-              },
-            },
-            options,
-          )
-          .then(([error, result]) => (error ? null : result.rooms))
-      : Promise.resolve([]);
-  const [publicRooms, recentRooms] = await Promise.all([
-    publicRequest,
-    recentRequest,
-  ]);
-  const tab =
-    selected === 'public' || selected === 'recent'
-      ? selected
-      : selectRoomDiscoveryTab(
-          cookie,
-          history.length > 0,
-          Boolean(publicRooms?.length),
-          roomType,
-        );
-  return { tab, history, publicRooms, recentRooms };
+  const url = new URL(request.url);
+  const paging = url.pathname === '/resources/rooms';
+  const from = paging ? roomPageOffset(url.searchParams.get('from')) : 0;
+  const roomType = discoveryRoomType(request, params.experience);
+  const cookie = libraryCookie();
+  const entries = savedRooms(useRoomLibraryStore.getState().rooms);
+  const preference = roomTabPreference(cookie, roomType);
+  let publicPage: PublicRoomResultV3 | null = null;
+  if (paging || !preference || preference === 'public') {
+    const [error, result] = await getPublicRooms(
+      { live: false, from, to: from + PUBLIC_ROOM_PAGE_SIZE - 1 },
+      { signal: request.signal },
+      paging && url.searchParams.get('intent') === 'prefetch',
+    );
+    if (!error) publicPage = result;
+  }
+  const tab = paging
+    ? 'public'
+    : selectRoomDiscoveryTab(
+        cookie,
+        entries.some((room) => room.recent),
+        Boolean(publicPage?.count),
+        roomType,
+      );
+  const page = roomLibraryPage(
+    { entries },
+    { tab, publicRooms: publicPage?.rooms },
+  );
+  const details =
+    tab === 'public'
+      ? { rooms: [], failed: false }
+      : await getRoomSummaries(apiV3, page.entries, request.signal);
+  return { tab, publicPage, library: { ...page, ...details } };
 }

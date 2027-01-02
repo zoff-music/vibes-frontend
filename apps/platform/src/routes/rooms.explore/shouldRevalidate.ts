@@ -7,6 +7,7 @@ export function shouldRevalidate({
   formAction,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) {
+  if (nextUrl.searchParams.get('intent') === 'prefetch') return false;
   if (currentUrl.pathname !== nextUrl.pathname) {
     return defaultShouldRevalidate;
   }

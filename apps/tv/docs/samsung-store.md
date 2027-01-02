@@ -22,11 +22,8 @@ Generated from `apps/tv/CHANGELOG.md` by
 
 ```text
 Fixes
-• Samsung TVs open room links directly, including names with spaces, accents and punctuation. Press Back to return to browsing.
-• Opening a room no longer offers to create it again if its playlist fails to load.
-• Browsing keeps your place as rooms load. Clearing a search or leaving a room stops pending requests.
-• Android TV now follows the app’s dark appearance from launch.
-• Zoff Admin now shows Android TV listeners separately from phones and tablets.
+• See what’s playing in your saved rooms, even when they’re outside Discover.
+• Use your remote to browse 12 rooms at a time. Recent now keeps up to 24 rooms.
 ```
 
 ## Packaging checklist

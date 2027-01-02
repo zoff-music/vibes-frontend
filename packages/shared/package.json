@@ -21,6 +21,7 @@
     "./tv-player": "./src/tv-player.ts",
     "./navigation": "./src/navigation.ts",
     "./requests": "./src/requests.ts",
+    "./use-room-page": "./src/hooks/useRoomPage.ts",
     "./use-request": "./src/hooks/use-request.ts",
     "./system": "./src/system.ts",
     "./room-suggestions": "./src/utils/roomSuggestions.ts",

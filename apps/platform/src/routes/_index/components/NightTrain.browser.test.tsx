@@ -63,9 +63,14 @@ function mount(
         data={{
           roomDiscovery: {
             tab: 'public',
-            publicRooms: [],
-            recentRooms: [],
-            history: [],
+            publicPage: { rooms: [], from: 0, to: 0, total: 0, count: 0 },
+            library: {
+              from: 0,
+              entries: [],
+              counts: { recent: 0, favourites: 0, mine: 0 },
+              rooms: [],
+              failed: false,
+            },
           },
           providers: ['youtube', 'soundcloud'],
           stats: null,

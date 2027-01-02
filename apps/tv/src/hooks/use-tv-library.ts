@@ -1,19 +1,11 @@
-import type { PlaylistItem, PublicRoomResultV3, RoomType } from '@vibes/models';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRoomPlaybacks } from '@/hooks/use-room-playbacks';
-import { loadPublicRooms } from '@/requests/load-public-rooms';
+import type { RoomPageRequest } from '@vibes/shared/requests';
+import { useRoomPage } from '@vibes/shared/use-room-page';
+import { useEffect, useState } from 'react';
+import { isAppVisible, subscribeToAppVisibility } from '@/lib/app-visibility';
+import { loadRoomPage } from '@/requests/load-room-page';
 import type { RecentTvRoom, TvRoomTypeFilter } from '@/utils/recent-rooms';
 
 type LibraryTab = 'discover' | 'recent' | 'browse';
-
-interface RoomCard {
-  id: string;
-  name: string;
-  roomType: RoomType;
-  listenerCount?: number;
-  playlistItemCount?: number;
-  currentPlaylistItem?: PlaylistItem | null;
-}
 
 export function useTvLibrary(
   roomType: TvRoomTypeFilter,
@@ -21,80 +13,91 @@ export function useTvLibrary(
 ) {
   const [activeTab, setActiveTab] = useState<LibraryTab>('discover');
   const [query, setQuery] = useState('');
-  const submitted = useRef('');
-  const pending = useRef<AbortController | null>(null);
-  const [result, setResult] = useState<PublicRoomResultV3 | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [submitted, setSubmitted] = useState('');
+  const [position, setPosition] = useState({ from: 0, roomType });
+  const [visible, setVisible] = useState(isAppVisible);
+  useEffect(() => {
+    if (position.roomType !== roomType) setPosition({ from: 0, roomType });
+  }, [position, roomType]);
 
-  const goToPage = useCallback(
-    async (from: number) => {
-      pending.current?.abort();
-      setResult(null);
-      setError('');
-      if (activeTab === 'recent') {
-        setLoading(false);
-        return;
-      }
-      const request = new AbortController();
-      pending.current = request;
-      setLoading(true);
-      const response = await loadPublicRooms({
-        from,
-        roomType,
-        ...(activeTab === 'browse' && { query: submitted.current }),
-        signal: request.signal,
-      });
-      if (request.signal.aborted) return;
-      setResult(response.data);
-      setError(response.error);
-      setLoading(false);
-    },
-    [activeTab, roomType],
+  const options = (
+    tab: LibraryTab,
+    type: TvRoomTypeFilter,
+    from: number,
+  ): RoomPageRequest => ({
+    from,
+    roomType: type,
+    ...(tab === 'browse' && {
+      query: activeTab === 'browse' ? submitted : query.trim(),
+    }),
+    ...(tab === 'recent' && {
+      saved: recentRooms.filter(
+        (room) => type === 'ALL' || room.roomType === type,
+      ),
+    }),
+  });
+  const offset = position.roomType === roomType ? position.from : 0;
+  const [page, { prefetch, refresh, cancel }] = useRoomPage(
+    loadRoomPage,
+    options(activeTab, roomType, offset),
+    visible,
+    activeTab,
   );
 
-  useEffect(() => {
-    void goToPage(0);
-    return () => pending.current?.abort();
-  }, [goToPage]);
+  useEffect(
+    () =>
+      subscribeToAppVisibility((active) => {
+        if (!active) cancel();
+        setVisible(active);
+      }),
+    [cancel],
+  );
 
-  // Paging and changing the filter use the last submitted search. Typing
-  // with a remote should never start a request on each keystroke.
+  // Paging and filtering use the submitted search, never the remote's draft.
+  const goToPage = (from: number) => setPosition({ from, roomType });
   const search = () => {
-    submitted.current = query.trim();
-    void goToPage(0);
+    if (!offset && submitted === query.trim()) void refresh();
+    setSubmitted(query.trim());
+    goToPage(0);
   };
   const selectTab = (tab: LibraryTab) => {
-    if (tab === activeTab && tab === 'browse') {
-      search();
+    if (tab === activeTab) {
+      if (tab === 'browse') search();
       return;
     }
-    if (tab === 'browse') submitted.current = query.trim();
+    if (tab === 'browse') setSubmitted(query.trim());
+    goToPage(0);
     setActiveTab(tab);
   };
-
-  const publicRooms = activeTab === 'recent' ? null : result?.rooms;
-  const cards = useMemo<RoomCard[]>(() => {
-    if (activeTab === 'recent') {
-      return recentRooms.filter(
-        (room) => roomType === 'ALL' || room.roomType === roomType,
-      );
-    }
-    return publicRooms?.slice(0, 12) ?? [];
-  }, [activeTab, recentRooms, publicRooms, roomType]);
-  const missingPlaybackIds = useMemo(
-    () =>
-      cards
-        .filter((room) => room.currentPlaylistItem === undefined)
-        .map((room) => room.id),
-    [cards],
-  );
-  const playbacks = useRoomPlaybacks(missingPlaybackIds);
-  const totalCount =
-    activeTab === 'recent' ? cards.length : (result?.total ?? 0);
+  const prefetchTab = (tab: LibraryTab) => {
+    if (tab !== activeTab) prefetch(options(tab, roomType, 0));
+  };
+  const prefetchType = (type: TvRoomTypeFilter) => {
+    if (type !== roomType) prefetch(options(activeTab, type, 0));
+  };
+  const prefetchPage = (from: number) => {
+    if (from >= 0 && from < page.total)
+      prefetch(options(activeTab, roomType, from));
+  };
 
   return [
-    { activeTab, cards, error, loading, playbacks, query, result, totalCount },
-    { selectTab, setQuery, search, goToPage },
+    {
+      activeTab,
+      cards: page.rooms,
+      error: page.error,
+      loading: page.loading,
+      query,
+      from: page.from,
+      totalCount: page.total,
+    },
+    {
+      selectTab,
+      setQuery,
+      search,
+      goToPage,
+      prefetchTab,
+      prefetchType,
+      prefetchPage,
+    },
   ] as const;
 }

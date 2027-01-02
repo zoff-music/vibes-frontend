@@ -5,6 +5,13 @@ first. The newest entry becomes the App Store and Google Play “What’s New”
 text (`pnpm --filter @vibes/mobile release-notes`), so bullets are written
 for people using the app.
 
+## 0.11.7 - 2027-01-02
+
+### Fixes
+
+- See what’s playing and how many tracks or videos are queued in your saved rooms, even when they’re outside Discover.
+- Browse 12 rooms at a time. Only the list you’re viewing refreshes while you browse.
+
 ## 0.11.6 - 2026-12-28
 
 ### Fixes
