@@ -13,12 +13,12 @@ import {
   type RoomNameReservation,
   roomNameInputSchema,
 } from '@vibes/models';
+import { measureRoomAttempt } from '@vibes/tracker/room';
 import { safeParse } from 'valibot';
 import {
   generationErrorMessage,
   rememberGeneration,
 } from '../../utils/generateRoom';
-import { measureRoomAttempt } from '../../utils/measurementEvents';
 import type { PendingGeneration } from '../../utils/pendingGeneration';
 
 export interface RoomsCreateActionData {

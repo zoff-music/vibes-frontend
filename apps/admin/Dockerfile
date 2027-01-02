@@ -24,6 +24,7 @@ COPY packages/models/package.json packages/models/package.json
 COPY packages/serve/package.json packages/serve/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/tailwind/package.json packages/tailwind/package.json
+COPY packages/tracker/package.json packages/tracker/package.json
 COPY packages/ui/package.json packages/ui/package.json
 
 FROM base AS deps

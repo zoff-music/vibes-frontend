@@ -7,12 +7,13 @@ import {
 } from '@vibes/models';
 import { safeParse } from 'valibot';
 import { getServerApi } from '../../http.server';
-import { periods } from './utils/report';
+import { lastReportDay, periods } from './utils/report';
 
 export interface AnalyticsData {
   groups: MeasurementGroup[];
   filters: MeasurementSearch;
   period: string;
+  lastDay: string;
 }
 
 export async function loader({
@@ -32,6 +33,7 @@ export async function loader({
   });
   if (!result.success)
     throw new Response('Invalid analytics filters', { status: 400 });
+  const lastDay = lastReportDay(new Date(), result.output.offset);
   const cookie = request.headers.get('cookie');
   const [error, groups] = await getServerApi(request).get(
     '/admin/measurements',
@@ -43,5 +45,5 @@ export async function loader({
     if (status === 401 || status === 403) return redirect('/admin/login');
     throw new Response('Analytics temporarily unavailable', { status: 503 });
   }
-  return { groups, filters: result.output, period };
+  return { groups, filters: result.output, period, lastDay };
 }
