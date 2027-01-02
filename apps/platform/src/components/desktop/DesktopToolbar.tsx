@@ -334,6 +334,7 @@ function ToolbarTypeFilter({ search }: ToolbarTypeFilterProps) {
           <Link
             key={label}
             to={libraryUrl({ ...search, roomType })}
+            prefetchData={!active}
             replace
             aria-current={active ? 'true' : false}
             className={classNames(

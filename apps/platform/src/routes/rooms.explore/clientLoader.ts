@@ -7,22 +7,47 @@ import {
   apiV3,
   createPublicRoomPageRequest,
   getRateLimitResponse,
+  getRoomSummaries,
 } from '@vibes/api';
+import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
 import { getCurrentPath } from '../../utils/navigationHistory';
+import {
+  libraryCookie,
+  roomLibraryPage,
+  savedRooms,
+} from '../../utils/roomLibrary';
 import {
   publicRoomPageSize,
   type RoomBrowserLoaderData,
   readRoomBrowserSearch,
   roomBrowserRedirect,
+  roomBrowserTab,
 } from './utils/search';
 
 const getPublicRooms = createPublicRoomPageRequest(apiV3);
 
-export async function clientLoader({
-  request,
-  reason,
-}: ClientLoaderFunctionArgs) {
+export async function clientLoader(args: ClientLoaderFunctionArgs) {
+  const { request, reason } = args;
   const search = readRoomBrowserSearch(request);
+  const entering = getCurrentPath() !== '/rooms/explore';
+  const prefetch =
+    new URL(request.url).searchParams.get('intent') === 'prefetch';
+  const tab = prefetch ? 'public' : roomBrowserTab(libraryCookie(), search);
+  if (tab !== 'public') {
+    if (!entering)
+      return { result: null, search, tab } satisfies RoomBrowserLoaderData;
+    const page = roomLibraryPage(
+      { entries: savedRooms(useRoomLibraryStore.getState().rooms) },
+      { tab, roomType: search.roomType },
+    );
+    const details = await getRoomSummaries(apiV3, page.entries, request.signal);
+    return {
+      result: null,
+      search,
+      tab,
+      library: { ...page, ...details },
+    } satisfies RoomBrowserLoaderData;
+  }
   const page = getPublicRooms(
     {
       q: search.q,
@@ -32,19 +57,21 @@ export async function clientLoader({
       to: search.from + publicRoomPageSize - 1,
     },
     { signal: request.signal },
-    new URL(request.url).searchParams.get('intent') === 'prefetch',
+    prefetch,
   );
+
+  const view = { search, tab };
 
   // Only a fresh visit can show the library before its public list arrives.
   // Keep existing results mounted for filters, retries and page redirects.
   if (
     (reason === 'navigation' || reason === 'prefetch') &&
-    getCurrentPath() !== '/rooms/explore' &&
+    entering &&
     search.from === 0
   ) {
     return {
       result: null,
-      search,
+      ...view,
       firstPage: page.then(([error, result]) => (error ? null : result)),
     } satisfies RoomBrowserLoaderData;
   }
@@ -52,7 +79,7 @@ export async function clientLoader({
   const [error, result] = await page;
   if (error || !result) {
     const rateLimitResponse = getRateLimitResponse([error]);
-    return data({ result: null, search } satisfies RoomBrowserLoaderData, {
+    return data({ result: null, ...view } satisfies RoomBrowserLoaderData, {
       status: rateLimitResponse?.status ?? 503,
       ...(rateLimitResponse && { headers: rateLimitResponse.headers }),
     });
@@ -62,5 +89,5 @@ export async function clientLoader({
 
   if (destination) return redirect(destination);
 
-  return { result, search } satisfies RoomBrowserLoaderData;
+  return { result, ...view } satisfies RoomBrowserLoaderData;
 }

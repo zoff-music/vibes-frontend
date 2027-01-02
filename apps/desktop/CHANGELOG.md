@@ -4,6 +4,13 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.31 - 2027-01-02
+
+### Fixes
+
+- Recent, Favourites and My Rooms show what’s playing and how many tracks or videos are queued, even for rooms outside Discover.
+- Browse 12 rooms at a time. Opening your library loads just the page you’re viewing.
+
 ## 0.1.30 - 2026-12-28
 
 ### Fixes

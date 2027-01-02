@@ -4,6 +4,7 @@ import {
   roomNameMaxLength,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
 import { useRoomSuggestionSearch } from '@vibes/shared/use-room-suggestion-search';
 import {
   NativeArtwork,
@@ -68,13 +69,20 @@ export function LandingScreen({
       activeTab,
       cards,
       query,
-      result,
+      from,
       totalCount,
-      playbacks,
       error: libraryError,
       loading: browseLoading,
     },
-    { selectTab, search, setQuery, goToPage },
+    {
+      selectTab,
+      search,
+      setQuery,
+      goToPage,
+      prefetchTab,
+      prefetchType,
+      prefetchPage,
+    },
   ] = useTvLibrary(session.roomType, session.recentRooms);
   const generationMessage = useGenerationMessage(isAIMode && session.loading);
   const [composerBottom, setComposerBottom] = useState(0);
@@ -159,6 +167,7 @@ export function LandingScreen({
               size={navSize}
               selected={activeTab === 'discover'}
               tone="secondary"
+              onIntent={() => prefetchTab('discover')}
               onPress={() => selectTab('discover')}
             />
             <NativeButton
@@ -170,6 +179,7 @@ export function LandingScreen({
               size={navSize}
               selected={activeTab === 'recent'}
               tone="secondary"
+              onIntent={() => prefetchTab('recent')}
               onPress={() => selectTab('recent')}
             />
             <NativeButton
@@ -177,6 +187,7 @@ export function LandingScreen({
               size={navSize}
               selected={activeTab === 'browse'}
               tone="secondary"
+              onIntent={() => prefetchTab('browse')}
               onPress={() => selectTab('browse')}
             />
           </View>
@@ -305,6 +316,7 @@ export function LandingScreen({
                 size="compact"
                 tone="secondary"
                 selected={session.roomType === option.id}
+                onIntent={() => prefetchType(option.id)}
                 onPress={() => {
                   sessionActions.changeRoomType(option.id);
                 }}
@@ -354,10 +366,7 @@ export function LandingScreen({
               className={classNames('flex-row', compact ? 'gap-4' : 'gap-6')}
             >
               {row.map((room, colIndex) => {
-                const currentItem =
-                  room.currentPlaylistItem !== undefined
-                    ? room.currentPlaylistItem
-                    : (playbacks.get(room.id) ?? null);
+                const currentItem = room.currentPlaylistItem ?? null;
                 const labels = getRoomLabels(room.roomType);
                 const focused = focusedCardId === room.id;
 
@@ -481,7 +490,7 @@ export function LandingScreen({
           ))}
         </View>
 
-        {activeTab === 'browse' && result && result.total > 12 && (
+        {totalCount > PUBLIC_ROOM_PAGE_SIZE && (
           <View className="flex-row items-center justify-between gap-4 pt-2">
             <NativeButton
               shape="pill"
@@ -489,12 +498,13 @@ export function LandingScreen({
               label="Previous"
               tone="secondary"
               size="compact"
-              disabled={browseLoading || result.from === 0}
-              onPress={() => goToPage(Math.max(0, (result?.from ?? 0) - 12))}
+              disabled={browseLoading || from === 0}
+              onIntent={() => prefetchPage(from - PUBLIC_ROOM_PAGE_SIZE)}
+              onPress={() => goToPage(from - PUBLIC_ROOM_PAGE_SIZE)}
             />
             <NativeCopy muted>
-              Page {Math.floor(result.from / 12) + 1} of{' '}
-              {Math.ceil(result.total / 12)}
+              Page {Math.floor(from / PUBLIC_ROOM_PAGE_SIZE) + 1} of{' '}
+              {Math.ceil(totalCount / PUBLIC_ROOM_PAGE_SIZE)}
             </NativeCopy>
             <NativeButton
               shape="pill"
@@ -502,8 +512,11 @@ export function LandingScreen({
               label="Next"
               tone="secondary"
               size="compact"
-              disabled={browseLoading || result.from + 12 >= result.total}
-              onPress={() => goToPage((result?.from ?? 0) + 12)}
+              disabled={
+                browseLoading || from + PUBLIC_ROOM_PAGE_SIZE >= totalCount
+              }
+              onIntent={() => prefetchPage(from + PUBLIC_ROOM_PAGE_SIZE)}
+              onPress={() => goToPage(from + PUBLIC_ROOM_PAGE_SIZE)}
             />
           </View>
         )}

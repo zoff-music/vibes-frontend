@@ -1,60 +1,27 @@
-import type { PublicRoomV3 } from '@vibes/models';
 import { splitRoomSections } from '@vibes/ui/shared';
 import { PublicRoomTile } from '@vibes/ui/web';
-import { memo, useEffect, useMemo, useState } from 'preact/compat';
+import { memo } from 'preact/compat';
 import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
+import type { RoomListEntry } from '../../../utils/roomDiscovery';
 import { routePrefetch } from '../../../utils/routePrefetch';
 import { warmRoomView } from '../../../utils/warmRoomEntry';
 
 interface RoomBrowserResultsProps {
-  rooms: (Pick<PublicRoomV3, 'id' | 'name' | 'roomType'> &
-    Partial<
-      Pick<
-        PublicRoomV3,
-        | 'listenerCount'
-        | 'playlistItemCount'
-        | 'isPlaying'
-        | 'currentPlaylistItem'
-      >
-    >)[];
+  rooms: RoomListEntry[];
+  favouriteIds: ReadonlySet<string>;
+  adminIds: ReadonlySet<string>;
   featureLive?: boolean;
   onJoin: (roomId: string) => void;
 }
 
 export const RoomBrowserResults = memo(function RoomBrowserResults({
   rooms,
+  favouriteIds,
+  adminIds,
   featureLive = false,
   onJoin,
 }: RoomBrowserResultsProps) {
-  const [mounted, setMounted] = useState(false);
-  const libraryRooms = useRoomLibraryStore((state) => state.rooms);
   const toggleFavourite = useRoomLibraryStore((state) => state.toggleFavourite);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const favouriteIds = useMemo(
-    () =>
-      new Set(
-        mounted
-          ? libraryRooms
-              .filter((entry) => entry.favourite)
-              .map((entry) => entry.id)
-          : [],
-      ),
-    [libraryRooms, mounted],
-  );
-
-  const adminIds = useMemo(
-    () =>
-      new Set(
-        mounted
-          ? libraryRooms.filter((entry) => entry.admin).map((entry) => entry.id)
-          : [],
-      ),
-    [libraryRooms, mounted],
-  );
 
   const { featured, remaining } = splitRoomSections(rooms, featureLive);
   // All tiles share the same small route module. Only observe the first

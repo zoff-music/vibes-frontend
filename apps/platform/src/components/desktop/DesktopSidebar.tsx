@@ -1,5 +1,6 @@
 import { Link, useNavigate, useURLLocation } from '@kasperrt/smolter/preact';
 import { classNames, usePlaybackStore, useRoomStore } from '@vibes/shared';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
 import { useThemeStore } from '@vibes/shared/themeStore';
 import type { SettingsTab } from '@vibes/ui/shared';
 import {
@@ -10,7 +11,7 @@ import {
   SettingsIcon,
   SiteBrand,
 } from '@vibes/ui/web';
-import { useMemo } from 'preact/compat';
+import { useMemo, useState } from 'preact/compat';
 import { useDesktopUiStore } from '../../stores/desktopUiStore';
 import { usePersistentPlayerStore } from '../../stores/persistentPlayerStore';
 import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
@@ -89,6 +90,12 @@ export function DesktopSidebar({
     [hydrated, rooms],
   );
 
+  const [page, setPage] = useState(0);
+  const pages = Math.ceil(favourites.length / PUBLIC_ROOM_PAGE_SIZE);
+  const current = Math.min(page, Math.max(0, pages - 1));
+  const from = current * PUBLIC_ROOM_PAGE_SIZE;
+  const shortcuts = favourites.slice(from, from + PUBLIC_ROOM_PAGE_SIZE);
+
   const viewedRoomId = onNonRoomPage ? null : room?.id;
   // The room playing while you browse: in the in-app mini player, or popped
   // out into the floating player window.
@@ -153,6 +160,7 @@ export function DesktopSidebar({
                 <li key={value}>
                   <Link
                     to={`/library?tab=${value}`}
+                    prefetchData={!selected}
                     aria-current={selected ? 'page' : false}
                     className={classNames(
                       sidebarRow,
@@ -203,7 +211,7 @@ export function DesktopSidebar({
         <div>
           <p className={sectionLabel}>Favourites</p>
           <ul className="space-y-0.5">
-            {favourites.map((entry) => {
+            {shortcuts.map((entry) => {
               const isCurrent = viewedRoomId === entry.id;
               const isLive = activeRoomId === entry.id;
 
@@ -244,6 +252,31 @@ export function DesktopSidebar({
               );
             })}
           </ul>
+          {pages > 1 && (
+            <div className="text-theme-muted mt-1 flex items-center justify-between px-2 text-xs tabular-nums">
+              <button
+                type="button"
+                aria-label="Previous favourites"
+                className={classNames(toolButton, toolIdle)}
+                disabled={current === 0}
+                onClick={() => setPage(current - 1)}
+              >
+                ←
+              </button>
+              <span aria-live="polite">
+                {current + 1} / {pages}
+              </span>
+              <button
+                type="button"
+                aria-label="Next favourites"
+                className={classNames(toolButton, toolIdle)}
+                disabled={current + 1 >= pages}
+                onClick={() => setPage(current + 1)}
+              >
+                →
+              </button>
+            </div>
+          )}
           {!favourites.length && (
             <p className="text-theme-subtle px-2.5 text-xs leading-5">
               Favourite rooms appear here.

@@ -118,7 +118,11 @@ room routes) while it loads.
 WKWebView uses persistent website storage. Main and floating windows use the same
 default data store. Session cookies remain subject to backend expiry and revocation.
 Saved names, recent/favourite rooms and administrator-room metadata stay in the
-shared Platform implementation; raw administrator passwords are not stored.
+shared Platform implementation. Raw administrator passwords are never stored.
+The library loads 12 rooms per page, including playback and queue counts.
+A tab, filter or page link can prefetch its target on intent. While the window
+is visible, saved rooms on the active page refresh once a minute. Favourite
+shortcuts in the sidebar page through local names without fetching playback.
 
 ## Native behavior
 

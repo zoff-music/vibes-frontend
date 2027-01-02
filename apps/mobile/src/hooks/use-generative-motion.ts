@@ -19,5 +19,8 @@ export function useGenerativeMotion() {
     );
     return () => app.remove();
   }, []);
-  return focused && active && !reducedMotion;
+  return {
+    visible: focused && active,
+    generativeMotion: focused && active && !reducedMotion,
+  };
 }

@@ -1,5 +1,11 @@
 import type { PublicRoomResultV3, RoomType } from '@vibes/models';
 import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared';
+import {
+  type RoomDiscoveryTab,
+  roomPageOffset,
+  roomTabPreference,
+} from '../../../utils/roomDiscovery';
+import type { RoomLibrarySnapshot } from '../../../utils/roomLibrary';
 
 export const publicRoomPageSize = PUBLIC_ROOM_PAGE_SIZE;
 
@@ -14,16 +20,25 @@ export interface RoomBrowserLoaderData {
   result: PublicRoomResultV3 | null;
   firstPage?: Promise<PublicRoomResultV3 | null>;
   search: RoomBrowserSearch;
+  library?: RoomLibrarySnapshot;
+  tab?: RoomDiscoveryTab;
+}
+
+export function roomBrowserTab(
+  cookie: string,
+  search: RoomBrowserSearch,
+): RoomDiscoveryTab {
+  if (search.q || search.live || search.from) return 'public';
+  // Music and Watch are filters on the same Explore library.
+  return (
+    roomTabPreference(cookie, 'EXPLORE') ??
+    roomTabPreference(cookie, search.roomType ?? 'MUSIC') ??
+    'public'
+  );
 }
 
 export function readRoomBrowserSearch(request: Request): RoomBrowserSearch {
   const url = new URL(request.url);
-  const parsedFrom = Number(url.searchParams.get('from') ?? '0');
-  const validFrom =
-    Number.isSafeInteger(parsedFrom) &&
-    parsedFrom >= 0 &&
-    parsedFrom <= 2_147_483_638;
-
   return {
     roomType:
       url.searchParams.get('type') === 'watch'
@@ -34,9 +49,7 @@ export function readRoomBrowserSearch(request: Request): RoomBrowserSearch {
     q: (url.searchParams.get('q') ?? '').trim().slice(0, 100),
     // Every public room, most people first. `live=true` keeps old links working.
     live: url.searchParams.get('live') === 'true',
-    from: validFrom
-      ? Math.floor(parsedFrom / publicRoomPageSize) * publicRoomPageSize
-      : 0,
+    from: roomPageOffset(url.searchParams.get('from')),
   };
 }
 

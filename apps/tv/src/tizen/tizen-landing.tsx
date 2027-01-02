@@ -4,9 +4,10 @@ import {
   roomNameMaxLength,
 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
+import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
 import { useRoomSuggestionSearch } from '@vibes/shared/use-room-suggestion-search';
 import { chunkItems, getRoomLabels } from '@vibes/ui/shared';
-import { useEffect, useRef, useState } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/compat';
 import { useGenerationMessage } from '@/hooks/use-generation-message';
 import { useTvLibrary } from '@/hooks/use-tv-library';
 import { loadRoomSuggestions } from '@/requests/load-room-suggestions';
@@ -49,6 +50,9 @@ export function TizenLanding({
   const cardGridRef = useRef<HTMLDivElement>(null);
   const discoverRef = useRef<HTMLButtonElement>(null);
   const initialFocus = useRef(true);
+  const focusPage = useRef<{ target: number; trigger: Element | null } | null>(
+    null,
+  );
   const suggestions = useRoomSuggestionSearch(
     value,
     composerOpen && !isAIMode,
@@ -59,13 +63,20 @@ export function TizenLanding({
       activeTab,
       cards,
       query,
-      result,
+      from,
       totalCount,
-      playbacks,
       error: libraryError,
       loading: browseLoading,
     },
-    { selectTab, search, setQuery, goToPage },
+    {
+      selectTab,
+      search,
+      setQuery,
+      goToPage: loadPage,
+      prefetchTab,
+      prefetchType,
+      prefetchPage,
+    },
   ] = useTvLibrary(roomType, recentRooms);
   useEffect(() => {
     discoverRef.current?.focus();
@@ -82,6 +93,24 @@ export function TizenLanding({
       return;
     cardGridRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
   }, [activeTab, browseLoading]);
+
+  const goToPage = (target: number) => {
+    focusPage.current = { target, trigger: document.activeElement };
+    loadPage(target);
+  };
+
+  useLayoutEffect(() => {
+    if (browseLoading || focusPage.current?.target !== from) return;
+    const { trigger } = focusPage.current;
+    focusPage.current = null;
+    // The disabled pager can lose focus before or after the new cards mount.
+    if (
+      document.activeElement !== trigger &&
+      document.activeElement !== document.body
+    )
+      return;
+    cardGridRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  }, [browseLoading, from]);
 
   const roomRows = chunkItems(cards, gridColumns);
   const generationMessage = useGenerationMessage(isAIMode && loading);
@@ -133,6 +162,8 @@ export function TizenLanding({
             ref={discoverRef}
             type="button"
             aria-pressed={activeTab === 'discover'}
+            onFocus={() => prefetchTab('discover')}
+            onPointerEnter={() => prefetchTab('discover')}
             onClick={() => selectTab('discover')}
             className="border-tv-border bg-tv-surface rounded-xl border-2 px-5 py-3 text-xl"
           >
@@ -141,6 +172,8 @@ export function TizenLanding({
           <button
             type="button"
             aria-pressed={activeTab === 'recent'}
+            onFocus={() => prefetchTab('recent')}
+            onPointerEnter={() => prefetchTab('recent')}
             onClick={() => selectTab('recent')}
             className="border-tv-border bg-tv-surface rounded-xl border-2 px-5 py-3 text-xl"
           >
@@ -151,6 +184,8 @@ export function TizenLanding({
           <button
             type="button"
             aria-pressed={activeTab === 'browse'}
+            onFocus={() => prefetchTab('browse')}
+            onPointerEnter={() => prefetchTab('browse')}
             onClick={() => selectTab('browse')}
             className="border-tv-border bg-tv-surface rounded-xl border-2 px-5 py-3 text-xl"
           >
@@ -276,6 +311,8 @@ export function TizenLanding({
         <nav aria-label="Filter room type" className="tv-space-x-3 flex">
           <button
             type="button"
+            onFocus={() => prefetchType('ALL')}
+            onPointerEnter={() => prefetchType('ALL')}
             onClick={() => onChangeRoomType('ALL')}
             aria-pressed={roomType === 'ALL'}
             className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
@@ -284,6 +321,8 @@ export function TizenLanding({
           </button>
           <button
             type="button"
+            onFocus={() => prefetchType('MUSIC')}
+            onPointerEnter={() => prefetchType('MUSIC')}
             onClick={() => onChangeRoomType('MUSIC')}
             aria-pressed={roomType === 'MUSIC'}
             className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
@@ -292,6 +331,8 @@ export function TizenLanding({
           </button>
           <button
             type="button"
+            onFocus={() => prefetchType('WATCH')}
+            onPointerEnter={() => prefetchType('WATCH')}
             onClick={() => onChangeRoomType('WATCH')}
             aria-pressed={roomType === 'WATCH'}
             className="border-tv-border bg-tv-surface rounded-full border-2 px-5 py-2 text-lg"
@@ -344,10 +385,7 @@ export function TizenLanding({
             key={row.map((room) => room.id).join(':')}
           >
             {row.map((room) => {
-              const currentItem =
-                room.currentPlaylistItem !== undefined
-                  ? room.currentPlaylistItem
-                  : (playbacks.get(room.id) ?? null);
+              const currentItem = room.currentPlaylistItem ?? null;
               const labels = getRoomLabels(room.roomType);
 
               return (
@@ -423,25 +461,31 @@ export function TizenLanding({
         ))}
       </div>
 
-      {activeTab === 'browse' && result && result.total > 12 && (
+      {totalCount > PUBLIC_ROOM_PAGE_SIZE && (
         <div className="tv-space-x-4 flex items-center justify-between pt-2 text-xl">
           <button
             type="button"
             className="border-tv-border bg-tv-card min-h-14 rounded-full border-2 px-7 disabled:opacity-40"
-            disabled={browseLoading || result.from === 0}
-            onClick={() => goToPage(Math.max(0, result.from - 12))}
+            disabled={browseLoading || from === 0}
+            onFocus={() => prefetchPage(from - PUBLIC_ROOM_PAGE_SIZE)}
+            onPointerMove={() => prefetchPage(from - PUBLIC_ROOM_PAGE_SIZE)}
+            onClick={() => goToPage(from - PUBLIC_ROOM_PAGE_SIZE)}
           >
             Previous
           </button>
           <span className="text-tv-muted">
-            Page {Math.floor(result.from / 12) + 1} of{' '}
-            {Math.ceil(result.total / 12)}
+            Page {Math.floor(from / PUBLIC_ROOM_PAGE_SIZE) + 1} of{' '}
+            {Math.ceil(totalCount / PUBLIC_ROOM_PAGE_SIZE)}
           </span>
           <button
             type="button"
             className="border-tv-border bg-tv-card min-h-14 rounded-full border-2 px-7 disabled:opacity-40"
-            disabled={browseLoading || result.from + 12 >= result.total}
-            onClick={() => goToPage(result.from + 12)}
+            disabled={
+              browseLoading || from + PUBLIC_ROOM_PAGE_SIZE >= totalCount
+            }
+            onFocus={() => prefetchPage(from + PUBLIC_ROOM_PAGE_SIZE)}
+            onPointerMove={() => prefetchPage(from + PUBLIC_ROOM_PAGE_SIZE)}
+            onClick={() => goToPage(from + PUBLIC_ROOM_PAGE_SIZE)}
           >
             Next
           </button>

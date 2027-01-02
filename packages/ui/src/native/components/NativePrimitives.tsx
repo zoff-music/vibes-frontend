@@ -116,6 +116,7 @@ interface NativeButtonProps extends PropsWithChildren {
   icon?: ZoffIconName;
   iconColor?: string;
   label?: string;
+  onIntent?: () => void;
   onPress: () => void;
   pressFeedback?: boolean;
   preferred?: boolean;
@@ -135,6 +136,7 @@ export function NativeButton({
   icon,
   iconColor,
   label,
+  onIntent,
   onPress,
   pressFeedback = false,
   preferred = false,
@@ -196,7 +198,11 @@ export function NativeButton({
       {...(!focusable && { focusable: false })}
       hasTVPreferredFocus={preferred}
       onBlur={() => setFocused(false)}
-      onFocus={() => setFocused(true)}
+      onFocus={() => {
+        setFocused(true);
+        if (!disabled) onIntent?.();
+      }}
+      {...(!disabled && onIntent && { onPressIn: onIntent })}
       onPress={onPress}
       {...(focused && {
         style: focusedControlStyle,

@@ -163,23 +163,31 @@ Chat subscriptions and unread counts remain outside both deferred dialogs.
 
 ### Room discovery tabs
 
-The homepage groups Music and Watch rooms in one sheet with Discover,
-Recent, Favourites and My Rooms tabs. “See all” opens `/rooms/explore` for
-type filters, search and pagination. Without a saved selection, empty public
-results select Recent when history exists. Explicit
-selections persist in a same-site cookie, including selecting empty public
-results. Private and public visits share the same newest-first history, capped
-at three entries per room type. Revisiting moves a room first. The bounded history cookie
-stores only IDs and names for one year, preserving encoded Unicode room IDs.
+Home and Explore share Discover, Recent, Favourites and My Rooms. The selected
+tab is saved for each experience in a same-site cookie. Public searches,
+live filters and pagination open Discover. Home defaults to Recent when
+there is history and the public preview is empty.
 
-The homepage awaits its public-room and recent-summary reads concurrently with
-providers before SSR. `GET /api/v3/rooms?from=0&to=5&ids=...` supplies all recent summaries in
-one request; the public preview retains its short request cache. Server HTML and
-hydration share the selected tab, room names and counts. No mount request,
-polling, visibility refresh or subscriptions follow hydration. Switching tabs
-refreshes only the selected list through `resources.rooms`; already loaded data
-stays visible during that request. Settings navigation retains the snapshot.
-The shared room tiles retain their details-row height for unavailable data.
+The full room library stays in local storage. A same-site cookie keeps
+ordered IDs, types and list membership for SSR for up to a year. The admin
+marker is a display hint and grants no permissions. The cookie contains no
+playback or credentials. Its 3,000-byte budget prioritises the first 12 rooms
+in each list and retains tab totals when the library exceeds that budget.
+Older browsers migrate their history cookies and local library on first use.
+
+The server renders only the selected page. Discover reads up to 12 public
+rooms. Recent, Favourites and My Rooms select up to 12 saved IDs before
+calling `GET /api/v3/rooms?from=0&to=...&ids=...`. Long encoded IDs can
+require splitting a page across requests. The response can omit unavailable
+rooms, so summaries are matched by ID. An idle room with a null item and a
+zero count is complete. Only public Home results use the shared server cache.
+
+Hydration reuses the server's rows, counts, hearts, admin badges and playback.
+If an older or truncated cookie omits visible IDs, the browser reconciles the
+page with its local library. Tab, filter and page controls prefetch the
+target on hover, focus or touch. The saved page request belongs to the
+current screen. No list read joins a room or opens an event stream.
+Settings navigation retains the Home snapshot.
 
 ### Return to a room
 
@@ -374,7 +382,7 @@ The homepage and each discovery page link to six distinct guides under
 omits its own link. The full generation preview lives on the queue guide,
 app screenshots on the apps guide and the embed configurator on the rooms
 guide. The homepage's server loader fetches community totals, public rooms,
-recent summaries and providers in parallel
+saved-room summaries and providers in parallel
 and awaits the room lists and providers before rendering. Hydration reuses these
 values. On client navigation the home form opens immediately while the room
 preview and provider list resolve independently. Revalidation keeps the current
@@ -421,8 +429,8 @@ Page transitions keep the header stationary while the new main content fades
 and slides into place. Reduced motion disables the entrance animation.
 
 `/rooms/explore` lists twelve public rooms per page, with type filters and
-room-name search. The first request uses the server loader, defaulting to all
-public rooms. Hydration reuses that result without another request. The homepage
+room-name search. The first request uses the server loader and the selected
+library tab. Discover defaults to all public rooms. Hydration reuses that result without another request. The homepage
 loads the browser code when “See all” enters the viewport. The first room tile
 loads the shared route code when visible. Hovering or focusing a tile warms
 the full view without joining a room or opening its streams.
@@ -448,8 +456,8 @@ Unrelated URL parameters and profile saves do not reload the room results.
 Real filter changes and explicit refreshes still revalidate. Policy pages also
 skip action-driven and query-only revalidation while keeping explicit refresh.
 
-Both loaders use `/api/v3/rooms/public`, ordered by listeners, playlist items and ID,
-all descending. The homepage requests up to six public rooms, including
+Discover uses `/api/v3/rooms/public`, ordered by listeners, playlist items and ID,
+all descending. The homepage requests up to twelve public rooms, including
 rooms with a queue and no listeners. The homepage and browser share
 `PublicRoomTile` from `@vibes/ui/web`. The Public setting lists a room in
 Browse even without active listeners. The unfiltered browser has a stable sitemap and canonical URL;
@@ -587,9 +595,9 @@ after the initial document; personal settings wait for it before enabling name
 editing, and a saved profile takes precedence over older loader data. Remote
 status still resolves before rendering because it gates paired-device playback.
 Homepage reads also run on the server without retries.
-Homepage statistics can stream independently. Both room lists are ready
+Homepage statistics can stream independently. The selected room page is ready
 before rendering. The public preview shares one short-lived cache across
-Music and Watch. The recent summaries are specific to the visitor.
+Music and Watch. The saved-room summaries are specific to the visitor.
 
 Room creation navigation requests providers directly, without a second server
 loader round trip. Public provider configuration uses Wiretyped's
