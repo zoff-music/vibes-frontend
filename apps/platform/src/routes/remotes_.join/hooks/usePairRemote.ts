@@ -1,5 +1,5 @@
 import { useFetcher, useSearchParams } from '@kasperrt/smolter/preact';
-import { usePageActivity } from '@vibes/ui/web';
+import { usePageActivity } from '@vibes/ui/web/smolter';
 import { type ChangeEvent, useEffect, useRef, useState } from 'preact/compat';
 import { activityAction } from '../../../constants/activities';
 import { type PairActionData } from '../clientAction';

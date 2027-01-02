@@ -7,7 +7,7 @@ vi.mock('@vibes/api', () => ({
 vi.mock('../resources.rooms/clientLoader', () => ({
   clientLoader: async () => ({
     tab: 'public',
-    publicPage: { rooms: [], from: 0, to: 0, total: 0, count: 0 },
+    publicRooms: [],
     library: {
       from: 0,
       entries: [],

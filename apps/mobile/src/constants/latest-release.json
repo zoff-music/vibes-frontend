@@ -1,9 +1,11 @@
 {
-  "version": "0.11.7",
+  "version": "0.11.8",
   "date": "2027-01-02",
   "features": [],
   "fixes": [
-    "See what’s playing and how many tracks or videos are queued in your saved rooms, even when they’re outside Discover.",
-    "Browse 12 rooms at a time. Only the list you’re viewing refreshes while you browse."
+    "Zoff loads your saved preferences and fonts together at startup.",
+    "A temporary connection problem when joining a room no longer clears your saved password.",
+    "Changing a room’s settings through the remote keeps your phone’s own sign-in separate.",
+    "When you paste a link to add a track, Zoff checks whether the room supports that source before searching."
   ]
 }

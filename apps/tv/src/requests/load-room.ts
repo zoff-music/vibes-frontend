@@ -5,18 +5,18 @@ import {
   getRequestErrorMessage,
 } from '@vibes/api';
 import type { RoomSnapshot } from '@vibes/models';
-import type { RequestArgs, RequestResult } from '@vibes/shared/requests';
+import type { RequestResult } from '@vibes/shared/requests';
 import { roomNotFoundError } from '@/constants/room';
 import { tvApi } from '@/lib/api';
 
 const readRequests = createRoomReadRequests(tvApi);
 const playbackRequests = createRoomPlaybackRequests(tvApi);
 
-export async function loadRoom({
-  params,
-  signal,
-}: RequestArgs): Promise<RequestResult<RoomSnapshot>> {
-  const roomName = params.id?.trim();
+export async function loadRoom(
+  name: string,
+  signal: AbortSignal,
+): Promise<RequestResult<RoomSnapshot>> {
+  const roomName = name.trim();
 
   if (!roomName) return { data: null, error: 'Enter a room name.' };
 

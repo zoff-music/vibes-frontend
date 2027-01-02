@@ -12,9 +12,9 @@ import { subscribeToAppVisibility } from '@/lib/app-visibility';
 import { applyRoomSnapshot } from '@/lib/apply-room-snapshot';
 import { loadRoom as loadRoomRequest } from '@/requests/load-room';
 import {
-  type CreateRoomInput,
-  updateRoomCreation,
-} from '@/requests/update-room-creation';
+  generateRoom as createGeneratedRoom,
+  createRoom,
+} from '@/requests/room-creation';
 import {
   type RecentTvRoom,
   rememberRecentTvRoom,
@@ -96,10 +96,7 @@ export function useTvSession(start: TvSessionStart = {}): TvSession {
       }
 
       const signal = beginJoin();
-      const result = await loadRoomRequest({
-        params: { id: normalizedRoomId },
-        signal,
-      });
+      const result = await loadRoomRequest(normalizedRoomId, signal);
       if (signal.aborted) return 'error';
       pending.current = null;
       setLoading(false);
@@ -150,10 +147,7 @@ export function useTvSession(start: TvSessionStart = {}): TvSession {
     if (!roomId || pending.current) return;
     const request = new AbortController();
     pending.current = request;
-    const result = await loadRoomRequest({
-      params: { id: roomId },
-      signal: request.signal,
-    });
+    const result = await loadRoomRequest(roomId, request.signal);
     if (request.signal.aborted) return;
     pending.current = null;
     if (result.error || !result.data) {
@@ -183,9 +177,9 @@ export function useTvSession(start: TvSessionStart = {}): TvSession {
 
   const creationRoomType: RoomType = roomType === 'WATCH' ? 'WATCH' : 'MUSIC';
 
-  const createAndJoin = async (input: CreateRoomInput) => {
+  const createAndJoin = async (create: typeof createRoom, value: string) => {
     const signal = beginJoin();
-    const result = await updateRoomCreation({ input, params: {}, signal });
+    const result = await create(value, creationRoomType, signal);
     if (signal.aborted) return;
     pending.current = null;
     if (result.error || !result.data) {
@@ -193,16 +187,16 @@ export function useTvSession(start: TvSessionStart = {}): TvSession {
       setRequestError(result.error || 'Could not create the room.');
       return;
     }
-    await loadRoom(result.data.roomId);
+    await loadRoom(result.data);
   };
 
   const generateRoom = (prompt: string) =>
-    createAndJoin({ intent: 'generate', prompt, roomType: creationRoomType });
+    createAndJoin(createGeneratedRoom, prompt);
 
   const joinOrCreateRoom = async (name: string) => {
     const status = await loadRoom(name);
     if (status !== 'notFound') return;
-    await createAndJoin({ intent: 'create', name, roomType: creationRoomType });
+    await createAndJoin(createRoom, name);
   };
 
   const leaveRoom = useCallback(() => {

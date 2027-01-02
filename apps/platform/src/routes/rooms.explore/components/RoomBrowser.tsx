@@ -7,7 +7,8 @@ import {
 } from '@kasperrt/smolter/preact';
 import { classNames } from '@vibes/shared';
 import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
-import { Button } from '@vibes/ui/web';
+import type { RoomDiscoveryTab } from '@vibes/shared/room-library';
+import { Button, RoomPagination } from '@vibes/ui/web';
 import {
   useCallback,
   useEffect,
@@ -18,19 +19,14 @@ import {
 import { SitePage } from '../../../components/layout/SitePage';
 import { TextLink } from '../../../components/layout/TextLink';
 import { LibraryTabs } from '../../../components/rooms/LibraryTabs';
-import { RoomPagination } from '../../../components/rooms/RoomPagination';
 import { useRoomListRef } from '../../../components/rooms/useRoomListRef';
 import { useRoomLibrary } from '../../../hooks/useRoomLibrary';
-import {
-  type RoomDiscoveryTab,
-  saveRoomDiscoveryTab,
-} from '../../../utils/roomDiscovery';
+import { saveRoomDiscoveryTab } from '../../../utils/roomDiscovery';
 import { type RoomBrowserLoaderData, roomBrowserUrl } from '../utils/search';
 import { RoomBrowserFilters } from './RoomBrowserFilters';
 import { RoomBrowserPagination } from './RoomBrowserPagination';
 import { RoomBrowserResults } from './RoomBrowserResults';
 
-// The desktop library's sections, worded for a browser instead of a Mac.
 const emptyMessages: Record<Exclude<RoomDiscoveryTab, 'public'>, string> = {
   recent: 'Rooms you join will appear here.',
   favourites: 'Use the heart on any room to keep it here.',

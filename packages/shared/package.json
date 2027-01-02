@@ -25,7 +25,9 @@
     "./use-request": "./src/hooks/use-request.ts",
     "./system": "./src/system.ts",
     "./room-suggestions": "./src/utils/roomSuggestions.ts",
-    "./use-room-suggestion-search": "./src/hooks/useRoomSuggestionSearch.ts"
+    "./use-room-suggestion-search": "./src/hooks/useRoomSuggestionSearch.ts",
+    "./room-library": "./src/roomLibrary.ts",
+    "./cast": "./src/cast.ts"
   },
   "scripts": {
     "lint": "biome check --error-on-warnings src tests",

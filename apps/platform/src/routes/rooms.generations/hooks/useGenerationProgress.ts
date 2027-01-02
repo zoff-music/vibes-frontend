@@ -4,7 +4,6 @@ import {
   useSearchParams,
 } from '@kasperrt/smolter/preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { useAppRootData } from '../../../root/clientRootData';
 import {
   clearPendingGeneration,
   readPendingGeneration,
@@ -18,7 +17,6 @@ export function useGenerationProgress() {
   const valid = /^[1-9]\d*$/.test(id);
   const status = useFetcher<typeof clientLoader>();
   const navigate = useNavigate();
-  const desktop = useAppRootData()?.desktop;
   const handled = useRef('');
   const result = status.data?.id === id ? status.data : null;
   const failed =
@@ -62,11 +60,7 @@ export function useGenerationProgress() {
       const prompt = pending?.id === id ? pending.prompt : '';
       clearPendingGeneration(roomType, id);
       void navigate(
-        desktop
-          ? `/rooms/create?ai=1${roomType === 'WATCH' ? '&type=watch' : ''}`
-          : roomType === 'WATCH'
-            ? '/?type=watch&mode=ai'
-            : '/?mode=ai',
+        roomType === 'WATCH' ? '/?type=watch&mode=ai' : '/?mode=ai',
         {
           replace: true,
           state: { generationPrompt: prompt },

@@ -1,7 +1,7 @@
 import type { PlaylistItem } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import type {} from '@vitest/browser-playwright';
-import '@vibes/tailwind/styles.css';
+import '../../styles.css';
 import { domMax, LazyMotion, m as motion } from 'framer-motion';
 import { hydrate, render } from 'preact';
 import renderToString from 'preact-render-to-string';

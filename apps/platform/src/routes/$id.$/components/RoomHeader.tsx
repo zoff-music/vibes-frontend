@@ -1,5 +1,6 @@
 import type { Providers, RoomV2 } from '@vibes/models';
 import { classNames } from '@vibes/shared';
+import { useRoomLibraryStore } from '@vibes/shared/room-library';
 import type { SettingsTab } from '@vibes/ui/shared';
 import {
   ArrowLeftIcon,
@@ -16,26 +17,24 @@ import {
 import { AnimatePresence, m as motion } from 'framer-motion';
 import React, {
   lazy,
-  type RefObject,
   Suspense,
   useEffect,
+  useRef,
   useState,
 } from 'preact/compat';
 import { RemoteControlButton } from '../../../components/remote/RemoteControlProvider';
 import { useAppRootData } from '../../../root/clientRootData';
-import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
+import { useRoomCommand } from '../hooks/useRoomCommand';
 import { useRoomPanel } from '../hooks/useRoomPanel';
 
 const LazyWebSettings = lazy(async () => {
-  const module = await import('../../../components/desktop/WebSettings');
+  const module = await import('../../../components/settings/WebSettings');
   return { default: module.WebSettings };
 });
 
-const LazyDesktopRoomSettings = lazy(async () => {
-  const module = await import(
-    '../../../components/desktop/DesktopRoomSettings'
-  );
-  return { default: module.DesktopRoomSettings };
+const LazyRoomSettings = lazy(async () => {
+  const module = await import('@vibes/ui/web/room/RoomSettings');
+  return { default: module.RoomSettings };
 });
 
 const LazyRoomSharePanel = lazy(async () => {
@@ -63,12 +62,9 @@ function DeferredHeaderLoading({ label }: DeferredHeaderLoadingProps) {
 }
 
 interface RoomHeaderProps {
-  headerRef: RefObject<HTMLDivElement | null>;
   displayRoom: RoomV2 | null;
   roomId: string;
   showShare: boolean;
-  shareButtonRef: RefObject<HTMLAnchorElement | null>;
-  sharePanelRef: RefObject<HTMLDivElement | null>;
   shareUrl: string;
   onShareRoom: () => void;
   onOpenPartyScreen: () => void;
@@ -78,8 +74,6 @@ interface RoomHeaderProps {
   showSettings: boolean;
   onToggleSettings: () => void;
   onCloseSettings: () => void;
-  settingsButtonRef: RefObject<HTMLAnchorElement | null>;
-  settingsMenuRef: RefObject<HTMLDivElement | null>;
   adminError: string | null;
   adminPassword: string;
   focusAdminLogin: boolean;
@@ -91,12 +85,9 @@ interface RoomHeaderProps {
 
 export const RoomHeader = React.memo(
   ({
-    headerRef,
     displayRoom,
     roomId,
     showShare,
-    shareButtonRef,
-    sharePanelRef,
     shareUrl,
     onShareRoom,
     onOpenPartyScreen,
@@ -106,8 +97,6 @@ export const RoomHeader = React.memo(
     showSettings,
     onToggleSettings,
     onCloseSettings,
-    settingsButtonRef,
-    settingsMenuRef,
     adminError,
     adminPassword,
     focusAdminLogin,
@@ -116,7 +105,41 @@ export const RoomHeader = React.memo(
     isAuthenticating,
     providers,
   }: RoomHeaderProps) => {
-    const { href } = useRoomPanel();
+    const settingsCommand = useRoomCommand(roomId);
+    const { href, open, panel } = useRoomPanel();
+    const headerRef = useRef<HTMLDivElement>(null);
+    const shareButtonRef = useRef<HTMLAnchorElement>(null);
+    const sharePanelRef = useRef<HTMLDivElement>(null);
+    const settingsButtonRef = useRef<HTMLAnchorElement>(null);
+    const settingsMenuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      if (panel !== 'share' && panel !== 'settings') return;
+      const dismiss = (event: MouseEvent) => {
+        const target = event.target;
+        if (!(target instanceof Node)) return;
+        if (target instanceof Element && target.closest('[role="dialog"]'))
+          return;
+        if (
+          sharePanelRef.current?.contains(target) ||
+          shareButtonRef.current?.contains(target) ||
+          settingsMenuRef.current?.contains(target) ||
+          settingsButtonRef.current?.contains(target)
+        )
+          return;
+        open('');
+      };
+      // Subscribe after the opening click has bubbled through the document.
+      const timer = window.setTimeout(
+        () => document.addEventListener('click', dismiss),
+        0,
+      );
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener('click', dismiss);
+      };
+    }, [open, panel]);
+
     const rootData = useAppRootData();
     const castCapable = rootData?.castCapable === true;
     const isAdmin = Boolean(displayRoom?.hasPassword && displayRoom.isAdmin);
@@ -150,7 +173,7 @@ export const RoomHeader = React.memo(
         resizeObserver.disconnect();
         document.documentElement.style.removeProperty('--room-header-height');
       };
-    }, [headerRef]);
+    }, []);
 
     const roomType = displayRoom?.roomType ?? 'MUSIC';
     const isFavourite =
@@ -393,7 +416,8 @@ export const RoomHeader = React.memo(
               onClose={onCloseSettings}
             >
               {displayRoom && (
-                <LazyDesktopRoomSettings
+                <LazyRoomSettings
+                  command={settingsCommand}
                   room={displayRoom}
                   isAdmin={isAdmin}
                   providers={providers}

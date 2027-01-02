@@ -1,30 +1,32 @@
+import type { RoomSessionData } from '@vibes/models';
 import { classNames, usePlaybackStore, useQueueStore } from '@vibes/shared';
+import { getCastManager, useCastStore } from '@vibes/shared/cast';
+import { useRoomLibraryStore } from '@vibes/shared/room-library';
 import { getRoomLabels } from '@vibes/ui/shared';
 import {
   LinkButton,
   PersistentPlayerFrame,
   PlusIcon,
   SparklesIcon,
+  useArtworkPalette,
 } from '@vibes/ui/web';
+import {
+  RoomConnections,
+  DeferredRoomGenerationProgress as RoomGenerationProgress,
+  RoomPlayer,
+  RoomQueue,
+} from '@vibes/ui/web/room';
 import { AnimatePresence } from 'framer-motion';
-import { lazy, Suspense, useEffect } from 'preact/compat';
-import { useArtworkPalette } from '../../../components/desktop/useArtworkPalette';
-import { useCastStore } from '../../../stores/castStore';
-import { useDesktopUiStore } from '../../../stores/desktopUiStore';
-import { useRoomLibraryStore } from '../../../stores/roomLibraryStore';
+import { lazy, Suspense, useEffect, useState } from 'preact/compat';
 import { DeferredModalLoading } from '../components/DeferredModalLoading';
-import { DeferredRoomGenerationProgress as RoomGenerationProgress } from '../components/DeferredRoomGenerationProgress';
-import { RoomConnections } from '../components/RoomConnections';
 import { RoomHeader } from '../components/RoomHeader';
-import { RoomPlayer } from '../components/RoomPlayer';
-import { RoomQueue } from '../components/RoomQueue';
+import { useRoomCommand } from '../hooks/useRoomCommand';
 import { useRoomView } from '../hooks/useRoomView';
-import type { RoomLoaderData } from '../loader';
 import { loadAddToQueueModal } from '../utils/preloadQueueModal';
 import { RoomOverlayPanels } from './RoomOverlayPanels';
 
 const LazyPartyScreenJoinCard = lazy(async () => {
-  const module = await import('../components/PartyScreenJoinCard');
+  const module = await import('@vibes/ui/web/components/PartyScreenJoinCard');
 
   return {
     default: module.PartyScreenJoinCard,
@@ -32,37 +34,47 @@ const LazyPartyScreenJoinCard = lazy(async () => {
 });
 
 const LazyDeviceSelector = lazy(async () => {
-  const module = await import('../../../components/cast/DeviceSelector');
-
-  return {
-    default: module.DeviceSelector,
-  };
+  const [{ DeviceSelector }, castManager] = await Promise.all([
+    import('@vibes/ui/web/components/DeviceSelector'),
+    getCastManager(),
+  ]);
+  function CastDialog({
+    isOpen,
+    onClose,
+  }: {
+    isOpen: boolean;
+    onClose: () => void;
+  }) {
+    return (
+      <DeviceSelector
+        castManager={castManager}
+        isOpen={isOpen}
+        onClose={onClose}
+      />
+    );
+  }
+  return { default: CastDialog };
 });
 
 const LazyAddToQueueModal = lazy(loadAddToQueueModal);
 
 interface RoomViewProps {
-  loaderData: RoomLoaderData;
+  loaderData: RoomSessionData;
   minimized: boolean;
   persistent: boolean;
   onClose: () => void;
 }
 
 export function RoomView({
-  loaderData: initialData,
+  loaderData,
   minimized,
   persistent,
   onClose,
 }: RoomViewProps) {
   const {
-    loaderData,
+    panels,
     panelHref,
     id,
-    headerRef,
-    shareButtonRef,
-    sharePanelRef,
-    settingsButtonRef,
-    settingsMenuRef,
     isAdmin,
     isCastInitialized,
     isCasting,
@@ -97,8 +109,15 @@ export function RoomView({
     handleGenerationStarted,
     handleShareRoom,
     handleJoinAdmin,
-  } = useRoomView(initialData, minimized);
+  } = useRoomView(loaderData, minimized);
 
+  const playbackCommand = useRoomCommand(loaderData.room.id);
+  const failureCommand = useRoomCommand(loaderData.room.id);
+  const tokenCommand = useRoomCommand(loaderData.room.id);
+  const voteCommand = useRoomCommand(loaderData.room.id);
+  const removeCommand = useRoomCommand(loaderData.room.id);
+  const chatCommand = useRoomCommand(loaderData.room.id);
+  const moderationCommand = useRoomCommand(loaderData.room.id);
   const currentItemId = usePlaybackStore(
     (state) => state.currentPlaylistItem?.id,
   );
@@ -114,9 +133,7 @@ export function RoomView({
     displayRoom.roomType,
   );
 
-  useEffect(() => {
-    useDesktopUiStore.getState().hydrate();
-  }, []);
+  const [queueSearchNonce, setQueueSearchNonce] = useState(0);
 
   useEffect(() => {
     if (!displayRoom?.id) return;
@@ -143,7 +160,7 @@ export function RoomView({
         event.key.toLowerCase() === 'f'
       ) {
         event.preventDefault();
-        useDesktopUiStore.getState().requestQueueSearch();
+        setQueueSearchNonce((nonce) => nonce + 1);
       }
     };
 
@@ -194,12 +211,9 @@ export function RoomView({
             <RoomHeader
               adminError={adminError}
               key="room-header"
-              headerRef={headerRef}
               displayRoom={displayRoom}
               roomId={id}
               showShare={showShare}
-              shareButtonRef={shareButtonRef}
-              sharePanelRef={sharePanelRef}
               shareUrl={shareUrl}
               onShareRoom={handleShareRoom}
               onOpenPartyScreen={handleOpenPartyScreen}
@@ -210,8 +224,6 @@ export function RoomView({
               focusAdminLogin={focusAdminLogin}
               onToggleSettings={handleToggleSettings}
               onCloseSettings={handleCloseSettings}
-              settingsButtonRef={settingsButtonRef}
-              settingsMenuRef={settingsMenuRef}
               adminPassword={adminPassword}
               onAdminPasswordChange={setAdminPassword}
               onJoinAdmin={handleJoinAdmin}
@@ -245,6 +257,9 @@ export function RoomView({
                   )}
                 >
                   <RoomPlayer
+                    playbackCommand={playbackCommand}
+                    failureCommand={failureCommand}
+                    tokenCommand={tokenCommand}
                     minimized={minimized}
                     roomId={id}
                     displayRoom={displayRoom}
@@ -264,6 +279,12 @@ export function RoomView({
                       )}
                     >
                       <RoomQueue
+                        panels={panels}
+                        queueSearchNonce={queueSearchNonce}
+                        chatCommand={chatCommand}
+                        removeCommand={removeCommand}
+                        voteCommand={voteCommand}
+                        moderationCommand={moderationCommand}
                         key={id}
                         chatOpen={chatOpen}
                         roomId={id}
@@ -282,6 +303,12 @@ export function RoomView({
                     <div className="min-h-0 min-w-0 lg:col-span-2 lg:flex lg:h-full lg:flex-col">
                       <div className="min-h-0 lg:flex-1 lg:overflow-hidden">
                         <RoomQueue
+                          panels={panels}
+                          queueSearchNonce={queueSearchNonce}
+                          chatCommand={chatCommand}
+                          removeCommand={removeCommand}
+                          voteCommand={voteCommand}
+                          moderationCommand={moderationCommand}
                           key={id}
                           chatOpen={chatOpen}
                           roomId={id}

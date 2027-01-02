@@ -3,13 +3,13 @@ import {
   type MetaFunction,
 } from '@kasperrt/smolter/preact';
 import { playlistItemWebpThumbnail } from '@vibes/shared';
-import { publicAssetUrl } from '@vibes/ui/web';
-import { notFoundMeta } from '../$/meta';
-import type { loader } from './loader';
 import {
   createRoomShareDescription,
   createRoomShareTitle,
-} from './utils/share';
+} from '@vibes/ui/shared';
+import { publicAssetUrl } from '@vibes/ui/web';
+import { notFoundMeta } from '../$/meta';
+import type { loader } from './loader';
 
 export const roomMeta: MetaFunction<typeof loader> = (args) => {
   const { loaderData, error } = args;

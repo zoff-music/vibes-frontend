@@ -12,12 +12,12 @@ import {
   Experiment,
   fieldControlClassName,
   ProviderMark,
+  RoomSuggestionList,
   SegmentedToggle,
 } from '@vibes/ui/web';
 import { useState } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { TextLink } from '../../../components/layout/TextLink';
-import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
 import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';
 import { useCreateRoom } from '../hooks/useCreateRoom';
 

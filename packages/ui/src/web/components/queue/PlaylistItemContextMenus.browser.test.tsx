@@ -1,5 +1,5 @@
 import type { PlaylistItem } from '@vibes/models';
-import '@vibes/tailwind/styles.css';
+import '../../styles.css';
 import { hydrate, render } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

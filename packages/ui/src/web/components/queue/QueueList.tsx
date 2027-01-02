@@ -1,9 +1,9 @@
-import { Link } from '@kasperrt/smolter/preact';
 import { type PlaylistItem, usePageVisibility } from '@vibes/shared';
 import { useReducedMotion } from 'framer-motion';
 import React from 'preact/compat';
 import { useQueueWindow } from '../../hooks/useQueueWindow';
 import { QueueEmptyIcon } from '../../icons';
+import { NavigationLink as Link } from '../NavigationLink';
 import { QueueFocus } from './QueueFocus';
 import { QueueItem } from './QueueItem';
 import { QueueRows } from './QueueRows';

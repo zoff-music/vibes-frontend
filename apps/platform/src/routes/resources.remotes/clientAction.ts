@@ -1,32 +1,19 @@
 import type { ClientActionFunctionArgs } from '@kasperrt/smolter/preact';
 import { api, getAPIErrorMessage, getRateLimitMessage } from '@vibes/api';
-import type { RemotePairingV2 } from '@vibes/models';
-import { usePlaybackStore } from '@vibes/shared';
-
-export interface RemoteControlActionData {
-  error?: string;
-  intent: 'delete' | 'enable' | 'update' | 'unknown';
-  pairing?: RemotePairingV2;
-}
+import { type RemoteResult, remotePlayback } from '@vibes/ui/web';
 
 export async function clientAction({
   request,
-}: ClientActionFunctionArgs): Promise<RemoteControlActionData> {
+}: ClientActionFunctionArgs): Promise<RemoteResult> {
   const formData = await request.formData();
   const intent = formData.get('intent');
   const remoteId = String(formData.get('remoteId') ?? '');
   const roomId = String(formData.get('roomId') ?? '');
 
-  const playback = usePlaybackStore.getState();
-  const playbackUpdate = {
+  const playbackUpdate = remotePlayback(
     roomId,
-    partyMode: Boolean(roomId) && formData.get('partyMode') === 'true',
-    currentPlaylistItemId: roomId
-      ? (playback.currentPlaylistItem?.id ?? '')
-      : '',
-    playbackIsPlaying: Boolean(roomId && playback.isPlaying),
-    playbackPositionMs: roomId ? playback.getActualPositionMs() : 0,
-  };
+    formData.get('partyMode') === 'true',
+  );
 
   if (intent === 'enable') {
     const [error, pairing] = await api.v2.post(
@@ -82,7 +69,7 @@ export async function clientAction({
 }
 
 async function createErrorData(
-  intent: Exclude<RemoteControlActionData['intent'], 'unknown'>,
+  intent: Exclude<RemoteResult['intent'], 'unknown'>,
   error: Error | null,
 ) {
   return {
@@ -91,5 +78,5 @@ async function createErrorData(
       (error ? await getAPIErrorMessage(error) : null) ??
       'The remote control request failed',
     intent,
-  } satisfies RemoteControlActionData;
+  } satisfies RemoteResult;
 }

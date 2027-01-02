@@ -1,19 +1,21 @@
 import { useFetcher } from '@kasperrt/smolter/preact';
 import type { PublicRoomV3, RoomType } from '@vibes/models';
-import { ROOM_SUGGESTION_DELAY_MS } from '@vibes/shared/room-suggestions';
-import { useEffect, useMemo, useRef, useState } from 'preact/compat';
-import type { LibraryTab } from '../components/rooms/LibraryTabs';
-import { ROOM_PAGE_PREFETCH_MS } from '../constants/roomDiscovery';
-import type { clientLoader } from '../routes/resources.summaries/clientLoader';
-import { useRoomLibraryStore } from '../stores/roomLibraryStore';
-import type { RoomDiscoveryTab, RoomListEntry } from '../utils/roomDiscovery';
+import type { RoomPageEntry } from '@vibes/shared/requests';
 import {
+  ROOM_PAGE_PREFETCH_MS,
+  type RoomDiscoveryTab,
   type RoomLibrarySnapshot,
   roomLibraryPage,
   savedRooms,
-} from '../utils/roomLibrary';
+  useRoomLibraryStore,
+} from '@vibes/shared/room-library';
+import { ROOM_SUGGESTION_DELAY_MS } from '@vibes/shared/room-suggestions';
+import { useEffect, useMemo, useRef, useState } from 'preact/compat';
+import type { LibraryTab } from '../components/rooms/LibraryTabs';
+import type { clientLoader } from '../routes/resources.summaries/clientLoader';
 
 interface RoomLibraryOptions {
+  preview?: boolean;
   initial?: RoomLibrarySnapshot | undefined;
   publicRooms?: PublicRoomV3[] | null | undefined;
   tab: RoomDiscoveryTab;
@@ -23,11 +25,13 @@ interface RoomLibraryOptions {
 
 function pageUrl(
   tab: RoomDiscoveryTab,
-  from: number,
+  from: number | undefined,
   type: RoomType | undefined,
   query: string,
 ) {
-  const params = new URLSearchParams({ tab, from: String(from) });
+  const params = new URLSearchParams({ tab });
+  if (from === undefined) params.set('preview', '1');
+  else params.set('from', String(from));
   if (type) params.set('type', type);
   if (query) params.set('q', query);
   return `/resources/summaries?${params}`;
@@ -39,6 +43,7 @@ export function useRoomLibrary({
   tab,
   roomType,
   query = '',
+  preview = false,
 }: RoomLibraryOptions) {
   const stored = useRoomLibraryStore((state) => state.rooms);
   const [opening] = useState({ roomType, tab });
@@ -91,6 +96,7 @@ export function useRoomLibrary({
         roomType,
         query,
         from: offset,
+        preview,
         publicRooms,
       },
     );
@@ -101,6 +107,7 @@ export function useRoomLibrary({
     roomType,
     query,
     offset,
+    preview,
     selected,
     publicRooms,
   ]);
@@ -112,7 +119,9 @@ export function useRoomLibrary({
     selected === opening.tab &&
     key === initial.entries.map((entry) => entry.id).join(',');
   const needsPage = selected !== 'public' && !!key && !onServerPage;
-  const url = needsPage ? pageUrl(selected, page.from, roomType, query) : '';
+  const url = needsPage
+    ? pageUrl(selected, preview ? undefined : page.from, roomType, query)
+    : '';
   const matches =
     data?.tab === selected &&
     data.entries.map((entry) => entry.id).join(',') === key;
@@ -126,13 +135,15 @@ export function useRoomLibrary({
     if (matches && data) setLast(data);
   }, [data, matches]);
 
+  // The summary request depends on visible IDs. Updating a favourite badge or
+  // a room outside this list should not fetch the same summaries again.
   useEffect(() => {
     if (!url || !key) return;
     const warm = intent.current;
     intent.current = undefined;
     if (
       warm?.url === url &&
-      warm.stored === stored &&
+      warm.stored === useRoomLibraryStore.getState().rooms &&
       warm.expires > Date.now()
     )
       return;
@@ -142,17 +153,13 @@ export function useRoomLibrary({
     }
     const timer = setTimeout(() => void load(url), ROOM_SUGGESTION_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [key, url, query, load, stored]);
+  }, [key, url, query, load]);
 
   // Keep one intent read on this page's fetcher. It never enters the shared
   // public cache or replaces the currently displayed page just by hovering.
-  const prefetch = (
-    view: RoomDiscoveryTab,
-    from: number,
-    type: RoomType | undefined,
-  ) => {
+  const prefetch = (view: RoomDiscoveryTab, from = 0, type?: RoomType) => {
     if (pending || state !== 'idle' || view === 'public') return;
-    const target = pageUrl(view, from, type, query);
+    const target = pageUrl(view, preview ? undefined : from, type, query);
     const warm = intent.current;
     if (
       warm?.url === target &&
@@ -184,7 +191,7 @@ export function useRoomLibrary({
     return map;
   }, [publicRooms, initial, current]);
 
-  const rooms = useMemo<RoomListEntry[]>(() => {
+  const rooms = useMemo<RoomPageEntry[]>(() => {
     if (selected === 'public') return publicRooms ?? [];
     if (
       pending &&

@@ -7,7 +7,6 @@ export default function RoomRoute() {
 }
 
 export { viewTransition } from '../../utils/viewTransition';
-export { DesktopRoomSkeleton as HydrateFallback } from './components/DesktopRoomSkeleton';
 export { ErrorBoundary } from './ErrorBoundary';
 export { loader } from './loader';
 export { roomMeta as meta } from './meta';

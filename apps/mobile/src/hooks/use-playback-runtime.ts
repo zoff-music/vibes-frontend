@@ -5,7 +5,7 @@ import {
 } from '@vibes/shared';
 import { useRequest } from '@vibes/shared/use-request';
 import { type MutableRefObject, useCallback, useRef, useState } from 'react';
-import { loadPlayback } from '@/requests/load-playback';
+import { loadPlayback } from '@/requests/playback';
 import { getObservedPosition } from '@/utils/observed-position';
 
 interface PlaybackRuntimeOptions {
@@ -42,7 +42,7 @@ export function usePlaybackRuntime({
   PlaybackRuntimeState,
   PlaybackRuntimeActions,
 ] {
-  const [, readPlayback] = useRequest(loadPlayback);
+  const [, readPlayback] = useRequest(loadPlayback, roomId);
   const [playback, setPlayback] = useState<PlaybackStateV2 | null>(null);
   const [authoritativePlayback, setAuthoritativePlayback] =
     useState<PlaybackStateV2 | null>(null);
@@ -190,7 +190,8 @@ export function usePlaybackRuntime({
     if (!roomId) return;
 
     const previous = authoritativePlaybackRef.current;
-    const result = await readPlayback({ params: { id: roomId } });
+    const result = await readPlayback(roomId);
+    if (!result) return;
     if (previous !== authoritativePlaybackRef.current) return;
 
     if (!result.data) {

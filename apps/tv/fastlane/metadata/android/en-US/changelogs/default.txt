@@ -1,3 +1,4 @@
 Fixes
-• See what’s playing in your saved rooms, even when they’re outside Discover.
-• Use your remote to browse 12 rooms at a time. Recent now keeps up to 24 rooms.
+• Creating another room reuses the list of available music and video services for up to five minutes.
+• On Samsung TVs, the join code updates directly on screen when you change rooms.
+• Leaving a room on Samsung TV cancels any pending skip request so its result stays out of the next room.

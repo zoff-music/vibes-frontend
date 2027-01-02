@@ -1,7 +1,7 @@
 import { useFetcher } from '@kasperrt/smolter/preact';
+import type { RoomCommandResult } from '@vibes/models';
 import {
   limitGeneratedPlaylistPrompt,
-  type PlaybackRestriction,
   type Providers,
   providerSearchMinLength,
   type RoomV2,
@@ -14,35 +14,16 @@ import {
   type SourceType,
   useQueueStore,
 } from '@vibes/shared';
-import { getRoomLabels } from '@vibes/ui/shared';
-import { useCallback, useEffect, useRef, useState } from 'preact/compat';
-import type { RoomActionData } from '../../routes/$id.$/clientAction';
+import {
+  getRoomLabels,
+  orderedProviders,
+  type PlaylistPreview,
+  type ProviderItem,
+  providerNames,
+} from '@vibes/ui/shared';
+import { useEffect, useRef, useState } from 'preact/compat';
 
-export interface ProviderItem {
-  id: string;
-  title: string;
-  publisher: string;
-  thumbnailUrl: string;
-  duration?: string;
-  providerUrl?: string;
-  source: SourceType;
-  playbackRestriction?: PlaybackRestriction;
-}
-
-export interface PreviewItem extends ProviderItem {
-  key: string;
-}
-
-export interface PlaylistPreview {
-  title?: string;
-  items: PreviewItem[];
-  truncated: boolean;
-  skippedEmbeddingCount: number;
-  skippedMadeForKidsCount: number;
-  skippedRoomTypeCount: number;
-}
-
-export interface AddToQueueOptions {
+interface AddToQueueOptions {
   room: RoomV2;
   providers: Providers;
   isVisible: boolean;
@@ -53,32 +34,7 @@ export interface AddToQueueOptions {
   hasGenerationPermission: boolean;
   isGenerating: boolean;
   onGenerationStarted: () => void;
-  /** Defaults to true. False keeps the surface open after a successful add. */
-  closeOnAdd?: boolean;
 }
-
-export const orderedProviders: SourceType[] = ['youtube', 'soundcloud'];
-
-export const providerNames: Record<SourceType, string> = {
-  soundcloud: 'SoundCloud',
-  youtube: 'YouTube',
-};
-
-export const playbackRestrictionMessages: Record<
-  Exclude<PlaybackRestriction, undefined>,
-  string
-> = {
-  age: 'Age-restricted. May not play in Zoff or on Chromecast.',
-  embedding: 'YouTube limits embedded playback for this video.',
-  region: 'Region-restricted. Availability depends on location.',
-};
-
-export const playbackRestrictionLabels: Record<
-  Exclude<PlaybackRestriction, 'age' | 'region' | undefined>,
-  string
-> = {
-  embedding: 'Embed',
-};
 
 export function useAddToQueue({
   room,
@@ -91,12 +47,11 @@ export function useAddToQueue({
   hasGenerationPermission,
   isGenerating,
   onGenerationStarted,
-  closeOnAdd = true,
 }: AddToQueueOptions) {
   const labels = getRoomLabels(room.roomType);
-  const searchFetcher = useFetcher<RoomActionData>();
-  const playlistItemFetcher = useFetcher<RoomActionData>();
-  const generationFetcher = useFetcher<RoomActionData>();
+  const searchFetcher = useFetcher<RoomCommandResult>();
+  const playlistItemFetcher = useFetcher<RoomCommandResult>();
+  const generationFetcher = useFetcher<RoomCommandResult>();
   const [searchQuery, setSearchQuery] = useState('');
   const [isAIMode, setIsAIMode] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
@@ -117,21 +72,6 @@ export function useAddToQueue({
     null,
   );
   const [queuedPlaylistCount, setQueuedPlaylistCount] = useState(0);
-  // The web sheet closes after adding; the desktop page stays open so several
-  // results can be queued in a row.
-  const [addedIds, setAddedIds] = useState<ReadonlySet<string>>(new Set());
-  const submittedItemId = useRef<string | null>(null);
-  const finishAdd = useCallback(() => {
-    if (closeOnAdd) {
-      onClose();
-      return;
-    }
-    setJustAdded(false);
-    setAddOutcome(null);
-    setPreviewItem(null);
-    setPreviewPlaylist(null);
-    setQueuedPlaylistCount(0);
-  }, [closeOnAdd, onClose]);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const playlistItems = useQueueStore((state) => state.playlistItems);
   const playlistItemCountCutoff = roomGenerationMaxExistingPlaylistItems + 1;
@@ -356,7 +296,7 @@ export function useAddToQueue({
 
       setQueuedPlaylistCount(playlistItemFetcher.data.addPlaylist.queuedCount);
       setJustAdded(true);
-      const timeout = window.setTimeout(finishAdd, 1600);
+      const timeout = window.setTimeout(onClose, 1600);
 
       return () => window.clearTimeout(timeout);
     }
@@ -374,18 +314,16 @@ export function useAddToQueue({
     }
 
     const result = playlistItemFetcher.data.addPlaylistItem;
-    const addedId = submittedItemId.current;
-    if (addedId) setAddedIds((ids) => new Set(ids).add(addedId));
     setAddOutcome(result.outcome);
     setJustAdded(true);
     const timeout = window.setTimeout(
-      finishAdd,
+      onClose,
       result.outcome === 'added' ? 800 : 1600,
     );
 
     return () => window.clearTimeout(timeout);
   }, [
-    finishAdd,
+    onClose,
     playlistItemFetcher.data,
     playlistItemFetcher.state,
     labels.item,
@@ -540,7 +478,6 @@ export function useAddToQueue({
   };
 
   const handleSelectResult = (playlistItem: ProviderItem) => {
-    submittedItemId.current = playlistItem.id;
     setIsLoading(true);
     const durationSec = parseISODuration(playlistItem.duration);
     playlistItemFetcher.submit(
@@ -703,46 +640,29 @@ export function useAddToQueue({
     labels,
     searchFetcher,
     playlistItemFetcher,
-    generationFetcher,
     searchQuery,
     setSearchQuery,
     isAIMode,
-    setIsAIMode,
     isSearching,
-    setIsSearching,
     searchResults,
     setSearchResults,
     showResults,
-    setShowResults,
     visibleResultCount,
     setVisibleResultCount,
     authChannel,
-    setAuthChannel,
     authListener,
-    searchPending,
     isLoading,
-    setIsLoading,
     error,
-    setError,
     previewItem,
     setPreviewItem,
     previewPlaylist,
     setPreviewPlaylist,
     justAdded,
-    setJustAdded,
-    addOutcome,
-    setAddOutcome,
-    queuedPlaylistCount,
-    setQueuedPlaylistCount,
     searchInputRef,
-    playlistItems,
-    playlistItemCountCutoff,
     isAbovePlaylistItemLimit,
-    isAboveDailyLimit,
     generationUnavailableReason,
     canGenerate,
     isGenerationSubmitting,
-    enabledSources,
     providerList,
     selectedProvider,
     setSelectedProvider,
@@ -750,20 +670,15 @@ export function useAddToQueue({
     handleSearchChange,
     handleSelectResult,
     handleToggleAIMode,
-    handleGenerate,
     handleAdd,
     handleAddPlaylist,
-    handleSearch,
     handlePrimaryAction,
     providerPlaylistLink,
     playlistSource,
     providerTrackLink,
-    canSubmitSearch,
     canSubmitPrimaryAction,
     isPrimaryActionBusy,
     successTitle,
     successDescription,
-    addedIds,
-    finishAdd,
   };
 }

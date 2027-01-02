@@ -1,6 +1,6 @@
 import { useFetcher } from '@kasperrt/smolter/preact';
 import type { PublicRoomResultV3 } from '@vibes/models';
-import { RoomPagination } from '../../../components/rooms/RoomPagination';
+import { RoomPagination } from '@vibes/ui/web';
 import { type RoomBrowserSearch, roomBrowserUrl } from '../utils/search';
 
 interface RoomBrowserPaginationProps {

@@ -1,6 +1,6 @@
 import type { PlaylistItem } from '@vibes/models';
 import type {} from '@vitest/browser-playwright';
-import '@vibes/tailwind/styles.css';
+import '../../styles.css';
 import { render } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page, server } from 'vitest/browser';

@@ -46,6 +46,13 @@ export interface CastManager {
   // Device Discovery
   discoverDevices(): Promise<CastDevice[]>;
   getAvailableDevices(): CastDevice[];
+  forceDiscovery(): Promise<void>;
+  stopDiscovery?(): void;
+  prepareLocalReceiverWindow(): boolean;
+  getDebugInfo(): unknown;
+  destroy(): void;
+  updateTheme(theme: 'dark' | 'light'): Promise<void>;
+  onDevicesChanged?(callback: (devices: CastDevice[]) => void): void;
 
   // Connection Management
   connectToDevice(deviceId: string): Promise<CastSession>;

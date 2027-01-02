@@ -1,7 +1,10 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import { api, getHttpError } from '@vibes/api';
-import { clearRoomReminder, readRoomReminder } from '../../utils/roomReminder';
-import { canOfferRoomReminder } from '../../utils/roomReminderNavigation';
+import {
+  canOfferRoomReminder,
+  clearRoomReminder,
+  readRoomReminder,
+} from '@vibes/shared/room-library';
 
 export async function clientLoader({ request }: ClientLoaderFunctionArgs) {
   const roomId = readRoomReminder();

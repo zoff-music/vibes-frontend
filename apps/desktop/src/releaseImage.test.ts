@@ -31,6 +31,8 @@ function stagingRepo() {
     'pnpm-lock.yaml',
     'patches/example.patch',
     'package.json',
+    'packages/api/package.json',
+    'packages/ui/package.json',
     'packages/models/package.json',
     'packages/shared/package.json',
     'packages/tailwind/package.json',
@@ -52,9 +54,7 @@ function output(root: string, type: 'dependencies' | 'payload', name: string) {
 it('reuses the compiler across releases and keeps the real versions and tested UI in the release layer', () => {
   const { root, write } = stagingRepo();
   const release = (version: string) => {
-    for (const app of ['desktop', 'raycast']) {
-      write(`apps/${app}/package.json`, JSON.stringify({ version }));
-    }
+    write('apps/desktop/package.json', JSON.stringify({ version }));
     for (const name of ['Cargo.toml', 'Cargo.lock']) {
       write(
         `apps/desktop/src-tauri/${name}`,
@@ -90,7 +90,6 @@ it('reuses the compiler across releases and keeps the real versions and tested U
     readFileSync(join(root, 'release', 'apps', file), 'utf8');
   for (const file of [
     'desktop/package.json',
-    'raycast/package.json',
     'desktop/src-tauri/Cargo.toml',
     'desktop/src-tauri/Cargo.lock',
     'desktop/src-tauri/tauri.conf.json',

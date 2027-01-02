@@ -91,11 +91,11 @@ for asset in native.rs bridge.js tray.js frontend/index.html frontend/tray.html;
   test -s "dist/$asset" || { echo "Missing tested desktop asset $asset" >&2; exit 1; }
 done
 
-log "Raycast extension"
-pnpm --dir ../raycast bundle --output "$out/Zoff-Raycast.rayext"
-unzip -tq "$out/Zoff-Raycast.rayext"
-python3 release/package-raycast.py "$out/Zoff-Raycast.rayext" "$out/Zoff-Raycast-Import.zip" "$version"
-unzip -tq "$out/Zoff-Raycast-Import.zip"
+log "Sign the staged launcher downloads"
+for archive in Zoff-Raycast.rayext Zoff-Raycast-Import.zip; do
+  cp "/workspace/downloads/$archive" "$out/$archive"
+  unzip -tq "$out/$archive"
+done
 
 TAURI_SIGNING_PRIVATE_KEY=$(<"$secrets/TAURI_SIGNING_PRIVATE_KEY")
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$(<"$secrets/TAURI_SIGNING_PRIVATE_KEY_PASSWORD")

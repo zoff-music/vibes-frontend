@@ -1,13 +1,13 @@
 import { type ModerationRequest, moderationRequestSchema } from '@vibes/models';
-import type { MutationArgs, RequestResult } from '@vibes/shared/requests';
+import type { RequestResult } from '@vibes/shared/requests';
 import { safeParse } from 'valibot';
 import { getRequestErrorMessage, mobileApi } from '@/lib/api';
 
-export async function moderateListener({
-  input,
-  params,
-  signal,
-}: MutationArgs<ModerationRequest>): Promise<RequestResult<ModerationRequest>> {
+export async function moderateListener(
+  roomId: string,
+  input: ModerationRequest,
+  signal: AbortSignal,
+): Promise<RequestResult<ModerationRequest>> {
   const parsed = safeParse(moderationRequestSchema, input);
 
   if (!parsed.success)
@@ -15,7 +15,7 @@ export async function moderateListener({
 
   const [error, data] = await mobileApi.post(
     '/rooms/{id}/restrictions',
-    { id: params.id },
+    { id: roomId },
     parsed.output,
     { signal, retry: 0 },
   );

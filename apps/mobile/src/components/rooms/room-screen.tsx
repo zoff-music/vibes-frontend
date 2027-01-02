@@ -6,7 +6,7 @@ import {
   safeWrapAsync,
   useRestrictionClock,
 } from '@vibes/shared';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import {
   NativeArtwork,
   NativeExplicitBadge,
@@ -48,8 +48,7 @@ import {
 } from '@/providers/app-provider';
 import { useRoomLibrary } from '@/providers/room-library-provider';
 import { useThemePreference } from '@/providers/theme-provider';
-import { updatePlayback } from '@/requests/update-playback';
-import { updateQueue } from '@/requests/update-queue';
+import { skipItem, updatePlayback, updateQueue } from '@/requests/playback';
 import { filterQueueItems } from '@/utils/room-library';
 import { CastButton } from './cast-button';
 import { RoomChatPanel } from './room-chat-panel';
@@ -60,7 +59,6 @@ export function RoomScreen() {
     hasLocalPlaybackPositionDrift,
     playback,
     playerEnabled,
-    playerPreferenceLoaded,
   } = usePlaybackSession();
   const { members, room, roomId, playlistItems } = useRoomSession();
   const [, { isFavourite, toggleFavourite }] = useRoomLibrary();
@@ -81,12 +79,9 @@ export function RoomScreen() {
   const [notice, setNotice] = useState('');
   const [peopleTrigger, setPeopleTrigger] = useState(0);
   const playerSpaceRef = useRef<RoomPlayerSpaceHandle>(null);
-  const [, submitPlayback] = useMutation(updatePlayback, {
-    id: roomId,
-  });
-  const [, submitQueue] = useMutation(updateQueue, {
-    id: roomId,
-  });
+  const [, submitPlayback] = useRequest(updatePlayback, roomId);
+  const [, submitSkip] = useRequest(skipItem, roomId);
+  const [, submitQueue] = useRequest(updateQueue, roomId);
 
   const current = playback?.currentPlaylistItem ?? null;
   const queuedPlaylistItems = current
@@ -117,6 +112,7 @@ export function RoomScreen() {
     );
   }
 
+  const player = { id: roomId };
   const favourite = isFavourite(room.id);
   const listenerCount = Math.max(
     room.userCount ?? 0,
@@ -142,33 +138,28 @@ export function RoomScreen() {
 
     if (!hasHostPlaybackAuthority) return;
 
-    const result = await submitPlayback({
-      intent: 'update',
-      action,
-    });
-
-    if (result.error) setError(result.error);
+    const result = await submitPlayback(player, action, undefined);
+    if (result?.error) setError(result.error);
   };
 
   const skip = async () => {
-    const result = await submitPlayback({
-      intent: 'skip',
-    });
+    const result = await submitSkip(player);
+    if (!result) return;
 
-    if (result.data?.intent !== 'skip') {
+    if (!result.data) {
       setError(result.error || 'Failed to skip. Please try again.');
       return;
     }
 
-    const { response } = result.data;
+    const response = result.data;
 
-    if (response?.skipped) {
+    if (response.skipped) {
       setNotice('Song skipped.');
-    } else if (response?.alreadyVoted) {
+    } else if (response.alreadyVoted) {
       setNotice(
         `Skip vote already counted (${response.currentVotes}/${response.requiredVotes}).`,
       );
-    } else if (response?.voted) {
+    } else if (response.voted) {
       setNotice(
         `Skip vote added (${response.currentVotes}/${response.requiredVotes}).`,
       );
@@ -176,33 +167,20 @@ export function RoomScreen() {
   };
 
   const vote = async (playlistItem: PlaylistItem) => {
-    const result = await submitQueue({
-      intent: 'vote',
-      playlistItemId: playlistItem.id,
-    });
-
-    if (result.error) setError(result.error);
+    const result = await submitQueue(player, 'vote', playlistItem.id);
+    if (result?.error) setError(result.error);
   };
 
   const remove = async (playlistItem: PlaylistItem) => {
-    const result = await submitQueue({
-      intent: 'remove',
-      playlistItemId: playlistItem.id,
-    });
-
-    if (result.error) setError(result.error);
+    const result = await submitQueue(player, 'remove', playlistItem.id);
+    if (result?.error) setError(result.error);
   };
 
   const seek = async (positionMs: number) => {
     if (!hasHostPlaybackAuthority) return;
 
-    const result = await submitPlayback({
-      action: 'seek',
-      intent: 'update',
-      positionMs,
-    });
-
-    if (result.error) setError(result.error);
+    const result = await submitPlayback(player, 'seek', positionMs);
+    if (result?.error) setError(result.error);
   };
 
   const leave = () => {
@@ -235,7 +213,7 @@ export function RoomScreen() {
 
   let playerSpacer = null;
 
-  if (playerPreferenceLoaded && playerEnabled && !keyboardVisible) {
+  if (playerEnabled && !keyboardVisible) {
     let playerWidth = tabletLayout.isTabletPortrait
       ? tabletLayout.portraitPlayerWidth
       : width - 32;

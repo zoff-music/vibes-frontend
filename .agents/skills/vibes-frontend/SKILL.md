@@ -25,7 +25,8 @@ Apply these repository-specific rules together with `AGENTS.md`.
 - `apps/platform`: primary Preact + Smolter SSR room application, including the paired controller at /remotes and iframe player at /embed.
 - `apps/admin`: Preact + Smolter SSR administration application.
 - `apps/cast`: Preact + Smolter Chromecast receiver using client loaders/actions.
-- `apps/desktop`: Tauri 2 desktop shell for Windows, macOS and Linux embedding `apps/platform`'s client build and serving it client-rendered from an in-process Rust loopback server (`http://localhost:3018`, no Node), native menus, floating player window, and a typed webview bridge.
+- `apps/desktop`: independent Tauri 2 app for Windows, macOS and Linux with its own client, in-process Rust loopback server (`http://localhost:3018`, no Node), native menus, floating player window and typed webview bridge.
+- `apps/raycast`: standalone Raycast extension.
 - `apps/mobile`: native-only Expo Router app for iOS and Android phones/tablets.
 - `apps/tv`: one TV product with a shared session layer, delivered through an Expo Android TV renderer and a Samsung TV DOM renderer.
 - `packages/api`: the transport package and the only package that owns `wiretyped`, backend REST calls, typed request capabilities, SSE plumbing, and narrowly scoped reusable SSE hooks.
@@ -33,15 +34,17 @@ Apply these repository-specific rules together with `AGENTS.md`.
 - `packages/shared`: platform-neutral utilities, hooks, stores, constants, and safe wrappers.
 - `packages/ui/web`: DOM components and provider players.
 - `packages/ui/native`: React Native primitives and official native provider-player wrappers shared by mobile and Android TV.
-- `packages/ui/shared`: icons, provider metadata, formatting, playback calculations, and other renderer-neutral presentation behavior.
+- `packages/ui/shared`: icons, fonts, provider metadata, formatting, playback calculations, and other renderer-neutral presentation behavior.
 - `packages/serve`: shared SSR server, metrics, and tracing utilities.
+- `packages/tracker`: browser analytics and navigation tracking.
+- `packages/tailwind`: shared CSS, themes and Tailwind configuration.
 
 ## Platform Boundaries
 
-- Import DOM renderers only from `@vibes/ui/web`.
+- Import DOM renderers from `@vibes/ui/web`. Only Platform, Cast and Admin may use `@vibes/ui/web/smolter` for router integrations. Keep the base DOM exports independent of Smolter.
 - Import React Native renderers only from `@vibes/ui/native`.
 - Put behavior that has no DOM or React Native dependency in `@vibes/ui/shared`.
-- Do not make one app import components from another app.
+- Each directory under `apps/` owns an independent app. Never import, re-export, read, copy or build another app's code, types, assets, manifests, tests or output, including through aliases, scripts or dynamic imports. Apps can use the declared exports of applicable `packages/`. Move genuinely shared code there. Packages must never depend on apps. Workspace tooling may coordinate independent builds and releases. Run `pnpm check:workspace` to check these boundaries. It also runs as part of `pnpm lint`.
 - Move a control into `@vibes/ui/native` only when mobile and Android TV genuinely share its behavior and presentation contract. Keep phone sheets, system tabs, TV focus layouts, and other platform-specific composition inside their apps.
 - Use official provider players and SDKs. Never extract media streams to bypass platform limits.
 
@@ -50,7 +53,7 @@ Apply these repository-specific rules together with `AGENTS.md`.
 - Mobile, TV (both Android TV and packaged Samsung Tizen) and Desktop are exempt from the web routing and data conventions. Never introduce Smolter, a loader/action layer, route fetchers or a second navigation registry in these apps. A WebView or DOM renderer does not change this rule.
 - Prefer the platform’s stock controls, navigation, lifecycle, storage, networking adapters and media APIs. Use the least additional code needed to preserve accessibility, playback and remote controls. Keep all backend requests and SSE on the typed `@vibes/api` boundary.
 - Optimize for fast cold start, low CPU and memory use. Render from local state first, defer work for inactive screens, avoid duplicate polling and subscriptions, and release timers, requests and listeners when no longer needed. Preserve intentional background playback. Check the affected release build and measure startup, CPU and memory on the target when making performance claims.
-- Use Expo Router on Mobile, a single shared TV session with renderer-specific entrypoints, and Rust/Tauri commands and OS facilities in Desktop. The shared Platform pages that Desktop embeds remain Platform web code and follow Platform’s Smolter rules. Keep that router out of the native shell.
+- Use Expo Router on Mobile, a single shared TV session with renderer-specific entrypoints, and Rust/Tauri commands and OS facilities in Desktop. Native hooks call typed request functions in `src/requests` backed by `@vibes/api`.
 
 ## Mobile
 
@@ -86,8 +89,8 @@ Apply these repository-specific rules together with `AGENTS.md`.
 
 ## Desktop (Tauri)
 
-- `apps/desktop` (`@vibes/desktop`) uses Tauri 2 on Windows, macOS and Linux. Prefer Rust for desktop behavior and standalone controls that preserve the shared layout, animations, keyboard interaction and accessibility. Derive native colors from the shared theme at build time. Reuse Platform markup and styles for embedded controls such as the tray player. Keep shared DOM routes, components, stores and API/SSE integration in `apps/platform` and shared packages. Do not create a second `src/routes` tree.
-- Keep native Rust commands (`src-tauri/src/`), dynamic native menus, `NSSharingServicePicker`, login items, media-key shortcuts, window bounds, the loopback-only Rust asset/API server (`src-tauri/src/server.rs`), and the desktop shell document (`src/shell.ts`) inside `apps/desktop`. Render the main window's chrome from local data immediately and keep `HydrateFallback` skeletons in the embedded Platform routes. Never reintroduce a Node runtime. Grant capabilities per command, never `core:default`.
+- `apps/desktop` (`@vibes/desktop`) uses Tauri 2 on Windows, macOS and Linux. Prefer Rust for desktop behavior and standalone controls that preserve the shared layout, animations, keyboard interaction and accessibility. Derive native colors from the shared theme at build time. Build Desktop's own main window and tray from local entrypoints. Keep Desktop views, components, hooks and native integration in `apps/desktop/src`. Share reusable UI, stores and API capabilities through packages. Do not create a `src/routes` tree.
+- Keep native Rust commands (`src-tauri/src/`), dynamic native menus, `NSSharingServicePicker`, login items, media-key shortcuts, window bounds, the loopback-only Rust asset/API server (`src-tauri/src/server.rs`), and the desktop shell document (`src/shell.ts`) inside `apps/desktop`. Render the main window's chrome from local data immediately and load remote data only for active views. Never reintroduce a Node runtime. Grant capabilities per command, never `core:default`.
 - Restrict the typed bridge (`window.zoffDesktop`, built from `src/bridge.ts`) to the app's exact loopback origin (`http://localhost:3018`) and top-level app windows; never expose it to provider iframes.
 - Keep desktop modals (such as Settings and Add Song / Add Video) floating over the live workspace so opening them never shifts the layout or shrinks the active player to PiP.
 - In Add Song / Add Video, search one active source at a time (YouTube or SoundCloud); never fire both providers simultaneously. Show SoundCloud only in Music rooms (with an `Off` badge + link to Room Settings when disabled for that room) and never in Watch rooms.

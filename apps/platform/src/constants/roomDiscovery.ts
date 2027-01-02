@@ -1,5 +1,8 @@
-export const ROOM_HISTORY_COOKIE = 'zoff-recent-rooms';
+import { ROOM_PREVIEW_LIMIT } from '@vibes/shared/constants';
+
 export const ROOM_DISCOVERY_TAB_COOKIE = 'zoff-room-tab';
-export const ROOM_LIBRARY_COOKIE = 'zoff-room-library';
-export const ROOM_LIBRARY_COOKIE_LENGTH = 3000;
-export const ROOM_PAGE_PREFETCH_MS = 5000;
+export const ROOM_PREVIEW_SEARCH = {
+  live: false,
+  from: 0,
+  to: ROOM_PREVIEW_LIMIT - 1,
+};

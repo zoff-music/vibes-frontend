@@ -160,7 +160,9 @@ included in directional navigation. Skip follows the room's host/admin and skip
 settings, displays vote progress when needed, and updates playback through SSE.
 The landing screen initially focuses its first room, or Discover when empty,
 without opening the input keyboard. The smaller white-on-black QR sits in the
-bottom-right corner; its logo uses flex centering instead of CSS transforms.
+bottom-right corner. It draws directly onto a canvas, with the logo centered
+using flex layout. The Tizen stylesheet scans this renderer and the shared
+provider controls.
 
 The installed app uses package ID `ZoffMusic0` (Tizen requires ten characters).
 YouTube playback loads `https://zoff.me/resources/tv/<id>?video=VIDEO_ID&start=SECONDS`
@@ -195,7 +197,7 @@ only the wrapper, not YouTube's acceptance of the production domain.
 
 `pnpm --filter @vibes/tv validate` checks classic-script packaging and absence
 of a local service. Run the platform build followed by
-`pnpm --filter @vibes/platform test:tv-player` and
+`pnpm --filter @vibes/platform test` and
 `pnpm --filter @vibes/serve test` for the hosted resource and
 its scoped frame policy. Classic-script startup was verified on Tizen 6;
 the hosted-player change still needs validation on the TV after deployment.

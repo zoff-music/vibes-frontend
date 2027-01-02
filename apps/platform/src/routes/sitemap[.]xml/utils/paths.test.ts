@@ -36,7 +36,3 @@ test('the sitemap lists each page once and every discovery guide', () => {
     .map((name) => `/${name.replace('.', '/')}`);
   for (const guide of guides) assert.ok(sitemapPaths.includes(guide), guide);
 });
-
-test('retired feature pages stay out of the sitemap', () => {
-  assert.ok(sitemapPaths.every((path) => !path.startsWith('/features')));
-});

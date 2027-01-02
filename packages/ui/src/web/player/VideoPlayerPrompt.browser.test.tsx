@@ -1,6 +1,6 @@
 import type { PlaylistItem } from '@vibes/models';
 import { usePlaybackStore } from '@vibes/shared';
-import '@vibes/tailwind/styles.css';
+import '../styles.css';
 import { render } from 'preact';
 import { useRef, useState } from 'preact/compat';
 import { afterEach, expect, it, vi } from 'vitest';

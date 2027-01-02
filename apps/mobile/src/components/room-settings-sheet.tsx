@@ -1,5 +1,6 @@
+import type { ApiClient } from '@vibes/api';
 import type { Providers, RoomSettingsV2, RoomV2 } from '@vibes/models';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Modal, Text, View } from 'react-native';
 import {
@@ -14,58 +15,52 @@ import { RoomConfiguration } from '@/components/room-configuration';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import { Toast, ToastViewport } from '@/components/toast';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { updateControllerRoom } from '@/requests/update-controller-room';
-import { updateRoomSession } from '@/requests/update-room-session';
-import { updateRoomSettings } from '@/requests/update-room-settings';
+import {
+  authenticateRoomAdmin,
+  logOutRoomAdmin,
+  updateRoomSettings,
+} from '@/requests/room-settings';
 
 interface RoomSettingsSheetProps {
-  controllerToken?: string;
-  onAuthenticated?: (roomId: string, password: string) => Promise<void>;
+  controller?: ApiClient;
+  onAdminChange?: (roomId: string, isAdmin: boolean) => void;
   onClose: () => void;
-  onLoggedOut?: (roomId: string) => Promise<void>;
   onUpdated: () => Promise<void>;
   providers: Providers;
-  remoteId?: string;
   room: RoomV2;
   visible: boolean;
 }
 
 export function RoomSettingsSheet({
-  controllerToken,
-  onAuthenticated,
+  controller,
+  onAdminChange,
   onClose,
-  onLoggedOut,
   onUpdated,
   providers,
-  remoteId,
   room,
   visible,
 }: RoomSettingsSheetProps) {
   const theme = useAppTheme();
-  const [, submitRoomSession] = useMutation(updateRoomSession, {
-    id: room.id,
-  });
-  const [, submitRoomSettings] = useMutation(updateRoomSettings, {
-    id: room.id,
-  });
-  const [, submitRemote] = useMutation(updateControllerRoom, {
-    controllerToken: controllerToken ?? '',
-    id: remoteId ?? '',
-  });
+  const target = { id: room.id, controller };
+  const owner = visible ? (controller ?? room.id) : undefined;
+  const [, signIn] = useRequest(authenticateRoomAdmin, owner);
+  const [, signOut] = useRequest(logOutRoomAdmin, owner);
+  const [, submitRoomSettings] = useRequest(updateRoomSettings, owner);
   const [activeRoom, setActiveRoom] = useState(room);
   const [settings, setSettings] = useState(room.settings);
   const [mode, setMode] = useState(room.mode);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const wasVisible = useRef(false);
-
+  const editing = useRef<string | null>(null);
   useEffect(() => {
-    const opened = visible && !wasVisible.current;
-    wasVisible.current = visible;
-
-    if (!opened) return;
-
+    if (!visible) {
+      editing.current = null;
+      return;
+    }
+    if (editing.current === room.id) return;
+    editing.current = room.id;
+    setLoading(false);
     setActiveRoom(room);
     setSettings(room.settings);
     setMode(room.mode);
@@ -88,18 +83,10 @@ export function RoomSettingsSheet({
     }
 
     setLoading(true);
-    const result = controllerToken
-      ? await submitRemote({
-          intent: 'authenticate',
-          password: submittedPassword,
-          roomId: activeRoom.id,
-        })
-      : await submitRoomSession({
-          intent: 'authenticate',
-          password: submittedPassword,
-        });
+    const result = await signIn(target, submittedPassword);
+    if (!result) return;
 
-    if (result.data?.intent !== 'roomUpdated') {
+    if (!result.data) {
       setLoading(false);
       setError(result.error || 'The admin password was not accepted.');
 
@@ -111,12 +98,9 @@ export function RoomSettingsSheet({
     setSettings(result.data.room.settings);
     setMode(result.data.room.mode);
     setPassword('');
-    setError('warning' in result.data ? result.data.warning : '');
+    setError(result.data.warning);
+    onAdminChange?.(room.id, true);
     await onUpdated();
-
-    if (onAuthenticated) {
-      await onAuthenticated(activeRoom.id, submittedPassword);
-    }
   };
 
   const save = async (
@@ -125,18 +109,13 @@ export function RoomSettingsSheet({
   ) => {
     setLoading(true);
     setError('');
-    const result = controllerToken
-      ? await submitRemote({
-          intent: 'settings',
-          roomId: activeRoom.id,
-          update: { mode: nextMode, settings: nextSettings },
-        })
-      : await submitRoomSettings({
-          update: { mode: nextMode, settings: nextSettings },
-        });
+    const result = await submitRoomSettings(target, {
+      mode: nextMode,
+      settings: nextSettings,
+    });
+    if (!result) return;
     setLoading(false);
-    const updatedRoom =
-      result.data && 'room' in result.data ? result.data.room : null;
+    const updatedRoom = result.data;
 
     if (!updatedRoom) {
       setMode(activeRoom.mode);
@@ -149,36 +128,23 @@ export function RoomSettingsSheet({
     setActiveRoom(updatedRoom);
     setMode(updatedRoom.mode);
     setSettings(updatedRoom.settings);
-    setError(
-      result.data &&
-        'warning' in result.data &&
-        typeof result.data.warning === 'string'
-        ? result.data.warning
-        : '',
-    );
     await onUpdated();
   };
 
   const logOut = async () => {
     setLoading(true);
     setError('');
-    const result = controllerToken
-      ? await submitRemote({
-          intent: 'logout',
-          roomId: activeRoom.id,
-        })
-      : await submitRoomSession({ intent: 'logoutAdmin' });
+    const result = await signOut(target);
+    if (!result) return;
 
-    if (result.error || result.data?.intent !== 'success') {
+    if (!result.data) {
       setLoading(false);
       setError(result.error || 'Could not sign out as room admin.');
 
       return;
     }
 
-    if (onLoggedOut) {
-      await onLoggedOut(activeRoom.id);
-    }
+    onAdminChange?.(room.id, false);
 
     const guestRoom = {
       ...activeRoom,
@@ -187,7 +153,7 @@ export function RoomSettingsSheet({
     setActiveRoom(guestRoom);
     setSettings(guestRoom.settings);
     setMode(guestRoom.mode);
-    setError('warning' in result.data ? result.data.warning : '');
+    setError(result.data.warning);
     setLoading(false);
     await onUpdated();
   };

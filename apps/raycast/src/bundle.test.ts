@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 
 it.skipIf(process.platform === 'win32')(
-  'bundles every command and the icon for the same release as Desktop',
+  'bundles every command and the icon at the extension version',
   () => {
     const directory = mkdtempSync(join(tmpdir(), 'zoff-raycast-'));
     onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
@@ -18,16 +18,16 @@ it.skipIf(process.platform === 'win32')(
       version: string;
       icon: string;
     };
-    const desktop = JSON.parse(
-      readFileSync(join(root, '../desktop/src-tauri/tauri.conf.json'), 'utf8'),
+    const extension = JSON.parse(
+      readFileSync(join(root, 'package.json'), 'utf8'),
     ) as { version: string };
-    expect(manifest.version).toBe(desktop.version);
+    expect(manifest.version).toBe(extension.version);
     const project = join(directory, 'Zoff-Raycast-Import.zip');
     execFileSync('python3', [
-      join(root, '../desktop/release/package-raycast.py'),
+      join(root, 'release/package-raycast.py'),
       output,
       project,
-      desktop.version,
+      extension.version,
     ]);
     const imported = (file: string) =>
       execFileSync('unzip', ['-p', project, `Zoff/${file}`]);

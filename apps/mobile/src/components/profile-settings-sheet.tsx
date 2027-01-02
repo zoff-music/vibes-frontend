@@ -1,6 +1,6 @@
 import { displayNameMaxLength, type SessionProfile } from '@vibes/models';
-import { useMutation, useRequest } from '@vibes/shared/use-request';
-import { useEffect, useRef, useState } from 'react';
+import { useRequestSignal } from '@vibes/shared/use-request';
+import { useEffect, useState } from 'react';
 import { Modal, ScrollView } from 'react-native';
 import {
   Button,
@@ -12,82 +12,62 @@ import {
 } from '@/components/native';
 import { ScreenSafeArea as SafeAreaView } from '@/components/screen-safe-area';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { loadProfile } from '@/requests/load-profile';
-import { updateProfile } from '@/requests/update-profile';
+import { updateProfile } from '@/requests/profile';
 
 interface ProfileSettingsSheetProps {
-  initialProfile: SessionProfile | null;
+  profile: SessionProfile | null;
+  readError: string;
   onClose: () => void;
   onSaved: (profile: SessionProfile) => void;
   visible: boolean;
 }
 
 export function ProfileSettingsSheet({
-  initialProfile,
+  profile,
+  readError,
   onClose,
   onSaved,
   visible,
 }: ProfileSettingsSheetProps) {
   const theme = useAppTheme();
-  const [, readProfile] = useRequest(loadProfile);
-  const [, saveProfile] = useMutation(updateProfile);
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const wasVisible = useRef(false);
-
+  const [cancel, start] = useRequestSignal();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const name = draft ?? profile?.name ?? '';
+  const error = saveError || readError;
+  const loading = !profile && !readError;
   useEffect(() => {
-    const opened = visible && !wasVisible.current;
-    wasVisible.current = visible;
-
-    if (!opened) return;
-
-    if (initialProfile) {
-      setName(initialProfile.name);
-      setError('');
-
-      return;
-    }
-
-    const loadProfile = async () => {
-      setLoading(true);
-      setError('');
-      const result = await readProfile();
-      setLoading(false);
-
-      if (!result.data) {
-        setError(result.error || 'Could not load your name.');
-
-        return;
-      }
-
-      setName(result.data.name);
-    };
-    void loadProfile();
-  }, [initialProfile, readProfile, visible]);
+    if (visible) return;
+    cancel();
+    setDraft(null);
+    setSaveError('');
+    setSaving(false);
+  }, [visible, cancel]);
 
   const save = async () => {
-    if (loading) return;
+    if (loading || saving) return;
     const trimmedName = name.trim();
 
     if (!trimmedName) {
-      setError('Enter a name.');
+      setSaveError('Enter a name.');
 
       return;
     }
 
-    setLoading(true);
-    setError('');
-    const result = await saveProfile({ name: trimmedName });
-    setLoading(false);
+    setSaving(true);
+    setSaveError('');
+    const signal = start();
+    const result = await updateProfile({ name: trimmedName }, signal);
+    if (signal.aborted) return;
+    setSaving(false);
 
     if (!result.data) {
-      setError(result.error || 'Could not save your name.');
+      setSaveError(result.error || 'Could not save your name.');
 
       return;
     }
 
-    setName(result.data.name);
     onSaved(result.data);
     onClose();
   };
@@ -122,9 +102,9 @@ export function ProfileSettingsSheet({
                 accessibilityLabel="Display name"
                 returnKeyType="done"
                 autoCapitalize="words"
-                editable={!loading}
+                editable={!loading && !saving}
                 maxLength={displayNameMaxLength}
-                onChangeText={setName}
+                onChangeText={setDraft}
                 onSubmitEditing={() => void save()}
                 placeholder={
                   loading && !name ? 'Loading your profile…' : 'Display name'
@@ -136,8 +116,8 @@ export function ProfileSettingsSheet({
                 <Copy muted>New items will show “Added by {name}”.</Copy>
               )}
               <Button
-                disabled={loading || !name.trim()}
-                label={loading ? 'Saving…' : 'Save profile'}
+                disabled={loading || saving || !name.trim()}
+                label={saving ? 'Saving…' : 'Save profile'}
                 onPress={() => void save()}
               />
             </Card>

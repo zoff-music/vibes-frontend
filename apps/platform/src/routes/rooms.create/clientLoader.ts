@@ -1,8 +1,7 @@
 import type { ClientLoaderArgs } from '@kasperrt/smolter/preact';
-import { api, getProviders } from '@vibes/api';
+import { api } from '@vibes/api';
 import { roomNameInputSchema } from '@vibes/models';
 import { safeParse } from 'valibot';
-import { isDesktopShell } from '../../root/clientRootData';
 import type { RoomsCreateLoaderData } from './loader';
 import { getLoaderError } from './utils/getLoaderError';
 import { slugifyRoomName } from './utils/slugifyRoomName';
@@ -61,25 +60,5 @@ export async function clientLoader({
     return { checkedName: trimmedName, roomNameExists: exists };
   }
 
-  // A single loader call returns providers and the same server assignment
-  // for navigation and prefetch. Desktop has no server-rendered document.
-  if (!isDesktopShell()) return serverLoader();
-
-  const [err, providers] = await getProviders(options);
-
-  if (err || !providers) {
-    return {
-      createRoomName: name,
-      providers: [],
-      ...(await getLoaderError(err, 'Failed to load providers')),
-    };
-  }
-
-  return {
-    createRoomName: name,
-    providers: providers.filter(
-      (provider) =>
-        url.searchParams.get('type') !== 'watch' || provider === 'youtube',
-    ),
-  };
+  return serverLoader();
 }

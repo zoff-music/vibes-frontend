@@ -217,11 +217,6 @@ test('room and provider tabs share visible press feedback and action typography'
       /<TabButton/,
     );
   }
-  const primitives = readFileSync(
-    'packages/ui/src/native/components/NativePrimitives.tsx',
-    'utf8',
-  );
-  assert.match(primitives, /shape === 'pill' \? 'text-lg' : 'text-base'/);
 });
 
 test('every mobile page sheet uses a solid surface and theme-matched native backdrop', () => {

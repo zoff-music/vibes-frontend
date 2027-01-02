@@ -1,18 +1,15 @@
-import type { PublicRoomResultV3, PublicRoomV3 } from '@vibes/models';
-import { PUBLIC_ROOM_PAGE_SIZE } from '@vibes/shared/constants';
-import { safeWrap } from '@vibes/shared/wrap';
-import { ROOM_DISCOVERY_TAB_COOKIE } from '../constants/roomDiscovery.ts';
-import type { RoomLibrarySnapshot } from './roomLibrary';
-
-export type RoomListEntry = Pick<PublicRoomV3, 'id' | 'name' | 'roomType'> &
-  Partial<PublicRoomV3>;
-
-export type RoomDiscoveryTab = 'public' | 'recent' | 'favourites' | 'mine';
+import type { PublicRoomV3 } from '@vibes/models';
+import { safeWrap } from '@vibes/shared';
+import type {
+  RoomDiscoveryTab,
+  RoomLibrarySnapshot,
+} from '@vibes/shared/room-library';
+import { ROOM_DISCOVERY_TAB_COOKIE } from '../constants/roomDiscovery';
 
 export interface RoomDiscoveryData {
   tab: RoomDiscoveryTab;
   library: RoomLibrarySnapshot;
-  publicPage: PublicRoomResultV3 | null;
+  publicRooms: PublicRoomV3[] | null;
 }
 
 type RoomTabScope = PublicRoomV3['roomType'] | 'EXPLORE';
@@ -57,20 +54,6 @@ export function saveRoomDiscoveryTab(
   });
 }
 
-export function discoveryRoomType(request: Request, experience?: string) {
-  const type = new URL(request.url).searchParams.get('type');
-  return experience === 'watch' || type?.toLowerCase() === 'watch'
-    ? 'WATCH'
-    : 'MUSIC';
-}
-
-export function roomPageOffset(value: string | null) {
-  const from = Number(value);
-  if (
-    !Number.isSafeInteger(from) ||
-    from < 0 ||
-    from > 2_147_483_647 - PUBLIC_ROOM_PAGE_SIZE
-  )
-    return 0;
-  return Math.floor(from / PUBLIC_ROOM_PAGE_SIZE) * PUBLIC_ROOM_PAGE_SIZE;
+export function discoveryRoomType(search: URLSearchParams) {
+  return search.get('type')?.toLowerCase() === 'watch' ? 'WATCH' : 'MUSIC';
 }

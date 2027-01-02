@@ -1,4 +1,4 @@
-import { useRootData } from '@kasperrt/smolter/preact';
+import { Link, useRootData } from '@kasperrt/smolter/preact';
 import {
   Document,
   Links,
@@ -10,6 +10,7 @@ import {
   ArtworkRevealScript,
   FontPreloads,
   InitialThemeData,
+  NavigationLinkContext,
   ThemeScript,
 } from '@vibes/ui/web';
 import type { ReactNode } from 'preact/compat';
@@ -71,7 +72,9 @@ export function CompactLayout({
       </head>
       <body {...(embed && { className: canvas })}>
         <div id="root" {...(embed && { className: canvas })}>
-          {children}
+          <NavigationLinkContext.Provider value={Link}>
+            {children}
+          </NavigationLinkContext.Provider>
         </div>
         {!embed && <InitialThemeData themeId={theme} />}
         {!embed && <ScrollRestoration {...(nonce && { nonce })} />}

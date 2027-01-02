@@ -1,18 +1,36 @@
 import {
+  type ApiClient,
   createProviderItemRequest,
   createProviderPlaylistRequest,
   createProviderSearchRequest,
-  createRoomReadRequests,
   getAPIErrorResponse,
 } from '@vibes/api';
-import type { ProviderItem, ProviderPlaylist, SourceType } from '@vibes/models';
+import {
+  type ProviderItem,
+  type ProviderPlaylist,
+  providerSearchMinLength,
+  type RoomV2,
+  type SourceType,
+} from '@vibes/models';
 import {
   parseProviderItemLink,
   parseProviderPlaylistLink,
 } from '@vibes/shared';
-import type { RequestArgs, RequestResult } from '@vibes/shared/requests';
-import { createRemoteApi, getRequestErrorMessage, mobileApi } from '@/lib/api';
+import type { RequestResult } from '@vibes/shared/requests';
+import { mobileApi } from '@/lib/api';
 import { isMobileProvider } from '@/lib/mobile-content';
+import { roomError } from './room-error';
+
+interface SearchOptions {
+  room: Pick<RoomV2, 'id' | 'roomType'> & {
+    settings: Pick<RoomV2['settings'], 'enabledSources' | 'playlistImport'>;
+  };
+  providers: SourceType[];
+  query: string;
+  provider: SourceType;
+  controller?: ApiClient;
+  playlistAuthorization?: string;
+}
 
 export interface SearchData {
   authenticationRequired?: boolean;
@@ -21,28 +39,20 @@ export interface SearchData {
   results: ProviderItem[];
 }
 
-export async function loadSearch({
-  params,
-  signal,
-}: RequestArgs): Promise<RequestResult<SearchData>> {
-  const provider = getProvider(params.provider);
-  const query = params.query?.trim() ?? '';
-  const client =
-    params.remoteId && params.controllerToken
-      ? createRemoteApi(params.remoteId, params.controllerToken)
-      : mobileApi;
-  const roomId = params.id ?? params.roomId ?? '';
-  const [roomError, room] = await createRoomReadRequests(client).fetchRoom(
-    roomId,
-    { signal },
-  );
-
-  if (roomError || !room) {
-    return failure(roomError, 'Could not load this room.');
-  }
-
+export async function loadSearch(
+  {
+    room,
+    query,
+    provider,
+    providers,
+    controller,
+    playlistAuthorization,
+  }: SearchOptions,
+  signal: AbortSignal,
+): Promise<RequestResult<SearchData>> {
+  const client = controller ?? mobileApi;
   const playlistLink = parseProviderPlaylistLink(query);
-  const itemLink = parseProviderItemLink(query);
+  const itemLink = playlistLink ? null : parseProviderItemLink(query);
   const requestedProvider =
     playlistLink?.provider ?? itemLink?.provider ?? provider;
 
@@ -50,21 +60,27 @@ export async function loadSearch({
     return { data: null, error: 'Watch rooms support YouTube only.' };
   }
 
-  if (!room.settings.enabledSources.includes(requestedProvider)) {
+  if (
+    !isMobileProvider(requestedProvider) ||
+    !providers.includes(requestedProvider) ||
+    !room.settings.enabledSources.includes(requestedProvider)
+  ) {
     return { data: null, error: 'This provider is disabled in this room.' };
   }
 
   if (playlistLink) {
-    if (!isMobileProvider(playlistLink.provider)) {
-      return { data: null, error: 'This provider is not available on mobile.' };
-    }
+    if (!room.settings.playlistImport)
+      return {
+        data: null,
+        error: 'Playlist importing is disabled in this room.',
+      };
 
     const source = playlistLink.sourceId ?? playlistLink.providerUrl ?? '';
     const [error, playlist] = await createProviderPlaylistRequest(client)(
       playlistLink.provider,
       source,
       room.roomType,
-      { signal, playlistAuthorization: params.playlistAuthorization },
+      { signal, playlistAuthorization },
     );
 
     if (error || !playlist) {
@@ -79,7 +95,7 @@ export async function loadSearch({
           },
           error: '',
         };
-      return failure(error, 'Could not load this playlist.');
+      return roomError(controller, error, 'Could not load this playlist.');
     }
 
     return {
@@ -93,10 +109,6 @@ export async function loadSearch({
   }
 
   if (itemLink) {
-    if (!isMobileProvider(itemLink.provider)) {
-      return { data: null, error: 'This provider is not available on mobile.' };
-    }
-
     const source = itemLink.sourceId ?? itemLink.providerUrl ?? '';
     const [error, item] = await createProviderItemRequest(client)(
       itemLink.provider,
@@ -104,7 +116,8 @@ export async function loadSearch({
       { signal },
     );
 
-    if (error || !item) return failure(error, 'Could not load this item.');
+    if (error || !item)
+      return roomError(controller, error, 'Could not load this item.');
 
     return {
       data: { playlist: null, provider: itemLink.provider, results: [item] },
@@ -112,29 +125,26 @@ export async function loadSearch({
     };
   }
 
+  if (query.length < providerSearchMinLength)
+    return {
+      data: null,
+      error: `Enter at least ${providerSearchMinLength} characters to search.`,
+    };
+
   const [error, results] = await createProviderSearchRequest(client)(
-    roomId,
+    room.id,
     provider,
     query,
     { signal },
   );
 
   if (error || !results) {
-    return failure(error, `Could not search ${provider}. Try again.`);
+    return roomError(
+      controller,
+      error,
+      `Could not search ${provider}. Try again.`,
+    );
   }
 
   return { data: { playlist: null, provider, results }, error: '' };
-}
-
-async function failure(
-  error: Error | null,
-  fallback: string,
-): Promise<RequestResult<SearchData>> {
-  return { data: null, error: await getRequestErrorMessage(error, fallback) };
-}
-
-function getProvider(value: string | undefined): SourceType {
-  if (value === 'soundcloud') return value;
-
-  return 'youtube';
 }

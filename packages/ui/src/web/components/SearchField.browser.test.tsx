@@ -1,4 +1,4 @@
-import '@vibes/tailwind/styles.css';
+import '../styles.css';
 import { hydrate, render } from 'preact';
 import { useState } from 'preact/compat';
 import { act } from 'preact/test-utils';

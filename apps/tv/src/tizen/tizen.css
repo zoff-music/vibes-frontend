@@ -1,9 +1,8 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "@vibes/tailwind/theme.css";
 @import "../tv-theme.css";
-
-@source "../../../../packages/ui/src/web";
-@source "../../../../packages/ui/src/shared";
+@import "@vibes/ui/web/provider.css";
+@source "./";
 
 @theme {
   --font-heading: "MSW98UI", "MS Sans Serif", Tahoma, sans-serif;

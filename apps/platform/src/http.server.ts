@@ -46,25 +46,18 @@ function resolveServerApiBaseUrl(request?: Request) {
   return FALLBACK_API_BASE_URL;
 }
 
-const isDesktop =
-  typeof process !== 'undefined' && process.env?.ZOFF_DESKTOP === 'true';
-
 export function getServerApi(request?: Request) {
   const baseUrl = resolveServerApiBaseUrl(request);
 
   return createApiClientWithBaseUrl(baseUrl, {
     customHeaders: getServerRequestHeaders(request),
-    ...(!isDesktop && {
-      fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
-    }),
+    fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
   });
 }
 
 export function getServerApiV3(request?: Request) {
   return createApiV3ClientWithBaseUrl(resolveServerApiBaseUrl(request), {
     customHeaders: getServerRequestHeaders(request),
-    ...(!isDesktop && {
-      fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
-    }),
+    fetchLifecycle: createTracedApiFetchLifecycle(serviceName),
   });
 }

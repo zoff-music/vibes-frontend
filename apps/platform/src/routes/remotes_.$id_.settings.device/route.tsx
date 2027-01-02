@@ -1,4 +1,4 @@
-export { pageViewTransition as viewTransition } from '@vibes/ui/web';
+export { pageViewTransition as viewTransition } from '@vibes/ui/web/smolter';
 export { clientAction } from '../remotes_.$id/clientAction';
 export { clientLoader } from '../remotes_.$id/clientLoader';
 export { RemoteController as default } from '../remotes_.$id/components/RemoteController';

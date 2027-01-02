@@ -6,11 +6,10 @@ import type {
   RemoteStatusV2,
   RoomV2,
 } from '@vibes/models';
-import { useMutation, useRequest } from '@vibes/shared/use-request';
+import { useRequestSignal } from '@vibes/shared/use-request';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 import { mobileApi } from '@/lib/api';
-import { loadMachine } from '@/requests/load-machine';
-import { updateMachine } from '@/requests/update-machine';
+import { disableRemote, enableRemote, loadMachine } from '@/requests/machine';
 
 import { getObservedPosition } from '@/utils/observed-position';
 
@@ -44,8 +43,7 @@ export function useMachineRemote({
   MachineRemoteState,
   MachineRemoteActions,
 ] {
-  const [, readMachine] = useRequest(loadMachine);
-  const [, sendRemoteCommand] = useMutation(updateMachine);
+  const [, start] = useRequestSignal();
   const [machinePairing, setMachinePairing] = useState<RemotePairingV2 | null>(
     null,
   );
@@ -73,7 +71,9 @@ export function useMachineRemote({
   }, []);
 
   const refreshMachineRemote = useCallback(async () => {
-    const result = await readMachine();
+    const signal = start();
+    const result = await loadMachine(signal);
+    if (signal.aborted) return;
 
     if (!result.data) {
       setError(result.error || 'Could not load remote control status.');
@@ -85,27 +85,29 @@ export function useMachineRemote({
     setMachineRemote(nextRemote);
 
     if (nextRemote.paired) setMachinePairing(null);
-  }, [readMachine, setError]);
+  }, [start, setError]);
 
   const enableMachineRemote = useCallback(async () => {
     const playback = playbackRef.current;
-    const result = await sendRemoteCommand({
-      intent: 'enable',
-      request: {
+    const signal = start();
+    const result = await enableRemote(
+      {
         currentPlaylistItemId: playback?.currentPlaylistItem?.id ?? '',
         playbackIsPlaying: playback?.isPlaying ?? false,
         playbackPositionMs: getObservedPosition(playback),
         roomId,
       },
-    });
+      signal,
+    );
+    if (signal.aborted) return;
 
-    if (result.data?.intent !== 'enabled') {
+    if (!result.data) {
       setError(result.error || 'Could not enable remote control.');
 
       return;
     }
 
-    const { pairing } = result.data;
+    const pairing = result.data;
     setMachinePairing(pairing);
     setMachineRemote({
       currentRoomId: pairing.currentRoomId,
@@ -120,18 +122,16 @@ export function useMachineRemote({
       playbackPositionMs: pairing.playbackPositionMs,
     });
     setError('');
-  }, [playbackRef, sendRemoteCommand, roomId, setError]);
+  }, [playbackRef, start, roomId, setError]);
 
   const disableMachineRemote = useCallback(async () => {
     if (!machineRemote?.id) return;
 
-    const result = await sendRemoteCommand({
-      intent: 'disable',
-      remoteId: machineRemote.id,
-    });
-
-    if (result.error) {
-      setError(result.error);
+    const signal = start();
+    const error = await disableRemote(machineRemote.id, signal);
+    if (signal.aborted) return;
+    if (error) {
+      setError(error);
 
       return;
     }
@@ -139,7 +139,7 @@ export function useMachineRemote({
     setMachinePairing(null);
     setMachineRemote(null);
     setError('');
-  }, [machineRemote?.id, sendRemoteCommand, setError]);
+  }, [machineRemote?.id, start, setError]);
 
   useEffect(() => {
     void refreshMachineRemote();

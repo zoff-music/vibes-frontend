@@ -1,5 +1,5 @@
 import { safeWrapAsync } from '@vibes/shared';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import { useEffect } from 'react';
 import { useCastChannel } from 'react-native-google-cast';
 import { useRoomSession } from '@/providers/app-provider';
@@ -11,19 +11,16 @@ const castNamespace = 'urn:x-cast:com.vibez.cast';
 export function useRoomCast() {
   const [{ resolvedScheme }] = useThemePreference();
   const { roomId } = useRoomSession();
-  const [, submit] = useMutation(updateCast, {
-    roomId,
-  });
+  const [cancel, submit] = useRequest(updateCast, roomId);
   const channel = useCastChannel(castNamespace);
 
   useEffect(() => {
     if (!channel || !roomId) return;
 
-    let active = true;
     const joinRoom = async () => {
-      const result = await submit();
+      const result = await submit(roomId);
 
-      if (!active || !result.data) return;
+      if (!result?.data) return;
 
       await safeWrapAsync(
         channel.sendMessage({
@@ -37,8 +34,6 @@ export function useRoomCast() {
     };
     void joinRoom();
 
-    return () => {
-      active = false;
-    };
-  }, [channel, resolvedScheme, roomId, submit]);
+    return cancel;
+  }, [cancel, channel, resolvedScheme, roomId, submit]);
 }

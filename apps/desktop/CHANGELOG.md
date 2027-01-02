@@ -4,6 +4,17 @@ Every Zoff Desktop release for macOS, Windows and Linux, newest first. The
 newest entry becomes the notes in the update feed and in Settings › About ›
 What’s New, so bullets are written for people using the app.
 
+## 0.1.33 - 2027-01-02
+
+### Features
+
+- The sidebar shows your first six favourites. Choose See all favourites to browse the full list in your library.
+
+### Fixes
+
+- If you switch rooms while one is still loading, a slow reply can no longer take you back to the previous room.
+- If a room fails to open in the floating player, you can retry there.
+
 ## 0.1.32 - 2027-01-02
 
 ### Fixes

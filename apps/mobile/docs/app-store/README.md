@@ -29,13 +29,13 @@ failure during playback; unusable room captures are excluded from this set.
 
 ## Verified dimensions
 
-| Asset           | Files |  Dimensions | Alpha |
-| --------------- | ----: | ----------: | ----- |
-| App icon        |     1 | 1024 × 1024 | No    |
-| iPhone 6.9-inch |     6 | 1320 × 2868 | No    |
-| iPad 13-inch    |     6 | 2064 × 2752 | No    |
-| iPhone Duo closed | 3 | 1398 × 2034 | No |
-| iPhone Duo open | 3 | 2853 × 2007 | No |
+| Asset             | Files |  Dimensions | Alpha |
+| ----------------- | ----: | ----------: | ----- |
+| App icon          |     1 | 1024 × 1024 | No    |
+| iPhone 6.9-inch   |     6 | 1320 × 2868 | No    |
+| iPad 13-inch      |     6 | 2064 × 2752 | No    |
+| iPhone Duo closed |     3 | 1398 × 2034 | No    |
+| iPhone Duo open   |     3 | 2853 × 2007 | No    |
 
 Apple accepts one to ten screenshots per device class. Zoff supports iPad, so
 the 6.9-inch iPhone and 13-inch iPad sets are included alongside iPhone Duo.
@@ -66,17 +66,20 @@ canonical directories above without duplicating binary images or storing any
 credentials in this repository:
 
 - Validate staged iOS + Android metadata & screenshots without uploading:
+
   ```sh
   pnpm --filter @vibes/mobile store:validate
   ```
 - Sync iOS App Store Connect (uses App Store Connect API Key env vars from
   OpenBao in CI, or `APPLE_ID` for interactive local runs):
+
   ```sh
   pnpm --filter @vibes/mobile store:sync:ios
   ```
 - Sync Google Play phone screenshots & listing (uses a Play Developer API
   service account supplied via `GOOGLE_PLAY_JSON_KEY_FILE` or
   `GOOGLE_PLAY_JSON_KEY_DATA` from OpenBao in CI):
+
   ```sh
   pnpm --filter @vibes/mobile store:sync:android
   ```

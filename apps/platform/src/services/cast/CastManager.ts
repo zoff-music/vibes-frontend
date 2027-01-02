@@ -17,16 +17,14 @@ import {
   safeWrapAsync,
   useRoomStore,
 } from '@vibes/shared';
+import { CAST_DEVICE_PICKER_ID, CastEventBus } from '@vibes/shared/cast';
 import { useThemeStore } from '@vibes/shared/themeStore';
-
 import {
   CAST_APPLICATION_ID,
-  CAST_DEVICE_PICKER_ID,
   CUSTOM_RECEIVER_URL,
   DEVELOPMENT_MODE,
   LOCAL_EMULATOR_ENABLED,
 } from './constants';
-import { CastEventBus } from './EventBus';
 import { LocalEmulator } from './LocalEmulator';
 import type { LocalCastMessage } from './types';
 

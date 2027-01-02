@@ -1,6 +1,9 @@
 import type { RouteModule } from '@kasperrt/smolter/preact';
-import { immediateViewTransition, playerViewTransition } from '@vibes/ui/web';
-import { usePersistentPlayerStore } from '../stores/persistentPlayerStore';
+import { usePersistentPlayerStore } from '@vibes/shared/room-library';
+import {
+  immediateViewTransition,
+  playerViewTransition,
+} from '@vibes/ui/web/smolter';
 import { shouldTransitionPage } from './viewTransitionPolicy';
 
 export const viewTransition: NonNullable<RouteModule['viewTransition']> = (

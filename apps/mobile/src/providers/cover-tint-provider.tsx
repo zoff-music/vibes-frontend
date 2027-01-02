@@ -10,15 +10,15 @@ import {
   type PropsWithChildren,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
 } from 'react';
 import { View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { getSecureValue, setSecureValue } from '@/lib/secure-storage';
+import { useStoredPreference } from '@/hooks/use-stored-preference';
 import { coverTintPreferenceStorageKey } from '@/lib/storage-keys';
 import { usePlaybackSession } from '@/providers/app-provider';
+import { useStartupPreferences } from '@/providers/startup-preferences';
 import { useThemePreference } from '@/providers/theme-provider';
 import { buildSamplerHtml, readArtworkHue } from '@/utils/cover-tint';
 
@@ -26,7 +26,7 @@ interface CoverTintState {
   adaptivePalette: AdaptiveNativePalette | null;
   enabled: boolean;
   hue: number | null;
-  loaded: boolean;
+  warning: string;
 }
 
 type CoverTintContextValue = readonly [
@@ -41,34 +41,17 @@ const maxCachedCovers = 64;
 export function CoverTintProvider({ children }: PropsWithChildren) {
   const { playback } = usePlaybackSession();
   const [{ resolvedScheme }] = useThemePreference();
-  const [enabled, setEnabledState] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const { coverTint } = useStartupPreferences();
+  const [{ value: enabled, warning }, setEnabled] = useStoredPreference(
+    coverTintPreferenceStorageKey,
+    coverTint,
+    'Cover tint changed for this session, but could not be saved.',
+  );
   const [hues, setHues] = useState<ReadonlyMap<string, number | null>>(
     () => new Map(),
   );
 
   const thumbnailUrl = playback?.currentPlaylistItem?.thumbnailUrl ?? null;
-
-  useEffect(() => {
-    let active = true;
-    void getSecureValue(coverTintPreferenceStorageKey).then(([, stored]) => {
-      if (!active) return;
-      setEnabledState(stored === 'true');
-      setLoaded(true);
-    });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const setEnabled = useCallback(async (next: boolean) => {
-    setEnabledState(next);
-    await setSecureValue(
-      coverTintPreferenceStorageKey,
-      next ? 'true' : 'false',
-    );
-  }, []);
 
   const cachedHue =
     enabled && thumbnailUrl ? hues.get(thumbnailUrl) : undefined;
@@ -110,8 +93,8 @@ export function CoverTintProvider({ children }: PropsWithChildren) {
   );
 
   const value = useMemo<CoverTintContextValue>(
-    () => [{ adaptivePalette, enabled, hue: activeHue, loaded }, setEnabled],
-    [activeHue, adaptivePalette, enabled, loaded, setEnabled],
+    () => [{ adaptivePalette, enabled, hue: activeHue, warning }, setEnabled],
+    [activeHue, adaptivePalette, enabled, warning, setEnabled],
   );
 
   const shouldSample =
@@ -155,7 +138,7 @@ export function useCoverTint(): CoverTintContextValue {
   const context = useContext(CoverTintContext);
   if (!context) {
     return [
-      { adaptivePalette: null, enabled: false, hue: null, loaded: false },
+      { adaptivePalette: null, enabled: false, hue: null, warning: '' },
       async () => {},
     ] as const;
   }

@@ -10,7 +10,7 @@ import {
   RoomPreferences,
   textField,
 } from '@vibes/ui/web';
-import { WebSettings } from '../../../components/desktop/WebSettings';
+import { WebSettings } from '../../../components/settings/WebSettings';
 import type { ControllerActionData } from '../clientAction';
 
 interface RoomSettingsModalProps {

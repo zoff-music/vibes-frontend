@@ -1,5 +1,5 @@
 import type { RoomV2, SkipPlaylistItemResponse } from '@vibes/models';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import { useState } from 'preact/hooks';
 import { skipRoomItem } from '@/requests/skip-room-item';
 
@@ -16,7 +16,7 @@ export function TizenRoomControls({
   hasCurrentItem,
   onLeave,
 }: TizenRoomControlsProps) {
-  const [, skip] = useMutation(skipRoomItem);
+  const [, skip] = useRequest(skipRoomItem, roomId);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<SkipPlaylistItemResponse | null>(null);
   const [error, setError] = useState('');
@@ -43,6 +43,7 @@ export function TizenRoomControls({
     setError('');
     setPending(true);
     const response = await skip(roomId);
+    if (!response) return;
     setPending(false);
     setResult(response.data);
     setError(response.error);

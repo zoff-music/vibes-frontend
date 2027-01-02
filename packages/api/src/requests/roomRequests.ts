@@ -6,13 +6,11 @@ import type {
   GeneratedRoomRequestV2,
   PlaybackStateV2,
   PlaylistItem,
-  Providers,
   PublicRoomResultV3,
   PublicRoomSearch,
   PublicRoomV3,
   RoomGenerationUpdate,
   RoomNameReservation,
-  RoomType,
   RoomUpdateV2,
   RoomV2,
   SessionResponseV2,
@@ -195,41 +193,20 @@ export function createRoomReadRequests(client: ApiClient): RoomReadRequests {
   };
 }
 
-export interface RoomDiscoveryRequests {
-  fetchProviders: (options?: ApiRequestOptions) => ApiResult<Providers>;
-  fetchPublicRooms: (
-    options?: ApiRequestOptions,
-    roomType?: RoomType,
-  ) => ApiResult<PublicRoomV3[]>;
-}
-
-export function createRoomDiscoveryRequests(
-  client: ApiClient,
-): RoomDiscoveryRequests {
-  return {
-    fetchProviders: (options?: ApiRequestOptions) =>
-      client.get('/providers', null, options),
-    fetchPublicRooms: async (
-      options?: ApiRequestOptions,
-      roomType: RoomType = 'MUSIC',
-    ) => {
-      const [error, result] = await client.v3.get(
-        '/rooms/public',
-        {
-          $search: {
-            live: true,
-            from: 0,
-            to: PUBLIC_ROOM_PAGE_SIZE - 1,
-            roomType,
-          },
-        },
-        options,
-      );
-
-      if (error) return [error, null];
-
-      return [null, result.rooms];
-    },
+export function createRoomSuggestionsRequest(client: ApiV3Client) {
+  return async (
+    query: string,
+    signal: AbortSignal,
+  ): ApiResult<PublicRoomV3[]> => {
+    const [error, result] = await client.get(
+      '/rooms/public',
+      {
+        $search: { q: query.slice(0, 100), live: false, from: 0, to: 9 },
+      },
+      { retry: 0, signal },
+    );
+    if (error) return [error, null];
+    return [null, result.rooms];
   };
 }
 

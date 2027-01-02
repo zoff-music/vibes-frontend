@@ -118,7 +118,8 @@ jobs:
             /apps/desktop/release/
             /apps/desktop/src-tauri/Cargo.*
             /apps/desktop/package.json
-            /apps/raycast/package.json
+            /packages/api/package.json
+            /packages/ui/package.json
             /packages/models/package.json
             /packages/shared/package.json
             /packages/tailwind/package.json

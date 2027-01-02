@@ -1,4 +1,5 @@
 import {
+  type ApiClient,
   createApiClientWithBaseUrl,
   createApiV3ClientWithBaseUrl,
   createPlausibleClient,
@@ -30,18 +31,13 @@ export const mobileApiV3 = createApiV3ClientWithBaseUrl(apiUrl, {
     Platform.OS === 'android' ? { 'User-Agent': userAgent } : undefined,
 });
 
-export function createRemoteApi(remoteId: string, controllerToken: string) {
-  return createApiClientWithBaseUrl(apiUrl, {
-    customHeaders: {
-      'X-Zoff-Remote-ID': remoteId,
-      'X-Zoff-Remote-Token': controllerToken,
-    },
-    fetcher: nativeFetch,
-  });
+export interface RoomTarget {
+  id: string;
+  controller?: ApiClient;
 }
 
-export function createRemoteApiV3(remoteId: string, controllerToken: string) {
-  return createApiV3ClientWithBaseUrl(apiUrl, {
+export function createRemoteApi(remoteId: string, controllerToken: string) {
+  return createApiClientWithBaseUrl(apiUrl, {
     customHeaders: {
       'X-Zoff-Remote-ID': remoteId,
       'X-Zoff-Remote-Token': controllerToken,

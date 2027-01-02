@@ -6,7 +6,11 @@ import {
   useRoomStore,
 } from '@vibes/shared';
 
-import { CUSTOM_RECEIVER_URL, LOCAL_EMULATOR_DEVICE_ID } from './constants';
+import {
+  CUSTOM_RECEIVER_URL,
+  LOCAL_EMULATOR_DEVICE_ID,
+  LOCAL_EMULATOR_ENABLED,
+} from './constants';
 import type { LocalCastMessage } from './types';
 
 interface LocalEmulatorDependencies {
@@ -39,11 +43,10 @@ export class LocalEmulator {
     this.setDevices = deps.setDevices;
     this.getColorScheme = deps.getColorScheme;
 
-    if (typeof window !== 'undefined') {
-      window.addEventListener(
-        'message',
-        this.handleLocalReceiverMessage.bind(this),
-      );
+    if (LOCAL_EMULATOR_ENABLED && typeof window !== 'undefined') {
+      this.handleLocalReceiverMessage =
+        this.handleLocalReceiverMessage.bind(this);
+      window.addEventListener('message', this.handleLocalReceiverMessage);
     }
   }
 
@@ -345,7 +348,7 @@ export class LocalEmulator {
   destroy(): void {
     this.disconnectLocal();
 
-    if (typeof window !== 'undefined') {
+    if (LOCAL_EMULATOR_ENABLED && typeof window !== 'undefined') {
       window.removeEventListener('message', this.handleLocalReceiverMessage);
     }
   }

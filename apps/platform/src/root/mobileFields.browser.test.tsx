@@ -21,7 +21,6 @@ afterEach(() => {
   render(null, root);
   root.remove();
   stylesheet.remove();
-  delete document.documentElement.dataset.shell;
   document.documentElement.style.removeProperty('font-size');
 });
 
@@ -93,14 +92,10 @@ it.each([
     document.documentElement.style.fontSize = '20px';
     expect(sizes()).toEqual(Array(6).fill('20px'));
     document.documentElement.style.removeProperty('font-size');
-    const compact = ['14px', '13px', '13px', '14px', '14px', '12px'];
-    document.documentElement.dataset.shell = 'desktop';
-    expect(sizes()).toEqual(compact);
+    await page.viewport(1280, 800);
+    expect(sizes()).toEqual(['14px', '13px', '13px', '14px', '14px', '12px']);
     for (const control of [password, save]) {
       expect(control.getBoundingClientRect().height).toBe(32);
     }
-    delete document.documentElement.dataset.shell;
-    await page.viewport(1280, 800);
-    expect(sizes()).toEqual(compact);
   },
 );

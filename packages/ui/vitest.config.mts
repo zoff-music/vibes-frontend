@@ -21,7 +21,7 @@ export default defineConfig({
   test: {
     name: 'ui-browser',
     sequence: { groupOrder: 1 },
-    setupFiles: ['../shared/tests/setup.browser.ts'],
+    setupFiles: ['../../vitest.setup.browser.ts'],
     include: ['src/web/**/*.browser.test.tsx'],
     browser: {
       enabled: true,

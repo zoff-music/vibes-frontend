@@ -13,6 +13,8 @@ export { createPublicRequestCache } from './requests/cache';
 export * from './requests/desktopRequests';
 export * from './requests/providerRequests';
 export * from './requests/remoteRequests';
+export * from './requests/roomCommands';
 export * from './requests/roomRequests';
+export * from './requests/roomSession';
 export * from './requests/sessionRequests';
 export * from './roomEvents';

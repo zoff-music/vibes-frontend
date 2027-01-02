@@ -1,5 +1,5 @@
 import { classNames, safeWrapAsync } from '@vibes/shared';
-import { useMutation } from '@vibes/shared/use-request';
+import { useRequest } from '@vibes/shared/use-request';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
@@ -15,7 +15,7 @@ import {
   useRoomSession,
 } from '@/providers/app-provider';
 import { useRoomPlayerLayout } from '@/providers/room-player-layout-provider';
-import { updatePlayback } from '@/requests/update-playback';
+import { updatePlayback } from '@/requests/playback';
 
 export function PersistentRoomPlayer() {
   const { playback, playbackResetVersion } = usePlaybackSession();
@@ -26,7 +26,7 @@ export function PersistentRoomPlayer() {
     setLocalPlaying,
   } = usePlaybackActions();
   const { setError } = useRoomActions();
-  const [, submit] = useMutation(updatePlayback, { id: roomId });
+  const [, submit] = useRequest(updatePlayback, roomId);
   const castState = useCastState();
   const pathname = usePathname();
   const [{ active, frame }] = useRoomPlayerLayout();
@@ -48,6 +48,15 @@ export function PersistentRoomPlayer() {
   );
 
   if (!room || !roomId || !frame) return null;
+
+  const hasAuthority = Boolean(room.userId) && room.hostId === room.userId;
+  const update = async (
+    action: 'play' | 'pause' | 'seek',
+    positionMs?: number,
+  ) => {
+    const result = await submit({ id: roomId }, action, positionMs);
+    if (result?.error) setError(result.error);
+  };
 
   return (
     <View
@@ -82,21 +91,7 @@ export function PersistentRoomPlayer() {
             return;
           }
 
-          const hasAuthority =
-            Boolean(room.userId) && room.hostId === room.userId;
-
-          if (!hasAuthority) return;
-
-          const update = async () => {
-            const result = await submit({
-              action: 'seek',
-              intent: 'update',
-              positionMs,
-            });
-
-            if (result.error) setError(result.error);
-          };
-          void update();
+          if (hasAuthority) void update('seek', positionMs);
         }}
         playback={playback}
         positionMs={livePositionMs}
@@ -111,20 +106,8 @@ export function PersistentRoomPlayer() {
             return;
           }
 
-          const hasAuthority =
-            Boolean(room.userId) && room.hostId === room.userId;
-
-          if (!hasAuthority || playback?.isPlaying === isPlaying) return;
-
-          const update = async () => {
-            const result = await submit({
-              action: isPlaying ? 'play' : 'pause',
-              intent: 'update',
-            });
-
-            if (result.error) setError(result.error);
-          };
-          void update();
+          if (hasAuthority && playback?.isPlaying !== isPlaying)
+            void update(isPlaying ? 'play' : 'pause');
         }}
       />
     </View>

@@ -2,6 +2,15 @@
 
 Import DOM components from `@vibes/ui/web`, native components from
 `@vibes/ui/native`, and renderer-neutral helpers from `@vibes/ui/shared`.
+Only the web apps use `@vibes/ui/web/smolter` for settings dialogs, page
+activity, tables of contents and view transitions. Keep the DOM entrypoint
+independent of a router so Desktop can use the same controls with native links.
+
+Use `@vibes/ui/web/styles.css` for the full DOM styles. Tizen only
+needs the provider controls in `@vibes/ui/web/provider.css`. Cast uses
+`@vibes/ui/web/receiver.css` to include its video player and status controls.
+NativeWind uses `@vibes/ui/native/sources.css`.
+Keep paths to the components and font files inside this package.
 
 ## Browser tests
 

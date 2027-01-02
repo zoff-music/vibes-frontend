@@ -1,5 +1,7 @@
 import { type FetcherWithComponents } from '@kasperrt/smolter/preact';
 import type { RemotePairingV2, RemoteStatusV2 } from '@vibes/models';
+import { remotePairingUrl } from '@vibes/ui/shared';
+import type { RemoteResult } from '@vibes/ui/web';
 import {
   Button,
   CloseIcon,
@@ -9,12 +11,10 @@ import {
 } from '@vibes/ui/web';
 import { Suspense } from 'preact/compat';
 import { QRCodeSVG } from 'qrcode.react';
-import type { RemoteControlActionData } from '../../routes/resources.remotes/clientAction';
-import { remotePairingUrl } from '../../utils/remotePairing';
 import { followSiteLink } from '../../utils/siteNavigation';
 
 interface RemoteControlDialogProps {
-  controlFetcher: FetcherWithComponents<RemoteControlActionData>;
+  controlFetcher: FetcherWithComponents<RemoteResult>;
   remote: RemoteStatusV2;
   pairing: RemotePairingV2 | null;
   machineRoomId: string;
@@ -30,7 +30,9 @@ export function RemoteControlDialog({
   isOpen,
   closeRemoteControl,
 }: RemoteControlDialogProps) {
-  const pairingUrl = pairing ? remotePairingUrl(pairing) : '';
+  const pairingUrl = pairing
+    ? remotePairingUrl(pairing, window.location.origin)
+    : '';
 
   return (
     <Suspense

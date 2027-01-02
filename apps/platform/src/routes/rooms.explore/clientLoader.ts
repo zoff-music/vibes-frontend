@@ -9,15 +9,15 @@ import {
   getRateLimitResponse,
   getRoomSummaries,
 } from '@vibes/api';
-import { useRoomLibraryStore } from '../../stores/roomLibraryStore';
-import { getCurrentPath } from '../../utils/navigationHistory';
 import {
   libraryCookie,
   roomLibraryPage,
   savedRooms,
-} from '../../utils/roomLibrary';
+  useRoomLibraryStore,
+} from '@vibes/shared/room-library';
+import { getCurrentPath } from '../../utils/navigationHistory';
 import {
-  publicRoomPageSize,
+  publicRoomSearch,
   type RoomBrowserLoaderData,
   readRoomBrowserSearch,
   roomBrowserRedirect,
@@ -49,13 +49,7 @@ export async function clientLoader(args: ClientLoaderFunctionArgs) {
     } satisfies RoomBrowserLoaderData;
   }
   const page = getPublicRooms(
-    {
-      q: search.q,
-      roomType: search.roomType,
-      live: search.live,
-      from: search.from,
-      to: search.from + publicRoomPageSize - 1,
-    },
+    publicRoomSearch(search),
     { signal: request.signal },
     prefetch,
   );

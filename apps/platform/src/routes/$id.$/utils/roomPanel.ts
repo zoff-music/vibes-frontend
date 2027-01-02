@@ -1,22 +1,11 @@
-import type { RoomLoaderData } from '../loader';
+import type { RoomSessionData } from '@vibes/models';
+import { parseRoomPanel, type RoomPanel } from '@vibes/ui/shared';
 import { loadAddToQueueModal } from './preloadQueueModal';
 
-export type RoomPanel =
-  | ''
-  | 'add'
-  | 'settings'
-  | 'settings/device'
-  | 'remote'
-  | 'chat'
-  | 'people'
-  | 'share'
-  | 'share/embed'
-  | 'cast';
-
-let activeRoomData: RoomLoaderData | undefined;
+let activeRoomData: RoomSessionData | undefined;
 
 // Only the mounted room owns this reference; this is not a room-data cache.
-export function retainRoomData(data: RoomLoaderData) {
+export function retainRoomData(data: RoomSessionData) {
   activeRoomData = data;
 
   return () => {
@@ -28,24 +17,10 @@ export function getRetainedRoomData(id: string) {
   return activeRoomData?.room.id === id ? activeRoomData : undefined;
 }
 
-export function roomPanel(value = ''): RoomPanel {
-  if (value.startsWith('chat/')) value = value.slice(5);
-  else if (value.startsWith('people/')) value = value.slice(7);
-  if (
-    value === '' ||
-    value === 'add' ||
-    value === 'settings' ||
-    value === 'settings/device' ||
-    value === 'remote' ||
-    value === 'chat' ||
-    value === 'people' ||
-    value === 'share' ||
-    value === 'share/embed' ||
-    value === 'cast'
-  )
-    return value;
-
-  throw new Response('Not found', { status: 404 });
+export function roomPanel(value?: string): RoomPanel {
+  const panel = parseRoomPanel(value);
+  if (panel === null) throw new Response('Not found', { status: 404 });
+  return panel;
 }
 
 export async function loadRoomPanel(panel: RoomPanel) {
@@ -78,7 +53,7 @@ export async function loadRoomPanel(panel: RoomPanel) {
       await import('@vibes/ui/web/components/ChatConversation');
       break;
     case 'cast':
-      await import('../../../components/cast/DeviceSelector');
+      await import('@vibes/ui/web/components/DeviceSelector');
       break;
   }
 }

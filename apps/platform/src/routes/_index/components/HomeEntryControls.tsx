@@ -7,10 +7,10 @@ import {
   ArrowRightIcon,
   Button,
   GenerativeInput,
+  RoomSuggestionList,
   SparklesIcon,
 } from '@vibes/ui/web';
 import type { RefObject } from 'preact/compat';
-import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
 import { useExperience } from '../../../hooks/useExperience';
 import { useHomeGeneration } from '../../../hooks/useHomeGeneration';
 import { useRoomSuggestions } from '../../../hooks/useRoomSuggestions';

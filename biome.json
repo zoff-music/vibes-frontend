@@ -5,6 +5,9 @@
       "apps/**",
       "packages/**",
       "scripts/**",
+      "tsconfig.json",
+      "package.json",
+      "biome.json",
       "!**/node_modules",
       "!**/dist",
       "!apps/**/e2e",
@@ -14,11 +17,13 @@
       "!**/.expo",
       "!**/coverage",
       "!**/test-results",
+      "!apps/*/fastlane/README.md",
       "!apps/*/android",
       "!apps/*/ios",
       "!apps/desktop/src-tauri/target",
       "!apps/desktop/src-tauri/gen",
       "vitest.config.mts",
+      "vitest.setup*.ts",
       "tsconfig.tests.json",
       "!**/.vitest"
     ]
@@ -75,8 +80,16 @@
   },
   "overrides": [
     {
-      "includes": ["apps/mobile/src/constants/latest-release.json"],
-      "json": { "formatter": { "expand": "always" } }
+      "includes": [
+        "apps/mobile/src/constants/latest-release.json",
+        "apps/mobile/docs/app-store/metadata/store.config.json",
+        "apps/desktop/src-tauri/tauri.conf.json"
+      ],
+      "json": {
+        "formatter": {
+          "expand": "always"
+        }
+      }
     },
     {
       "includes": [
@@ -97,5 +110,10 @@
         }
       }
     }
-  ]
+  ],
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  }
 }

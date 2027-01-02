@@ -11,7 +11,13 @@ import {
   parseISODuration,
   resolvePlaylistItemThumbnail,
 } from '@vibes/shared';
-import { playlistPromptExamples } from '@vibes/ui/shared';
+import {
+  type ProviderItem,
+  playbackRestrictionLabels,
+  playbackRestrictionMessages,
+  playlistPromptExamples,
+  providerNames,
+} from '@vibes/ui/shared';
 import {
   AlertCircleIcon,
   Button,
@@ -31,13 +37,7 @@ import {
   Tooltip,
 } from '@vibes/ui/web';
 import React from 'preact/compat';
-import {
-  type ProviderItem,
-  playbackRestrictionLabels,
-  playbackRestrictionMessages,
-  providerNames,
-  useAddToQueue,
-} from './useAddToQueue';
+import { useAddToQueue } from './useAddToQueue';
 
 interface Props {
   room: RoomV2;

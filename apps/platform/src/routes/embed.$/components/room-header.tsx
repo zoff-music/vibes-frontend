@@ -9,7 +9,7 @@ import {
   ResetIcon,
   SkipIcon,
 } from '@vibes/ui/web';
-import logoUrl from '../../../assets/logo-header-48.webp?no-inline';
+import logoUrl from '@vibes/ui/web/assets/logo-header-48.webp?no-inline';
 
 interface Props {
   canControlPlayback: boolean;

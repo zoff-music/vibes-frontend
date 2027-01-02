@@ -1,10 +1,13 @@
-import { useMutation } from '@vibes/shared/use-request';
-import { useCallback, useMemo, useState } from 'react';
-import { useInitialData } from '@/providers/initial-data-provider';
-import type { StoredRemoteSession } from '@/requests/load-remote-session';
-import { updateRemoteSession } from '@/requests/update-remote-session';
+import type { ApiClient } from '@vibes/api';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { createRemoteApi } from '@/lib/api';
+import { storeRemoteSession } from '@/lib/remote-storage';
+import type { StoredRemoteSession } from '@/lib/startup-preferences';
+import { useStartupPreferences } from '@/providers/startup-preferences';
 
-export interface ControllerRemoteSession extends StoredRemoteSession {
+export interface ControllerRemoteSession {
+  id: string;
+  client: ApiClient;
   roomId: string;
 }
 
@@ -15,6 +18,7 @@ export interface ControllerSessionActions {
     roomId: string,
   ) => Promise<void>;
   clearControllerRemote: () => Promise<void>;
+  setControllerRoom: (remoteId: string, roomId: string) => void;
 }
 
 interface ControllerSessionOptions {
@@ -26,39 +30,78 @@ export function useControllerSession({
   leaveRoom,
   setError,
 }: ControllerSessionOptions) {
-  const { remoteSession } = useInitialData();
-  const [, submit] = useMutation(updateRemoteSession);
+  const { remoteSession } = useStartupPreferences();
   const [controllerRemote, setControllerRemote] =
     useState<ControllerRemoteSession | null>(() =>
-      remoteSession ? { ...remoteSession, roomId: '' } : null,
+      remoteSession
+        ? {
+            id: remoteSession.id,
+            client: createRemoteApi(
+              remoteSession.id,
+              remoteSession.controllerToken,
+            ),
+            roomId: '',
+          }
+        : null,
     );
 
-  // Joining a room already clears the stored remote as part of the request.
-  const resetController = useCallback(() => setControllerRemote(null), []);
+  // Only pairing changes credentials. A room change on the paired device
+  // updates local state without writing SecureStore or restarting its read.
+  const setControllerRoom = useCallback((id: string, roomId: string) => {
+    setControllerRemote((current) =>
+      current?.id === id && current.roomId !== roomId
+        ? { ...current, roomId }
+        : current,
+    );
+  }, []);
+
+  const hasCredentials = useRef(Boolean(remoteSession));
+  const pending = useRef<Promise<void>>(Promise.resolve());
+  const persist = useCallback(
+    (session: StoredRemoteSession | null) => {
+      const write = pending.current.then(async () => {
+        const warning = await storeRemoteSession(session);
+        if (pending.current !== write) return;
+        if (warning) {
+          if (!session) hasCredentials.current = true;
+          setError(warning);
+        }
+      });
+      pending.current = write;
+      return write;
+    },
+    [setError],
+  );
+
   const clearControllerRemote = useCallback(async () => {
-    resetController();
-    const result = await submit({ intent: 'clear' });
-    if (result.error) setError(result.error);
-  }, [resetController, setError, submit]);
+    setControllerRemote(null);
+    if (!hasCredentials.current) return;
+    hasCredentials.current = false;
+    await persist(null);
+  }, [persist]);
 
   const activateControllerRemote = useCallback(
-    async (remoteId: string, controllerToken: string, roomId: string) => {
+    async (id: string, controllerToken: string, roomId: string) => {
       leaveRoom();
-      setControllerRemote({ controllerToken, id: remoteId, roomId });
-      const result = await submit({
-        controllerToken,
-        intent: 'save',
-        remoteId,
+      hasCredentials.current = true;
+      setControllerRemote({
+        client: createRemoteApi(id, controllerToken),
+        id,
+        roomId,
       });
-      if (result.error) setError(result.error);
+      await persist({ controllerToken, id });
     },
-    [leaveRoom, setError, submit],
+    [leaveRoom, persist],
   );
 
   const controllerActions = useMemo<ControllerSessionActions>(
-    () => ({ activateControllerRemote, clearControllerRemote }),
-    [activateControllerRemote, clearControllerRemote],
+    () => ({
+      activateControllerRemote,
+      clearControllerRemote,
+      setControllerRoom,
+    }),
+    [activateControllerRemote, clearControllerRemote, setControllerRoom],
   );
 
-  return { controllerRemote, controllerActions, resetController };
+  return [controllerRemote, controllerActions] as const;
 }

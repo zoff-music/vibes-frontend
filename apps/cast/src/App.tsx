@@ -1,5 +1,6 @@
 import { PlaybackActivityProvider } from '@vibes/shared';
-import { DebugConsole, ToastViewport, usePageActivity } from '@vibes/ui/web';
+import { DebugConsole, ToastViewport } from '@vibes/ui/web';
+import { usePageActivity } from '@vibes/ui/web/smolter';
 import { ActiveView } from './components/ActiveView';
 import { CastErrorBoundary } from './components/CastErrorBoundary';
 import { CastProvider, useCast } from './components/CastProvider';

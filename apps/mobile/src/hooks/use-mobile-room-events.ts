@@ -24,6 +24,7 @@ import {
   filterMobilePlaylistItems,
   isMobileProvider,
   normalizeMobilePlayback,
+  normalizeMobileRoom,
   positionMobilePlaylistItem,
 } from '@/lib/mobile-content';
 
@@ -118,7 +119,8 @@ export function useMobileRoomEvents({
       },
       onPlaybackUpdate: (nextPlayback: PlaybackStateV2) =>
         applyPlaybackUpdate(normalizeMobilePlayback(nextPlayback)),
-      onRoomUpdate: applyRoomUpdate,
+      onRoomUpdate: (next: RoomV2) =>
+        applyRoomUpdate(normalizeMobileRoom(next)),
       onPlaylistItemAdded: (playlistItem: PlaylistItem) => {
         if (!isMobileProvider(playlistItem.sourceType)) return;
 

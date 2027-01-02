@@ -1,4 +1,4 @@
-import { useRootData, useRouteError } from '@kasperrt/smolter/preact';
+import { Link, useRootData, useRouteError } from '@kasperrt/smolter/preact';
 import {
   Document,
   Links,
@@ -11,6 +11,7 @@ import {
   FontPreloads,
   InitialThemeData,
   MotionProvider,
+  NavigationLinkContext,
   publicAssetUrl,
   ThemeScript,
   useInitialControlPaint,
@@ -51,8 +52,6 @@ export function Layout({ children }: Props) {
       lang="en"
       {...(embedBasePath !== '/embed' && { 'data-embed-base': embedBasePath })}
       data-debug={loaderData?.debug === true}
-      // WKWebView allows unmuted autoplay, so desktop never waits for a gesture.
-      {...(loaderData?.desktop && { 'data-playback-gesture-unlocked': 'true' })}
       className={classNames(
         themeClass,
         'initial-control-paint page-transitions motion-safe:scroll-smooth',
@@ -124,7 +123,11 @@ export default function Root() {
     return <ErrorBoundary />;
   }
 
-  return <App />;
+  return (
+    <NavigationLinkContext.Provider value={Link}>
+      <App />
+    </NavigationLinkContext.Provider>
+  );
 }
 
 export { ErrorBoundary } from './root/ErrorBoundary';

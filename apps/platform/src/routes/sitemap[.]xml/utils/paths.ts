@@ -3,8 +3,7 @@ import { watchPages } from '../../../seo/watchPages';
 
 /**
  * Every stable public page, music and watch alike. Room, session, settings,
- * resource and redirect-only paths (such as the retired /features pages)
- * never belong here.
+ * resource and redirect-only paths never belong here.
  */
 export const sitemapPaths: readonly string[] = [
   '/',

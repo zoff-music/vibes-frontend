@@ -132,6 +132,6 @@ RUN mkdir -p apps/desktop/src-tauri/src \
 
 COPY --chown=builder:builder . .
 RUN --mount=type=cache,id=zoff-pnpm-store,target=/home/builder/.local/share/pnpm/store,uid=10001,gid=10001 \
-    pnpm install --frozen-lockfile --filter '@vibes/desktop...' --filter 'zoff...'
+    pnpm install --frozen-lockfile --filter '@vibes/desktop...'
 
 ENV CARGO_NET_OFFLINE=true

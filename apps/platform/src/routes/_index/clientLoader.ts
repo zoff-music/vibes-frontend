@@ -1,17 +1,17 @@
 import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import { getProviders } from '@vibes/api';
 import { getRetainedHomeData, homeSettingsTab } from '../../utils/homePanel';
+import { discoveryRoomType } from '../../utils/roomDiscovery';
 import { clientLoader as loadRooms } from '../resources.rooms/clientLoader';
 import type { HomeLoaderData } from './loader';
 
 export async function clientLoader(
   args: ClientLoaderFunctionArgs,
 ): Promise<HomeLoaderData> {
-  const { request, params, reason } = args;
-  const roomType = params.experience === 'watch' ? 'WATCH' : 'MUSIC';
-  const openingSettings = Boolean(
-    homeSettingsTab(new URL(request.url).pathname),
-  );
+  const { request, reason } = args;
+  const url = new URL(request.url);
+  const roomType = discoveryRoomType(url.searchParams);
+  const openingSettings = Boolean(homeSettingsTab(url.pathname));
   if (openingSettings)
     await import('../../components/profile/ProfileSettingsModal');
   const retained = getRetainedHomeData(roomType, openingSettings);

@@ -24,8 +24,10 @@ The only route tree is `src/app`. Screens and layout controls live under
 App hooks call typed request handlers through `@vibes/api`. Shared request
 hooks cancel superseded requests and clean up on unmount. Only controls that
 show a loading state track it, so background requests do not trigger extra
-renders. The app provider loads initial preferences, profile, media providers
-and remote-session data. The focused room browser loads its selected page of
+renders. Startup reads local SecureStore preferences alongside fonts. The
+first screen can open while the app loads available media providers and
+restores the remote session. Settings loads the profile on focus and cancels
+the read when leaving the screen. The focused room browser loads its selected page of
 up to 12 rooms. Touching a tab, filter or pager can start that read early.
 Saved lists refresh their visible page once a minute while the app is active. Mutations update their own state or explicitly refresh
 the affected room.
