@@ -19,6 +19,8 @@ import {
   adminUserSchema,
   adminUsersSchema,
   emptyObjectSchema,
+  measurementGroupsSchema,
+  measurementSearchSchema,
   moderationLogSchema,
   moderationSearchSchema,
   optionalAdminMessageUsageSearchSchema,
@@ -72,6 +74,12 @@ const endpoints = {
     },
     delete: {
       response: emptyObjectSchema,
+    },
+  },
+  '/admin/measurements': {
+    get: {
+      $search: measurementSearchSchema,
+      response: measurementGroupsSchema,
     },
   },
   '/admin/changelogs/reactions': {

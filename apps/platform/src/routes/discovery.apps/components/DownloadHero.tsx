@@ -27,7 +27,7 @@ export function DownloadHero({
   release,
 }: DownloadHeroProps) {
   return (
-    <div className="mt-7 max-w-sm">
+    <div data-measure="downloads" className="mt-7 max-w-sm">
       {isDesktopSystem(system) && (
         <Await
           resolve={release}

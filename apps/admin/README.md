@@ -24,6 +24,26 @@ The backend infers client and device labels from stream requests. These
 estimates never determine permissions. Generic OkHttp connections have no
 reliable phone or TV distinction.
 
+## Analytics
+
+`/admin/analytics` uses the same verified administrator session as other
+reports. It opens on seven complete Oslo days. Select Today to check collection
+after a release or use the previous seven or 28 days for comparison. Filter by
+entry page, referral category and viewport group. Each visit lasts at most
+30 minutes in a tab. A visitor may have several visits.
+
+The room funnel counts distinct visits reaching setup, making a valid create
+request and receiving a successful response. An exit can mean a visitor joined
+an existing room. AI-generated rooms and other apps are outside this funnel.
+Page views, button reach and clicked views are separate from visit counts.
+
+The first test compares placing Start room after settings (A) with placing it
+below the name (B). The primary measure is successful creations per assigned
+setup visit. Use reach and clicks to interpret it. Check assignment balance,
+submission failures and narrow screens before considering rollout. The displayed
+Wilson intervals describe each observed rate. Repeat visits and daily checks
+make these unsuitable for automatically declaring a winner.
+
 ## Visual preview
 
 ![Zoff Admin sign-in screen](./docs/login.png)

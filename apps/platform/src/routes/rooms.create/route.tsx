@@ -1,3 +1,4 @@
+export { shouldRevalidate } from '../../utils/measurementRevalidation';
 export { viewTransition } from '../../utils/viewTransition';
 export { clientAction } from './clientAction';
 export { clientLoader } from './clientLoader';

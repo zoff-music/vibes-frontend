@@ -8,6 +8,7 @@ export * from './schemas/common';
 export * from './schemas/config';
 export * from './schemas/desktop-launcher';
 export * from './schemas/generate';
+export * from './schemas/measurements';
 export * from './schemas/moderation';
 export * from './schemas/playback';
 export * from './schemas/playlist';

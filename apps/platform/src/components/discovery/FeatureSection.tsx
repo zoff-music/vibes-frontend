@@ -65,6 +65,7 @@ interface GuideLinkProps {
 export function GuideLink({ to, children }: GuideLinkProps) {
   return (
     <LinkButton
+      {...(to.startsWith('/rooms/create') && { 'data-measure': 'secondary' })}
       to={to}
       prefetch="intent"
       variant="tertiary"

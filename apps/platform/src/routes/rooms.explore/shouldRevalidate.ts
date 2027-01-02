@@ -21,7 +21,9 @@ export function shouldRevalidate({
 
   if (
     formAction &&
-    new URL(formAction, currentUrl).pathname === '/resources/profiles'
+    ['/resources/profiles', '/resources/measurements'].includes(
+      new URL(formAction, currentUrl).pathname,
+    )
   ) {
     return false;
   }

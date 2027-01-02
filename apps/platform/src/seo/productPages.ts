@@ -18,6 +18,7 @@ export interface ProductPage {
   accent?: string;
   introduction: string;
   actionLabel: string;
+  stepsHeading?: string;
   steps: ProductSection[];
   questions: ProductSection[];
 }

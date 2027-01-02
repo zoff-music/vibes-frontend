@@ -23,7 +23,7 @@ export function PrivacyPolicyContent({
     <LegalDocument
       description="This policy explains data processing in Zoff Music and Watch rooms, including providers, shared queues, chat, AI playlist generation, and room-name moderation."
       title="Privacy Policy"
-      updatedAt="26 November 2026"
+      updatedAt="2 January 2027"
     >
       <LegalSection id="policy-1-who-operates-zoff" title="Who operates Zoff">
         <p>
@@ -81,6 +81,22 @@ export function PrivacyPolicyContent({
             authentication credentials to Plausible. Browser analytics respect
             Do Not Track, Global Privacy Control, and Plausible&apos;s local
             opt-out setting (plausible_ignore).
+          </li>
+          <li>
+            On public guides, the homepage, room discovery and setup, Zoff
+            measures page views, visible sections, scroll depth, active time,
+            clicks and whether room creation succeeded. A random visit ID in tab
+            storage expires after 30 minutes. Page records include a random view
+            ID, a broad referral category, screen width group and layout
+            variant. They exclude form values, room names and account IDs. Zoff
+            deletes these records after 60 days and shows administrators
+            aggregate results. The same browser analytics opt-outs apply.
+          </li>
+          <li>
+            A first-party cookie (zoff_start_v1) keeps the Start room button in
+            the same position for 30 days during a layout test. It contains only
+            the letter A or B. Do Not Track and Global Privacy Control requests
+            receive the standard layout without a test cookie.
           </li>
         </ul>
         <p>

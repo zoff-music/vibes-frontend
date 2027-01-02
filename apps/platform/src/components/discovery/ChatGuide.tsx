@@ -18,17 +18,17 @@ export function ChatGuide({ watch = false, reverse = false }: ChatGuideProps) {
       title={
         watch
           ? 'For the “wait, watch this” people.'
-          : 'There’s a story behind that song.'
+          : 'Host an online listening party.'
       }
       description={
         watch
           ? 'Chat beside the video. Every add, vote and skip shows up in the conversation, so nobody has to ask what just happened.'
-          : '“Who added this?” becomes part of the conversation. Chat with the room and see the picks, votes and skips as they happen.'
+          : 'Pick a theme and ask each friend to add one song. Chat shows who added each track, so you can ask about a favourite or tell the story behind your pick while it plays.'
       }
-      note="Rather just listen? Turn Chat off for your device in Settings."
+      note="Turn Chat off in device settings to hide the conversation on your screen."
       link={{
         to: watch ? '/rooms/create?type=watch' : '/rooms/create',
-        label: watch ? 'Start a watch party' : 'Bring your people',
+        label: watch ? 'Start a watch party' : 'Start a listening party',
       }}
       reverse={reverse}
     >

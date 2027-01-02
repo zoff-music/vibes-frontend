@@ -13,7 +13,13 @@ export function HowItWorks() {
     },
     {
       title: 'Invite your friends',
-      body: 'Share the link or QR code. Friends join in their browser to listen or watch in sync.',
+      body: (
+        <>
+          Share the link or QR code to{' '}
+          <TextLink to="/discovery/listening">listen together</TextLink> or{' '}
+          <TextLink to="/discovery/watching">watch YouTube in sync</TextLink>.
+        </>
+      ),
     },
     {
       title: 'Pick what plays next',
@@ -24,6 +30,7 @@ export function HowItWorks() {
   return (
     <section
       id="how-it-works"
+      data-measure="steps"
       aria-label="How to listen or watch together"
       className="py-6 sm:py-8"
     >

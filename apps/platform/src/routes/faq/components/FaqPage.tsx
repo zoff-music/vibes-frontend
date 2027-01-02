@@ -99,6 +99,7 @@ export function FaqPage() {
           {topics.map((topic) => (
             <section
               key={topic.id}
+              data-measure="questions"
               id={topic.id}
               aria-labelledby={`${topic.id}-heading`}
               tabIndex={-1}
@@ -150,6 +151,7 @@ export function FaqPage() {
               </p>
             </div>
             <LinkButton
+              data-measure="primary"
               to="/rooms/create"
               prefetch="intent"
               variant="primary"

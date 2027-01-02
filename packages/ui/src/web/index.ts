@@ -8,6 +8,7 @@ export * from './components/ContentTransition';
 export * from './components/ControlGroup';
 export * from './components/DebugConsole';
 export * from './components/DeferredContent';
+export { Experiment } from './components/Experiment';
 export * from './components/ExplicitBadge';
 export { FontPreloads, fontPreloadUrls } from './components/FontPreloads';
 export { fieldControlClassName } from './components/fieldControlStyles';

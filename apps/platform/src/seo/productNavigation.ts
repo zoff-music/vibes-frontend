@@ -1,15 +1,15 @@
 export const productNavigation = [
   {
     slug: 'listening',
-    label: 'Listen in sync',
+    label: 'Listen to music together',
     caption:
       'Hear the same song at the same time, even when everyone is on a different device.',
   },
   {
     slug: 'queue',
-    label: 'Build a music queue',
+    label: 'Build a shared music queue',
     caption:
-      'Add tracks from YouTube and SoundCloud, import a playlist or let AI pick songs to match a mood.',
+      'Take song requests by QR code, import a playlist or let AI pick the first songs.',
   },
   {
     slug: 'rooms',

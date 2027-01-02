@@ -18,6 +18,7 @@ import {
   generationErrorMessage,
   rememberGeneration,
 } from '../../utils/generateRoom';
+import { measureRoomAttempt } from '../../utils/measurementEvents';
 import type { PendingGeneration } from '../../utils/pendingGeneration';
 
 export interface RoomsCreateActionData {
@@ -94,6 +95,7 @@ export async function clientAction({
   ).trim();
   const mode = formData.get('mode') === 'host' ? 'host' : 'server';
   const roomType = formData.get('roomType') === 'WATCH' ? 'WATCH' : 'MUSIC';
+  const completed = measureRoomAttempt();
   const [err, room] = await api.v2.post(
     '/rooms',
     null,
@@ -132,6 +134,7 @@ export async function clientAction({
     };
   }
 
+  completed?.();
   return redirect(`/${encodeURIComponent(room.id)}`);
 }
 
