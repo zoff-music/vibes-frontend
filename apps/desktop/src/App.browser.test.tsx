@@ -11,8 +11,10 @@ import { readLibrary } from './requests/library';
 import { readRoom } from './requests/room';
 import { navigate } from './utils/navigation';
 
-vi.mock('@vibes/api', async (original) => ({
-  ...(await original<typeof import('@vibes/api')>()),
+type ApiModule = typeof import('@vibes/api');
+
+vi.mock('@vibes/api', async (importOriginal) => ({
+  ...(await importOriginal<ApiModule>()),
   useRoomEventsV3: vi.fn(),
 }));
 vi.mock('@vibes/api/browserAnalytics', () => ({

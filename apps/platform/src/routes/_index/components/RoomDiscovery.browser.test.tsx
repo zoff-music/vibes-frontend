@@ -12,11 +12,13 @@ import { roomTabPreference } from '../../../utils/roomDiscovery';
 import { clientLoader } from '../../resources.summaries/clientLoader';
 import { RoomDiscovery } from './RoomDiscovery';
 
+type ApiModule = typeof import('@vibes/api');
+
 const summaries = vi.hoisted(() =>
   vi.fn(async () => ({ rooms: [], failed: false })),
 );
-vi.mock('@vibes/api', async (original) => ({
-  ...(await original<typeof import('@vibes/api')>()),
+vi.mock('@vibes/api', async (importOriginal) => ({
+  ...(await importOriginal<ApiModule>()),
   getRoomSummaries: summaries,
 }));
 const root = document.createElement('div');
