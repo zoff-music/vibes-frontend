@@ -271,20 +271,21 @@ pnpm test
 
 ### Server-Side Rendering (SSR)
 
-The platform app includes comprehensive SSR support via `server.tsx`:
-
-- **React 19 SSR**: Uses `renderToReadableStream` for streaming HTML responses
-- **Smart Data Prefetching**: Automatically fetches room data for `/room/{id}` routes
-- **Intelligent Redirects**: Non-existent rooms redirect to create page with pre-filled name
-- **Static File Serving**: Handles both development and production asset serving
-- **Hot Module Replacement**: WebSocket-based HMR for instant development feedback
+Platform renders Preact in `src/entry.server.tsx` with data from the matched
+Smolter loaders. The client entry in `src/entry.client.tsx` hydrates the
+same document. Components use fetchers for mutations and `@vibes/api` hooks
+for live updates.
 
 ### Data Flow
 
-1. **Initial Request**: Server pre-fetches room data if available
-2. **SSR Rendering**: React renders with initial data, preventing loading states
-3. **Client Hydration**: React takes over with pre-populated stores
-4. **Real-time Updates**: SSE maintains synchronization after hydration
+The site, [Embed](docs/embed.md) and [Remote](docs/remote.md) use the same
+Platform deployment. Only the active playback document starts a listener
+session. A paired controller sends commands to its player and follows the
+[remote stream](https://github.com/zoff-music/vibes-backend/blob/main/docs/flows/remote.md).
+
+The room loader requests details, the first page of the queue, playback
+and enabled providers in parallel. The initial room stream fills in the
+remaining queue. Revalidation after reconnect fetches the full queue.
 
 The v3 `playlist_item_updated` event inserts missing playlist items or repositions existing items
 at the backend-provided index. It also carries manually added items, whose
@@ -294,10 +295,12 @@ and replayed updates do not produce duplicate addition notifications.
 
 ### Route Handling
 
-- **`/`**: Home page with room creation and joining
-- **`/room/create`**: Room creation with optional `?name=` parameter
-- **`/room/{id}`**: Room view with server-side room data fetching
-- **Non-existent rooms**: Automatic redirect to create page with suggested name
+- `/` opens the home page.
+- `/rooms/create` accepts an optional `?name=` to prefill the form.
+- `/{id}` opens the room. If the ID is missing, the loader tries
+  `/api/v2/room-resolutions` before redirecting to the canonical room URL or
+  offering to create a new room. A temporary API failure leaves the room
+  unchanged and shows an error.
 
 ## Missing pages
 

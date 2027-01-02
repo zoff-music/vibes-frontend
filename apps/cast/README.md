@@ -17,47 +17,30 @@ pnpm install
 pnpm --filter @vibes/cast dev
 ```
 
-**Receiver URL**: `http://localhost:3003`
+Open `http://localhost:3003/casting/receiver/` for local development.
 
-### Build System
+### Build and data flow
 
-The cast app uses Vite for local development and production builds.
+Vite bundles `client.tsx`. The receiver runs in the Cast runtime. The
+production server in `server/index.ts` uses `@vibes/serve` to serve the
+static bundle and inject runtime configuration.
 
-- **Custom Build Script**: `scripts/build.ts` handles client-side bundling with environment variable injection
-- **File Watching**: Automatic rebuilds on `.tsx`, `.ts`, `.css`, and `public/` file changes
-- **Node.js Runtime**: Served through Vite preview in the production container
-- **Environment Variables**: Automatic `VITE_*` prefix mapping and defaults for Cast configuration
+Preact mounts the Smolter routes on the device. The route’s `clientLoader`
+reads room data and its `clientAction` handles mutations. Components use
+fetchers and subscribe to live updates through `@vibes/api`.
 
-### Smolter data architecture
-
-The receiver is a Preact SPA using Smolter. Room bootstrap REST reads run in its route loader and mutations run in its route action. Receiver components consume loader data, submit mutations through fetchers, and subscribe to room SSE updates through `@vibes/api`.
-
-### Development Scripts
-
-```bash
-# Development with watch mode and SSR
-pnpm dev
-
-# Production build (all assets)
-pnpm build
-
-# Individual build steps
-pnpm build
-
-# Production server
-pnpm preview
-
-# Type checking
-pnpm typecheck
-
-# Linting
-pnpm lint
+```sh
+pnpm --filter @vibes/cast build
+pnpm --filter @vibes/cast preview
+pnpm --filter @vibes/cast typecheck
+pnpm --filter @vibes/cast lint
+pnpm --filter @vibes/cast test
 ```
 
 ## 🛠 Features
 
 - **Multi-Provider Playback**: Support for YouTube (IFrame) and SoundCloud (Widget)
-- **Authentication Bridge**: Receives provider state from the sender app via `LOAD` interceptors
+- **Room access** uses a signed Cast token supplied by the sender.
 - **Global State**: Synchronizes with the backend via a shared Zustand store (`@vibes/shared`)
 - **Premium UI**: Dark-mode primary interface with glassmorphism and smooth animations
 - **Data Router**: Loader/action request orchestration with recoverable route errors
@@ -65,12 +48,17 @@ pnpm lint
 
 ## 📡 Communication Protocol
 
-The receiver communicates with sender applications (web/mobile) using standard Google Cast Message Interceptors:
+The Cast SDK delivers `roomId` and `castToken` in the media request’s
+`customData` or a `joinRoom` message. A `LOAD` request may include
+`currentSong` and `positionMs` to start playback while the receiver connects.
+The interceptor handles the request and returns `null` to stop Cast from
+treating the room as a media URL.
 
-- **LOAD Interceptor**: Processes incoming media requests
-  - Extracts `customData.tokens` to seed the authentication cache
-  - Extracts `customData.song` to update the local playback state
-- **Status Reporting**: Reports playback position and volume state back to the sender
+With room credentials, the client loader fetches room details, playlist items,
+playback and enabled providers in parallel. The receiver sends the token as a
+bearer credential on the [v3 room stream](https://github.com/zoff-music/vibes-backend/blob/main/docs/flows/casting.md).
+Official provider players handle playback. The Cast SDK carries player status
+back to the sender.
 
 ## 🏗 Architecture
 
@@ -103,19 +91,17 @@ CAST_RECEIVER_URL=your-receiver-url
 FRONTEND_URL=your-frontend-url
 ```
 
-### File Watching (Development)
+### Development server
 
-The build script includes intelligent file watching:
-
-- **Vite**: Development server and static production build
-- **File Types**: Watches `.tsx`, `.ts`, `.css`, and `public/` directory changes
-- **Debouncing**: Prevents excessive rebuilds during rapid file changes
+Vite watches the receiver sources and proxies `/api` to
+`VITE_API_PROXY_TARGET` (default `https://zoff.me`). Set `CAST_HMR_HOST` when a
+receiver connects through an HTTPS tunnel.
 
 ## 🧩 Integration
 
 This app is built with:
 
-- **React 19**: Modern component architecture with SSR streaming
+- **Preact and Smolter** render the receiver on the device.
 - **pnpm**: Workspace package manager
 - **Tailwind CSS**: Theme-driven styling with legacy browser support
 - **Legacy Transpilers**: Retains the configured Chrome 80 compatibility target
@@ -128,9 +114,11 @@ This app is built with:
 
 **Preview errors**: Rebuild with `pnpm build`, then run `pnpm preview`.
 
-**SSR errors**: Check the server logs for `[SSR Error]` messages. The app includes graceful error recovery.
+**Room connection errors** can come from a missing or expired Cast token.
+Start a new Cast session and check the receiver’s room and event requests.
 
-**HMR not working**: Ensure WebSocket connection is established. Look for `[HMR] Cast Client connected` in server logs.
+**HMR issues** on a remote device usually involve the Vite WebSocket. Check
+that the device can reach the configured host and the receiver base path.
 
 ## 🐛 Debugging
 
@@ -157,7 +145,7 @@ debug messages; received warning/error messages remain visible.
 If you notice the playback position resetting to `0:00` when play/pause is toggled rapidly or during sync updates:
 
 - **Cause**: The receiver receives `updatePlayback` or `syncPlayback` messages where `positionMs` might be 0 (default fallback) or slightly out of sync.
-- **Fix**: The `CastProvider` has logic to **preserve the local playback position** if:
+- **Fix**: `useCastMessageHandler` preserves the local playback position when all three conditions hold.
   1. The playlist item ID has not changed (same queue entry).
   2. The incoming message has `positionMs: 0` (or missing).
   3. The local player has already progressed past 1 second (`> 1000ms`).

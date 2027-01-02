@@ -58,14 +58,18 @@ apps and Raycast downloads. The manual `desktop-release.yaml` entry point on
 
 ## Applications
 
+The workspace contains seven apps. Platform also serves the Embed and Remote
+documents from its own routes and assets. The
+[system diagram](https://github.com/zoff-music/vibes-backend/blob/main/docs/ARCHITECTURE.md)
+shows how the clients connect to the Go API, providers and storage.
+
 | Application | Runtime and purpose |
 | --- | --- |
-| [Platform](apps/platform/README.md) | Preact + Smolter SSR web app: rooms, public-room browsing, shared queues, chat, party view, and product guides |
+| [Platform](apps/platform/README.md) | Preact and Smolter SSR for rooms, discovery, queues, chat, party view, [Embed](apps/platform/docs/embed.md) and [Remote](apps/platform/docs/remote.md) |
 | [Admin](apps/admin/README.md) | Separate Preact + Smolter SSR app for protected global administration and usage views |
-| [Embed](apps/platform/docs/embed.md) | Platform room player for embedding on other sites |
-| [Remote](apps/platform/docs/remote.md) | Platform paired controller for another Zoff player |
-| [Cast](apps/cast/README.md) | Standalone Vite/Preact + Smolter receiver running in the Google Cast runtime, not an SSR app |
+| [Cast](apps/cast/README.md) | Preact receiver using Smolter client loaders and actions in the Google Cast runtime |
 | [Desktop](apps/desktop/README.md) | Tauri 2 shell with embedded Platform, native menus, a floating player, launcher commands and signed updates for macOS, Windows and Linux |
+| [Raycast](apps/raycast/README.md) | macOS extension for searching, adding and skipping through the active Desktop player’s local socket |
 | [Mobile](apps/mobile/README.md) | Native-only Expo Router app for iOS and Android phones and tablets |
 | [TV](apps/tv/README.md) | One TV product with an Expo Android TV renderer and a DOM-based Samsung Tizen renderer |
 
@@ -83,6 +87,8 @@ subject to browser, device, and provider restrictions.
 - Live chat and room activity, with a per-device chat toggle.
 - Replayable SSE and compact queue updates across supported clients.
 - Share links and QR codes, configurable embeds, paired remote controls, and Cast.
+- [Agent access](https://zoff.me/settings/agents) for managing a browser session’s
+  MCP key and delegating its room permissions.
 - A shared visual language with light/dark themes, accessible controls, and
   layouts adapted to touch, keyboard, and TV remote input.
 
