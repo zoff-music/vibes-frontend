@@ -93,10 +93,15 @@ export function PrivacyPolicyContent({
             aggregate results. The same browser analytics opt-outs apply.
           </li>
           <li>
-            A first-party cookie (zoff_start_v1) keeps the Start room button in
-            the same position for 30 days during a layout test. It contains only
-            the letter A or B. Do Not Track and Global Privacy Control requests
-            receive the standard layout without a test cookie.
+            For layout tests, a first-party cookie (__Host-zoff_group) keeps
+            this browser in one of ten groups. The group determines where the
+            Start room button appears. A second cookie
+            (__Host-zoff_start_seen_v1) records only whether setup has been
+            measured before. Both expire after 180 days. Neither contains a
+            unique identifier. We use the tab’s temporary visit ID to count the
+            first setup visit separately from repeat visits. Do Not Track and
+            Global Privacy Control requests receive the standard layout without
+            setting test cookies.
           </li>
         </ul>
         <p>

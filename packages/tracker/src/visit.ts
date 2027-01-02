@@ -5,6 +5,7 @@ import {
 } from '@vibes/models';
 import { safeWrap } from '@vibes/shared/wrap';
 import { safeParse } from 'valibot';
+import { enrollmentKey } from './enrollment';
 
 const visitKey = 'zoff.visit';
 let memoryVisit: MeasurementVisit | undefined;
@@ -46,6 +47,9 @@ export function visit(page: Measurement['page']) {
     device: innerWidth < 768 ? 'narrow' : 'wide',
     expires: now + 1800000,
   };
-  safeWrap(() => sessionStorage.setItem(visitKey, JSON.stringify(memoryVisit)));
+  safeWrap(() => {
+    sessionStorage.removeItem(enrollmentKey);
+    sessionStorage.setItem(visitKey, JSON.stringify(memoryVisit));
+  });
   return memoryVisit;
 }

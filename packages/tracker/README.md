@@ -24,4 +24,20 @@ minutes. The tracker respects browser opt-outs. Never include room names,
 form values or raw URLs. Platform passes snapshots to its Smolter action
 and `@vibes/api` sends them without cookies or a referrer.
 
+## Browser experiments
+
+Import `splitAudience` from `@vibes/tracker/server` in server modules only.
+Create the split once per run. The host-only HTTP-only group cookie contains
+one of ten shared numbers for up to 180 days. Keep the run key and group
+ordering fixed. A request with a browser privacy signal receives no assignment.
+
+The Start room comparison uses a separate 180-day first-party flag containing
+only 1. The first measured setup visit claims it with a Web Lock. The temporary
+visit ID and variant stay in that tab's session storage. Return visits and
+browsers without usable storage or locks remain in the all-visits funnel.
+The API only receives fixed variant labels. The first-visit labels are a subset
+of all visits. A storage reset or a second device can create a new enrollment.
+The marker is set before sending, so a lost request can undercount enrollment.
+Do not use these counts as account or person identifiers.
+
 Run `pnpm --filter @vibes/tracker test` from the workspace root.

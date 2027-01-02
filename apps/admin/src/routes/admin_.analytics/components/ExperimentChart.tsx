@@ -1,4 +1,4 @@
-import type { MeasurementGroup } from '@vibes/models';
+import { firstSetupVariants, type MeasurementGroup } from '@vibes/models';
 import { classNames } from '@vibes/shared';
 import { Select } from '@vibes/ui/web';
 import { useState } from 'preact/compat';
@@ -56,11 +56,13 @@ interface ExperimentChartProps {
 }
 
 export function ExperimentChart({ variants }: ExperimentChartProps) {
+  const [audience, setAudience] = useState('first');
   const [choice, setChoice] = useState<string>('created');
   const metric =
     metrics.find((option) => option.value === choice) ?? metrics[0];
-  const arms = ['control', 'shortcut'].map((key) => {
-    const group = variants.find((row) => row.label === key);
+  const arms = (['control', 'shortcut'] as const).map((key) => {
+    const cohort = audience === 'first' ? firstSetupVariants[key] : key;
+    const group = variants.find((row) => row.label === cohort);
     const range = group
       ? estimate(group[metric.value], group[metric.base])
       : null;
@@ -77,7 +79,15 @@ export function ExperimentChart({ variants }: ExperimentChartProps) {
           Does moving the button help more visitors create a room?
         </p>
       </div>
-      <div className="grid">
+      <div className="grid gap-2">
+        <Select
+          aria-label="Test audience"
+          value={audience}
+          onChange={(event) => setAudience(event.currentTarget.value)}
+        >
+          <option value="first">First setup visit per browser</option>
+          <option value="all">All setup visits</option>
+        </Select>
         <Select
           aria-label="Compare test metric"
           value={metric.value}
@@ -150,9 +160,18 @@ export function ExperimentChart({ variants }: ExperimentChartProps) {
         </div>
       </div>
       <p className="text-theme-muted text-xs leading-relaxed">
-        Dots show the estimates. Lines show approximate 95% intervals. Repeat
-        visits and daily checks can skew results. Use room creation as the main
-        decision metric.
+        {audience === 'first' && (
+          <>
+            Each browser contributes its first measured setup visit since
+            enrollment began. Clearing cookies or switching devices can count
+            someone again.{' '}
+          </>
+        )}
+        {audience === 'all' && (
+          <>Includes repeat visits and visits before enrollment began. </>
+        )}
+        Dots show estimates and lines show approximate 95% intervals. This pilot
+        helps plan the next test. Daily results cannot establish a winner.
       </p>
     </section>
   );

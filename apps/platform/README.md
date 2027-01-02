@@ -776,13 +776,18 @@ form value or current URL. Eligibility follows the browser analytics opt-outs
 below. The report is in Admin at `/admin/analytics`.
 
 For the Start room test the web loader returns one assignment with providers
-on both document requests and client navigation. The HTTP-only
-`zoff_start_v1` cookie holds only A or B for 30 days. Render the same loader
-value through `Experiment` in `@vibes/ui/web` on the server and at hydration.
-Keep the optional controls and the single submit button shared. Avoid rerolls
-during revalidation. A new test needs its own cookie version, distinct report
-labels and a predefined goal. Keep placement bit positions in `@vibes/models`
-stable when extending the collector.
+on both document requests and client navigation. The server-only
+`@vibes/tracker/server` split assigns a random group from 1 to 10 in a
+host-only HTTP-only cookie for 180 days. The run key determines which five
+groups see each position. When migrating from `zoff_start_v1`, choose a
+group that preserves the existing position. Changing the run key changes the
+split, so freeze it for a live test. Only the variant is serialized.
+Render the same loader value through `Experiment` in `@vibes/ui/web` on the
+server and at hydration. Keep a single submit button in the assigned position.
+
+The measurement action marks the browser's first measured setup visit
+separately from repeat visits. A new run needs its own key, enrollment
+marker, report labels and plan. Keep placement bits in `@vibes/models` stable.
 
 ### Cross-platform analytics
 

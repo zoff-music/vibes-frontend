@@ -390,7 +390,8 @@ it.each([
       });
     const response = await build.default(request());
     const html = await response.text();
-    expect(response.headers.get('Set-Cookie')).toBeNull();
+    const migrated = response.headers.get('Set-Cookie')?.split(';')[0];
+    expect(migrated).toMatch(/^__Host-zoff_group=(10|[1-9])$/);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     expect(html).toContain(`data-start-variant="${variant}"`);
     expect(html.match(/data-measure="submit"/g)).toHaveLength(1);
@@ -398,7 +399,13 @@ it.each([
       html.indexOf('data-measure="submit"') <
         html.indexOf('data-measure="password"'),
     ).toBe(bucket === 'b');
-    const data = await build.handleDataRequest(request());
+    const data = await build.handleDataRequest(
+      new Request(`${origin}/rooms/create?type=music`, {
+        headers: { cookie: migrated ?? '' },
+      }),
+    );
+    expect(data.headers.has('Set-Cookie')).toBe(false);
+    expect(data.headers.get('Cache-Control')).toContain('no-store');
     expect(await data.json()).toMatchObject({
       startVariant: variant,
       providers: ['youtube', 'soundcloud'],
@@ -411,17 +418,39 @@ it('assigns at the server on the first request and skips the cookie for privacy 
   const response = await build.default(request);
   const cookie = response.headers.get('Set-Cookie');
   expect(cookie).toMatch(
-    /^zoff_start_v1=[ab];.*HttpOnly; SameSite=Lax; Secure/,
+    /^__Host-zoff_group=(10|[1-9]); Path=\/; Max-Age=15552000; HttpOnly; SameSite=Lax; Secure$/,
   );
   const html = await response.text();
-  expect(html).toContain(
-    cookie?.startsWith('zoff_start_v1=a')
-      ? 'data-start-variant="control"'
-      : 'data-start-variant="shortcut"',
+  const returning = await build.handleDataRequest(
+    new Request(`${origin}/rooms/create`, {
+      headers: { cookie: cookie?.split(';')[0] ?? '' },
+    }),
   );
+  const loaded = await returning.json();
+  expect(loaded.startVariant).toMatch(/^(control|shortcut)$/);
+  expect(html).toContain(`data-start-variant="${loaded.startVariant}"`);
+  expect(html).not.toContain('__Host-zoff_group');
+  expect(returning.headers.has('Set-Cookie')).toBe(false);
   const optedOut = await build.handleDataRequest(
     new Request(`${origin}/rooms/create`, { headers: { 'Sec-GPC': '1' } }),
   );
   expect(optedOut.headers.has('Set-Cookie')).toBe(false);
   expect(await optedOut.json()).toMatchObject({ startVariant: '' });
+});
+
+it('sets the group on first client navigation and reuses it for a full reload', async () => {
+  const url = `${origin}/rooms/create`;
+  const navigation = await build.handleDataRequest(new Request(url));
+  const group = navigation.headers.get('Set-Cookie')?.split(';')[0];
+  expect(group).toMatch(/^__Host-zoff_group=(10|[1-9])$/);
+  expect(navigation.headers.get('Cache-Control')).toContain('no-store');
+  const { startVariant } = await navigation.json();
+  expect(startVariant).toMatch(/^(control|shortcut)$/);
+  const document = await build.default(
+    new Request(url, { headers: { cookie: group ?? '' } }),
+  );
+  expect(document.headers.has('Set-Cookie')).toBe(false);
+  expect(await document.text()).toContain(
+    `data-start-variant="${startVariant}"`,
+  );
 });
