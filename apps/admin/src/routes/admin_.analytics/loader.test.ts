@@ -10,6 +10,25 @@ function load(query = '') {
 
 afterEach(() => vi.unstubAllGlobals());
 
+it.each([
+  ['', '7-0', '0'],
+  ['?period=7-1', '7-1', '1'],
+])(
+  'includes today by default and respects full weeks (%s)',
+  async (query, period, offset) => {
+    const calls: URL[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      calls.push(new URL(new Request(input).url));
+      return Response.json([]);
+    });
+    expect(await load(query)).toMatchObject({ period });
+    expect(Object.fromEntries(calls[0].searchParams)).toEqual({
+      days: '7',
+      offset,
+    });
+  },
+);
+
 it('sends the admin session and only selected filters to the reporting endpoint', async () => {
   const calls: Request[] = [];
   vi.stubGlobal(

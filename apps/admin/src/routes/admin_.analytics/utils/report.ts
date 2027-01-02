@@ -3,6 +3,7 @@ import { type MeasurementGroup, placements } from '@vibes/models';
 export const periods = [
   { name: 'Today so far', days: 1, offset: 0 },
   { name: 'Yesterday', days: 1, offset: 1 },
+  { name: 'Last 7 days including today', days: 7, offset: 0 },
   { name: 'Last 7 full days', days: 7, offset: 1 },
   { name: 'Previous 7 days', days: 7, offset: 8 },
   { name: 'Last 28 full days', days: 28, offset: 1 },

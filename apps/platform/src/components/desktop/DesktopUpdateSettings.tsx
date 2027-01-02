@@ -4,6 +4,7 @@ import {
   ExternalLinkIcon,
   FormRow,
   FormSection,
+  ProgressBar,
   PushButton,
 } from '@vibes/ui/web';
 import { useEffect, useState } from 'preact/compat';
@@ -76,12 +77,7 @@ export function DesktopUpdateSettings() {
       </FormRow>
       {state.status === 'downloading' && (
         <div className="px-4 pb-3">
-          <progress
-            aria-label="Update download"
-            max={100}
-            {...(state.progress !== null && { value: state.progress })}
-            className="accent-primary h-2 w-full"
-          />
+          <ProgressBar label="Update download" value={state.progress} />
         </div>
       )}
       {state.notes && (
