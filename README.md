@@ -93,6 +93,7 @@ subject to browser, device, and provider restrictions.
 | `@vibes/api` | React-free REST capabilities, typed transport/error handling, SSE plumbing, and reusable SSE lifecycle hooks |
 | `@vibes/models` | Valibot schemas and derived domain types |
 | `@vibes/shared` | Renderer-neutral hooks, stores, constants, and safe-wrap utilities |
+| [`@vibes/tracker`](./packages/tracker/README.md) | Browser visits, page views, active time, impressions, clicks, scroll depth and room conversion |
 | `@vibes/ui/web` | DOM controls and provider players |
 | `@vibes/ui/native` | Shared React Native controls and provider-player wrappers |
 | `@vibes/ui/shared` | Renderer-neutral presentation, icons, and formatting |

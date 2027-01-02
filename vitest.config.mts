@@ -37,6 +37,7 @@ export default defineConfig({
             'apps/admin/src/**/*.browser.test.tsx',
             'apps/platform/src/**/*.browser.test.tsx',
             'apps/tv/src/**/*.browser.test.tsx',
+            'packages/tracker/src/**/*.browser.test.tsx',
             'packages/ui/src/web/**/*.browser.test.tsx',
             '**/players/integration.test.ts',
             '**/players/live.test.ts',
@@ -64,7 +65,7 @@ export default defineConfig({
           maxConcurrency: 4,
         },
       })),
-      ...['platform', 'admin'].map((app) => ({
+      ...['apps/platform', 'apps/admin', 'packages/tracker'].map((owner) => ({
         root,
         plugins: [tailwindcss()],
         optimizeDeps: {
@@ -78,13 +79,13 @@ export default defineConfig({
         resolve: {
           alias: [
             ...aliases,
-            { find: /^@\//, replacement: `${root}apps/${app}/src/` },
+            { find: /^@\//, replacement: `${root}${owner}/src/` },
           ],
         },
         oxc: { jsx: { runtime: 'automatic' as const, importSource: 'preact' } },
         test: {
-          name: `${app}-browser`,
-          include: [`apps/${app}/src/**/*.browser.test.tsx`],
+          name: `${owner.split('/')[1]}-browser`,
+          include: [`${owner}/src/**/*.browser.test.tsx`],
           setupFiles: ['./packages/shared/tests/setup.browser.ts'],
           browser: {
             enabled: true,

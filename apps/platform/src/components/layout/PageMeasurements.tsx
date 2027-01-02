@@ -32,17 +32,15 @@ export function PageMeasurements({ pathname }: PageMeasurementsProps) {
     if (!page || window.self !== window.top || analyticsDisabled()) return;
     let disposed = false;
     let stop: (() => void) | undefined;
-    void safeWrapAsync(import('../../utils/measurements')).then(
-      ([error, module]) => {
-        if (disposed || error || !module) return;
-        stop = module.observePage(page, (snapshot) => {
-          void post.current(
-            { snapshot: JSON.stringify(snapshot) },
-            { method: 'post', action: measurementAction },
-          );
-        });
-      },
-    );
+    void safeWrapAsync(import('@vibes/tracker')).then(([error, module]) => {
+      if (disposed || error || !module) return;
+      stop = module.observePage(page, (snapshot) => {
+        void post.current(
+          { snapshot: JSON.stringify(snapshot) },
+          { method: 'post', action: measurementAction },
+        );
+      });
+    });
     return () => {
       disposed = true;
       stop?.();

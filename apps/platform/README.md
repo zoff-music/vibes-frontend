@@ -768,9 +768,10 @@ intrinsic dimensions. Keep these dimensions when replacing brand assets.
 
 ### First-party measurements and layout experiments
 
-The homepage, public guides, FAQ, Explore and room setup lazily load a small
-observer. The collector receives fixed page and placement labels, timing and
-counts through `/resources/measurements`. It never needs an account, room ID,
+The homepage, public guides, FAQ, Explore and room setup lazily load
+[`@vibes/tracker`](../../packages/tracker/README.md). The collector receives
+fixed page and placement labels, timing and counts through
+`/resources/measurements`. It never needs an account, room ID,
 form value or current URL. Eligibility follows the browser analytics opt-outs
 below. The report is in Admin at `/admin/analytics`.
 

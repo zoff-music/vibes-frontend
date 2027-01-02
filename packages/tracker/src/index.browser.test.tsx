@@ -2,8 +2,8 @@ import type { Measurement } from '@vibes/models';
 import { render } from 'preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { measureRoomAttempt } from './measurementEvents';
-import { observePage } from './measurements';
+import { observePage } from './index';
+import { measureRoomAttempt } from './room';
 
 const root = document.createElement('div');
 let stop: (() => void) | undefined;
@@ -67,6 +67,26 @@ it('honors browser opt-out before creating a page view', () => {
   stop = observePage('home', save);
   expect(stop).toBeUndefined();
   expect(snapshots).toHaveLength(0);
+});
+
+it('disposes a view once and credits a late room response to the submitting view', () => {
+  const leave = observePage('create', save);
+  const complete = measureRoomAttempt();
+  const first = snapshots[0];
+  leave?.();
+  leave?.();
+  expect(measureRoomAttempt()).toBeUndefined();
+  stop = observePage('home', save);
+  const next = snapshots.at(-1);
+  expect(next?.viewId).not.toEqual(first?.viewId);
+  expect(next?.visitId).toBe(first?.visitId);
+  complete?.();
+  expect(snapshots.at(-1)).toMatchObject({
+    viewId: first?.viewId,
+    created: true,
+  });
+  expect(snapshots.filter((row) => row.page === 'home')).toEqual([next]);
+  expect(new Set(snapshots.map((row) => row.viewId)).size).toBe(2);
 });
 
 it('caps activity at five seconds and stops counting on blur', async () => {
