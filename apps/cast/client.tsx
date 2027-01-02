@@ -11,4 +11,4 @@ configureApplication(applicationEnvironment);
 
 const loading = document.getElementById('static-loading');
 loading?.classList.add('hidden');
-mountApplication(routes, undefined, { deployment });
+mountApplication(routes, undefined, { deployment, hydrate: false });

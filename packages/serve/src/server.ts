@@ -2,10 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingHttpHeaders } from 'node:http';
 import path from 'node:path';
 import { constants as zlibConstants } from 'node:zlib';
-import {
-  type RouteAssets,
-  routePreloads,
-} from '@kasperrt/smolter/utils/assets';
+import type { RouteAssets } from '@kasperrt/smolter/utils/assets';
 import {
   createRequestHandler,
   type ServerBuild,
@@ -28,6 +25,7 @@ import {
 import { precompressedAssets } from './precompressed.ts';
 import {
   clientEntryPreloads,
+  createRoutePreloads,
   isModulePreload,
   modulePreloadHrefs,
   sendDocumentPreloads,
@@ -299,6 +297,7 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
     const clientAssetBase = build.clientAssetBase || staticBase;
     const entry = `${clientAssetBase.replace(/\/$/, '')}/${client.file}`;
     const entryLinks = clientEntryPreloads(manifest, client, clientAssetBase);
+    const routeLinks = createRoutePreloads(routeAssets, clientAssetBase);
     const rootLinks = new Map<string, string[]>();
     function documentLinks(pathname: string) {
       const assets = build.documentAssets?.(pathname);
@@ -312,13 +311,7 @@ async function setupRoutes(app: express.Express, config: ServerConfig) {
           clientEntryPreloads(manifest, chunk, clientAssetBase),
         );
       }
-      const matched = routePreloads(
-        routeAssets,
-        assets?.routePath ?? pathname,
-        clientAssetBase,
-      )
-        .split(/,\s*(?=<)/)
-        .filter(Boolean);
+      const matched = routeLinks(assets?.routePath ?? pathname);
       return [
         ...new Set([
           ...links,

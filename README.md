@@ -203,6 +203,17 @@ storage: it does not by itself guarantee retention of previous build files.
 Platform, Cast, and Admin use the [Smolter](https://github.com/kasperrt/smolter)
 version pinned in the shared pnpm catalog.
 
+Platform and Admin hydrate their server-rendered documents. Their servers use
+`staticRoutes` once per build for data requests and prepare preload links once
+per route pattern. Dynamic room and remote URLs share the links for their
+pattern. Loader results and URL parameters remain request-specific. File
+routes with a server loader and no client loader can start their data request
+while the page module downloads, including pages that export metadata.
+
+Cast mounts into an empty root with `hydrate: false`. Keep the startup
+indicator outside that root so the receiver can omit document hydration
+from both modern and legacy bundles.
+
 Platform, Admin and Cast each emit a per-build
 `_vibes-manifest.json`. The shared Express host serves it with
 `Cache-Control: no-store`, including on the configured asset hostname. HTML is

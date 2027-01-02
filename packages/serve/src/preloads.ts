@@ -1,5 +1,30 @@
+import { matchRoutes, staticRoutes } from '@kasperrt/smolter/utils';
+import {
+  type RouteAssets,
+  routePreloads,
+} from '@kasperrt/smolter/utils/assets';
 import type { Request, Response } from 'express';
 import type { Manifest, ManifestChunk } from 'vite';
+
+// Assets belong to a build's route patterns. Never cache individual room or
+// remote URLs. Smolter still validates the URLs and decides which pattern wins.
+export function createRoutePreloads(assets: RouteAssets[], base: string) {
+  const routes = staticRoutes(
+    assets.map((asset) => ({
+      path: asset.path,
+      links: routePreloads([asset], asset.path, base)
+        .split(/,\s*(?=<)/)
+        .filter(Boolean),
+    })),
+  );
+
+  return (pathname: string): readonly string[] => {
+    const route = matchRoutes(routes, pathname)?.route as
+      | (typeof routes)[number]
+      | undefined;
+    return route?.links ?? [];
+  };
+}
 
 export function clientEntryPreloads(
   manifest: Manifest,

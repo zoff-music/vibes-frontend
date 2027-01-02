@@ -5,6 +5,7 @@ import {
   dispatchRoute,
   renderApplication,
 } from '@kasperrt/smolter/preact/server';
+import { staticRoutes } from '@kasperrt/smolter/utils';
 import { documentPreloads as createDocumentPreloads } from '@vibes/serve/assets';
 import { applicationEnvironment } from '@vibes/shared/navigation';
 import {
@@ -73,6 +74,7 @@ export function documentAssets(pathname: string) {
 }
 
 export const routes = platformRoutes(fileRoutes);
+const dataRoutes = staticRoutes(routes);
 
 // The shell embeds the same pre-paint scripts as the SSR document. The tray
 // reuses Platform's static markup and CSS without loading the app.
@@ -89,7 +91,7 @@ export async function renderDesktopFragments() {
 }
 
 export const handleDataRequest = (request: Request) =>
-  dispatchRoute(request, routes);
+  dispatchRoute(request, dataRoutes);
 
 export default function handleRequest(request: Request, entry: string) {
   return renderApplication(
