@@ -3,10 +3,10 @@ import type { ProductPage } from '../productPages';
 export const page: ProductPage = {
   slug: 'apps',
   label: 'Apps & devices',
-  title: 'Download Zoff for macOS, Windows, Linux, iOS & Android',
+  title: 'Download the Zoff App for Desktop, iPhone and Android',
   description:
     'Get Zoff for macOS, Windows, Linux, iOS and Android, or play on TV and in your browser. One shared queue across your devices. Free, no account needed.',
-  heading: 'Download Zoff.',
+  heading: 'Download the Zoff app.',
   accent: 'Same room. Any device.',
   introduction:
     'Listen to music or watch YouTube together on your computer, phone or TV. Friends can open the same room in a browser without installing an app.',

@@ -18,6 +18,7 @@ import {
 } from 'preact/compat';
 import { DesktopLoading } from './components/desktop/DesktopLoading';
 import { Background } from './components/layout/Background';
+import { PageMeasurements } from './components/layout/PageMeasurements';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { RoomSession } from './components/player/RoomSession';
 import { RemoteControlProvider } from './components/remote/RemoteControlProvider';
@@ -121,6 +122,7 @@ const AppContent = memo(function AppContent({ rootData }: AppContentProps) {
         {!rootData?.desktop && !rootData?.floating && (
           <>
             <RoomSession />
+            <PageMeasurements pathname={location.pathname} />
             <SiteLayout>
               <Outlet />
             </SiteLayout>

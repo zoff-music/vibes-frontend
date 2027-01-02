@@ -1,12 +1,14 @@
-import type { LoaderFunctionArgs } from '@kasperrt/smolter/preact';
+import { data, type LoaderFunctionArgs } from '@kasperrt/smolter/preact';
 import { createProvidersRequest } from '@vibes/api';
 import { type Providers, roomNameInputSchema } from '@vibes/models';
 import { safeParse } from 'valibot';
 import { getServerApi } from '../../http.server';
+import { roomStartExperiment } from './utils/experiment.server';
 import { getLoaderError } from './utils/getLoaderError';
 import { slugifyRoomName } from './utils/slugifyRoomName';
 
 export interface RoomsCreateLoaderData {
+  startVariant?: 'control' | 'shortcut' | '';
   checkedName?: string;
   createRoomName?: string;
   error?: string;
@@ -16,9 +18,7 @@ export interface RoomsCreateLoaderData {
   providers?: Providers;
 }
 
-export async function loader({
-  request,
-}: LoaderFunctionArgs): Promise<RoomsCreateLoaderData> {
+export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const name = url.searchParams.get('name') ?? undefined;
   const intent = url.searchParams.get('intent');
@@ -45,13 +45,18 @@ export async function loader({
     };
   }
 
-  return {
-    createRoomName: name,
-    providers: providers.filter(
-      (provider) =>
-        url.searchParams.get('type') !== 'watch' || provider === 'youtube',
-    ),
-  };
+  const { variant, headers } = roomStartExperiment(request);
+  return data(
+    {
+      startVariant: variant,
+      createRoomName: name,
+      providers: providers.filter(
+        (provider) =>
+          url.searchParams.get('type') !== 'watch' || provider === 'youtube',
+      ),
+    } satisfies RoomsCreateLoaderData,
+    { headers },
+  );
 }
 
 async function loadRoomNameSuggestion(

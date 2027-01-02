@@ -28,6 +28,7 @@ export function RoomDiscoverySkeleton() {
   return (
     <section
       ref={list}
+      data-measure="rooms"
       aria-busy="true"
       aria-label="Rooms"
       className="overflow-clip"
@@ -109,7 +110,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
   };
 
   return (
-    <section ref={list} aria-labelledby="home-rooms-heading">
+    <section ref={list} aria-labelledby="home-rooms-heading" data-nosnippet="">
       <h2 id="home-rooms-heading" className="sr-only">
         Rooms
       </h2>
@@ -142,10 +143,7 @@ export function RoomDiscovery({ initial, onJoinRoom }: RoomDiscoveryProps) {
         className="min-h-20"
       >
         {visibleRooms.length > 0 && (
-          <div
-            data-nosnippet=""
-            className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
-          >
+          <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
             {visibleRooms.map((room, index) => (
               <div key={room.id} className="min-w-0">
                 <PublicRoomTile

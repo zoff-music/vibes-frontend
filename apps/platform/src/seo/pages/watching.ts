@@ -11,6 +11,7 @@ export const page: ProductPage = {
   introduction:
     'Watch the same YouTube video in sync on separate screens. Send friends a room link to join the video and chat in their browser. No extension needed.',
   actionLabel: 'Start watching together',
+  stepsHeading: 'How to watch YouTube with friends online',
   steps: [
     {
       title: 'Create a Watch room',

@@ -43,6 +43,7 @@ export function ProductPageContent({
               </p>
               {!actions && (
                 <LinkButton
+                  data-measure="primary"
                   to={watch ? '/rooms/create?type=watch' : '/rooms/create'}
                   prefetch="intent"
                   variant="primary"
@@ -61,47 +62,60 @@ export function ProductPageContent({
                 Always free · No account needed
               </p>
             </div>
-            <div className="min-w-0 lg:col-span-3">{preview}</div>
+            <div data-measure="preview" className="min-w-0 lg:col-span-3">
+              {preview}
+            </div>
           </div>
         </header>
 
         {downloads}
 
-        <ol
-          aria-label="How it works"
-          className="border-theme grid gap-4 border-t py-10 sm:gap-5 sm:py-14 md:grid-cols-3"
+        <section
+          id="how-it-works"
+          data-measure="steps"
+          aria-labelledby="guide-steps-heading"
+          className="border-theme scroll-mt-16 border-t py-10 sm:py-14"
         >
-          {page.steps.map((section, index) => (
-            <li
-              key={section.title}
-              className="border-theme bg-theme-surface flex flex-col items-start rounded-2xl border p-5 lg:p-6"
-            >
-              <span
-                aria-hidden="true"
-                className="font-pixel bg-secondary/10 dark:text-secondary mb-3 grid size-7 place-items-center rounded-lg text-sm text-cyan-800"
+          <h2
+            id="guide-steps-heading"
+            className="font-pixel mb-6 text-2xl leading-tight tracking-tight text-balance normal-case sm:text-3xl"
+          >
+            {page.stepsHeading ?? 'How it works'}
+          </h2>
+          <ol className="grid gap-4 sm:gap-5 md:grid-cols-3">
+            {page.steps.map((section, index) => (
+              <li
+                key={section.title}
+                className="border-theme bg-theme-surface flex flex-col items-start rounded-2xl border p-5 lg:p-6"
               >
-                {index + 1}
-              </span>
-              <h2 className="font-pixel text-xl leading-tight text-balance normal-case lg:text-2xl">
-                {section.title}
-              </h2>
-              <p className="text-theme-muted mt-3 text-sm leading-relaxed sm:text-base">
-                {section.body}
-              </p>
-              {section.guide && (
-                <p className="mt-auto pt-4 text-sm">
-                  <TextLink to={section.guide.to}>
-                    {section.guide.label}
-                  </TextLink>
+                <span
+                  aria-hidden="true"
+                  className="font-pixel bg-secondary/10 dark:text-secondary mb-3 grid size-7 place-items-center rounded-lg text-sm text-cyan-800"
+                >
+                  {index + 1}
+                </span>
+                <h3 className="font-pixel text-xl leading-tight text-balance normal-case lg:text-2xl">
+                  {section.title}
+                </h3>
+                <p className="text-theme-muted mt-3 text-sm leading-relaxed sm:text-base">
+                  {section.body}
                 </p>
-              )}
-            </li>
-          ))}
-        </ol>
+                {section.guide && (
+                  <p className="mt-auto pt-4 text-sm">
+                    <TextLink to={section.guide.to}>
+                      {section.guide.label}
+                    </TextLink>
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
 
         {children}
 
         <section
+          data-measure="questions"
           aria-labelledby="guide-questions-heading"
           className="border-theme grid gap-8 border-t py-14 sm:py-18 lg:grid-cols-5 lg:gap-12"
         >

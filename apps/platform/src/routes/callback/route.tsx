@@ -39,3 +39,4 @@ export default function Callback() {
 export { viewTransition } from '../../utils/viewTransition';
 export { clientLoader } from './clientLoader';
 export { loader } from './loader';
+export { meta } from './meta';

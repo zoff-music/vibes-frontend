@@ -9,10 +9,12 @@ import {
   CheckIcon,
   CloseIcon,
   DiceIcon,
+  Experiment,
   fieldControlClassName,
   ProviderMark,
   SegmentedToggle,
 } from '@vibes/ui/web';
+import { useState } from 'preact/compat';
 import { SitePage } from '../../../components/layout/SitePage';
 import { TextLink } from '../../../components/layout/TextLink';
 import { RoomSuggestionList } from '../../../components/rooms/RoomSuggestionList';
@@ -77,10 +79,56 @@ export function CreateRoom() {
     loaderData.providers?.includes(id),
   );
 
+  // Never move a mounted form's submit button during a provider refresh
+  // or a switch between Music and Watch.
+  const [assignment] = useState(loaderData.startVariant ?? '');
+  const variant = assignment || 'control';
+  const startRoom = (
+    <>
+      {error && (
+        <div className="border-error/40 bg-error/10 text-error rounded-2xl border p-4 text-sm">
+          <div className="flex items-start gap-3">
+            <AlertCircleIcon className="text-error mt-0.5 h-5 w-5 shrink-0" />
+            <p className="flex-1">{error}</p>
+          </div>
+        </div>
+      )}
+
+      <Button
+        type="submit"
+        data-measure="submit"
+        disabled={!name.trim() || isCreating}
+        variant="primary"
+        size="large"
+        className="h-12 w-full gap-2.5"
+      >
+        {isWaitingToCreate && (
+          <>
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            <span>Checking name…</span>
+          </>
+        )}
+        {isLoading && (
+          <>
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            <span>Creating room…</span>
+          </>
+        )}
+        {!isCreating && (
+          <>
+            <span>Start room</span>
+            <ArrowRightIcon className="h-4 w-4" />
+          </>
+        )}
+      </Button>
+    </>
+  );
+
   return (
     <SitePage>
       <createFetcher.Form
         ref={createFormRef}
+        data-start-variant={assignment}
         method="post"
         action="/rooms/create"
         onSubmit={handleCreate}
@@ -197,6 +245,7 @@ export function CreateRoom() {
               >
                 <input
                   id="create-room-name"
+                  data-measure="name"
                   name="name"
                   maxLength={roomNameMaxLength}
                   type="text"
@@ -239,6 +288,7 @@ export function CreateRoom() {
                   variant="ghost"
                   onClick={handleGenerateName}
                   disabled={isGeneratingName || isLoading}
+                  data-measure="dice"
                   aria-label="Generate a memorable room name"
                   title="Generate a memorable room name"
                   className="text-theme-muted hover:text-theme absolute top-1/2 right-1 -translate-y-1/2"
@@ -277,9 +327,14 @@ export function CreateRoom() {
               </div>
             </section>
 
+            <Experiment variant={variant} when="shortcut">
+              {startRoom}
+            </Experiment>
+
             {/* 3. ADMIN PASSWORD */}
             <section
               ref={passwordRef}
+              data-measure="password"
               className={classNames(
                 'rounded-2xl border border-theme bg-theme-surface p-5 transition-all duration-200 sm:p-6',
                 wobblePassword && 'border-red-500 ring-2 ring-red-500/40',
@@ -417,7 +472,10 @@ export function CreateRoom() {
           </div>
 
           <div className="space-y-5">
-            <section className="border-theme bg-theme-surface rounded-2xl border p-5 sm:p-6">
+            <section
+              data-measure="settings"
+              className="border-theme bg-theme-surface rounded-2xl border p-5 sm:p-6"
+            >
               <h2 className="text-theme-muted mb-2 font-sans text-xs font-semibold tracking-wider uppercase">
                 Playback settings
               </h2>
@@ -528,41 +586,9 @@ export function CreateRoom() {
               </Link>
             </section>
 
-            {error && (
-              <div className="border-error/40 bg-error/10 text-error rounded-2xl border p-4 text-sm">
-                <div className="flex items-start gap-3">
-                  <AlertCircleIcon className="text-error mt-0.5 h-5 w-5 shrink-0" />
-                  <p className="flex-1">{error}</p>
-                </div>
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              disabled={!name.trim() || isCreating}
-              variant="primary"
-              size="large"
-              className="h-12 w-full gap-2.5"
-            >
-              {isWaitingToCreate && (
-                <>
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  <span>Checking name…</span>
-                </>
-              )}
-              {isLoading && (
-                <>
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  <span>Creating room…</span>
-                </>
-              )}
-              {!isCreating && (
-                <>
-                  <span>Start room</span>
-                  <ArrowRightIcon className="h-4 w-4" />
-                </>
-              )}
-            </Button>
+            <Experiment variant={variant} when="control">
+              {startRoom}
+            </Experiment>
           </div>
         </div>
       </createFetcher.Form>

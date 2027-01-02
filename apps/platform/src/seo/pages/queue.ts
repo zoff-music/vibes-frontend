@@ -3,18 +3,19 @@ import type { ProductPage } from '../productPages';
 export const page: ProductPage = {
   slug: 'queue',
   label: 'Shared music queue',
-  title: 'Shared Music Queue & Collaborative Playlists | Zoff',
+  title: 'Shared Music Queue for Parties and Friends | Zoff',
   description:
-    'Build a free shared music queue with friends. Add YouTube and SoundCloud tracks, import a playlist or start one with AI, then vote on what plays next.',
-  heading: 'A shared music queue.',
-  accent: 'Your taste. Their next favourite.',
+    'Take song requests by QR code or link. Friends add YouTube and SoundCloud tracks to a shared music queue and vote from their phones. Free, no app needed.',
+  heading: 'Build a shared music queue.',
   introduction:
-    'Add songs from YouTube and SoundCloud to one queue. Everyone can vote, and the song with the most votes plays next.',
+    'Let friends add songs to one collaborative playlist from their phones. Mix YouTube and SoundCloud tracks, then let the room vote on what plays next.',
   actionLabel: 'Start a shared queue',
+  stepsHeading: 'How to take song requests and let guests vote',
   steps: [
     {
-      title: 'Import a playlist',
-      body: 'Open Add song and paste a YouTube or SoundCloud playlist link. Review the tracks and confirm the import. You can mix both sources in one queue.',
+      title: 'Start the music',
+      body: 'Create a Music room and choose Add song. Search for a track or paste a playlist link. For a playlist, review the tracks and confirm the import.',
+      guide: { to: '#ai-playlists', label: 'Start with an AI playlist' },
     },
     {
       title: 'Take song requests',
@@ -31,6 +32,22 @@ export const page: ProductPage = {
     },
   ],
   questions: [
+    {
+      title: 'Can guests add songs without connecting to my speaker?',
+      body: 'Yes. Connect one computer or phone to your speaker and play the room there. Guests open the room link on their own phones, mute their players and add requests. The speaker stays connected to the original device.',
+      guide: {
+        to: '/discovery/apps#tv-and-cast',
+        label: 'Use a TV or Chromecast',
+      },
+    },
+    {
+      title: 'Can friends in different places hear the queue?',
+      body: 'Yes. Send the same room link to friends who are away. They can play the queue in sync on their own devices and vote alongside everyone at the party.',
+      guide: {
+        to: '/discovery/listening',
+        label: 'Listen to music together online',
+      },
+    },
     {
       title: 'Can I import a whole playlist?',
       body: 'Yes. Paste a YouTube or SoundCloud playlist link into search. If Playlist Import is disabled, a room admin can enable it. Unsupported or restricted items are skipped with a warning.',

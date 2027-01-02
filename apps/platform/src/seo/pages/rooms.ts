@@ -11,6 +11,7 @@ export const page: ProductPage = {
   introduction:
     'Let guests pick the next song, keep skips for admins or put one host in charge of playback. Try the settings in the demo to see what changes for a guest.',
   actionLabel: 'Create a music room',
+  stepsHeading: 'How to manage access and playback',
   steps: [
     {
       title: 'Invite guests',

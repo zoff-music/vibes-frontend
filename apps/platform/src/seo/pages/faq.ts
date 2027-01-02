@@ -54,7 +54,10 @@ export const faqTopics: FaqTopic[] = [
         question: 'What happens if I join late?',
         answer:
           'Your device picks up at the room’s current point in the song or video. If your browser asks, tap Play once to allow sound.',
-        guide: { to: '/discovery/listening', label: 'Listening together' },
+        guide: {
+          to: '/discovery/listening',
+          label: 'Listen to music together online',
+        },
       },
     ],
   },
@@ -63,6 +66,16 @@ export const faqTopics: FaqTopic[] = [
     title: 'The shared queue',
     summary: 'Adding, voting and what plays next.',
     questions: [
+      {
+        id: 'share-music',
+        question: 'How do I share music with friends online?',
+        answer:
+          'In a Music room, open Add song and search for a track or paste its link. Choose Share Room and send the room link to your friends. They can listen in sync, add their own picks and chat from a browser.',
+        guide: {
+          to: '/discovery/listening#how-it-works',
+          label: 'Set up a listening room',
+        },
+      },
       {
         id: 'where-music-comes-from',
         question: 'Where do the songs and videos come from?',

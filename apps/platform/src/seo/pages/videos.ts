@@ -11,6 +11,7 @@ export const page: ProductPage = {
   introduction:
     'Collect everyone’s YouTube picks in one Watch room. Friends can add videos and vote on what to watch next while the current video keeps playing.',
   actionLabel: 'Start a shared video queue',
+  stepsHeading: 'How to add videos to a shared queue',
   steps: [
     {
       title: 'Start with a playlist',

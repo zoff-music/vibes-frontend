@@ -60,6 +60,13 @@ export function AdminHeader() {
                 Overview
               </NavLink>
               <NavLink
+                to="/admin/analytics"
+                prefetch="intent"
+                className={siteNavigationClassName}
+              >
+                Analytics
+              </NavLink>
+              <NavLink
                 to="/admin/rooms"
                 prefetch="intent"
                 className={siteNavigationClassName}

@@ -8,9 +8,11 @@ export function loader() {
       'Allow: /',
       'Disallow: /api/',
       'Disallow: /admin/',
-      'Disallow: /callback',
+      // Let crawlers see noindex on the bare pages, without crawling tokens.
+      'Disallow: /callback?',
       'Disallow: /resources/',
       'Disallow: /remotes/',
+      'Allow: /remotes/join$',
       'Disallow: /cast/',
       `Disallow: ${embedBasePath}/`,
       `Sitemap: ${siteUrl}/sitemap.xml`,

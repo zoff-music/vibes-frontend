@@ -8,6 +8,7 @@ export function ExploreZoff({ currentSlug }: ExploreZoffProps) {
   return (
     <section
       id="explore-zoff"
+      data-measure="guides"
       aria-labelledby="explore-zoff-heading"
       className="border-theme scroll-mt-16 border-t py-14 sm:py-18"
     >

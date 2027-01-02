@@ -765,6 +765,27 @@ The regular Latin font and main stylesheet are preloaded before loaders finish.
 The DOM stylesheet excludes native-only components from Tailwind's source scan.
 The header logo uses responsive WebP sizes, and provider marks declare their
 intrinsic dimensions. Keep these dimensions when replacing brand assets.
+
+### First-party measurements and layout experiments
+
+The homepage, public guides, FAQ, Explore and room setup lazily load a small
+observer. The collector receives fixed page and placement labels, timing and
+counts through `/resources/measurements`. It never needs an account, room ID,
+form value or current URL. Eligibility follows the browser analytics opt-outs
+below. The report is in Admin at `/admin/analytics`.
+
+For the Start room test the web loader returns one assignment with providers
+on both document requests and client navigation. The HTTP-only
+`zoff_start_v1` cookie holds only A or B for 30 days. Render the same loader
+value through `Experiment` in `@vibes/ui/web` on the server and at hydration.
+Keep the optional controls and the single submit button shared. Avoid rerolls
+during revalidation. A new test needs its own cookie version, distinct report
+labels and a predefined goal. Keep placement bit positions in `@vibes/models`
+stable when extending the collector.
+
+### Cross-platform analytics
+
+
 The official Plausible npm tracker is bundled into the client build and starts
 after load and a paint opportunity, avoiding layout reads during initial rendering.
 Platform and Admin send events to `/api/v1/activities`; the backend forwards

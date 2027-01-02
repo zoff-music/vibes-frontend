@@ -211,7 +211,10 @@ export function RoomBrowser({
           </p>
         )}
 
-        <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div
+          data-nosnippet=""
+          className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8"
+        >
           <LibraryTabs
             label="Room library section"
             tabs={tabs}
@@ -233,6 +236,7 @@ export function RoomBrowser({
             ref={resultsRef}
             tabIndex={-1}
             aria-label="Public room results"
+            data-measure="rooms"
             aria-busy={pending || result === undefined}
             className={classNames(
               'scroll-mt-6 pt-5 transition-opacity duration-150 focus:outline-none',

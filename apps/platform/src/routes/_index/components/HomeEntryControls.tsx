@@ -71,6 +71,7 @@ export function HomeEntryControls({
   return (
     <section
       aria-label={active ? 'Generate a playlist' : 'Join a room'}
+      data-nosnippet=""
       className="border-theme bg-theme-surface relative grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-1.5 rounded-2xl border p-1.5 shadow-md max-[360px]:grid-cols-[minmax(0,1fr)_5rem] sm:grid-cols-[minmax(0,1fr)_clamp(7rem,15vw,11rem)] sm:gap-2 sm:p-2 max-sm:[&_.generative-field]:h-11 max-md:[&_.generative-field>span[aria-hidden]:first-child:not(.absolute)]:hidden max-sm:[&_input]:px-2"
     >
       <div
@@ -98,6 +99,7 @@ export function HomeEntryControls({
         <RoomSuggestionList suggestions={suggestions} variant="web" />
       </div>
       <Button
+        data-measure="primary"
         aria-label={generating ? 'Generating…' : label}
         onClick={submit}
         disabled={pending || generating || (active && !value.trim())}

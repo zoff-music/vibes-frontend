@@ -7,6 +7,7 @@ import type { loader } from './loader';
 
 export { clientLoader } from './clientLoader';
 export { loader } from './loader';
+export { meta } from './meta';
 export default function LibraryRoute() {
   const data = useLoaderData<typeof loader>();
   return <RoomLibrary {...data} />;

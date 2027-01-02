@@ -1,14 +1,18 @@
-import type { ClientLoaderFunctionArgs } from '@kasperrt/smolter/preact';
+import type { ClientLoaderArgs } from '@kasperrt/smolter/preact';
 import { api, getProviders } from '@vibes/api';
 import { roomNameInputSchema } from '@vibes/models';
 import { safeParse } from 'valibot';
+import { isDesktopShell } from '../../root/clientRootData';
 import type { RoomsCreateLoaderData } from './loader';
 import { getLoaderError } from './utils/getLoaderError';
 import { slugifyRoomName } from './utils/slugifyRoomName';
 
 export async function clientLoader({
   request,
-}: ClientLoaderFunctionArgs): Promise<RoomsCreateLoaderData> {
+  serverLoader,
+}: ClientLoaderArgs<
+  () => RoomsCreateLoaderData
+>): Promise<RoomsCreateLoaderData> {
   const url = new URL(request.url);
   const name = url.searchParams.get('name') ?? undefined;
   const intent = url.searchParams.get('intent');
@@ -56,6 +60,10 @@ export async function clientLoader({
 
     return { checkedName: trimmedName, roomNameExists: exists };
   }
+
+  // A single loader call returns providers and the same server assignment
+  // for navigation and prefetch. Desktop has no server-rendered document.
+  if (!isDesktopShell()) return serverLoader();
 
   const [err, providers] = await getProviders(options);
 

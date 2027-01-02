@@ -87,6 +87,7 @@ export function AppsGuide() {
         <RemotePreview />
 
         <section
+          data-measure="questions"
           aria-labelledby="guide-questions-heading"
           className="border-theme grid gap-8 border-t py-14 sm:py-18 lg:grid-cols-5 lg:gap-12"
         >

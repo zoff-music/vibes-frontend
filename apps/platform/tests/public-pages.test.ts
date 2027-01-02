@@ -153,7 +153,7 @@ it.each(sitemapPaths)(
       );
       expect(html).toContain('aria-label="How to listen or watch together"');
       expect(html).toMatch(
-        /<div data-nosnippet[^>]*class="grid [^>]+>.*?Example track/s,
+        /<section[^>]*aria-labelledby="home-rooms-heading"[^>]*data-nosnippet[^>]*>.*?Example track/s,
       );
       expect(destinations).toContain('/discovery/watching');
       expect(html).toContain('Always free');
@@ -347,4 +347,81 @@ it.each([
 ])('links %s directly to %s before hydration', async (path, target) => {
   const html = await (await build.default(new Request(origin + path))).text();
   expect(pageLinks(html, path)).toContain(new URL(target, origin).href);
+});
+
+it.each(['/library', '/callback', '/remotes/join'])(
+  'excludes the operational page %s from search',
+  async (path) => {
+    const response = await build.default(new Request(origin + path));
+    expect(await response.text()).toMatch(/name="robots"[^>]*noindex/);
+  },
+);
+
+it('allows noindex discovery but protects callback parameters and remote sessions', async () => {
+  const text = await (
+    await build.default(new Request(`${origin}/robots.txt`))
+  ).text();
+  expect(text).toContain('Disallow: /callback?\n');
+  expect(text).toContain('Disallow: /remotes/\nAllow: /remotes/join$');
+});
+
+it('presents the listening guide, steps and primary action without JavaScript', async () => {
+  const text = await (
+    await build.default(new Request(`${origin}/discovery/listening`))
+  ).text();
+  expect(text).toContain(
+    '<title>Listen to Music Together Online for Free | Zoff</title>',
+  );
+  expect(text).toMatch(/<h2[^>]*>How to share music with friends online<\/h2>/);
+  expect(text).toMatch(
+    /<a[^>]*data-measure="primary"[^>]*>Start listening together/,
+  );
+});
+
+it.each([
+  ['a', 'control'],
+  ['b', 'shortcut'],
+] as const)(
+  'sends one stable room submit for %s on documents and navigations',
+  async (bucket, variant) => {
+    const request = () =>
+      new Request(`${origin}/rooms/create`, {
+        headers: { cookie: `theme=auto; zoff_start_v1=${bucket}` },
+      });
+    const response = await build.default(request());
+    const html = await response.text();
+    expect(response.headers.get('Set-Cookie')).toBeNull();
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    expect(html).toContain(`data-start-variant="${variant}"`);
+    expect(html.match(/data-measure="submit"/g)).toHaveLength(1);
+    expect(
+      html.indexOf('data-measure="submit"') <
+        html.indexOf('data-measure="password"'),
+    ).toBe(bucket === 'b');
+    const data = await build.handleDataRequest(request());
+    expect(await data.json()).toMatchObject({
+      startVariant: variant,
+      providers: ['youtube', 'soundcloud'],
+    });
+  },
+);
+
+it('assigns at the server on the first request and skips the cookie for privacy signals', async () => {
+  const request = new Request(`${origin}/rooms/create`);
+  const response = await build.default(request);
+  const cookie = response.headers.get('Set-Cookie');
+  expect(cookie).toMatch(
+    /^zoff_start_v1=[ab];.*HttpOnly; SameSite=Lax; Secure/,
+  );
+  const html = await response.text();
+  expect(html).toContain(
+    cookie?.startsWith('zoff_start_v1=a')
+      ? 'data-start-variant="control"'
+      : 'data-start-variant="shortcut"',
+  );
+  const optedOut = await build.handleDataRequest(
+    new Request(`${origin}/rooms/create`, { headers: { 'Sec-GPC': '1' } }),
+  );
+  expect(optedOut.headers.has('Set-Cookie')).toBe(false);
+  expect(await optedOut.json()).toMatchObject({ startVariant: '' });
 });
